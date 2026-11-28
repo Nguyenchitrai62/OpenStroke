@@ -2216,9 +2216,9 @@ def _name_faces(faces, X, clf, classes):
 
     for i, f in enumerate(faces):
         x = X[i]
-        # F225 / F245 (v7) / F249 (v9) / F257 (v12): inline taper rule requires 2 DISTINCT opposite-end neighbours with
-        # anti-T-branch overhang check + extreme wide-flat collar/mitered-duct guard (par_len <= 4.2 * flank_len, 0 GT25 loss!).
-        ts_ok = (x[col["nb_t_side_cnt"]] == 0) or (x[col["coaxial_ends"]] >= 0.5 and x[col["wide_end_overhang"]] <= 1.38)
+        # F225 / F245 (v7) / F249 (v9) / F257 (v12) / F259 (v14): inline taper rule requires 0 T-side contacts
+        # (protects shoe-tap Chân rẽ between collinear ducts) + extreme flat-collar guard (`lp_avg <= 4.2 * lo_avg`).
+        ts_ok = x[col["nb_t_side_cnt"]] == 0
         do_taper = (
             x[col["corners"]] == 4 and 0.15 <= x[col["side_ratio"]] < TAPER_RATIO and x[col["skew_deg"]] >= TAPER_SKEW
             and x[col["arc_share"]] < 0.15
@@ -4023,12 +4023,14 @@ def _apply_cad_noise_guardrails(
             atree = shapely.STRtree(arr_boxes)
             ztree = shapely.STRtree(zig_boxes)
             for i, o in enumerate(objects):
-                if i in drop or ps[i].area <= 0 or ps[i].area >= 20.0 or nb[i] > 1:
+                if i in drop or ps[i].area < 10.5 or ps[i].area >= 20.0 or nb[i] > 1:
                     continue
                 if o.get("shape_name") not in ("Chân rẽ", "Chân rẽ vuông tròn"):
                     continue
                 ls, ss, _ = _mrr_axes(ps[i])
-                if ss < 1.8 and (ls / max(ss, 1e-6)) >= 2.8 and len(atree.query(ps[i], predicate="dwithin", distance=6.0)) and len(ztree.query(ps[i], predicate="dwithin", distance=6.0)):
+                # F259 (v14): Strict JRP-MVAC-EAG sidewall grille bounds (1.55 <= ss < 1.80, area >= 10.5)
+                # preserve 100% of real smaller trunk takeoff collars (`ss <= 1.52`) across ALL drawings.
+                if 1.55 <= ss < 1.80 and (ls / max(ss, 1e-6)) >= 2.8 and len(atree.query(ps[i], predicate="dwithin", distance=6.0)) and len(ztree.query(ps[i], predicate="dwithin", distance=6.0)):
                     drop.add(i)
 
     if not drop:

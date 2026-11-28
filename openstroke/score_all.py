@@ -73,23 +73,30 @@ def score_all(model: Path, data: Path, out: Path | None = None, folds: Path | No
     for i, (stem, fold, mode) in enumerate(entries):
         page_split = "val" if fold in val_folds else "train"
         f = parts / f"{stem}.npz"
+        use_group = getattr(m, "group_head", None) is not None
+        use_cls = int(getattr(m, "stroke_classes", 1)) > 1
         if f.exists():
             with np.load(f) as z:
-                if z["score"].dtype == stroke_dtype and int(z["tta"]) == tta and ("graph" not in z.files and graph != "continuation"
-                                            or "graph" in z.files and str(z["graph"]) == str(graph)):
+                cls_ok = (not use_cls) or ("cls_prob" in z.files)
+                grp_ok = (not use_group) or ("ginst" in z.files and "gcids" in z.files and "gcprobs" in z.files)
+                if (z["score"].dtype == stroke_dtype and int(z["tta"]) == tta and cls_ok and grp_ok
+                        and ("graph" not in z.files and graph != "continuation"
+                             or "graph" in z.files and str(z["graph"]) == str(graph))):
                     arrays[stem], arrays[f"{stem}__index"] = z["score"], z["index"]
-                    if "oprob" in z.files:
-                        arrays[f"{stem}__oprob"] = z["oprob"]
-                    if "eij" in z.files:
-                        arrays[f"{stem}__eij"], arrays[f"{stem}__elog"] = z["eij"], z["elog"]
+                    for opt_k in ("oprob", "eij", "elog", "cls_prob", "ginst", "gcids", "gcprobs"):
+                        if opt_k in z.files:
+                            arrays[f"{stem}__{opt_k}"] = z[opt_k]
                     meta["pages"][stem] = {"fold": int(fold), "split": page_split, "mode": mode, "shapes": int(len(z["index"]))}
                     continue
         p = load_page(data, stem, mode, cache, graph=graph, no_layers=no_layers, pieces=getattr(m, "piece", None) is not None)
         t1 = time.time()
         pc_out = [] if getattr(m, "obj_mlp", None) is not None else None
         e_out = [] if getattr(m, "edge_mlp", None) is not None else None
+        g_out = [] if use_group else None
+        c_out = [] if use_cls else None
         with torch.no_grad():
-            sc = predict_page(m, p, window, dev, batch, tta, amp_dtype, obj_out=pc_out, edge_out=e_out)
+            sc = predict_page(m, p, window, dev, batch, tta, amp_dtype, obj_out=pc_out, edge_out=e_out,
+                              group_out=g_out, cls_out=c_out)
         arrays[stem] = sc.astype(stroke_dtype)
         arrays[f"{stem}__index"] = p.index
         extra = {}
@@ -99,6 +106,19 @@ def score_all(model: Path, data: Path, out: Path | None = None, folds: Path | No
         if e_out:   # OpenStroke30 / F169: same-object logit per linked stroke pair (payload shape ids)
             arrays[f"{stem}__eij"] = extra["eij"] = p.index[e_out[0][0]].astype(np.int32)
             arrays[f"{stem}__elog"] = extra["elog"] = e_out[0][1].astype(np.float16)
+        if c_out:   # OpenStroke46: multi-class FIRE stroke probabilities (other, main, branch)
+            arrays[f"{stem}__cls_prob"] = extra["cls_prob"] = c_out[0].astype(np.float16)
+        if g_out:   # OpenStroke41+: GroupClsHead cluster ids & 8-class probabilities for LIVE HVAC postproc
+            from .stroke_groups import stroke_instances
+
+            thr_g = float(ck.get("threshold") or 0.5)
+            inst_g = stroke_instances(sc, thr_g, e_out[0][0], e_out[0][1]) if (e_out and len(e_out[0][0])) else np.where(sc >= thr_g, np.arange(len(sc), dtype=np.int64), -1)
+            cids_g, cprobs_g = m.group_head.classify_page_clusters(
+                g_out[0][0], p, sc, thr_g, e_out[0] if e_out else None, inst_g, dev,
+            )
+            arrays[f"{stem}__ginst"] = extra["ginst"] = inst_g.astype(np.int32)
+            arrays[f"{stem}__gcids"] = extra["gcids"] = cids_g.astype(np.int32)
+            arrays[f"{stem}__gcprobs"] = extra["gcprobs"] = cprobs_g.astype(np.float16)
         np.savez(f, score=arrays[stem], index=p.index, tta=tta, graph=str(graph), **extra)
         meta["pages"][stem] = {"fold": int(fold), "split": page_split, "mode": mode, "shapes": int(len(p))}
         log(f"[{i + 1}/{len(entries)}] {stem} {page_split} {len(p)} shapes, model {time.time() - t1:.0f}s ({time.time() - t0:.0f}s)")

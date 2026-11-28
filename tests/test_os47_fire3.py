@@ -162,6 +162,12 @@ def test_openstroke47_fire3_multiclass_loss_train_and_deploy_api_roundtrip(tmp_p
     vs = np.load(run_dir / "val_scores.npz")
     assert any(k.endswith("__cls_prob") for k in vs.files)
 
+    assert main(["scores", "--model", str(run_dir / "best.pt"), "--data", str(data), "--cache", str(tmp_path / "sc_cache"), "--batch", "2"]) == 0
+    az = np.load(run_dir / "all_scores.npz")
+    val_stems = [k[:-10] for k in vs.files if k.endswith("__cls_prob")]
+    for st in val_stems:
+        assert f"{st}__cls_prob" in az.files and az[f"{st}__cls_prob"].shape == (len(az[st]), 3)
+
     # Raw Deploy API roundtrip (OpenStroke -> Results -> compact JSON dict & npz -> Results)
     m = OpenStroke(run_dir / "best.pt", device="cpu", threads=1, workers=1)
     payload = {

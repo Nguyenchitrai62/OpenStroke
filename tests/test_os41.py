@@ -172,6 +172,12 @@ def test_openstroke41_trainer_smoke_select_by_object_and_saves_group_outputs(tmp
     res = json.loads((run / "result.json").read_text(encoding="utf-8"))
     assert "6cls" in res["objects"] and "mx" in res["objects"]
 
+    assert main(["scores", "--model", str(run / "best.pt"), "--data", str(data), "--cache", str(tmp_path / "sc_cache"), "--batch", "2"]) == 0
+    az = np.load(run / "all_scores.npz")
+    for st in val_stems:
+        assert f"{st}__ginst" in az.files and f"{st}__gcids" in az.files and f"{st}__gcprobs" in az.files
+        assert az[f"{st}__gcprobs"].shape[1] == 8
+
     # Also test starting from an openstroke31 checkpoint and adding group_head=true + select_by=object
     assert main([
         "train", *common, "model=openstroke31", "dims=16,32", "enc_depths=1,1", "dec_depths=1",

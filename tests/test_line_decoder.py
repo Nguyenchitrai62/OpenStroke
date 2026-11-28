@@ -556,3 +556,60 @@ def test_v4_short_sprinkler_drop_low_rho_wall_guard_and_single_shape_consistency
     # Verify BOTH segments of shape 2 (including the 80pt tail!) have pipe_class == 'main' in decoded lines
     sh2_lines = [ln for ln in out2["lines"] if 2 in ln["members"]]
     assert len(sh2_lines) >= 2 and all(ln["pipe_class"] == "main" for ln in sh2_lines)
+
+
+def test_v5_pass_a_connected_guard_leader_fan_drop_and_x_crossing_rescue():
+    """FIRE v5:
+    1) Pass A preserves connected high-conf foreign-color pipe (max_p>=0.95 & deg>=1) while dropping low-score foreign FP;
+    2) Pass C drops >=3 low-score >=35pt spokes inside <=28 deg cone + dangling <=20pt callout shelf;
+    3) _extend_orthogonal_crossings rescues same-style chromatic X-crossings at p in [0.022, thr) + collinear tail.
+    """
+    from openstroke.line_decoder import decode_fire_network
+
+    rows = [
+        # Anchored Red main trunk >= 1500pt (chromatic dominant style)
+        [0.0, 0.0, 1600.0, 0.0],       # 0: Red anchor (p=0.98)
+        [1600.0, 0.0, 1600.0, 60.0],   # 1: Red anchor leg (p=0.98)
+        # X-crossing same-style Red branch + reverse-T orthogonal pipe (both weak probs < 0.20)
+        [800.0, -30.0, 800.0, 30.0],   # 2: Red X-crossing across anchor 0 mid-body (p=0.06 -> RESCUE!)
+        [1570.0, 60.0, 1630.0, 60.0],  # 3: Red reverse-T hit mid-body by anchor 1 end (1600, 60) (p=0.05 -> RESCUE!)
+        # Connected high-conf Black pipe touching Red trunk vs low-conf Black FP touching trunk
+        [200.0, 0.0, 200.0, 50.0],     # 4: Black connected pipe p=0.96 -> MUST SURVIVE Pass A!
+        [400.0, 0.0, 400.0, 50.0],     # 5: Black low-conf FP p=0.55 -> MUST DROP in Pass A!
+        # Detached Red 3-spoke acute callout leader fan (cone = 16 deg <= 28 deg, score=0.45 < 0.75) + 15pt shelf
+        [100.0, 300.0, 150.0, 308.8],  # 6: spoke 1 (~10 deg, 50.8pt)
+        [100.0, 300.0, 150.0, 316.2],  # 7: spoke 2 (~18 deg, 52.6pt)
+        [100.0, 300.0, 150.0, 324.4],  # 8: spoke 3 (~26 deg, 55.6pt)
+        [150.0, 324.4, 165.0, 324.4],  # 9: 15pt callout shelf at outer tip of spoke 3
+        # Black background walls so black stroke purity rho < 0.04
+        [0.0, 600.0, 1500.0, 600.0],   # 10: background wall
+        [0.0, 650.0, 1500.0, 650.0],   # 11: background wall
+    ]
+    segs = _segs(rows)
+    n = len(rows)
+    cls_prob = np.array([
+        [0.02, 0.95, 0.03],  # 0
+        [0.02, 0.95, 0.03],  # 1
+        [0.94, 0.01, 0.05],  # 2: X-cross
+        [0.95, 0.01, 0.04],  # 3: reverse-T
+        [0.04, 0.04, 0.92],  # 4: Black p=0.96
+        [0.45, 0.05, 0.50],  # 5: Black p=0.55
+        [0.55, 0.05, 0.40],  # 6: spoke 1
+        [0.55, 0.05, 0.40],  # 7: spoke 2
+        [0.55, 0.05, 0.40],  # 8: spoke 3
+        [0.55, 0.05, 0.40],  # 9: shelf
+        [0.99, 0.005, 0.005],  # 10: bg
+        [0.99, 0.005, 0.005],  # 11: bg
+    ], dtype=np.float32)
+    prob = 1.0 - cls_prob[:, 0]
+    length = np.hypot(segs.seg[:, 2] - segs.seg[:, 0], segs.seg[:, 3] - segs.seg[:, 1])
+    rgb = np.zeros((n, 3), dtype=np.float32)
+    rgb[:4] = [1.0, 0.0, 0.0]
+    rgb[6:10] = [1.0, 0.0, 0.0]
+    attrs = {"type_code": np.zeros(n, np.int8), "stroke_rgb": rgb, "fill_rgb": rgb, "width": np.full(n, 0.5, np.float32)}
+
+    out = decode_fire_network(segs, prob, cls_prob, length, thr=0.20, attrs=attrs)
+    assert out["cls"][2] > 0 and out["cls"][3] > 0, "Both X-crossing and reverse-T same-style pipes must be rescued"
+    assert out["cls"][4] > 0, "Connected high-conf pipe (max_p=0.96, deg>=1) must survive Pass A"
+    assert out["cls"][5] == 0, "Low-score foreign-color FP must be dropped by Pass A"
+    assert np.all(out["cls"][6:10] == 0), f"Acute leader fan spokes + shelf must all be dropped, got {out['cls'][6:10]}"

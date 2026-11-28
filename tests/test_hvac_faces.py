@@ -692,10 +692,13 @@ def test_f241_v6_mep_connectivity_mitered_elbow_sq_tee_and_cad_guardrails():
     names_out = sorted(o["shape_name"] for o in objs)
     assert names_out == ["Chân rẽ", "Chân rẽ", "Duct", "Duct"], f"Expected 2 connected Duct+Chân rẽ pairs, got {names_out}"
 
-    # 3. Sidewall grille filter: small side-attached Chân rẽ (7x1.5 pt) + unpicked 5-seg zigzag + filled triangle arrowhead -> DROPPED!
+    # 3. Sidewall grille filter (F259 v14: strict 0875 *G bounds 10.5 <= area < 20, 1.55 <= ss < 1.80):
+    #    7x1.7 pt (area=11.9, ss=1.7) + unpicked zigzag + filled triangle arrowhead -> DROPPED,
+    #    while smaller real trunk collar 6x1.4 pt (area=8.4, ss=1.40) stays PRESERVED!
     grille_shapes = (
         _duct(0, 0, w=80, h=10)
-        + _duct(30, 10, w=7, h=1.5)  # small sidewall grille collar (4..7)
+        + _duct(30, 10, w=7, h=1.7)  # 0875 *G sidewall grille (area=11.9, ss=1.70)
+        + _duct(55, 10, w=6, h=1.4)  # smaller real trunk Chân rẽ collar (area=8.4, ss=1.40)
         + [{"items": [["l", [33.5, 13.0], [33.5, 14.0]], ["l", [33.5, 14.0], [32.5, 14.5]],
                       ["l", [32.5, 14.5], [34.5, 15.0]], ["l", [34.5, 15.0], [33.5, 15.5]],
                       ["l", [33.5, 15.5], [33.5, 16.5]]], "type": "s", "color": [0, 0, 0], "width": 0.5, "layer": "0", "rect": [32.5, 13.0, 34.5, 16.5]}]
@@ -704,20 +707,22 @@ def test_f241_v6_mep_connectivity_mitered_elbow_sq_tee_and_cad_guardrails():
     )
     segs_g = page_segments(grille_shapes)
     ng = len(grille_shapes)
-    prob_g = np.array([0.98] * 8 + [0.01, 0.01], dtype=np.float64)
+    prob_g = np.array([0.98] * 12 + [0.01, 0.01], dtype=np.float64)
     Lg = np.bincount(segs_g.owner, weights=np.hypot(segs_g.seg[:, 2] - segs_g.seg[:, 0], segs_g.seg[:, 3] - segs_g.seg[:, 1]), minlength=ng)
     attrs_g = {
-        "width": np.array([0.5] * 8 + [0.5, 0.0], dtype=np.float32),
-        "op_counts": np.array([[1, 0, 0, 0]] * 8 + [[5, 0, 0, 0], [3, 0, 0, 0]], dtype=np.int32),
-        "type_code": np.array([0] * 9 + [2], dtype=np.int8),
-        "fill_opacity": np.array([0.0] * 9 + [1.0], dtype=np.float32),
+        "width": np.array([0.5] * 12 + [0.5, 0.0], dtype=np.float32),
+        "op_counts": np.array([[1, 0, 0, 0]] * 12 + [[5, 0, 0, 0], [3, 0, 0, 0]], dtype=np.int32),
+        "type_code": np.array([0] * 13 + [2], dtype=np.int8),
+        "fill_opacity": np.array([0.0] * 13 + [1.0], dtype=np.float32),
     }
     objs_g = [
         {"shape_name": "Duct", "vertices": [[0, 0], [80, 0], [80, 10], [0, 10]], "score": 0.95},
-        {"shape_name": "Chân rẽ", "vertices": [[30, 10], [37, 10], [37, 11.5], [30, 11.5]], "score": 0.90},
+        {"shape_name": "Chân rẽ", "vertices": [[30, 10], [37, 10], [37, 11.7], [30, 11.7]], "score": 0.90},
+        {"shape_name": "Chân rẽ", "vertices": [[55, 10], [61, 10], [61, 11.4], [55, 11.4]], "score": 0.90},
     ]
     cleaned_g = _apply_cad_noise_guardrails(objs_g, segs_g, prob_g, Lg, attrs_g, None, thr=0.5)
-    assert [o["shape_name"] for o in cleaned_g] == ["Duct"]
+    assert [o["shape_name"] for o in cleaned_g] == ["Duct", "Chân rẽ"]
+    assert abs(cleaned_g[1]["vertices"][0][0] - 55.0) < 0.1
 
 
 def test_f245_v7_vuong_tron_trapezoid_merge_eccentric_tag_miter_none_tee_and_compat(tmp_path):

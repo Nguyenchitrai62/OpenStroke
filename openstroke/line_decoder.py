@@ -1143,6 +1143,114 @@ def _hysteresis_bridge_collinear(
 
         if not added:
             break
+    if has_style and qstyle is not None and float(thr_low) <= 0.02 and thr > 0.035:
+        fg = _extend_orthogonal_crossings(
+            segs, prob, fg, thr, len_arr, style, qstyle, col_gap=col_gap, tol=tol, max_hops=max_hops,
+        )
+    return fg
+
+
+def _extend_orthogonal_crossings(
+    segs,
+    prob: np.ndarray,
+    fg: np.ndarray,
+    thr: float,
+    len_arr: np.ndarray,
+    style: tuple[np.ndarray, np.ndarray, np.ndarray],
+    qstyle: tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray],
+    *,
+    col_gap: float = 14.0,
+    tol: float = 2.5,
+    max_hops: int = 12,
+) -> np.ndarray:
+    """FIRE v5: Rescue orthogonal X-crossings & reverse-T continuations (anchor endpoint landing on candidate body)
+    on pure/chromatic pipe styles without waking monochrome background walls."""
+    skey, _, _, sat = qstyle
+    hi_anc = fg & (prob >= 0.70)
+    if not hi_anc.any():
+        return fg
+    uk = np.unique(skey[hi_anc])
+    rho_map, anc_map = _style_rho_for_subset(skey, len_arr, hi_anc, uk)
+    req_map = np.full(len(prob), 1.0, dtype=np.float64)
+    for k in uk.tolist():
+        rk, ak = rho_map[k], anc_map[k]
+        mk = skey == k
+        ms = mk & hi_anc
+        mean_sat = float(sat[ms].mean()) if ms.any() else 0.0
+        if (rk >= 0.30 and ak >= 200.0) or (mean_sat >= 0.35 and rk >= 0.08 and ak >= 300.0):
+            req_map[mk] = 0.022
+        elif rk >= 0.20 and ak >= 500.0:
+            req_map[mk] = 0.035
+    cand = (~fg) & (prob >= req_map) & (len_arr >= 6.0)
+    if not cand.any():
+        return fg
+    cand &= ~_non_pipe_symbol_mask(segs, cand, len(prob))
+    if not cand.any():
+        return fg
+
+    active = fg | cand
+    m = active[segs.owner]
+    seg = np.asarray(segs.seg[m], np.float64)
+    own = np.asarray(segs.owner[m], np.int64)
+    p0, p1 = seg[:, 0:2], seg[:, 2:4]
+    u, sl = _seg_dir_len(seg)
+    cell = 25.0
+    for _ in range(4):
+        cand_idx = np.flatnonzero((~fg[own]) & cand[own] & (sl >= 4.0))
+        hi_idx = np.flatnonzero(fg[own] & (prob[own] >= max(thr, 0.25)) & (sl >= 3.0))
+        if not len(cand_idx) or not len(hi_idx):
+            break
+        grid: dict[tuple[int, int], list[int]] = {}
+        for ci in cand_idx:
+            x0, y0 = p0[ci]
+            x1, y1 = p1[ci]
+            for gx in range(int(math.floor((min(x0, x1) - tol) / cell)), int(math.floor((max(x0, x1) + tol) / cell)) + 1):
+                for gy in range(int(math.floor((min(y0, y1) - tol) / cell)), int(math.floor((max(y0, y1) + tol) / cell)) + 1):
+                    grid.setdefault((gx, gy), []).append(int(ci))
+        added_any = False
+        for hi in hi_idx:
+            ho = int(own[hi])
+            ax0, ay0 = p0[hi]
+            ax1, ay1 = p1[hi]
+            seen_c: set[int] = set()
+            for gx in range(int(math.floor((min(ax0, ax1) - tol) / cell)), int(math.floor((max(ax0, ax1) + tol) / cell)) + 1):
+                for gy in range(int(math.floor((min(ay0, ay1) - tol) / cell)), int(math.floor((max(ay0, ay1) + tol) / cell)) + 1):
+                    for ci in grid.get((gx, gy), ()):
+                        if ci in seen_c:
+                            continue
+                        seen_c.add(ci)
+                        co = int(own[ci])
+                        if fg[co] or abs(float(u[hi] @ u[ci])) > 0.12:
+                            continue
+                        if not _same_visual_style(style, co, ho, float(prob[co]), thr):
+                            continue
+                        vc = p1[ci] - p0[ci]
+                        lc = sl[ci]
+                        uc = vc / lc
+                        nc = np.array([-uc[1], uc[0]])
+                        vh = p1[hi] - p0[hi]
+                        lh = sl[hi]
+                        uh = vh / lh
+                        nh = np.array([-uh[1], uh[0]])
+                        hit = any(
+                            -tol <= float((ep - p0[ci]) @ uc) <= lc + tol and abs(float((ep - p0[ci]) @ nc)) <= tol
+                            for ep in (p0[hi], p1[hi])
+                        )
+                        if not hit:
+                            s0, s1 = float((p0[hi] - p0[ci]) @ nc), float((p1[hi] - p0[ci]) @ nc)
+                            t0, t1 = float((p0[ci] - p0[hi]) @ nh), float((p1[ci] - p0[hi]) @ nh)
+                            if min(s0, s1) <= tol and max(s0, s1) >= -tol and min(t0, t1) <= tol and max(t0, t1) >= -tol:
+                                hit = True
+                        if hit:
+                            fg[co] = True
+                            added_any = True
+        if not added_any:
+            break
+        eff_p = np.where(fg, np.maximum(prob, thr), prob)
+        fg = _hysteresis_bridge_collinear(
+            segs, eff_p, thr, thr_low=0.025, length=len_arr, style=style, qstyle=qstyle,
+            col_gap=col_gap, tol=tol, max_hops=max_hops,
+        )
     return fg
 
 
@@ -1152,16 +1260,19 @@ def _prune_foreign_style_outliers(
     style: tuple[np.ndarray, np.ndarray, np.ndarray],
     qstyle: tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray],
     length: np.ndarray,
+    prob: np.ndarray | None = None,
 ) -> tuple[list[dict[str, Any]], int]:
     """Prune foreign-color / low-rho visual-style outlier FPs without ever dropping dominant-color real pipes.
 
     Runs strictly AFTER closed-loop pruning using surviving confident anchors (>= 1,500pt, score >= 0.70; 0 PDF layers).
       - Pass A (line-level foreign color): drops individual lines whose own RGB color is absent from dominant pipe
-        colors and has tiny page purity ``rho < 0.04`` (score < 0.995) — cleanly strips black/yellow background FPs
-        touching chromatic red/magenta pipe networks without touching any dominant-color pipe.
+        colors and has tiny page purity ``rho < 0.04``, while protecting high-confidence pipes (``score >= 0.80`` or
+        connected ``max_member_prob >= 0.95``) — cleanly strips black/yellow background FPs without cutting real runs.
       - Pass B (detached pure foreign-style component): drops detached (< 25% of network) components where >= 85%
         of length is either foreign color (99.993% pure across 122 GT pages) or same-color foreign width with
         ``rho < 0.035`` (small <= 4-edge or score < 0.72).
+      - Pass C (acute callout leader fan): drops >= 3 low-score long spokes (>= 35pt, ``score < 0.75``) converging to
+        a shared node inside an acute ``<= 28 deg`` cone along with their dangling <= 20pt horizontal callout shelves.
     """
     if len(lines) < 3:
         return lines, 0
@@ -1229,8 +1340,17 @@ def _prune_foreign_style_outliers(
     if not dom_rgbs:
         return lines, 0
 
-    info: list[tuple[int, bool, bool, float]] = []
+    node_inc: dict[int, list[int]] = defaultdict(list)
+    for idx_l, ln in enumerate(lines):
+        uv = ln.get("_uv")
+        if uv is not None:
+            node_inc[uv[0]].append(idx_l)
+            node_inc[uv[1]].append(idx_l)
+
+    info: list[tuple[int, bool, bool, float, int]] = []
     for ln in lines:
+        uv = ln.get("_uv")
+        deg_l = (len(node_inc[uv[0]]) - 1) + (len(node_inc[uv[1]]) - 1) if uv is not None else 0
         ml = ln.get("_member_lengths") or {}
         best_m = ln["members"][0]
         best_w = -1.0
@@ -1253,15 +1373,19 @@ def _prune_foreign_style_outliers(
             near_w = sum(wt for aw, wt in anc_w_by_c.get(top_c, []) if abs(wm_val - aw) <= 0.08)
             if near_w >= 0.03 * anc_tot and rho_s >= 0.035:
                 style_ok = True
-        info.append((top_s, color_ok, style_ok, rho_s))
+        info.append((top_s, color_ok, style_ok, rho_s, deg_l))
 
     keep = np.ones(len(lines), dtype=bool)
     dropped = 0
 
-    # Pass A: Line-level foreign-COLOR pruning (low-rho only)
+    # Pass A: Line-level foreign-COLOR pruning (low-rho only; protect confident connected pipes)
     for i, ln in enumerate(lines):
-        top_s, color_ok, _, rho_s = info[i]
-        if not color_ok and float(ln.get("score", 0.0)) < 0.995:
+        top_s, color_ok, _, rho_s, deg_l = info[i]
+        sc_l = float(ln.get("score", 0.0))
+        max_mp = max((float(prob[m]) for m in ln["members"]), default=0.0) if prob is not None else sc_l
+        if sc_l >= 0.80 or (max_mp >= 0.95 and deg_l >= 1):
+            continue
+        if not color_ok:
             if (is_chromatic_page and rho_s < 0.04) or (anc_s.get(top_s, 0.0) < 0.03 * anc_tot and rho_s < 0.04):
                 keep[i] = False
                 dropped += 1
@@ -1283,7 +1407,7 @@ def _prune_foreign_style_outliers(
             lv = float(lines[ei]["length"])
             c_len += lv
             w_sc += lv * float(lines[ei].get("score", 0.0))
-            _, color_ok, style_ok, rho_s = info[ei]
+            _, color_ok, style_ok, rho_s, _ = info[ei]
             if not color_ok:
                 fc_len += lv
                 fs_len += lv
@@ -1301,6 +1425,39 @@ def _prune_foreign_style_outliers(
             for ei in alive_es:
                 keep[ei] = False
             dropped += 1
+
+    # Pass C: Acute multi-spoke callout leader fan pruning (>= 3 low-score >= 35pt spokes inside <= 28 deg cone)
+    for nd, eids in node_inc.items():
+        al = [ei for ei in eids if keep[ei]]
+        if len(al) < 3:
+            continue
+        spokes: list[tuple[int, np.ndarray, int]] = []
+        for ei in al:
+            ln = lines[ei]
+            if float(ln["length"]) < 35.0 or float(ln.get("score", 0.0)) >= 0.75:
+                continue
+            uv = ln.get("_uv")
+            if uv is None:
+                continue
+            p_a = np.asarray(ln["vertices"][0], np.float64)
+            p_b = np.asarray(ln["vertices"][1], np.float64)
+            if uv[1] == nd:
+                p_a, p_b = p_b, p_a
+            v = p_b - p_a
+            lv = float(np.hypot(v[0], v[1]))
+            if lv > 1e-6:
+                spokes.append((ei, v / lv, uv[1] if uv[0] == nd else uv[0]))
+        if len(spokes) >= 3:
+            angs = sorted(math.degrees(math.atan2(sv[1], sv[0])) % 360.0 for _, sv, _ in spokes)
+            span = max((angs[(k + 1) % len(angs)] - angs[k]) % 360.0 for k in range(len(angs)))
+            if 360.0 - span <= 28.0:
+                for ei, _, far_nd in spokes:
+                    keep[ei] = False
+                    dropped += 1
+                    far_es = [fe for fe in node_inc.get(far_nd, []) if fe != ei and keep[fe]]
+                    if len(far_es) == 1 and float(lines[far_es[0]]["length"]) <= 20.0:
+                        keep[far_es[0]] = False
+                        dropped += 1
 
     if dropped > 0:
         lines = [ln for ln, k in zip(lines, keep) if k]
@@ -1891,9 +2048,9 @@ def decode_fire_network(
             lines = [ln for ln, k in zip(lines, keep) if k]
             comps, fittings = _recompute_fittings(lines, snap_tol=snap_tol, node_xy=node_xy)
 
-    # Foreign-color / low-rho visual-style outlier FP pruning (runs strictly AFTER closed-loop pruning)
+    # Foreign-color / low-rho visual-style outlier & callout leader fan pruning (strictly AFTER closed-loop pruning)
     if style is not None and qstyle is not None and len(lines) >= 3:
-        lines, n_drop_style = _prune_foreign_style_outliers(lines, comps, style, qstyle, len_arr)
+        lines, n_drop_style = _prune_foreign_style_outliers(lines, comps, style, qstyle, len_arr, prob=prob_arr)
         if n_drop_style > 0:
             comps, fittings = _recompute_fittings(lines, snap_tol=snap_tol, node_xy=node_xy)
 
