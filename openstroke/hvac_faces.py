@@ -835,13 +835,23 @@ def priority_candidates(
         gi, gj = gi[mk], gj[mk]
         drop_g: set[int] = set()
         t1_children: dict[int, list[tuple[int, float]]] = defaultdict(list)
+        t1_over_t2: list[tuple[int, int]] = []
         if len(gi):
             ia_v = shapely.area(shapely.intersection(gp_arr[gi], gp_arr[gj]))
             sa_v, sb_v = gp_areas[gi], gp_areas[gj]
             iou_v = ia_v / np.maximum(sa_v + sb_v - ia_v, 1e-9)
             same_m = iou_v >= SAME_IOU
             if same_m.any():
-                drop_g.update(gj[same_m].tolist())
+                hull_areas = shapely.area(shapely.convex_hull(gp_arr))
+                for k_s in np.flatnonzero(same_m).tolist():
+                    a_s, b_s = int(gi[k_s]), int(gj[k_s])
+                    if a_s < n_t2 <= b_s and float(sb_v[k_s]) > float(sa_v[k_s]) + 5.0:
+                        hf_t2 = float(sa_v[k_s]) / max(float(hull_areas[a_s]), 1e-9)
+                        hf_t1 = float(sb_v[k_s]) / max(float(hull_areas[b_s]), 1e-9)
+                        if hf_t1 >= hf_t2 + 0.02:
+                            t1_over_t2.append((a_s, b_s))
+                            continue
+                    drop_g.add(b_s)
             cand_a = (~same_m) & (gi < n_t2) & (gj >= n_t2) & (ia_v >= 0.85 * sa_v) & (sb_v >= 1.25 * sa_v)
             cand_b = (~same_m) & (gj < n_t2) & (gi >= n_t2) & (ia_v >= 0.85 * sb_v) & (sa_v >= 1.25 * sb_v)
             if cand_a.any() or cand_b.any():
@@ -854,12 +864,35 @@ def priority_candidates(
                 ok_ch = sh_frac >= 0.30
                 for c_i, p_i, ia_0 in zip(ch_idx[ok_ch].tolist(), pa_idx[ok_ch].tolist(), ia_c[ok_ch].tolist()):
                     t1_children[p_i].append((c_i, ia_0))
+        kept_t1: set[int] = set()
         for p_idx, ch in t1_children.items():
             if p_idx in drop_g:
                 continue
             valid_ch = [(c, ia) for c, ia in ch if c not in drop_g]
             if len(valid_ch) >= 2 and sum(ia for _, ia in valid_ch) >= 0.78 * float(gp_areas[p_idx]):
-                drop_g.add(p_idx)
+                p_a = float(gp_areas[p_idx])
+                ch_a = sorted([float(gp_areas[c]) for c, _ in valid_ch], reverse=True)
+                big_cnt = sum(1 for a in ch_a if a >= min(25.0, 0.08 * p_a))
+                if ch_a[0] >= 0.85 * p_a and big_cnt < 2 and sum(ia for _, ia in valid_ch) < 0.985 * p_a:
+                    drop_g.update(c for c, _ in valid_ch)
+                    kept_t1.add(p_idx)
+                else:
+                    drop_g.add(p_idx)
+        for a_t2, b_t1 in t1_over_t2:
+            if b_t1 in drop_g:
+                continue
+            has_real_split = False
+            for c_i, _ in t1_children.get(b_t1, ()):
+                if c_i != a_t2 and c_i not in drop_g and float(gp_areas[c_i]) >= min(25.0, 0.08 * float(gp_areas[b_t1])):
+                    has_real_split = True
+                    break
+            if not has_real_split:
+                drop_g.add(a_t2)
+                for c_i, _ in t1_children.get(b_t1, ()):
+                    if float(gp_areas[c_i]) < 25.0:
+                        drop_g.add(c_i)
+            else:
+                drop_g.add(b_t1)
         gfaces = [f for idx, f in enumerate(graph_pool) if idx not in drop_g]
     else:
         gfaces = []
@@ -1954,11 +1987,50 @@ CLASSES = ("none", "Duct", "Elbow", "Elbow vuông", "Concentric Reducer", "Eccen
 # 6-class benchmark (scored as nothing) but a real object of the drawings; without it a tee face was called an Elbow (F152)
 
 
+SCALE_REL_6 = ("rel_short_med", "rel_short_p90", "rel_long_med", "rel_area_med", "page_log_p90", "nb_rel_short_p90")
+FEATURES_51 = tuple(FEATURES) + SCALE_REL_6
+
+
+def _add_scale_rel_6(X45: np.ndarray) -> np.ndarray:
+    """Append 6 page-scale-normalized features on top of 45-column X for scale-invariant 51f classifiers."""
+    n = len(X45)
+    if not n:
+        return np.zeros((0, 51), dtype=np.float64)
+    X = np.asarray(X45, dtype=np.float64)
+    area = np.expm1(np.clip(X[:, 0], 0.0, 20.0))
+    long_ = np.expm1(np.clip(X[:, 1], 0.0, 12.0))
+    short = np.expm1(np.clip(X[:, 2], 0.0, 12.0))
+    asp = X[:, 3]
+    rcrn = X[:, 15]
+    nb_max_sr = X[:, 36]
+    ref = (short >= 1.2) & (rcrn >= 3) & (asp >= 1.5)
+    if int(ref.sum()) < 3:
+        ref = short >= 1.2
+    if int(ref.sum()) < 3:
+        ref = np.ones(n, dtype=bool)
+    med_s = max(float(np.median(short[ref])), 1.2)
+    p90_s = max(float(np.percentile(short[ref], 90)), 1.8)
+    med_l = max(float(np.median(long_[ref])), 2.5)
+    med_a = max(float(np.median(area[ref])), 3.0)
+    ext = np.empty((n, 6), dtype=np.float64)
+    ext[:, 0] = np.minimum(short / med_s, 15.0)
+    ext[:, 1] = np.minimum(short / p90_s, 10.0)
+    ext[:, 2] = np.minimum(long_ / med_l, 30.0)
+    ext[:, 3] = np.log1p(np.minimum(area / med_a, 500.0))
+    ext[:, 4] = np.log1p(p90_s)
+    ext[:, 5] = np.minimum((short * nb_max_sr) / p90_s, 10.0)
+    return np.hstack([X, ext])
+
+
 def _predict_proba(clf, X: np.ndarray) -> np.ndarray:
-    """Backward-compatible predict_proba: slices 45-feature X to 41 or 30 cols when using a legacy classifier."""
+    """Backward/forward-compatible predict_proba: expands 45-col X -> 51-col for v15 scale-invariant models, or slices for legacy."""
     n_in = getattr(clf, "n_features_in_", None)
-    if n_in is not None and X.shape[1] > int(n_in):
-        return clf.predict_proba(X[:, :int(n_in)])
+    if n_in is not None:
+        n_i = int(n_in)
+        if X.shape[1] == 45 and n_i == 51:
+            return clf.predict_proba(_add_scale_rel_6(X))
+        if X.shape[1] > n_i:
+            return clf.predict_proba(X[:, :n_i])
     return clf.predict_proba(X)
 
 
@@ -2039,19 +2111,52 @@ def fit_classifier(
 def save_classifier(path, clf, classes, features=None) -> None:
     import joblib
 
-    feats = list(features) if features is not None else list(FEATURES[:getattr(clf, "n_features_in_", len(FEATURES))])
+    if features is not None:
+        feats = list(features)
+    elif int(getattr(clf, "n_features_in_", len(FEATURES))) == len(FEATURES_51):
+        feats = list(FEATURES_51)
+    else:
+        feats = list(FEATURES[:getattr(clf, "n_features_in_", len(FEATURES))])
     joblib.dump({"clf": clf, "classes": list(classes), "features": feats, "gap": GAP}, path, compress=("zlib", 6))
 
 
+class _ScaleRel51Clf:
+    """Transparent 45f->51f adapter so legacy clf.predict_proba(X45) calls work seamlessly."""
+
+    def __init__(self, base):
+        self._base = base
+
+    @property
+    def classes_(self):
+        return self._base.classes_
+
+    @property
+    def n_features_in_(self):
+        return len(FEATURES)
+
+    @property
+    def estimators_(self):
+        return getattr(self._base, "estimators_", [])
+
+    def predict_proba(self, X: np.ndarray) -> np.ndarray:
+        if X.shape[1] == len(FEATURES):
+            return self._base.predict_proba(_add_scale_rel_6(X))
+        return self._base.predict_proba(X)
+
+    def __getattr__(self, name: str):
+        return getattr(self._base, name)
+
+
 def load_classifier(path):
-    """Load 45-feature v9+, 41-feature v7/v8, or legacy 30-feature v6 classifier (100% backward compatible)."""
+    """Load 51-feature v15+, 45-feature v9+, 41-feature v7/v8, or legacy 30-feature v6 classifier (backward compatible)."""
     import joblib
 
     m = joblib.load(path)
     feats = list(m["features"])
-    if feats not in (list(FEATURES), list(FEATURES_41), list(FEATURES_30)):
+    if feats not in (list(FEATURES_51), list(FEATURES), list(FEATURES_41), list(FEATURES_30)):
         raise ValueError(f"{path}: face features {feats} differ from this code's {list(FEATURES)}; refit it")
-    return m["clf"], tuple(m["classes"])
+    clf = _ScaleRel51Clf(m["clf"]) if feats == list(FEATURES_51) else m["clf"]
+    return clf, tuple(m["classes"])
 
 
 RULE_SCORE = 0.9  # a face a shape rule confirms keeps at least this score
@@ -2135,7 +2240,9 @@ def _name_faces(faces, X, clf, classes):
     for i in range(len(faces)):
         if (names[i] == "Elbow" and X[i, col["corners"]] == 4
                 and X[i, col["right_corners"]] == 4 and X[i, col["arc_share"]] < 0.25
-                and (X[i, col["arc_share"]] < 0.04 or score[i] < 0.85)):
+                and (X[i, col["arc_share"]] < 0.04 or score[i] < 0.85
+                     or (X[i, col["skew_deg"]] < 2.5 and X[i, col["side_ratio"]] >= 0.92
+                         and X[i, col["coaxial_ends"]] >= 0.5 and X[i, col["aspect"]] >= 2.0 and X[i, col["arc_share"]] < 0.06))):
             names[i] = "Duct"
     nb = [[j for j in js if names[j] != "none"] for js in neighbours(faces)]   # neighbours the classifier calls an object
     mrr_cache: dict[int, tuple[float, float, np.ndarray]] = {}
@@ -2326,7 +2433,107 @@ def _name_faces(faces, X, clf, classes):
                 if promote_tee:
                     names[i], why[i] = "Tee", "three_ways"
                     score[i] = max(score[i], RULE_SCORE)
+
+    # F260 (v15): Unified BIM geometric consistency + inward Elbow hatch-notch healing
+    if len(faces):
+        cls_idx_map = {classes[int(k)]: ci for ci, k in enumerate(getattr(clf, "classes_", range(len(classes)))) if int(k) < len(classes)}
+        el_ci = cls_idx_map.get("Elbow", -1)
+        for i, f in enumerate(faces):
+            if names[i] == "none":
+                continue
+            x = X[i]
+            crn = int(round(x[col["corners"]]))
+            rcrn = int(round(x[col["right_corners"]]))
+            sr = float(x[col["side_ratio"]])
+            sk = float(x[col["skew_deg"]])
+            arc = float(x[col["arc_share"]])
+            ts = int(round(x[col["nb_t_side_cnt"]]))
+            coax = int(round(x[col["coaxial_ends"]]))
+            ovh = float(x[col["wide_end_overhang"]])
+            asp = float(x[col["aspect"]])
+            if names[i] in ("Concentric Reducer", "Eccentric Reducer"):
+                if crn == 4 and rcrn == 4 and sk < 2.0 and sr >= 0.94 and arc < 0.05:
+                    names[i] = "Chân rẽ" if (ts >= 1 and coax == 0) else "Duct"
+                elif crn == 4 and ((ts >= 1 and coax == 0) or (coax == 0 and ovh > 1.38)):
+                    names[i] = "Chân rẽ"
+            elif (names[i] == "Duct" and why[i] == "face" and crn == 4 and rcrn <= 2
+                  and 0.15 <= sr < 0.945 and 3.5 <= sk < 10.5 and arc < 0.10
+                  and ts == 0 and ovh <= 1.38 and len(nb[i]) >= 2):
+                simp = np.asarray(shapely.simplify(f, 0.5).exterior.coords)[:-1]
+                if len(simp) == 4 and _par_gap_deg(simp) <= 3.5:
+                    dd = np.roll(simp, -1, axis=0) - simp
+                    el = np.hypot(dd[:, 0], dd[:, 1])
+                    if el.min() >= 1.2:
+                        p01 = abs(float(dd[0] @ dd[2])) / (el[0] * el[2])
+                        p12 = abs(float(dd[1] @ dd[3])) / (el[1] * el[3])
+                        ends = ((simp[0], simp[1]), (simp[2], simp[3])) if p01 >= p12 else ((simp[1], simp[2]), (simp[3], simp[0]))
+                        m0_n = [j for j in nb[i] if shapely.distance(shapely.LineString(ends[0]), faces[j]) <= 1.2]
+                        m1_n = [j for j in nb[i] if shapely.distance(shapely.LineString(ends[1]), faces[j]) <= 1.2]
+                        if any(a != b for a in m0_n for b in m1_n):
+                            w0 = float(np.hypot(*(ends[0][1] - ends[0][0])))
+                            w1 = float(np.hypot(*(ends[1][1] - ends[1][0])))
+                            wn, nn = (m0_n, m1_n) if w0 >= w1 else (m1_n, m0_n)
+                            if any(float(X[j, col["wide_end_overhang"]]) <= 1.38 for j in wn):
+                                w_w = max(float(np.expm1(X[j, col["log_short"]])) for j in wn)
+                                w_n = min(float(np.expm1(X[j, col["log_short"]])) for j in nn)
+                                if w_w >= 0.88 * max(w0, w1) and w_n <= 0.96 * w_w:
+                                    names[i], why[i] = reducer_kind(f), "taper"
+                                    score[i] = max(score[i], RULE_SCORE)
+            elif (names[i] == "Chân rẽ" and crn == 4 and rcrn == 4 and sk < 2.0 and sr >= 0.94
+                  and arc < 0.05 and ts == 0 and coax == 1 and ovh <= 1.38 and asp >= 1.5 and x[col["has_v_crease"]] < 0.5):
+                names[i] = "Duct"
+            elif (names[i] == "Duct" and why[i] == "face" and crn >= 7 and x[col["cusp_cnt"]] >= 1
+                  and arc >= 0.08 and x[col["rect_fill"]] < 0.82 and el_ci >= 0 and float(pr[i, el_ci]) >= 0.28):
+                names[i] = "Elbow"
+                score[i] = max(score[i], float(pr[i, el_ci]))
+        _heal_elbow_notch_triangles(faces, names, score, nb)
     return names, score, why, nb, pr
+
+
+def _heal_elbow_notch_triangles(faces: list, names: list[str], score: list[float], nb: list[list[int]]) -> None:
+    """Absorb small inward hatch/spur triangles nested inside the concave inner arc of an Elbow (or falsely cusped Tee)."""
+    if len(faces) < 2:
+        return
+    dropped: set[int] = set()
+    for i, f in enumerate(faces):
+        if i in dropped or names[i] not in ("Elbow", "Tee") or f.area < 25.0:
+            continue
+        hf_e = f.area / max(f.convex_hull.area, 1e-9)
+        if hf_e >= 0.93:
+            continue
+        healed = 0
+        changed = True
+        while changed:
+            changed = False
+            e_poly = faces[i]
+            hf_cur = e_poly.area / max(e_poly.convex_hull.area, 1e-9)
+            for j in list(nb[i]):
+                if j in dropped or j == i:
+                    continue
+                wf = faces[j]
+                if wf.area > min(35.0, 0.18 * e_poly.area) or _corners(wf) > 4:
+                    continue
+                if any(k != i and k not in dropped and faces[k].area > max(12.0, 1.2 * wf.area) for k in nb[j]):
+                    continue
+                u = e_poly.union(wf).buffer(0)
+                if u.geom_type == "MultiPolygon":
+                    continue
+                hf_u = u.area / max(u.convex_hull.area, 1e-9)
+                hull_grow = u.convex_hull.area - e_poly.convex_hull.area
+                if hf_u > hf_cur + 0.005 and hull_grow <= 0.15 * wf.area + 0.5:
+                    faces[i] = u
+                    dropped.add(j)
+                    names[j] = "none"
+                    score[j] = 1.0
+                    for k in nb[j]:
+                        if k != i and k not in dropped and i not in nb[k]:
+                            nb[k].append(i)
+                            nb[i].append(k)
+                    healed += 1
+                    changed = True
+                    break
+        if healed and names[i] == "Tee" and cusps(faces[i]) <= 1:
+            names[i] = "Elbow"
 
 
 #: General classes without suffixes (user 2026-11-16): the Viewer labels every reducer "reducer" (-> Reducer vuông tròn) and every branch
@@ -2497,8 +2704,13 @@ def drop_spurious_ducts(objects: list[dict], min_width: float = DUCT_MIN_W, iso_
     for i, o in enumerate(objects):
         if (o.get("shape_name") or "").startswith("Duct") and len(o.get("vertices") or []) >= 3 and P[i].area > 0:
             w, h = cv2.minAreaRect(np.asarray(o["vertices"], np.float32))[1]
-            if min(w, h) < min_width:
-                continue
+            min_wh, max_wh = min(w, h), max(w, h)
+            has_nb2 = len([j for j in tree.query(P[i].buffer(1.0), predicate="intersects") if j != i]) >= 2
+            hf_i = P[i].area / max(float(P[i].convex_hull.area), 1e-9)
+            if min_wh < min_width:
+                # F260: Keep genuine high-conf short axial bridging spools (0.55..1.0 pt x >=2.0 pt) connected >=2 neighbours!
+                if not (min_wh >= 0.55 and max_wh >= 2.0 and hf_i >= 0.85 and float(o.get("score", 0.0)) >= 0.70 and has_nb2):
+                    continue
             if iso_area > 0 and P[i].area < iso_area and not any(j != i for j in tree.query(P[i].buffer(1.0), predicate="intersects")):
                 continue
         keep.append(o)
@@ -3591,11 +3803,23 @@ def faces_first_hybrid(
                     if nm_k == "Chân rẽ vuông tròn" and float(o.get("score", 0.0)) >= 0.92:
                         kept_conn.append(o)
                         continue
-                    # Standalone fitting/Chân rẽ is always dropped; standalone Duct must be a genuine elongated run
-                    # (>= min_iso_l, asp >= 2.2, width >= min_iso_w) or large high-conf trunk (>= 300 pt², asp >= 1.8, sc >= 0.85)
+                    # Standalone fitting/Chân rẽ is always dropped; standalone Duct must have width >= min_iso_w
+                    # and be an elongated run (>= min_iso_l, asp >= 2.2), large high-conf trunk (>= 300 pt², asp >= 1.8, sc >= 0.85),
+                    # or very clean high-conf elongated branch (asp >= 1.35, area >= 12, sc >= 0.90, hull >= 0.92, _ai < 1.0).
                     if nm_k != "Duct" or ss_k < min_iso_w:
                         continue
-                    if not ((ls_k >= min_iso_l and asp_k >= 2.2) or (ps[k].area >= 300.0 and asp_k >= 1.8 and float(o.get("score", 0.0)) >= 0.85)):
+                    ok_iso_d = (
+                        (ls_k >= min_iso_l and asp_k >= 2.2)
+                        or (ps[k].area >= 300.0 and asp_k >= 1.8 and float(o.get("score", 0.0)) >= 0.85)
+                        or (
+                            float(o.get("score", 0.0)) >= 0.90
+                            and ps[k].area >= 12.0
+                            and asp_k >= 1.35
+                            and ps[k].area / max(float(ps[k].convex_hull.area), 1e-9) >= 0.92
+                            and float(o.get("_ai", 0.0)) < 1.0
+                        )
+                    )
+                    if not ok_iso_d:
                         continue
                 elif (not cc_has_duct[c]) and cc_cnt[c] <= 2:
                     # 2 touching FCU collars with 0 Ducts

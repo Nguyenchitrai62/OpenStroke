@@ -1055,7 +1055,27 @@ def extract_t1_and_t2_cycles(
             parent[root(rf)] = n_new
             splits[c_i].append((s_val, n_new))
 
-    # 2b. Non-free corners (deg >= 2) touching chain body within 0.15 pt (strictly one-sided, never pass-through!)
+    # 2-core peeling on base_uv: distinguishes closed loop/X-crossing edges from open deg==1 breakline stubs.
+    edge_alive = [True] * E
+    core_deg = [int(x) for x in deg_r]
+    adj_peel: dict[int, list[tuple[int, int]]] = defaultdict(list)
+    for ei, (u_e, v_e) in enumerate(base_uv):
+        if u_e != v_e:
+            adj_peel[u_e].append((ei, v_e))
+            adj_peel[v_e].append((ei, u_e))
+    q_peel = [r for r, d_val in enumerate(core_deg) if d_val == 1]
+    while q_peel:
+        u_p = q_peel.pop()
+        for ei, v_p in adj_peel[u_p]:
+            if edge_alive[ei]:
+                edge_alive[ei] = False
+                core_deg[v_p] -= 1
+                if core_deg[v_p] == 1:
+                    q_peel.append(v_p)
+
+    # 2b. Non-free corners (deg >= 2) touching chain body within 0.15 pt (strictly one-sided on 2-core walls;
+    #     open non-2-core breakline chains may be cut across if >= 2 walls span <= 65 pt with short <= 12 pt stubs).
+    tent_splits: dict[int, list[tuple[float, int]]] = defaultdict(list)
     nf_roots = [r for r in range(n_nodes) if parent[r] == r and deg_r[r] >= 2]
     if nf_roots:
         nf_arr = np.asarray(nf_roots, dtype=np.int64)
@@ -1077,7 +1097,10 @@ def extract_t1_and_t2_cycles(
                     min_side = sd
                 if sd > max_side:
                     max_side = sd
-            if min_side < -0.20 and max_side > 0.20:
+            pass_through = min_side < -0.20 and max_side > 0.20
+            if pass_through:
+                if (not edge_alive[c_i]) and len(base_pts[c_i]) <= 12 and float(clens[c_i]) <= 90.0:
+                    tent_splits[c_i].append((s_val, rf))
                 continue
             if max(abs(min_side), abs(max_side)) < 0.25:
                 q_pt = clines[c_i].interpolate(s_val)
@@ -1085,7 +1108,97 @@ def extract_t1_and_t2_cycles(
                     continue
             splits[c_i].append((s_val, rf))
 
-    if not splits:
+    for c_i, hits in tent_splits.items():
+        if len(hits) < 2:
+            continue
+        hits.sort(key=lambda q: q[0])
+        if hits[0][0] <= 12.0 and (float(clens[c_i]) - hits[-1][0]) <= 12.0 and (hits[-1][0] - hits[0][0]) <= 65.0:
+            if len({nid for _, nid in hits}) >= 2:
+                splits[c_i].extend(hits)
+
+    # 2c. Short open non-2-core Z-breakline / transverse cutline components crossing two 2-core walls without wall nodes.
+    brk_bridges: list[tuple[int, int, np.ndarray]] = []
+    core_edges = [i for i, al in enumerate(edge_alive) if al and clens[i] >= 1.0]
+    brk_cands = [i for i in range(E) if (not edge_alive[i]) and (i not in splits) and float(clens[i]) <= 90.0]
+    if brk_cands and core_edges:
+        # Group connected non-2-core chains into components (a sharp Z-breakline is split at kinks into ~3-5 chains).
+        brk_set = set(brk_cands)
+        comp_id: dict[int, int] = {}
+        comp_tot_len: dict[int, float] = {}
+        cid_cnt = 0
+        for e0 in brk_cands:
+            if e0 in comp_id:
+                continue
+            q_e = [e0]
+            comp_edges = []
+            comp_id[e0] = cid_cnt
+            tot_l = 0.0
+            while q_e:
+                ce = q_e.pop()
+                comp_edges.append(ce)
+                tot_l += float(clens[ce])
+                u_c, v_c = base_uv[ce]
+                for node_c in (u_c, v_c):
+                    # Walk only through non-2-core vertices (never bridge across a shared 2-core wall node)
+                    if not any(edge_alive[ne] for ne, _ in adj_peel[node_c]):
+                        for ne, _ in adj_peel[node_c]:
+                            if ne in brk_set and ne not in comp_id:
+                                comp_id[ne] = cid_cnt
+                                q_e.append(ne)
+            comp_tot_len[cid_cnt] = tot_l
+            cid_cnt += 1
+
+        eligible_brk = [e for e in brk_cands if comp_tot_len[comp_id[e]] <= 110.0]
+        if eligible_brk:
+            core_tree = shapely.STRtree(clines[core_edges])
+            bi_q, wi_q = core_tree.query(clines[eligible_brk], predicate="crosses")
+            # Collect per-component crossings: (cid) -> list of (edge_i, sc_v, w_e, sw_v, stub_overhang, q_xy)
+            comp_hits: dict[int, list[tuple[int, float, int, float, float, np.ndarray]]] = defaultdict(list)
+            for b_loc, w_loc in zip(bi_q.tolist(), wi_q.tolist()):
+                c_i = eligible_brk[b_loc]
+                w_e = core_edges[w_loc]
+                if base_uv[c_i][0] in base_uv[w_e] or base_uv[c_i][1] in base_uv[w_e]:
+                    continue
+                inter = clines[c_i].intersection(clines[w_e])
+                pts_x = [inter] if inter.geom_type == "Point" else (list(inter.geoms) if inter.geom_type == "MultiPoint" else [])
+                for px in pts_x:
+                    sc_v = float(clines[c_i].project(px))
+                    sw_v = float(clines[w_e].project(px))
+                    if sc_v <= 0.15 or sc_v >= clens[c_i] - 0.15 or sw_v <= 0.15 or sw_v >= clens[w_e] - 0.15:
+                        continue
+                    tc = _local_dir(base_pts[c_i], sc_v)
+                    tw = _local_dir(base_pts[w_e], sw_v)
+                    if abs(float(tc @ tw)) <= 0.45:
+                        u_ci, v_ci = base_uv[c_i]
+                        # Measure how far the free deg==1 tail protrudes beyond the crossed wall
+                        ov_u = sc_v if deg_r[u_ci] == 1 else (float(clens[c_i]) - sc_v if deg_r[v_ci] == 1 else min(sc_v, float(clens[c_i]) - sc_v))
+                        comp_hits[comp_id[c_i]].append((c_i, sc_v, w_e, sw_v, ov_u, np.array([px.x, px.y], dtype=np.float64)))
+            for cid_k, ch_list in comp_hits.items():
+                if len(ch_list) < 2 or len({h[2] for h in ch_list}) < 2:
+                    continue
+                if all(h[4] <= 12.0 for h in ch_list):
+                    pts_x_arr = np.asarray([h[5] for h in ch_list])
+                    span_vec = pts_x_arr.max(0) - pts_x_arr.min(0)
+                    span = float(np.hypot(*span_vec))
+                    if 2.0 <= span <= 65.0:
+                        # Collapse the drafting Z-kink between walls into a clean straight chord so adjacent
+                        # Duct/Elbow polygons keep crisp port geometry without spiky Z corners.
+                        axis = span_vec / max(span, 1e-9)
+                        ord_hits = sorted(ch_list, key=lambda h: float(h[5] @ axis))
+                        wall_nids = []
+                        for _, _, w_e, sw_v, _, q_xy in ord_hits:
+                            n_new = n_nodes + len(extra_nodes)
+                            extra_nodes.append(q_xy)
+                            parent.append(n_new)
+                            splits[w_e].append((sw_v, n_new))
+                            wall_nids.append((n_new, q_xy))
+                        for k_b in range(len(wall_nids) - 1):
+                            na, qa = wall_nids[k_b]
+                            nb_, qb = wall_nids[k_b + 1]
+                            if na != nb_ and float(np.hypot(*(qb - qa))) >= 0.5:
+                                brk_bridges.append((na, nb_, np.vstack([qa, qb])))
+
+    if not splits and not brk_bridges:
         return t1_faces, []
 
     allnodes = np.vstack([nodes, np.asarray(extra_nodes)]) if extra_nodes else nodes
@@ -1135,6 +1248,11 @@ def extract_t1_and_t2_cycles(
                 new_uv.append((prev_n, v0))
                 new_pts.append(sub)
                 new_cur.append(is_c and len(sub) >= 3)
+
+    for na, nb_, q_pts in brk_bridges:
+        new_uv.append((root(na), root(nb_)))
+        new_pts.append(q_pts)
+        new_cur.append(False)
 
     new_uv, new_pts, new_cur = contract_deg2_chains(allnodes, new_uv, new_pts, new_cur)
     t2_faces = extract_nonplanar_cycles(

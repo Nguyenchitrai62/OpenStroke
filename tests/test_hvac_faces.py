@@ -1440,3 +1440,99 @@ def test_f258_v13_vav_filter_riser_elbow_taper_guards_and_scale_iso():
 
     sm_objs, _, _ = faces_first_hybrid(segs_sm, np.ones(nsm), np.zeros(nsm, bool), Lsm, _SmClf(), CLASSES, None, thr=0.5)
     assert any(Polygon(o["vertices"]).centroid.y > 90.0 for o in sm_objs), "Small-scale standalone Duct was wrongly dropped!"
+
+
+def test_f260_v15_bim_rules_z_breakline_notch_heal_bridging_spool_and_51f(tmp_path):
+    """F260 (v15): verify (1) BIM R1..R4 shallow inline Concentric Reducer (<10 deg), SideTap != Reducer,
+    inline rect4 Chân rẽ/Elbow -> Duct; (2) Z-breakline cutting continuous & noded duct walls with protruding stubs
+    splits into separate faces; (3) _heal_elbow_notch_triangles absorbs concave inner-arc hatch bites;
+    (4) drop_spurious_ducts keeps >=0.55pt score>=0.70 nb>=2 bridging spools while dropping lone 0.5pt slivers;
+    (5) 51f scale-invariant classifier load/predict compatibility preserving len(FEATURES) == 45."""
+    from shapely.geometry import Polygon
+
+    from openstroke.hvac_cycles import elementary_chains, extract_t1_and_t2_cycles
+    from openstroke.hvac_faces import (
+        FEATURES_51,
+        _add_scale_rel_6,
+        _corners,
+        _heal_elbow_notch_triangles,
+        _name_faces,
+        _predict_proba,
+        drop_spurious_ducts,
+        face_features,
+        faces_first_hybrid,
+        load_classifier,
+        neighbours,
+    )
+
+    # 1. Shallow inline Concentric Reducer (~6.8 deg total / ~3.4 deg per flank: w 20 -> 17 over 25 pt)
+    shapes_red = (
+        _duct(0, 0, w=40, h=20)
+        + [shape(line(40, 0, 65, 1.5)), shape(line(65, 1.5, 65, 18.5)), shape(line(65, 18.5, 40, 20)), shape(line(40, 20, 40, 0))]
+        + _duct(65, 1.5, w=40, h=17)
+    )
+    segs_r = page_segments(shapes_red)
+    f_r = page_faces(segs_r, np.ones(len(shapes_red), bool))
+    X_r = face_features(f_r, segs_r, np.ones(len(shapes_red), bool), np.zeros(len(shapes_red), bool))
+
+    class _DuctBiasClf:
+        classes_ = np.arange(len(CLASSES))
+
+        def predict_proba(self, X):
+            out = np.zeros((len(X), len(CLASSES)), dtype=np.float64)
+            out[:, CLASSES.index("Duct")] = 0.92
+            out[:, 0] = 0.08
+            return out
+
+    rn, _, rwhy, _, _ = _name_faces(f_r, X_r, _DuctBiasClf(), CLASSES)
+    mid_idx = min(range(len(f_r)), key=lambda idx: abs(f_r[idx].centroid.x - 52.5))
+    assert rn[mid_idx] == "Concentric Reducer" and rwhy[mid_idx] == "taper"
+
+    # 2. Z-breakline across continuous curved-Elbow + Duct walls with protruding deg==1 overhang stubs splits T2
+    #    cleanly along the collapsed straight chord so BOTH Elbow & Duct classify cleanly without jagged Z teeth!
+    ang_z = np.linspace(np.pi, 1.5 * np.pi, 10)
+    oa_z = [[float(60 + 60 * np.cos(a)), float(60 + 60 * np.sin(a))] for a in ang_z]
+    ia_z = [[float(60 + 30 * np.cos(a)), float(60 + 30 * np.sin(a))] for a in ang_z]
+    shapes_z = [
+        {"items": [["c", oa_z[i], oa_z[i], oa_z[i + 1], oa_z[i + 1]] for i in range(len(oa_z) - 1)], "type": "s", "color": [0, 0, 0], "width": 0.5, "layer": "D"},
+        {"items": [["c", ia_z[i], ia_z[i], ia_z[i + 1], ia_z[i + 1]] for i in range(len(ia_z) - 1)], "type": "s", "color": [0, 0, 0], "width": 0.5, "layer": "D"},
+        shape(line(0, 60, 30, 60)),
+        shape(line(60, 0, 200, 0), line(60, 30, 200, 30), line(200, 0, 200, 30)),
+        shape(line(75, -6, 75, 10), line(75, 10, 69, 15), line(69, 15, 81, 15), line(81, 15, 75, 20), line(75, 20, 75, 36)),
+    ]
+    sz = page_segments(shapes_z)
+    cur_z = np.array([True, True, False, False, False])
+    t1_z, t2_z = extract_t1_and_t2_cycles(elementary_chains(sz.seg, sz.owner, cur_z))
+    assert len(t2_z) >= 2 and all(_corners(f) <= 20 for f in t2_z), f"Expected clean split faces, got {[(round(f.area,1), _corners(f)) for f in t2_z]}"
+    clf_s0, cls_s0 = load_classifier(Path(__file__).resolve().parents[1] / "models" / "hvac_faces.joblib")
+    oz, _, _ = faces_first_hybrid(sz, np.ones(len(shapes_z)), cur_z, sz.shape_length().astype(float), clf_s0, cls_s0, None, thr=0.5)
+    assert sorted(o["shape_name"] for o in oz) == ["Duct", "Elbow"], f"Expected ['Duct', 'Elbow'], got {[o['shape_name'] for o in oz]}"
+
+    # 3. Inward notch triangle healing inside concave inner Elbow arc
+    outer_el = Polygon([(0, 0), (40, 0), (40, 40), (20, 40), (20, 22), (10, 18), (0, 20)])
+    notch_tri = Polygon([(10, 18), (20, 22), (20, 28)])
+    u_test = outer_el.union(notch_tri)
+    assert u_test.area / u_test.convex_hull.area > outer_el.area / outer_el.convex_hull.area
+    f_list = [outer_el, notch_tri]
+    nm_list = ["Tee", "none"]
+    sc_list = [0.80, 0.90]
+    _heal_elbow_notch_triangles(f_list, nm_list, sc_list, neighbours(f_list))
+    assert f_list[0].area > outer_el.area + 20.0 and nm_list[1] == "none"
+
+    # 4. Bridging 0.78pt nb>=2 high-conf spool preserved vs standalone 0.5pt sliver dropped
+    objs_sp = [
+        {"shape_name": "Duct", "vertices": [[0, 0], [40, 0], [40, 10], [0, 10]], "score": 0.95},
+        {"shape_name": "Duct", "vertices": [[40, 2], [40.8, 2], [40.8, 8], [40, 8]], "score": 0.90},
+        {"shape_name": "Concentric Reducer", "vertices": [[40.8, 2], [55, 0], [55, 10], [40.8, 8]], "score": 0.95},
+        {"shape_name": "Duct", "vertices": [[200, 0], [240, 0], [240, 0.5], [200, 0.5]], "score": 0.95},
+    ]
+    kept_sp = drop_spurious_ducts(objs_sp)
+    assert len(kept_sp) == 3 and kept_sp[1]["vertices"][1][0] == 40.8
+
+    # 5. Shipped 51f model loads & predicts seamlessly while len(FEATURES) remains 45
+    assert len(FEATURES) == 45 and len(FEATURES_51) == 51
+    clf_s, cls_s = load_classifier(Path(__file__).resolve().parents[1] / "models" / "hvac_faces.joblib")
+    pr_s = _predict_proba(clf_s, X_r)
+    assert pr_s.shape == (len(f_r), len(cls_s)) and np.allclose(pr_s.sum(1), 1.0, atol=1e-5)
+    X51 = _add_scale_rel_6(X_r)
+    assert X51.shape == (len(f_r), 51) and np.isfinite(X51).all()
