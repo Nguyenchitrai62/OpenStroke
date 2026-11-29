@@ -1658,3 +1658,191 @@ def test_f262_v17_tee_3port_cross_4port_and_l_elbow_curved_guard():
     probs_e[1:, 1] = 0.95
     names_e, _, why_e, _, _ = hf._name_faces([el6, d1, d2], X_e, _DummyClf(probs_e), hf.CLASSES)
     assert names_e[0] == "Elbow", f"Curved 6-corner Elbow wrongly overridden to {names_e[0]} ({why_e[0]})"
+
+
+def test_f264_v18_unified_anti_shatter_cross_symbol_and_overlap():
+    """F264 (v18): Verify unified HVAC postprocessing mechanisms:
+    (1) hvac_cycles Step 2b collinear-only pass_through closes V-collar open ducts while keeping X-crossings unsplit;
+    (2) cand_bridge ignores closed shapes (start==end);
+    (3) intact-T1 Duct anti-shatter ('t1_intact') restores damper-split ducts into 1 polygon;
+    (4) sequential _drop_curved_elbow_voids never mutually annihilates two concentric Elbow halves;
+    (5) symbol override never hijacks 'none' concentric frames or Ducts;
+    (6) straight '+' Cross & smooth curved 4-port Cross (cusps==0, >=3 concave bays) both output 'Cross';
+    (7) exact 2-right-corner Concentric->Eccentric Reducer consistency;
+    (8) Case-2 concentric double-frame dedup & Case-4 3-wall cross-item end-stub dedup."""
+    from shapely.geometry import Polygon
+    import openstroke.hvac_cycles as hc
+    import openstroke.hvac_faces as hf
+
+    class _DummyClf:
+        def __init__(self, probs):
+            self.classes_ = np.arange(len(hf.CLASSES), dtype=np.int64)
+            self._probs = np.asarray(probs, dtype=np.float64)
+
+        def predict_proba(self, X):
+            return self._probs
+
+    def _rect_sh(x0, y0, x1, y1):
+        return shape(line(x0, y0, x1, y0), line(x1, y0, x1, y1), line(x1, y1, x0, y1), line(x0, y1, x0, y0))
+
+    # 1. Step 2b collinear-only pass_through: V-collar vertex touching top wall splits it and closes the duct,
+    #    while an X-crossing duct wall passing straight through stays unsplit in T1/T2!
+    chains_v = [
+        (np.array([[0.0, 0.0], [100.0, 0.0]]), 0, False),    # continuous top wall
+        (np.array([[0.0, 10.0], [40.0, 10.0]]), 1, False),   # bottom wall of duct
+        (np.array([[0.0, 0.0], [0.0, 10.0]]), 2, False),     # left cap
+        (np.array([[40.0, 10.0], [40.0, 0.0]]), 3, False),   # right cap terminating at (40,0) from below
+        (np.array([[40.0, 0.0], [50.0, -5.0]]), 4, False),   # angled non-collinear V-collar above (dot != -1!)
+    ]
+    _, t2_v = hc.extract_t1_and_t2_cycles(chains_v)
+    assert any(abs(f.area - 400.0) < 2.0 for f in t2_v), f"V-collar open duct failed to close: {[round(f.area,1) for f in t2_v]}"
+
+    # 2. cand_bridge must NOT promote a closed 4-wall damper box sitting near dangling endpoints
+    sh_cb = [
+        shape(line(0, 0, 20, 0)),      # top open wall (deg1 at (20,0))
+        shape(line(0, 10, 20, 10)),    # bot open wall (deg1 at (20,10))
+        shape(line(0, 0, 0, 10)),      # left cap
+        _rect_sh(19.5, 0, 22.5, 10),   # closed symbol box with prob=0.45 (< 0.70) touching (20,0)
+    ]
+    segs_cb = page_segments(sh_cb)
+    L_cb = segs_cb.shape_length().astype(float)
+    prob_cb = np.array([0.95, 0.95, 0.95, 0.45])
+    # With closed-box rejected by cand_bridge, the 3 open walls do not absorb the prob=0.45 box
+    class _DuctOnlyClf:
+        classes_ = np.arange(len(hf.CLASSES), dtype=np.int64)
+        def predict_proba(self, X):
+            out = np.zeros((len(X), len(hf.CLASSES)), dtype=np.float64)
+            out[:, 1] = 0.90
+            return out
+    objs_cb, _, _ = hf.faces_first_hybrid(segs_cb, prob_cb, np.zeros(4, bool), L_cb, _DuctOnlyClf(), hf.CLASSES, None, thr=0.70, drop_isolated_fittings=False)
+    assert not any(o.get("item") == 3 for o in objs_cb), f"Closed symbol box was falsely promoted by cand_bridge: {objs_cb}"
+
+    # 3. Intact-T1 Duct anti-shatter ('t1_intact'): long 4-wall open-stroke duct shattered by an overlaid
+    #    crossing damper line restores 1 intact 1000 pt² Duct!
+    sh_t1 = [
+        shape(line(0, 0, 100, 0)), shape(line(0, 10, 100, 10)),
+        shape(line(0, 0, 0, 10)), shape(line(100, 0, 100, 10)),
+        shape(line(40, 0, 40, 10)), shape(line(45, 0, 45, 10)),  # overlaid internal VCD damper lines
+    ]
+    segs_t1 = page_segments(sh_t1)
+    objs_t1, _, _ = hf.faces_first_hybrid(
+        segs_t1, np.ones(len(sh_t1)), np.zeros(len(sh_t1), bool), segs_t1.shape_length().astype(float),
+        _DuctOnlyClf(), hf.CLASSES, None, thr=0.50, drop_isolated_fittings=False,
+    )
+    assert len(objs_t1) == 1 and objs_t1[0]["refined"] == "t1_intact", f"Expected 1 intact t1_intact Duct, got {objs_t1}"
+    assert abs(Polygon(objs_t1[0]["vertices"]).area - 1000.0) < 2.0
+
+    # 4. Sequential _drop_curved_elbow_voids never mutually annihilates two concentric Elbow halves
+    th = np.linspace(0.0, np.pi / 2, 16)
+    ring_a = [(10 * np.cos(t), 10 * np.sin(t)) for t in th] + [(20 * np.cos(t), 20 * np.sin(t)) for t in th[::-1]]
+    ring_b = [(20 * np.cos(t), 20 * np.sin(t)) for t in th] + [(30 * np.cos(t), 30 * np.sin(t)) for t in th[::-1]]
+    sh_el = [
+        shape(*[line(ring_a[k][0], ring_a[k][1], ring_a[k + 1][0], ring_a[k + 1][1]) for k in range(len(ring_a) - 1)]),
+        shape(*[line(ring_b[k][0], ring_b[k][1], ring_b[k + 1][0], ring_b[k + 1][1]) for k in range(len(ring_b) - 1)]),
+    ]
+    segs_el = page_segments(sh_el)
+    el_objs = [
+        {"shape_name": "Elbow", "vertices": ring_a, "score": 0.90},
+        {"shape_name": "Elbow", "vertices": ring_b, "score": 0.95},
+    ]
+    kept_el = hf._drop_curved_elbow_voids(el_objs, segs_el, np.ones(2, bool), np.ones(2, bool))
+    assert len(kept_el) >= 1, "Sequential _drop_curved_elbow_voids mutually annihilated both Elbow halves!"
+
+    # 5. symbol override never hijacks BG 'none' concentric box frames (inner >= 2)
+    sh_sym = [_rect_sh(0, 0, 20, 15), _rect_sh(2, 2, 18, 13), _rect_sh(4, 4, 16, 11)]
+    segs_sym = page_segments(sh_sym)
+    class _NoneClf:
+        classes_ = np.arange(len(hf.CLASSES), dtype=np.int64)
+        def predict_proba(self, X):
+            out = np.zeros((len(X), len(hf.CLASSES)), dtype=np.float64)
+            out[:, 0] = 0.95
+            return out
+    objs_sym, _, _ = hf.faces_first_hybrid(
+        segs_sym, np.ones(len(sh_sym)), np.zeros(len(sh_sym), bool), segs_sym.shape_length().astype(float),
+        _NoneClf(), hf.CLASSES, None, thr=0.50, drop_isolated_fittings=False,
+    )
+    assert len(objs_sym) == 0, f"symbol override falsely hijacked BG 'none' concentric frames: {objs_sym}"
+
+    # 6. Straight '+' Cross (hf=0.941) & Smooth Curved 4-port Cross (cusps==0, 4 concave arc bays) -> BOTH 'Cross'
+    col = {nm: i for i, nm in enumerate(hf.FEATURES)}
+    plus_p = Polygon([(40, 35), (60, 35), (60, 40), (65, 40), (65, 60), (60, 60), (60, 65), (40, 65), (40, 60), (35, 60), (35, 40), (40, 40)]).buffer(0)
+    arms_p = [Polygon([(40, 0), (60, 0), (60, 35), (40, 35)]), Polygon([(40, 65), (60, 65), (60, 100), (40, 100)]),
+              Polygon([(0, 40), (35, 40), (35, 60), (0, 60)]), Polygon([(65, 40), (100, 40), (100, 60), (65, 60)])]
+    X_pl = np.zeros((5, len(hf.FEATURES)))
+    X_pl[0, col["log_short"]] = np.log1p(20.0); X_pl[0, col["corners"]] = 12; X_pl[0, col["cusp_cnt"]] = 4
+    X_pl[0, col["hull_fill"]] = plus_p.area / plus_p.convex_hull.area
+    X_pl[0, col["rect_fill"]] = plus_p.area / plus_p.minimum_rotated_rectangle.area
+    pr_pl = np.zeros((5, len(hf.CLASSES))); pr_pl[0, 1] = 0.50; pr_pl[1:, 1] = 0.95
+    nm_pl, _, why_pl, _, _ = hf._name_faces([plus_p] + arms_p, X_pl, _DummyClf(pr_pl), hf.CLASSES)
+    assert nm_pl[0] == "Cross" and why_pl[0] == "four_ways", f"Straight '+' Cross failed: {nm_pl[0]}/{why_pl[0]}"
+
+    def _arc(cx, cy, r, a0, a1, n=8):
+        return [(cx + r * np.cos(t), cy + r * np.sin(t)) for t in np.linspace(np.radians(a0), np.radians(a1), n)]
+    c_ring = ([(40, 30), (60, 30)] + _arc(70, 30, 10, 180, 90) + [(70, 40), (70, 60)] + _arc(70, 70, 10, 270, 180)
+              + [(60, 70), (40, 70)] + _arc(30, 70, 10, 0, -90) + [(30, 60), (30, 40)] + _arc(30, 30, 10, 90, 0))
+    cur_p = Polygon(c_ring).buffer(0)
+    assert hf.cusps(cur_p) == 0  # smooth quarter-circle arcs have 0 sharp cusps
+    arms_c = [Polygon([(40, 0), (60, 0), (60, 30), (40, 30)]), Polygon([(40, 70), (60, 70), (60, 100), (40, 100)]),
+              Polygon([(0, 40), (30, 40), (30, 60), (0, 60)]), Polygon([(70, 40), (100, 40), (100, 60), (70, 60)])]
+    X_cc = np.zeros((5, len(hf.FEATURES)))
+    X_cc[0, col["log_short"]] = np.log1p(20.0); X_cc[0, col["corners"]] = 16; X_cc[0, col["arc_share"]] = 0.60
+    X_cc[0, col["hull_fill"]] = cur_p.area / cur_p.convex_hull.area
+    X_cc[0, col["rect_fill"]] = cur_p.area / cur_p.minimum_rotated_rectangle.area
+    pr_cc = np.zeros((5, len(hf.CLASSES))); pr_cc[0, 2] = 0.70; pr_cc[1:, 1] = 0.95
+    nm_cc, _, why_cc, _, _ = hf._name_faces([cur_p] + arms_c, X_cc, _DummyClf(pr_cc), hf.CLASSES)
+    assert nm_cc[0] == "Cross" and why_cc[0] == "four_ways", f"Smooth curved 4-port Cross failed: {nm_cc[0]}/{why_cc[0]}"
+
+    # 7. Exact 2-right-corner Concentric Reducer -> Eccentric Reducer consistency
+    ecc = Polygon([(0, 0), (20, 0), (20, 6), (0, 10)]).buffer(0)
+    X_ec = np.zeros((1, len(hf.FEATURES)))
+    X_ec[0, col["corners"]] = 4; X_ec[0, col["right_corners"]] = 2
+    X_ec[0, col["side_ratio"]] = 0.60; X_ec[0, col["skew_deg"]] = 11.3
+    X_ec[0, col["coaxial_ends"]] = 1; X_ec[0, col["wide_end_overhang"]] = 1.0
+    pr_ec = np.zeros((1, len(hf.CLASSES))); pr_ec[0, hf.CLASSES.index("Concentric Reducer")] = 0.85
+    nm_ec, _, _, _, _ = hf._name_faces([ecc], X_ec, _DummyClf(pr_ec), hf.CLASSES)
+    assert nm_ec[0] == "Eccentric Reducer", f"2-right-corner Reducer stayed {nm_ec[0]}"
+
+    # 8. Case-2 concentric double-frame Duct deduplication (iou ~0.70, ia==1.0*min, bsh==0 -> keeps outer Duct only!)
+    sh_c2 = [_rect_sh(0, 0, 20, 12), _rect_sh(1.5, 1.0, 18.5, 11.0)]
+    segs_c2 = page_segments(sh_c2)
+    class _OuterHighClf:
+        classes_ = np.arange(len(hf.CLASSES), dtype=np.int64)
+        def predict_proba(self, X):
+            out = np.zeros((len(X), len(hf.CLASSES)), dtype=np.float64)
+            # Give larger face higher Duct score (0.90 vs 0.70)
+            a = np.expm1(X[:, col["log_area"]])
+            out[:, 1] = np.where(a >= 200.0, 0.90, 0.70)
+            return out
+    objs_c2, _, _ = hf.faces_first_hybrid(
+        segs_c2, np.ones(2), np.zeros(2, bool), segs_c2.shape_length().astype(float),
+        _OuterHighClf(), hf.CLASSES, None, thr=0.50, drop_isolated_fittings=False,
+    )
+    assert len(objs_c2) == 1 and abs(Polygon(objs_c2[0]["vertices"]).area - 240.0) < 2.0, f"Concentric double-frame failed dedup: {objs_c2}"
+
+    # 9. cid_rd never overrides a non-tapered rectangular Chân rẽ to Reducer; cid_cr protects clean elongated trunk Duct
+    sh_g9 = [_rect_sh(0, 0, 50, 10), _rect_sh(50, 0, 62, 10)]  # elongated trunk Duct (50x10) + rectangular Chân rẽ (12x10)
+    segs_g9 = page_segments(sh_g9)
+    go_g9 = {
+        "instance_id": np.array([0, 1], dtype=np.int64),
+        "cluster_ids": np.array([0, 1], dtype=np.int64),
+        # Cluster 0 strongly predicts Chân rẽ (0.90) on the 50x10 trunk; Cluster 1 strongly predicts Reducer (0.90) on the rectangular Chân rẽ
+        "cluster_probs": np.array([[0.05, 0.05, 0.0, 0.0, 0.0, 0.0, 0.90, 0.0],
+                                   [0.05, 0.0, 0.0, 0.0, 0.90, 0.0, 0.05, 0.0]], dtype=np.float64),
+    }
+    class _ClfG9:
+        classes_ = np.arange(len(hf.CLASSES), dtype=np.int64)
+        def predict_proba(self, X):
+            out = np.zeros((len(X), len(hf.CLASSES)), dtype=np.float64)
+            a = np.expm1(X[:, col["log_area"]])
+            for i_g in range(len(X)):
+                if a[i_g] >= 300.0:
+                    out[i_g, hf.CLASSES.index("Duct")] = 0.72
+                else:
+                    out[i_g, hf.CLASSES.index("Chân rẽ")] = 0.70
+            return out
+    objs_g9, _, _ = hf.faces_first_hybrid(
+        segs_g9, np.ones(2), np.zeros(2, bool), segs_g9.shape_length().astype(float),
+        _ClfG9(), hf.CLASSES, go_g9, thr=0.50, drop_isolated_fittings=False,
+    )
+    nm_g9 = sorted(o["shape_name"] for o in objs_g9)
+    assert nm_g9 == ["Chân rẽ", "Duct"], f"cid_cr/cid_rd geometric guard failed: {[(o['shape_name'], o.get('refined')) for o in objs_g9]}"

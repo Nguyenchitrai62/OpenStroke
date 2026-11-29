@@ -1090,21 +1090,31 @@ def extract_t1_and_t2_cycles(
                 continue
             t_dir = _local_dir(base_pts[c_i], s_val)
             nx_, ny_ = -t_dir[1], t_dir[0]
-            min_side, max_side = 1e9, -1e9
-            for _, d_inc in root_edge_dir[rf]:
-                sd = float(nx_ * d_inc[0] + ny_ * d_inc[1])
-                if sd < min_side:
-                    min_side = sd
-                if sd > max_side:
-                    max_side = sd
-            pass_through = min_side < -0.20 and max_side > 0.20
+            inc_dirs = [d_inc for _, d_inc in root_edge_dir[rf]]
+            inc_sd = [float(nx_ * d_inc[0] + ny_ * d_inc[1]) for d_inc in inc_dirs]
+            min_side, max_side = min(inc_sd), max(inc_sd)
+            both_sides = min_side < -0.20 and max_side > 0.20
+            pass_through = False
+            if both_sides:
+                # F264 (v18): True X-crossing pass-through requires a collinear opposite-side edge pair
+                # (dot <= -0.85) passing straight across c_i; a genuine T/V-collar vertex whose edges
+                # terminate at rf on c_i without passing straight through (e.g. 2D.pdf #591-#596) MUST split c_i!
+                for ia_d, da in enumerate(inc_dirs):
+                    if inc_sd[ia_d] >= -0.20:
+                        continue
+                    for ib_d, db in enumerate(inc_dirs):
+                        if inc_sd[ib_d] > 0.20 and float(da[0] * db[0] + da[1] * db[1]) <= -0.85:
+                            pass_through = True
+                            break
+                    if pass_through:
+                        break
             if pass_through:
                 if (not edge_alive[c_i]) and len(base_pts[c_i]) <= 12 and float(clens[c_i]) <= 90.0:
                     tent_splits[c_i].append((s_val, rf))
                 continue
-            if max(abs(min_side), abs(max_side)) < 0.25:
+            if both_sides or max(abs(min_side), abs(max_side)) < 0.25:
                 q_pt = clines[c_i].interpolate(s_val)
-                if float(np.hypot(q_pt.x - nodes[rf, 0], q_pt.y - nodes[rf, 1])) > 0.05:
+                if float(np.hypot(q_pt.x - nodes[rf, 0], q_pt.y - nodes[rf, 1])) > (0.08 if both_sides else 0.05):
                     continue
             splits[c_i].append((s_val, rf))
 
