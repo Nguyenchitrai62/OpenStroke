@@ -194,7 +194,7 @@ def attach_graph(page: Page, npz: Path, n_shapes: int, cache: Path | None = None
 
     from .graph import load_or_build, to_positions
 
-    e, k = load_or_build(npz, cache, facing=facing)
+    e, k = load_or_build(npz, cache, facing=facing, long_gap=(page.mode == "plumbing"))
     page.edges, page.ekind = to_positions(e, k, page.index, n_shapes)
     return page
 
@@ -334,6 +334,13 @@ def page_from_arrays(raw, stem: str, mode: str | None = None, graph: bool | str 
     Runs independent C++/NumPy feature extraction, arc-length resampling, and link graph concurrently for large pages."""
     n_shapes = len(raw["shape_offsets"]) - 1
     facing = graph in ("continuation", "facing")
+    eff_mode = mode
+    if eff_mode is None and "meta" in raw:
+        try:
+            eff_mode = json.loads(str(raw["meta"].item())).get("mode")
+        except Exception:
+            eff_mode = None
+    long_gap = eff_mode == "plumbing"
     if n_shapes >= 4096:
         from concurrent.futures import ThreadPoolExecutor
 
@@ -344,7 +351,7 @@ def page_from_arrays(raw, stem: str, mode: str | None = None, graph: bool | str 
             if graph:
                 from .graph import shape_graph_from_arrays
 
-                f_grp = ex.submit(shape_graph_from_arrays, raw, facing=facing)
+                f_grp = ex.submit(shape_graph_from_arrays, raw, facing=facing, long_gap=long_gap)
             t = f_tok.result()
             pts = f_pts.result()
             eg = f_grp.result() if f_grp is not None else None
@@ -355,7 +362,7 @@ def page_from_arrays(raw, stem: str, mode: str | None = None, graph: bool | str 
         if graph:
             from .graph import shape_graph_from_arrays
 
-            eg = shape_graph_from_arrays(raw, facing=facing)
+            eg = shape_graph_from_arrays(raw, facing=facing, long_gap=long_gap)
     idx = np.flatnonzero(t.keep)
     if len(idx):
         idx = idx[np.argsort(zorder(quantize(t.xy[idx].astype(np.float64))), kind="stable")]
@@ -777,14 +784,17 @@ def restyle_robust(x: np.ndarray, rng: np.random.Generator, *, flat_p: float = 0
     hs = x[:, HAS_STROKE] > 0.5
     collapsed_w = False
     collapsed_c = False
+    used_flat_w = False
+    is_pipe_mode = flat_p > 0.05 + 1e-9
     # 1) Width branch first (groups by ORIGINAL (stroke_rgb, log_width) before colour changes)
     if hs.any():
-        hairline_p = 0.20 if flat_p <= 0.05 + 1e-9 else 0.15
+        hairline_p = 0.20 if not is_pipe_mode else 0.15
         order_cut = max(0.0, 1.0 - hairline_p - flat_p)
         uw = float(rng.random())
+        w_span = np.log(2.5) if is_pipe_mode else np.log(2.0)
         if uw < order_cut:
             # Order-preserving global width scale (strong duct > furniture / thick > thin relative weight hierarchy)
-            f = float(np.exp(rng.uniform(-np.log(2.0), np.log(2.0))))
+            f = float(np.exp(rng.uniform(-w_span, w_span)))
             x[hs, LOG_WIDTH] = np.log1p(np.expm1(x[hs, LOG_WIDTH]) * f).astype(x.dtype)
         elif uw < order_cut + hairline_p:
             # Hairline (0.00pt) invariance on random (colour, width) groups, while remaining groups keep relative order
@@ -794,7 +804,7 @@ def restyle_robust(x: np.ndarray, rng: np.random.Generator, *, flat_p: float = 0
             packed = (rgb_q[:, 0] << np.uint64(34)) | (rgb_q[:, 1] << np.uint64(24)) | (rgb_q[:, 2] << np.uint64(14)) | lw_q
             uniq, inv = np.unique(packed, return_inverse=True)
             k = len(uniq)
-            f = float(np.exp(rng.uniform(-np.log(2.0), np.log(2.0))))
+            f = float(np.exp(rng.uniform(-w_span, w_span)))
             scaled = np.log1p(np.expm1(x[idx, LOG_WIDTH]) * f).astype(x.dtype)
             hairline_g = rng.random(k) < 0.25
             x[idx, LOG_WIDTH] = np.where(hairline_g[inv.reshape(-1)], np.float32(0.0), scaled).astype(x.dtype)
@@ -802,14 +812,20 @@ def restyle_robust(x: np.ndarray, rng: np.random.Generator, *, flat_p: float = 0
                 collapsed_w = True
         else:
             # Flat uniform width across all stroked shapes (forces network to use topology/DN/symbols when wM == wB)
-            flat_w = 0.0 if rng.random() < 0.5 else float(np.exp(rng.uniform(np.log(0.12), np.log(0.96))))
+            if is_pipe_mode:
+                flat_w = 0.0 if rng.random() < 0.35 else float(np.exp(rng.uniform(np.log(0.12), np.log(2.20))))
+            else:
+                flat_w = 0.0 if rng.random() < 0.5 else float(np.exp(rng.uniform(np.log(0.12), np.log(0.96))))
             x[hs, LOG_WIDTH] = np.float32(np.log1p(flat_w * 10.0))
             collapsed_w = True
+            used_flat_w = True
 
-    # 2) Colour / lightness branch (independent of width)
+    # 2) Colour / lightness branch (in 1D pipe mode + flat_w, stress joint monochrome equal-width at 50%)
     uc = float(rng.random())
+    c_ord_cut = 0.25 if (is_pipe_mode and used_flat_w) else 0.40
+    c_rnd_cut = 0.50 if (is_pipe_mode and used_flat_w) else 0.75
     cols = [(_STROKE_SL, hs), (_FILL_SL, x[:, HAS_FILL] > 0.5)]
-    if uc < 0.40:
+    if uc < c_ord_cut:
         # Order-preserving lightness tints
         seen = np.concatenate([x[m, c] for c, m in cols])
         if len(seen):
@@ -827,7 +843,7 @@ def restyle_robust(x: np.ndarray, rng: np.random.Generator, *, flat_p: float = 0
                 if n:
                     x[m, c] = new[k:k + n]
                 k += n
-    elif uc < 0.75:
+    elif uc < c_rnd_cut:
         # Independent random colour per colour group (breaks darker == duct shortcut)
         seen = np.concatenate([x[m, c] for c, m in cols])
         if len(seen):
@@ -848,6 +864,41 @@ def restyle_robust(x: np.ndarray, rng: np.random.Generator, *, flat_p: float = 0
                 vis = idx[lightness(x[idx, c]) < 0.92]
                 if len(vis):
                     x[vis, c] = 0.0
+
+    # 2b) Label-blind AutoCAD wide-polyline `s -> fs` style invariance (1D pipe mode only, p=0.30):
+    # AutoCAD/Foxit often exports wide polylines as `type='fs', width=0.0, has_fill=1, fill_rgb=stroke_rgb`
+    # (e.g. Shilla DN, Whitex Factory, FIRE mains). Randomly converting 25%–50% of stroked visual cohorts
+    # (label-blind across both foreground & background) breaks the catastrophic `type_fs => y=0` shortcut
+    # even on datasets where natural `type_fs` pipes are rare in train.
+    if is_pipe_mode and rng.random() < 0.30:
+        cand_s = hs & (x[:, TYPE_COLS[0]] > 0.5) & (x[:, HAS_FILL] < 0.5)
+        if cand_s.any():
+            idx_s = np.flatnonzero(cand_s)
+            sid_s = style_ids(x[idx_s])
+            n_g = int(sid_s.max()) + 1
+            frac = float(rng.uniform(0.25, 0.50))
+            k_pick = max(1, min(int(round(n_g * frac)), n_g))
+            chosen = rng.choice(n_g, size=k_pick, replace=False)
+            sel = idx_s[np.isin(sid_s, chosen)]
+            if len(sel):
+                x[sel, TYPE_COLS[0]] = np.float32(0.0)
+                x[sel, TYPE_COLS[2]] = np.float32(1.0)
+                x[sel, HAS_FILL] = np.float32(1.0)
+                x[sel, _FILL_SL] = x[sel, _STROKE_SL]
+                x[sel, _I["fill_opacity"]] = np.float32(1.0)
+                x[sel, LOG_WIDTH] = np.float32(0.0)
+                # On half of s->fs windows, simulate the double-sided AutoCAD wide-polyline outline
+                # (2x perimeter, 2x segments, higher fill_ratio ~ 0.35-0.45, sparse same-style neighbours)
+                if rng.random() < 0.5:
+                    L0 = np.expm1(np.clip(x[sel, _I["log_len"]].astype(np.float64), 0.0, 12.0))
+                    ns0 = np.expm1(np.clip(x[sel, _I["log_nseg"]].astype(np.float64), 0.0, 10.0))
+                    x[sel, _I["log_len"]] = np.log1p(L0 * 2.0).astype(x.dtype)
+                    x[sel, _I["fill_ratio"]] = np.minimum(x[sel, _I["fill_ratio"]] * np.float32(2.5), np.float32(1.5))
+                    x[sel, _I["log_nseg"]] = np.log1p(ns0 * 2.0 + 2.0).astype(x.dtype)
+                    x[sel, _I["nb50_same_style"]] = (
+                        x[sel, _I["nb50_same_style"]] * np.float32(rng.uniform(0.0, 0.25))
+                    ).astype(x.dtype)
+                collapsed_w = True
 
     # 3) Close style-frequency shortcut leak (F253): whenever widths or colours collapse, recompute
     # style_shape_share / style_len_share from the post-restyle styles so the model cannot cheat via pre-restyle
@@ -1362,6 +1413,13 @@ def augment(w: dict, aug: Augment, rng: np.random.Generator) -> dict:
             restyle_order(x, rng)
         else:
             restyle(x, rng)
+    if aug.restyle_mode == "fire":
+        # 100% draw-order invariance in 1D pipe mode (breaks `seqno_rank > 0.7 => pipe` shortcut that fails on
+        # PDFs where pipes are exported before architecture, e.g. Whitex Factory seqno_rank=0.023 & Sheraton 0.287)
+        sq = x[:, _I["seqno_rank"]].astype(np.float64)
+        if rng.random() < 0.5:
+            sq = 1.0 - sq
+        x[:, _I["seqno_rank"]] = ((sq + float(rng.random())) % 1.0).astype(x.dtype)
     if rng.random() < aug.gray:
         for cols in (STROKE, FILL):
             g = x[:, cols].mean(axis=1, keepdims=True)

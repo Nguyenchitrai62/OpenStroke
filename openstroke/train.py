@@ -775,7 +775,9 @@ def adapt_dataset_heads(args, manifest: dict, pages: dict, say) -> None:
             "scale": 1.0,
             "paste": 0.35,
             "paste_mode": "both",
-            "neg_boxes": 0.30,
+            # HVAC neg_boxes injects 2D diffuser/louver boxes + type_fs arrowheads; keep on FIRE3 (E154),
+            # disable on binary 1D pipe datasets (PLUMBING) where it amplifies type_fs => y=0 bias.
+            "neg_boxes": 0.30 if args.stroke_classes > 1 else 0.0,
         }
         if not ((getattr(args, "protocol", None) or {}).get("sampling")):
             pipe_defaults["pdf_balance"] = True

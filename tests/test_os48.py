@@ -647,6 +647,7 @@ def test_openstroke48_minimal_cli_defaults_and_weights_upgrade(tmp_path):
     assert a_pl.stroke_classes == 1
     assert not a_pl.edge_head and not a_pl.group_head and a_pl.closure == 0.0 and a_pl.select_by == "stroke"
     assert a_pl.restyle_mode == "fire" and a_pl.restyle == 0.75 and a_pl.scale == 1.0 and a_pl.pdf_balance is True
+    assert a_pl.neg_boxes == 0.0
 
     # 4. Minimal FIRE 3-class auto-adapts K=3 + 1D-pipe defaults!
     a_fi = _parse(["--model", "openstroke48", "--weights", str(ck_p), "--epochs", "20"])
@@ -654,6 +655,7 @@ def test_openstroke48_minimal_cli_defaults_and_weights_upgrade(tmp_path):
     adapt_dataset_heads(a_fi, {"class_names": ["other", "main", "branch"]}, {"p0": fake_fi_page}, lambda *_: None)
     assert a_fi.stroke_classes == 3 and a_fi.class_names == ["other", "main", "branch"]
     assert not a_fi.edge_head and not a_fi.group_head and a_fi.restyle_mode == "fire" and a_fi.pdf_balance is True
+    assert a_fi.neg_boxes == 0.30
 
 
 def test_sparse_binary_loss_and_1d_epoch_objects():
@@ -703,3 +705,93 @@ def test_sparse_binary_loss_and_1d_epoch_objects():
     rec = {}
     tr.epoch_objects([pl_p], [np.array([0.1, 0.9, 0.9])], 0.5, None, None, rec)
     assert not any(k.startswith("obj_strokes") for k in rec), f"Unexpected unlinked stroke obj metric: {rec}"
+
+
+def test_os48_mixed_style_and_restyle_fs_invariance():
+    """Verify OS48 StyleAndGlobalVirtualContext mixed-cohort regularization & restyle_robust s->fs invariance."""
+    from openstroke.data import FILL, HAS_FILL, HAS_STROKE, LOG_WIDTH, STROKE, TYPE_COLS, restyle_robust
+    from openstroke.features import N_FEATURES
+    from openstroke.models.openstroke48 import StyleAndGlobalVirtualContext
+
+    # 1. restyle_robust in 1D pipe mode (flat_p=0.35) creates physically valid wide-polyline fs cohorts
+    #    (type_fs=1, has_fill=1, fill_rgb==stroke_rgb, log_width==0) while HVAC mode (flat_p=0.05) never does.
+    base = np.zeros((120, N_FEATURES), dtype=np.float32)
+    base[:, HAS_STROKE] = 1.0
+    base[:, TYPE_COLS[0]] = 1.0
+    base[:40, STROKE] = [0.0, 0.0, 0.0]
+    base[:40, LOG_WIDTH] = np.log1p(8.4)
+    base[40:80, STROKE] = [0.8, 0.1, 0.1]
+    base[40:80, LOG_WIDTH] = np.log1p(3.6)
+    base[80:, STROKE] = [0.5, 0.5, 0.5]
+    base[80:, LOG_WIDTH] = np.log1p(1.8)
+
+    rng_hvac = np.random.default_rng(7)
+    for _ in range(30):
+        x = base.copy()
+        restyle_robust(x, rng_hvac, flat_p=0.05)
+        assert float(x[:, TYPE_COLS[2]].sum()) == 0.0
+
+    rng_pipe = np.random.default_rng(7)
+    fs_hits = 0
+    for _ in range(40):
+        x = base.copy()
+        restyle_robust(x, rng_pipe, flat_p=0.35)
+        assert np.isfinite(x).all()
+        fs_m = x[:, TYPE_COLS[2]] > 0.5
+        if fs_m.any():
+            fs_hits += 1
+            assert np.all(x[fs_m, TYPE_COLS[0]] == 0.0)
+            assert np.all(x[fs_m, HAS_FILL] == 1.0)
+            assert np.all(x[fs_m, LOG_WIDTH] == 0.0)
+            assert np.allclose(x[fs_m][:, FILL], x[fs_m][:, STROKE])
+    assert fs_hits >= 3, f"Expected s->fs wide-polyline invariance to fire in pipe mode, got {fs_hits}/40"
+
+    # 2. StyleAndGlobalVirtualContext: training mixed-cohort merging stays finite; eval stays exact/deterministic!
+    b = _make_synth_batch(n_tokens=96, batch_size=2, seed=11)
+    ctx = StyleAndGlobalVirtualContext(32, heads=4, style_drop_p=0.30)
+    with torch.no_grad():
+        torch.nn.init.normal_(ctx.out.weight, std=0.05)
+    h = torch.randn(2, b["mask0"].shape[1], 32)
+    ctx.train()
+    for _ in range(8):
+        out_tr = ctx(h, b)
+        assert torch.isfinite(out_tr).all()
+    ctx.eval()
+    out_e1 = ctx(h, b)
+    out_e2 = ctx(h, b)
+    assert torch.allclose(out_e1, out_e2, atol=0.0)
+
+
+def test_plumbing_long_dash_graph_bridge():
+    """Verify plumbing long_dash_edges bridges wide inline-text dash gaps (e.g. '--CW--' 16pt) without
+    linking tiny text letters or affecting HVAC/FIRE default g3 graphs."""
+    from openstroke.graph import all_edges, long_dash_edges
+
+    # Two collinear horizontal dashes separated by a 16pt gap with tiny '<2pt' letters ("CW") inside the gap,
+    # plus a parallel non-collinear line 5pt above (must NOT link!).
+    segs = np.array(
+        [
+            [0.0, 0.0, 12.0, 0.0],    # shape 0: left pipe dash (L=12)
+            [28.0, 0.0, 40.0, 0.0],   # shape 1: right pipe dash (L=12, gap=16pt > 8pt!)
+            [16.0, -0.5, 17.2, 0.5],  # shape 2: tiny inline letter stroke inside gap (L=1.56 < 2.5)
+            [18.0, -0.5, 19.2, 0.5],  # shape 3: tiny inline letter stroke inside gap
+            [20.0, -0.5, 21.2, 0.5],  # shape 4: tiny inline letter stroke inside gap
+            [0.0, 5.0, 40.0, 5.0],    # shape 5: parallel wall 5pt away (must not bridge to 0/1)
+        ],
+        dtype=np.float64,
+    )
+    owner = np.arange(len(segs), dtype=np.int64)
+
+    # Default g3 (HVAC / FIRE): 16pt gap is NOT bridged
+    e_def, _ = all_edges(segs, owner, long_gap=False)
+    assert not any(tuple(r) == (0, 1) for r in e_def.tolist())
+
+    # Plumbing long_gap=True (g3p1): bridges (0, 1) directly across tiny text ticks, emits gap bit 2, ignores parallel wall
+    e_lg = long_dash_edges(segs, owner)
+    assert e_lg.tolist() == [[0, 1]], f"Expected exact bridge [[0, 1]], got {e_lg.tolist()}"
+    e_pl, k_pl = all_edges(segs, owner, long_gap=True)
+    pairs = {tuple(r): int(k) for r, k in zip(e_pl.tolist(), k_pl.tolist())}
+    assert (0, 1) in pairs and (pairs[(0, 1)] & 2) > 0
+    assert (0, 5) not in pairs and (1, 5) not in pairs
+
+

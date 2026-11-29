@@ -172,31 +172,31 @@ openstroke train \
   name=e156_os48_fire3_v5
 ```
 
-#### C. PLUMBING (`plumbing_v1`, tự bật recipe 1D-pipe & binary `K=1`)
+#### C. PLUMBING (`plumbing_v3`, tự bật đồ thị nối nét đứt dài `g3p1` 24 pt, recipe 1D-pipe + `s→fs` ribbon + `seqno_rank` 100%, `neg_boxes=0`, binary `K=1`)
 
 ```bash
 openstroke train \
-  data=/content/plumbing_v1/plumbing_v1 \
+  data=/content/plumbing_v3/plumbing_v3 \
   model=openstroke48 \
   weights=/content/drive/MyDrive/Train/OpenStroke46_Fire3/e154_os46_fire3_v4/fold0/best.pt \
   epochs=25 \
   project=/content/drive/MyDrive/Train/OpenStroke48_Plumbing \
-  name=e157_os48_plumbing_v1
+  name=e157_os48_plumbing_v3
 ```
 
-*Điều cần kiểm tra trong dòng log đầu tiên:* `arch=openstroke48`, tổng tham số **`~17.51M` (HVAC) / `~17.48M` (FIRE)**, epoch 1 val F2 khi warm-start phải bắt đầu ngay sát mốc `E151`/`E154` (chứng nhận Step-0 parity đúng), và `img.proj_ep_*` nằm trong nhóm `lr_scale=1.0`.
+*Điều cần kiểm tra trong dòng log đầu tiên:* `arch=openstroke48`, tổng tham số **`~17.52M` (HVAC) / `~17.48M` (FIRE/PLUMBING)**, `neg_boxes=0.0` và cache đồ thị `*.graph.g3p1.npz` trên Plumbing; epoch 1 val F2 khi warm-start bắt đầu sát mốc `E151`/`E154`, và `img.proj_ep_*` nằm trong nhóm `lr_scale=1.0`.
 
 ---
 
 ## 7. Kết quả thật
 
-**Chưa chạy GPU.** Đã hoàn tất thiết kế, cài đặt mô-đun độc lập `openstroke/models/openstroke48.py`, vượt qua `7/7` bài kiểm thử CPU (`tests/test_os48.py`), xác minh Step-0 parity `0,00e+00` trên kích thước sản phẩm `17,51M` và đo tốc độ `1,12×` trên trang tổng hợp `8.192` token. Bảng kết quả thật sẽ được điền sau khi có log train GPU từ Colab.
-
-| Thước đo | Kỳ vọng | Kết quả thật |
-|---|---|---|
-| `E155` HVAC (`e13_v4` Val13 + OOD4) | Xem mục 5.1 | *chưa chạy* |
-| `E156` FIRE 3 lớp (`fire_3cls_v4` Val13 + 31 âm) | Xem mục 5.2 | *chưa chạy* |
-| `E157` PLUMBING `K` lớp | Xem mục 5.3 | *chưa chạy* |
+| Run | Cấu hình & dữ liệu | Kết quả thật đo được (GPU Colab) | Trạng thái / Ghi chú |
+|---|---|---|---|
+| **`E155` HVAC** (`e155_os48_hvac_v6`) | `openstroke48`, `e13_v6`, warm-start `E151/fold0/last.pt`, `15 ep` (`0,97 h`, RTX PRO 6000) | **F2 nét TTA ×8:** **`0,949 @0,65` (`P=0,917, R=0,957`) / `0,951 @0,50`** (`GT5 0,935 / VW8 0,960`, `doc000200 P=0,915`, 13/13 trang `0,908–0,974`); **Thuần model:** **`mx 0,868`** (`GT 0,830 / VW 0,894`), **`6cls 0,830`** (`GT 0,812 / VW 0,842`, **`+0,055`** vs `E151 0,775`); `best_ep=15` (`fitness 0,8387 → 0,8796` vẫn đang tăng) | **Đạt vượt kỳ vọng thuần model**; đang chấm hậu kỳ + OOD4 (`0875`/`VNG-2`/`UAT`/`9062`/`2D.pdf`/`MB TH4`) ở luồng Track C |
+| **`E156` FIRE 3 lớp** | `openstroke48`, `fire_3cls_v5` | *chưa chạy* | Sẵn sàng chạy Colab |
+| **`E157` PLUMBING v1** (`e157_os48_plumbing_v1`) | `openstroke48`, `plumbing_v1`, ep 1–3 | `F2 0,518 → 0,498 → 0,475`, `R 0,560 → 0,466`, `thr=0,05` | Dừng sớm; kiểm toán F263 tìm 5 lỗi nhãn/loss → `plumbing_v2` |
+| **`E157` PLUMBING v2** (`e157_os48_plumbing_v2`) | `openstroke48`, `plumbing_v2`, ep 1–5 (A100) | `F2 0,596 → 0,546 → 0,505 → 0,535 → 0,526`, `P 0,403 → 0,771 → 0,672`, `R 0,677 → 0,464 → 0,499`, `thr=0,05`, train `lov=0,199` | Dừng sớm; giải phẫu F264 chứng minh 5 nguyên nhân gốc (`g3 GAP=8pt` đứt nét đứt, `type_fs` + `fill_ratio >= 0,30` + `seqno_rank=0,023`, `style_drop_p=0,15`, `neg_boxes=0,30`, thiếu dữ liệu mặt bằng LAN) → đã vá toàn bộ cho **`plumbing_v3`** |
+| **`E157` PLUMBING v3** (`e157_os48_plumbing_v3`) | `openstroke48` + `g3p1` 24 pt + `style_drop_p=0,30` trộn nhóm + `restyle s→fs` ribbon + `seqno_rank` 100% + `neg_boxes=0`, `plumbing_v3` (`204` train / `39` val khóa cứng) | *chưa chạy* | **Sẵn sàng chạy Colab ngay** |
 
 ---
 

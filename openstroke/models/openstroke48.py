@@ -781,7 +781,7 @@ class StyleAndGlobalVirtualContext(nn.Module):
         heads: int = 4,
         n_virtual: int = 4,
         max_styles: int = 128,
-        style_drop_p: float = 0.15,
+        style_drop_p: float = 0.30,
     ):
         super().__init__()
         self.dim = dim
@@ -810,11 +810,23 @@ class StyleAndGlobalVirtualContext(nn.Module):
         dev = h.device
         sid, S = live_visual_style_ids(b["x"], b["length"], mask, max_styles=self.max_styles)
 
-        # Stochastic style-collapse regularization during training: keeps backbone monochrome/equal-width robust
-        if self.training and self.style_drop_p > 0.0:
-            drop_b = torch.rand(B, device=dev) < self.style_drop_p
-            if bool(drop_b.any()):
-                sid = torch.where(drop_b[:, None], torch.zeros_like(sid), sid)
+        # Stochastic style-cohort regularization during training:
+        #   - 50% of dropped windows: full collapse (sid=0 -> monochrome/equal-width invariance)
+        #   - 50% of dropped windows: random coarse cohort merging into K in [2..6] buckets,
+        #     explicitly simulating impure/mixed visual styles where pipes share style with
+        #     same-page schematics, walls, or fills (prevents style-cohort shortcut overfitting).
+        if self.training and self.style_drop_p > 0.0 and S > 1:
+            u_drop = torch.rand(B, device=dev)
+            full_drop = u_drop < (0.5 * self.style_drop_p)
+            mix_drop = (u_drop >= (0.5 * self.style_drop_p)) & (u_drop < self.style_drop_p)
+            if bool(full_drop.any()):
+                sid = torch.where(full_drop[:, None], torch.zeros_like(sid), sid)
+            if bool(mix_drop.any()):
+                hi_k = min(7, S + 1)
+                for bi in torch.nonzero(mix_drop, as_tuple=False).flatten().tolist():
+                    k_mix = int(torch.randint(2, hi_k, (1,)).item())
+                    perm = torch.randperm(S, device=dev) % k_mix
+                    sid[bi] = perm[sid[bi]]
 
         key = (sid + torch.arange(B, device=dev, dtype=torch.long)[:, None] * S).reshape(-1)
         m = mask.reshape(-1).float()
@@ -1148,7 +1160,7 @@ class OpenStroke48(OpenStroke2):
         topo_diffuse: bool = True,
         edge_dim: int = 32,
         diff_steps: int = 8,
-        style_drop_p: float = 0.15,
+        style_drop_p: float = 0.30,
     ):
         super().__init__(
             n_features=n_features,

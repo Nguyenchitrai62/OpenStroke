@@ -13,9 +13,13 @@ import numpy as np
 TOL = 0.5
 HUB = 32
 GAP = 8.0  # pt: longest dash gap linked
+GAP_LONG = 24.0  # pt: extended nearest-1 collinear dash bridge for plumbing (--CW--/--HW--/--WP-- inline text gaps)
+GAP_LONG_COS = 0.997  # |cos| (~4.4 deg) for long-range collinear dash bridging
+GAP_LONG_MIN_LEN = 2.5  # pt: skip tiny letter strokes inside inline text labels so dashes jump cleanly across text
 GAP_COS = 0.995  # |cos| between the two segments and the gap direction (about 6 degrees)
 GAP_OFFSET = 0.75  # pt: largest sideways offset of the next dash
 K_GAP = 8  # nearest endpoints examined per endpoint
+K_GAP_LONG = 20  # nearest >=min_len endpoints examined for long-range dash bridging
 
 
 def _unique_sorted_int64(a: np.ndarray) -> np.ndarray:
@@ -277,18 +281,102 @@ def tee_edges(seg: np.ndarray, owner: np.ndarray, tol: float = TOL, hub: int = H
     return _unique_pairs(oa[keep], ob[keep], int(owner.max()))
 
 
-def all_edges(seg: np.ndarray, owner: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """Union of the three link kinds -> (E, 2) pairs and (E,) kind bits (1 endpoint, 2 gap, 4 tee)."""
+def long_dash_edges(
+    seg: np.ndarray,
+    owner: np.ndarray,
+    gap_min: float = GAP,
+    gap_max: float = GAP_LONG,
+    min_len: float = GAP_LONG_MIN_LEN,
+    cos_min: float = GAP_LONG_COS,
+    offset: float = GAP_OFFSET,
+    k_q: int = K_GAP_LONG,
+) -> np.ndarray:
+    """Extended nearest-1 collinear dash bridge for wide-dashed / inline-text-interrupted pipes (e.g. ``--CW--``,
+    ``--HW--``, ``--WP--`` in PLUMBING): skips short <``min_len`` text ticks and links each endpoint to at most ONE
+    nearest collinear segment within ``(gap_min, gap_max]``. -> (E, 2) i < j."""
+
+    from scipy.spatial import cKDTree
+
+    seg = np.asarray(seg, np.float64)
+    if len(seg) < 2:
+        return np.zeros((0, 2), np.int64)
+    d = seg[:, 2:] - seg[:, :2]
+    ln = np.hypot(d[:, 0], d[:, 1])
+    ok = ln >= min_len
+    if int(ok.sum()) < 2:
+        return np.zeros((0, 2), np.int64)
+    u = np.zeros_like(d)
+    u[ok] = d[ok] / ln[ok, None]
+    pts = np.concatenate([seg[:, :2], seg[:, 2:]])
+    sid = np.concatenate([np.arange(len(seg)), np.arange(len(seg))])
+    valid = np.concatenate([ok, ok])
+    pts, sid = pts[valid], sid[valid]
+    n_pts = len(pts)
+    if n_pts < 2:
+        return np.zeros((0, 2), np.int64)
+    tree = cKDTree(pts)
+    workers = -1 if n_pts >= 4096 else 1
+    own_pt = owner[sid]
+    out_a, out_b = [], []
+    k_use = min(k_q + 1, n_pts)
+    for c0 in range(0, n_pts, 200_000):
+        dd, ii = tree.query(pts[c0:c0 + 200_000], k=k_use, distance_upper_bound=gap_max, workers=workers)
+        if dd.ndim == 1:
+            dd, ii = dd[:, None], ii[:, None]
+        m = (dd > gap_min) & np.isfinite(dd) & (ii < n_pts)
+        if not m.any():
+            continue
+        r_idx, c_idx = np.nonzero(m)
+        p0 = r_idx + c0
+        p1 = ii[r_idx, c_idx]
+        oa = own_pt[p0]
+        ob = own_pt[p1]
+        diff = oa != ob
+        if not diff.any():
+            continue
+        p0, p1, oa, ob = p0[diff], p1[diff], oa[diff], ob[diff]
+        dist = dd[r_idx[diff], c_idx[diff]]
+        a, b = sid[p0], sid[p1]
+        v = pts[p1] - pts[p0]
+        vu = v / dist[:, None]
+        ca = np.abs((u[a] * vu).sum(1))
+        cb = np.abs((u[b] * vu).sum(1))
+        cab = np.abs((u[a] * u[b]).sum(1))
+        side = np.abs(u[a, 0] * v[:, 1] - u[a, 1] * v[:, 0])
+        good = (ca >= cos_min) & (cb >= cos_min) & (cab >= cos_min) & (side <= offset)
+        if good.any():
+            # Keep only the SINGLE nearest collinear partner per query endpoint p0 (prevents chaining grid lines)
+            gp0, goa, gob, gd = p0[good], oa[good], ob[good], dist[good]
+            ord_d = np.lexsort((gd, gp0))
+            gp0, goa, gob = gp0[ord_d], goa[ord_d], gob[ord_d]
+            first = np.empty(len(gp0), dtype=bool)
+            first[0] = True
+            if len(gp0) > 1:
+                first[1:] = gp0[1:] != gp0[:-1]
+            out_a.append(goa[first])
+            out_b.append(gob[first])
+    if not out_a:
+        return np.zeros((0, 2), np.int64)
+    return _unique_pairs(np.concatenate(out_a), np.concatenate(out_b), int(owner.max()))
+
+
+def all_edges(seg: np.ndarray, owner: np.ndarray, *, long_gap: bool = False) -> tuple[np.ndarray, np.ndarray]:
+    """Union of the link kinds -> (E, 2) pairs and (E,) kind bits (1 endpoint, 2 gap, 4 tee)."""
     if len(seg) >= 4096:
         from concurrent.futures import ThreadPoolExecutor
 
-        with ThreadPoolExecutor(max_workers=3) as ex:
+        with ThreadPoolExecutor(max_workers=4 if long_gap else 3) as ex:
             f_ep = ex.submit(endpoint_edges, seg, owner)
             f_gap = ex.submit(gap_edges, seg, owner)
             f_tee = ex.submit(tee_edges, seg, owner)
+            f_lg = ex.submit(long_dash_edges, seg, owner) if long_gap else None
             kinds = [(1, f_ep.result()), (2, f_gap.result()), (4, f_tee.result())]
+            if f_lg is not None:
+                kinds.append((2, f_lg.result()))
     else:
         kinds = [(1, endpoint_edges(seg, owner)), (2, gap_edges(seg, owner)), (4, tee_edges(seg, owner))]
+        if long_gap:
+            kinds.append((2, long_dash_edges(seg, owner)))
     nonempty = [(b, k) for b, k in kinds if len(k)]
     if not nonempty:
         return np.zeros((0, 2), np.int64), np.zeros(0, np.int64)
@@ -310,17 +398,17 @@ def all_edges(seg: np.ndarray, owner: np.ndarray) -> tuple[np.ndarray, np.ndarra
 GRAPH_VERSION = "g3"  # g3: tee queried once per (cell, shape), crowded cells skipped (g2 crashed on a 854k-shape page)  # bump when a link rule changes (cached <stem>.graph.npz are then rebuilt)
 
 
-def shape_graph(raw_npz) -> tuple[np.ndarray, np.ndarray]:
+def shape_graph(raw_npz, *, long_gap: bool = False) -> tuple[np.ndarray, np.ndarray]:
     """(E, 2) payload-shape pairs and (E,) kind bits of one page npz (``segments`` + ``shape_offsets``)."""
 
     off = raw_npz["shape_offsets"]
     owner = np.repeat(np.arange(len(off) - 1), np.diff(off))
-    return all_edges(raw_npz["segments"], owner)
+    return all_edges(raw_npz["segments"], owner, long_gap=long_gap)
 
 
-def shape_graph_from_arrays(raw, *, facing: bool = False) -> tuple[np.ndarray, np.ndarray]:
+def shape_graph_from_arrays(raw, *, facing: bool = False, long_gap: bool = False) -> tuple[np.ndarray, np.ndarray]:
     """In-memory equivalent of ``load_or_build`` without touching disk (for inference)."""
-    e, k = shape_graph(raw)
+    e, k = shape_graph(raw, long_gap=long_gap)
     if not facing:
         return e, k
     peer = facing_shape_edges(raw)
@@ -387,18 +475,18 @@ def facing_shape_edges(raw) -> np.ndarray:
     return _unique_pairs(np.concatenate(pairs_a), np.concatenate(pairs_b), len(offsets) - 1)
 
 
-def load_or_build(npz_path, cache_dir=None, *, facing: bool = False) -> tuple[np.ndarray, np.ndarray]:
+def load_or_build(npz_path, cache_dir=None, *, facing: bool = False, long_gap: bool = False) -> tuple[np.ndarray, np.ndarray]:
     """``<stem>.graph.npz`` next to the page (``openstroke build-graph``) or in ``cache_dir``; built and saved if missing."""
 
     npz_path = Path(npz_path)
-    version = GRAPH_VERSION + ("f1" if facing else "")
+    version = GRAPH_VERSION + ("p1" if long_gap else "") + ("f1" if facing else "")
     name = npz_path.name.replace(".npz", f".graph.{version}.npz")
     for d in (npz_path.parent, Path(cache_dir) if cache_dir else None):
         if d is not None and (d / name).exists():
             g = np.load(d / name)
             return g["edges"].astype(np.int64), g["kind"].astype(np.int64)
     if facing:
-        e, k = load_or_build(npz_path, cache_dir)
+        e, k = load_or_build(npz_path, cache_dir, long_gap=long_gap)
         with np.load(npz_path) as raw:
             peer = facing_shape_edges(raw)
             n = len(raw["shape_offsets"]) - 1
@@ -409,7 +497,7 @@ def load_or_build(npz_path, cache_dir=None, *, facing: bool = False) -> tuple[np
         e, k = np.column_stack(np.divmod(unique, max(n, 1))), kind
     else:
         with np.load(npz_path) as raw:
-            e, k = shape_graph(raw)
+            e, k = shape_graph(raw, long_gap=long_gap)
     out = (Path(cache_dir) if cache_dir else npz_path.parent) / name
     out.parent.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(out, edges=e.astype(np.int32), kind=k.astype(np.uint8))
