@@ -589,3 +589,68 @@ def test_openstroke48_production_params_and_8192_token_benchmark():
     assert torch.isfinite(y48).all()
     # Overhead on 8,192-token forward should stay modest (< 1.6x of OS46 on single-thread CPU)
     assert dt48 < max(dt46 * 1.8, dt46 + 800.0), f"OS48 too slow on 8k page: {dt48:.1f}ms vs OS46 {dt46:.1f}ms"
+
+
+def test_openstroke48_minimal_cli_defaults_and_weights_upgrade(tmp_path):
+    """Verify minimal YOLO-style CLI (`data`, `model=openstroke48`, optional `weights=`, `epochs`) sets
+    warmup_epochs=1.0, auto-adapts HVAC vs 1D-pipe (FIRE/PLUMBING) recipes, and cleanly warm-starts OS46 -> OS48."""
+    import argparse
+    from types import SimpleNamespace
+    from openstroke.features import N_FEATURES
+    from openstroke.models import build
+    from openstroke.train import adapt_dataset_heads, add_args, finalize, init_checkpoint, run_version
+    from openstroke.engine.trainer import Trainer
+
+    # Save a tiny OpenStroke46 checkpoint to simulate E151 / E154 warm-start
+    m46 = build("openstroke46", N_FEATURES, dims=(32, 48, 64), enc_depths=(1, 1, 1), dec_depths=(1, 1),
+                patch=64, edge_head=True, edge_pairs=True, group_head=True, img_pretrained=False).eval()
+    ck_p = tmp_path / "e151_last.pt"
+    torch.save({"model": m46.state_dict(), "config": m46.config, "epoch": 19, "val_f2": 0.94, "args": {"name": "e151"}}, ck_p)
+
+    def _parse(argv):
+        ap = argparse.ArgumentParser()
+        add_args(ap)
+        args = ap.parse_args(argv)
+        args._explicit = {a.lstrip("-").split("=")[0].replace("-", "_") for a in argv if a.startswith("--")}
+        return finalize(args)
+
+    # 1. Minimal scratch HVAC: only model=openstroke48
+    a_sc = _parse(["--model", "openstroke48", "--epochs", "20"])
+    assert a_sc.warmup_epochs == 1.0 and a_sc.lr0 == 0.0015
+    assert all(getattr(a_sc, k) for k in ("path_conv", "ep_img", "edge_geo_v2", "edge_evol", "style_global", "topo_diffuse"))
+    assert init_checkpoint(a_sc.model, 0, a_sc.weights) is None
+
+    # 2. Minimal warm-start HVAC: model=openstroke48 + weights=<os46.pt> (zero path_conv/cache/warmup flags!)
+    a_ws = _parse(["--model", "openstroke48", "--weights", str(ck_p), "--epochs", "20"])
+    assert a_ws.warmup_epochs == 1.0 and a_ws.lr0 == 0.0005
+    assert run_version(a_ws).startswith("openstroke48")
+    assert a_ws.start is not None and "path_conv" in a_ws.start["new_heads"]
+    init_p = init_checkpoint(a_ws.model, 0, a_ws.weights)
+    assert init_p == ck_p
+    tr = Trainer(a_ws, lambda *_: None, lambda *_: None)
+    m48_loaded = tr.build_model([], init=init_p)
+    assert m48_loaded.config.get("path_conv") and m48_loaded.config.get("topo_diffuse")
+
+    class _FakePage:
+        def __init__(self, mode, label, oinst=None):
+            self.mode = mode
+            self.label = np.asarray(label, np.int64)
+            self.oinst = None if oinst is None else np.asarray(oinst, np.int64)
+
+        def __len__(self):
+            return len(self.label)
+
+    # 3. Minimal PLUMBING (binary with Line oinst) auto-adapts 1D-pipe defaults without ANY extra CLI flags!
+    a_pl = _parse(["--model", "openstroke48", "--weights", str(ck_p), "--epochs", "25"])
+    fake_pl_page = _FakePage("plumbing", [0, 1, 1], [-1, 0, 0])
+    adapt_dataset_heads(a_pl, {"class_names": ["other", "pipe"]}, {"p0": fake_pl_page}, lambda *_: None)
+    assert a_pl.stroke_classes == 1
+    assert not a_pl.edge_head and not a_pl.group_head and a_pl.closure == 0.0 and a_pl.select_by == "stroke"
+    assert a_pl.restyle_mode == "fire" and a_pl.restyle == 0.75 and a_pl.scale == 1.0 and a_pl.pdf_balance is True
+
+    # 4. Minimal FIRE 3-class auto-adapts K=3 + 1D-pipe defaults!
+    a_fi = _parse(["--model", "openstroke48", "--weights", str(ck_p), "--epochs", "20"])
+    fake_fi_page = _FakePage("fire", [0, 1, 2], None)
+    adapt_dataset_heads(a_fi, {"class_names": ["other", "main", "branch"]}, {"p0": fake_fi_page}, lambda *_: None)
+    assert a_fi.stroke_classes == 3 and a_fi.class_names == ["other", "main", "branch"]
+    assert not a_fi.edge_head and not a_fi.group_head and a_fi.restyle_mode == "fire" and a_fi.pdf_balance is True

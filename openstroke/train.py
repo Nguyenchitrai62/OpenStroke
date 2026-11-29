@@ -108,14 +108,14 @@ PRESETS = {
     "openstroke48": ("openstroke2", {**ARCHS["openstroke48"], **_RECIPE, "edge_head": True, "edge_pairs": True,
                                      "group_head": True, "closure": 0.5, "select_by": "object", "stroke_classes": 0,
                                      "restyle_mode": "robust", "restyle": 0.7, "paste": 0.5, "paste_mode": "fg",
-                                     "neg_boxes": 0.45, "lr0": 0.0005, "warmup_epochs": 2.0}),
+                                     "neg_boxes": 0.45, "lr0": 0.0015, "warmup_epochs": 1.0, "epochs": 20}),
 }
 ALIASES = {"openstroke-v1": "openstroke28", "openstroke-v2": "openstroke30", "openstroke_fire3": "openstroke47"}   # names used in earlier commands
 #: Training recipe a checkpoint passes on when a run starts from it (its args.json values; the command line still wins). Paths, epochs,
 #: run names, the device and pretraining are never inherited.
 INHERIT = ("batch", "window", "val_batch", "lr0", "lrf", "cos_lr", "warmup_epochs", "weight_decay", "clip", "ema", "patience", "steps",
            "tta", "amp", "pos_weight", "poly", "alpha", "lovasz", "fliplr", "rot90", "scale", "color", "gray", "restyle", "restyle_mode",
-           "drop_tokens", "paste", "paste_mode", "sparse_bg", "neg_boxes", "viewer_clean_iso",
+           "drop_tokens", "paste", "paste_mode", "sparse_bg", "neg_boxes", "viewer_clean_iso", "pdf_balance",
            "modes", "no_layers", "viewer_share", "plumbing_share", "feature_drop", "pool_by", "layer_loss", "obj_loss", "edge_loss", "piece_loss", "group_loss", "select_by", "closure",
            "coincide", "img_ppt", "img_max_px", "img_aux", "mode_input", "drop_path")
 #: Architecture switches read back from a checkpoint's config (what the network really is), for the log and args.json.
@@ -202,6 +202,7 @@ def add_args(ap) -> None:
     a("--fold", default="all", help="'all' or validation fold ids, e.g. 0,2")
     a("--modes", default="all", help="pages used, train and val: all | a comma list of fire, hvac, plumbing ('both' = all)")
     a("--model", default=None, help="required: " + MODEL_HELP)
+    a("--weights", default=None, help="optional .pt checkpoint or run folder to warm-start when model= is an architecture preset (e.g. model=openstroke48 weights=.../last.pt)")
     a("--project", default="runs")
     a("--name", default="train", help="run folder project/name; taken -> name2, name3...")
     a("--out", default=None, help="explicit run folder (overrides project/name)")
@@ -217,7 +218,7 @@ def add_args(ap) -> None:
     a("--lr0", "--lr", dest="lr0", type=float, default=None)
     a("--lrf", type=float, default=0.01, help="final lr = lr0 * lrf")
     a("--cos-lr", default="true")
-    a("--warmup-epochs", type=float, default=3.0)
+    a("--warmup-epochs", type=float, default=1.0)
     a("--weight-decay", type=float, default=0.05)
     a("--clip", type=float, default=1.0)
     a("--ema", type=float, default=0.999)
@@ -392,6 +393,38 @@ def finalize(args):
         for k, v in flags.items():
             if k not in explicit:
                 setattr(args, k, v)
+        if getattr(args, "weights", None):
+            import torch
+
+            ck_path = _checkpoint_of(args.weights)
+            if ck_path is None:
+                raise SystemExit(f"weights={args.weights}: checkpoint not found")
+            ck = torch.load(ck_path, map_location="cpu", weights_only=False)
+            cfg = dict(ck["config"])
+            prev = dict(ck.get("args") or {})
+            if "lr0" not in explicit:
+                args.lr0 = 0.0005
+            args.start = {
+                "checkpoint": str(ck_path),
+                "architecture": describe_arch(cfg),
+                "run": Path(prev.get("out") or prev.get("name") or "").name or None,
+                "epoch": None if ck.get("epoch") is None else int(ck["epoch"]) + 1,
+                "val_f2": ck.get("val_f2") or ck.get("best"),
+                "threshold": ck.get("threshold"),
+                "recipe": {},
+                "new_heads": [
+                    k for k in ("obj_head", "layer_head", "edge_head", "rel_attn", "piece_head", "region_head",
+                                "continuation", "stroke_context", "group_head", "facing_edges", "img_cad", "img_cad_v2",
+                                "graph_topo", "graph_topo_v2", "graph_topo_v3", "graph_topo_fire", "graph_topo_uni",
+                                "edge_style", "path_conv", "ep_img", "edge_geo_v2", "edge_evol", "style_global",
+                                "topo_diffuse", "stroke_classes")
+                    if _switch(getattr(args, k, None)) and (
+                        (_switch(getattr(args, k, None)) > int(cfg.get(k) or 0))
+                        if k in ("rel_attn", "stroke_classes")
+                        else (not cfg.get(k))
+                    )
+                ],
+            }
     elif args.model in DEFAULTS:
         arch = args.model
     else:  # start from a checkpoint: its architecture and its training recipe (OpenOBB-style)
@@ -507,21 +540,23 @@ def latest_run(project: Path, name: str) -> Path:
     return max(runs, key=lambda p: (p / "train.log").stat().st_mtime)
 
 
-def init_checkpoint(model_arg: str, fold: int) -> Path | None:
-    """``model=`` -> checkpoint to start fold ``fold`` from (None: a fresh model). A run folder gives each fold
-    its own ``fold<k>/best.pt``, so no fold starts from weights that saw its validation pages."""
+def init_checkpoint(model_arg: str, fold: int, weights: str | None = None) -> Path | None:
+    """``model=`` (or optional ``weights=`` with a preset ``model=``) -> checkpoint to start fold ``fold`` from
+    (None: a fresh model). A run folder gives each fold its own ``fold<k>/best.pt``, so no fold starts from weights
+    that saw its validation pages."""
 
-    if model_arg in DEFAULTS or model_arg in PRESETS:
+    src = weights or model_arg
+    if src in DEFAULTS or src in PRESETS:
         return None
-    p = Path(model_arg)
+    p = Path(src)
     if p.is_dir():
         ck = p / f"fold{fold}" / "best.pt"
         if not ck.exists():
-            raise FileNotFoundError(f"model={model_arg}: no {ck}")
+            raise FileNotFoundError(f"{'weights' if weights else 'model'}={src}: no {ck}")
         return ck
     if p.suffix == ".pt" and p.exists():
         return p
-    raise ValueError(f"model={model_arg!r}: expected one of {tuple(DEFAULTS)}, a run folder or an existing .pt")
+    raise ValueError(f"{'weights' if weights else 'model'}={src!r}: expected one of {tuple(DEFAULTS)}, a run folder or an existing .pt")
 
 
 def _child_args(args):
@@ -725,17 +760,29 @@ def adapt_dataset_heads(args, manifest: dict, pages: dict, say) -> None:
     has_hvac = any(p.mode == "hvac" for p in pages.values())
     is_uni = bool(getattr(args, "graph_topo_uni", False)) or str(getattr(args, "model", "")) in ("openstroke46", "openstroke47", "openstroke48", "openstroke_fire3")
     adapted = []
-    if args.stroke_classes > 1 or (is_uni and not has_inst):
+    if args.stroke_classes > 1 or (is_uni and (not has_inst or not has_hvac)):
         for k, off_val in (("edge_head", False), ("edge_pairs", False), ("group_head", False), ("closure", 0.0), ("viewer_clean_iso", False)):
             if k not in explicit and getattr(args, k, off_val) != off_val:
                 setattr(args, k, off_val)
                 adapted.append(f"{k}={off_val}")
-        if "select_by" not in explicit and getattr(args, "select_by", "stroke") == "object" and (args.stroke_classes > 1 or not has_inst):
+        if "select_by" not in explicit and getattr(args, "select_by", "stroke") == "object" and (args.stroke_classes > 1 or not has_inst or not has_hvac):
             args.select_by = "stroke"
             adapted.append("select_by=stroke")
-        if "neg_boxes" not in explicit and not has_hvac and float(getattr(args, "neg_boxes", 0.0) or 0.0) > 0:
-            args.neg_boxes = 0.0
-            adapted.append("neg_boxes=0")
+    if is_uni and not has_hvac:
+        pipe_defaults = {
+            "restyle_mode": "fire",
+            "restyle": 0.75,
+            "scale": 1.0,
+            "paste": 0.35,
+            "paste_mode": "both",
+            "neg_boxes": 0.30,
+        }
+        if not ((getattr(args, "protocol", None) or {}).get("sampling")):
+            pipe_defaults["pdf_balance"] = True
+        for k, val in pipe_defaults.items():
+            if k not in explicit and getattr(args, k, None) != val:
+                setattr(args, k, val)
+                adapted.append(f"{k}={val}")
 
     if args.stroke_classes > 1:
         say(f"classes dynamic output head: K={args.stroke_classes} {args.class_names}"
@@ -939,7 +986,7 @@ def main_train(args) -> int:
                 continue
         val = [pages[s] for s, ff, _ in entries if ff == f]
         train = [pages[s] for s, ff, _ in entries if ff != f]
-        results[f] = trainer.run_fold(f, len(fold_ids), train, val, fo, init=init_checkpoint(args.model, f))
+        results[f] = trainer.run_fold(f, len(fold_ids), train, val, fo, init=init_checkpoint(args.model, f, getattr(args, "weights", None)))
     if child is not None:
         say(f"fold {child + 1} done ({(time.time() - t0) / 3600:.2f} h)")
         logf.close()

@@ -146,80 +146,42 @@ Phân bổ phần vector-graph: tăng từ **`181K` (`1,05 %`) → `363K` (`2,07
 | `A5` | `+ topo_diffuse=true` | Lợi ích ròng của Shiloach-Vishkin CC + 8-step APPNP (tuyến dài 15–50 hop) |
 | **`E155` / `E156`** | **Full `OpenStroke48`** (cả 6 cờ bật) | Tổng hợp đầy đủ toàn kiến trúc |
 
-### 6.2. Lệnh Colab gọn (`AGENTS.md §0.11`)
+### 6.2. Lệnh Colab gọn (`AGENTS.md §0.11`, tự mặc định `warmup_epochs=1.0`, `cache=<data>/../cache`, 6 cờ OS48 và recipe riêng theo hệ)
 
-#### A. HVAC — Pilot 10 ep & Full 20 ep (warm-start từ `E151/fold0/last.pt`) + Full 50 ep từ đầu
+#### A. HVAC (`e13_v6`, warm-start từ `E151` hoặc bỏ `weights=` để train mới từ đầu)
 
 ```bash
-# 1. Pilot 10 ep sàng lọc (warm-start E151 -> OpenStroke48, giữ nguyên khớp bước 0)
 openstroke train \
-  data=/content/e13_v4 \
-  model=/content/drive/MyDrive/Train/OpenStroke46/e151_os46_unified_hvac/fold0/last.pt \
-  path_conv=true ep_img=true edge_geo_v2=true edge_evol=true style_global=true topo_diffuse=true \
-  lr0=0.0005 warmup_epochs=2.0 epochs=10 \
-  project=/content/drive/MyDrive/Train/OpenStroke48 \
-  name=e155p_os48_hvac_pilot10
-
-# 2. Full 20 ep warm-start (sau khi pilot 10 ep đạt ngưỡng mục 5.1)
-openstroke train \
-  data=/content/e13_v4 \
-  model=/content/drive/MyDrive/Train/OpenStroke46/e151_os46_unified_hvac/fold0/last.pt \
-  path_conv=true ep_img=true edge_geo_v2=true edge_evol=true style_global=true topo_diffuse=true \
-  lr0=0.0005 warmup_epochs=2.0 epochs=20 \
-  project=/content/drive/MyDrive/Train/OpenStroke48 \
-  name=e155_os48_hvac
-
-# 3. Train mới từ đầu 50 ep (và đối chứng GT-only: thêm folds=/content/e13_v4/folds_gt20.json)
-openstroke train \
-  data=/content/e13_v4 \
+  data=/content/hvac_v6/e13_v6 \
   model=openstroke48 \
-  lr0=0.002 warmup_epochs=3.0 epochs=50 \
+  weights=/content/drive/MyDrive/Train/OpenStroke46/e151_os46_unified_hvac/fold0/last.pt \
+  epochs=20 \
   project=/content/drive/MyDrive/Train/OpenStroke48 \
-  name=e155s_os48_hvac_scratch50
+  name=e155_os48_hvac_v6
 ```
 
-#### B. FIRE 3 lớp — Pilot 10 ep & Full 20 ep (warm-start từ `E154/fold0/best.pt`) + Full 50 ep từ đầu
+#### B. FIRE 3 lớp (`fire_3cls_v5`, tự bật recipe 1D-pipe & `K=3`)
 
 ```bash
-# 1. Pilot 10 ep sàng lọc (warm-start E154 -> OpenStroke48)
 openstroke train \
-  data=/content/fire3_v4/fire_3cls_v4 \
-  model=/content/drive/MyDrive/Train/OpenStroke46_Fire3/e154_os46_fire3_v4/fold0/best.pt \
-  path_conv=true ep_img=true edge_geo_v2=true edge_evol=true style_global=true topo_diffuse=true \
-  lr0=0.0004 warmup_epochs=2.0 epochs=10 \
-  project=/content/drive/MyDrive/Train/OpenStroke48_Fire3 \
-  name=e156p_os48_fire3_pilot10
-
-# 2. Full 20 ep warm-start
-openstroke train \
-  data=/content/fire3_v4/fire_3cls_v4 \
-  model=/content/drive/MyDrive/Train/OpenStroke46_Fire3/e154_os46_fire3_v4/fold0/best.pt \
-  path_conv=true ep_img=true edge_geo_v2=true edge_evol=true style_global=true topo_diffuse=true \
-  lr0=0.0004 warmup_epochs=2.0 epochs=20 \
-  project=/content/drive/MyDrive/Train/OpenStroke48_Fire3 \
-  name=e156_os48_fire3
-
-# 3. Train mới từ đầu 50 ep (đối chứng GT-only: thêm folds=/content/fire3_v4/fire_3cls_v4/folds_gt12.json)
-openstroke train \
-  data=/content/fire3_v4/fire_3cls_v4 \
+  data=/content/fire3_v5/fire_3cls_v5 \
   model=openstroke48 \
-  scale=1.0 restyle=0.75 restyle_mode=fire paste=0.35 paste_mode=both neg_boxes=0.30 pdf_balance=true \
-  lr0=0.0015 warmup_epochs=3.0 epochs=50 \
+  weights=/content/drive/MyDrive/Train/OpenStroke46_Fire3/e154_os46_fire3_v4/fold0/best.pt \
+  epochs=20 \
   project=/content/drive/MyDrive/Train/OpenStroke48_Fire3 \
-  name=e156s_os48_fire3_scratch50
+  name=e156_os48_fire3_v5
 ```
 
-#### C. PLUMBING / Đa hệ MEP `K` lớp (`stroke_classes=auto` đọc `class_names` từ `manifest.json`)
+#### C. PLUMBING (`plumbing_v1`, tự bật recipe 1D-pipe & binary `K=1`)
 
 ```bash
-# Pilot 20 ep (chuyển giao thân 17,5M từ E155 HVAC hoặc E156 FIRE) -> mở lên 50 ep nếu đạt
 openstroke train \
-  data=/content/plumbing_v1 \
-  model=/content/drive/MyDrive/Train/OpenStroke48/e155_os48_hvac/fold0/best.pt \
-  scale=1.0 restyle=0.75 restyle_mode=fire paste=0.35 paste_mode=both neg_boxes=0.30 pdf_balance=true \
-  lr0=0.0005 warmup_epochs=2.0 epochs=20 \
+  data=/content/plumbing_v1/plumbing_v1 \
+  model=openstroke48 \
+  weights=/content/drive/MyDrive/Train/OpenStroke46_Fire3/e154_os46_fire3_v4/fold0/best.pt \
+  epochs=25 \
   project=/content/drive/MyDrive/Train/OpenStroke48_Plumbing \
-  name=e157_os48_plumbing
+  name=e157_os48_plumbing_v1
 ```
 
 *Điều cần kiểm tra trong dòng log đầu tiên:* `arch=openstroke48`, tổng tham số **`~17.51M` (HVAC) / `~17.48M` (FIRE)**, epoch 1 val F2 khi warm-start phải bắt đầu ngay sát mốc `E151`/`E154` (chứng nhận Step-0 parity đúng), và `img.proj_ep_*` nằm trong nhóm `lr_scale=1.0`.
