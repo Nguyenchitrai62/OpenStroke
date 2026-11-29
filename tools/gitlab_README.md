@@ -5,7 +5,32 @@ Thư viện phân loại nét vector từ lệnh vẽ PDF bản vẽ CAD. Đầu
 **Thiết kế tách biệt cho triển khai dịch vụ (giống OpenOBB):**
 - **Không cần truyền hệ (`mode`) khi suy luận:** model đọc thuần lệnh vẽ vector; loại nét cần bóc hoàn toàn do dữ liệu huấn luyện quyết định (HVAC, FIRE, PLUMBING hay bộ dữ liệu tuỳ biến đều dùng chung một API).
 - **Trả kết quả raw, hậu kỳ tách thành module riêng:** `OpenStroke.predict(...)` chỉ nạp model, suy luận và trả kết quả raw (không import hay chạy bất kỳ logic hậu kỳ nào), thuận tiện host độc lập từng model thành microservice.
-- Không dùng Ultralytics; không import PyMuPDF (AGPL). Kiến trúc mới nhất: **`openstroke46`** — **một kiến trúc vector+ảnh phổ quát duy nhất** (`PTv3 U-Net + CADStemV2 2048px + 4-layer edge_style GAT + 18D graph_topo_uni`) với **đầu ra động theo dữ liệu huấn luyện** (tự nhận nhị phân hoặc `K` lớp bất kỳ + `class_names` từ `manifest.json`, hỗ trợ chuyển giao trọng số xuyên hệ). Phiên bản **`0.48.0`**.
+- Không dùng Ultralytics; không import PyMuPDF (AGPL). Kiến trúc đã kiểm chứng mới nhất: **`openstroke46`** — **một kiến trúc vector+ảnh phổ quát duy nhất** (`PTv3 U-Net + CADStemV2 2048px + 4-layer edge_style GAT + 18D graph_topo_uni`) với **đầu ra động theo dữ liệu huấn luyện** (tự nhận nhị phân hoặc `K` lớp bất kỳ + `class_names` từ `manifest.json`, hỗ trợ chuyển giao trọng số xuyên hệ; preset FIRE 3 lớp là **`openstroke47`**). Phiên bản **`0.48.15`**.
+
+---
+
+## Kết quả
+
+### HVAC (không layer, Val13 giữ ngoài: 5 GT + 8 Viewer, TTA ×8)
+
+| Model (Run) | F2 nét (raw) | OOD `VNG-2` raw ↓ | Val13 F2 object (GT5 / VW8) | Tài liệu |
+|---|---:|---:|---|---|
+| **`openstroke46` (`E151`, khuyên dùng)** | 0,943 *(last @0,70)* / 0,947 *(best)* | **505 pt** | **0,929 / 0,821** *(hậu kỳ v15, `v6_val`; v9 `v4_val`: 0,926 / 0,784)* | [OPENSTROKE46](docs/OPENSTROKE46.md) |
+| `openstroke45` (`E150`) | **0,948** *(best @0,65)* | 5.575 pt *(last)* | 0,911 / 0,776 *(hậu kỳ v8, `v4_val`)* | [OPENSTROKE45](docs/OPENSTROKE45.md) |
+| `openstroke44` (`E149`) | 0,945 | 9.499 pt | 0,901 / 0,770 *(hậu kỳ v6, `v4_val`)* | [OPENSTROKE44](docs/OPENSTROKE44.md) |
+| `openstroke41` (`E145`) | 0,943 | 6.282 pt | 0,905 / 0,788 *(hậu kỳ v8, `v4_val`)* | [OPENSTROKE41](docs/OPENSTROKE41.md) |
+
+- Bản HVAC tốt nhất: **`E151` (`openstroke46`, `last.pt` ep 20 EMA, `@0,70`)**, giảm 91 % nhiễu OOD `VNG-2` so với `openstroke45`; kết hợp hậu kỳ HVAC v15 đạt Val13 LIVE **0,864** (`GT5 0,929` / `VW8 0,821` trên `score_pack_v6_val`; `GT5 0,932` trên `score_pack_v4_val` v13/v14) và `MB TH4` LIVE **0,980**.
+
+### FIRE 3 lớp (`other` / `main` / `branch`, không layer, Val13 giữ ngoài: 4 GT + 9 LAN, TTA ×8)
+
+| Model (Run) | Tập train | Raw F2 (Pipe / Main / Branch) | Sau hậu kỳ Line F2 (All / Main / Branch) | Trang sập | Tài liệu |
+|---|---|---:|---:|---:|---|
+| **`openstroke47` (`E154 best`, thân `openstroke46`)** | `fire_3cls_v4` (140p) | **0,932 / 0,853 / 0,905** *(@0,10)* | **0,947 / 0,943 / 0,915** *(v5 @0,20)* | **0 / 13** | [OPENSTROKE47](docs/OPENSTROKE47.md) |
+| `openstroke47` (`E153 best`, thân `openstroke46`) | `fire_3cls_v3` (80p) | 0,919 / 0,833 / 0,888 *(@0,30)* | 0,916 / 0,762 / 0,882 *(v2 @0,30; v4 @0,20: 0,927 / 0,890)* | 1 / 13 | [OPENSTROKE47](docs/OPENSTROKE47.md) |
+| `openstroke47` (`E152`, thân `openstroke46`) | `fire_3cls_v1` (33p) | 0,855 / 0,792 / 0,799 | — | 3 / 13 | [OPENSTROKE47](docs/OPENSTROKE47.md) |
+
+- Bản FIRE tốt nhất: **`E154` (`openstroke47` trên thân `openstroke46`, `best_deploy.pt` ep 18 EMA, khuyến nghị `@0,20`)**; sau hậu kỳ FIRE v5 (0 layer) đạt **Line All `0,947`**, **Main `0,943`**, **Branch `0,915`**, **Macro `0,929`**, **Fittings `0,852`**, **0/13** trang sập, đối chiếu SQLite GT 4 trang Val LIVE đạt **0,969** và **0** đường giả trên 31 trang âm khó.
 
 ---
 
@@ -153,9 +178,9 @@ openstroke train \
 
 # 2. FIRE 3 lớp: 0=other / 1=main / 2=branch (hoặc fine-tune trực tiếp model=best_hvac.pt)
 openstroke train \
-    model=openstroke46 \
-    data=datasets/fire_3cls_v1 \
-    epochs=25 \
+    model=openstroke47 \
+    data=datasets/fire_3cls_v4 \
+    epochs=20 \
     name=train_os46_fire3
 ```
 
