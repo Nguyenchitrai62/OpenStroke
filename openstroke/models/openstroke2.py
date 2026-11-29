@@ -1718,7 +1718,10 @@ def lovasz_sigmoid(logits: torch.Tensor, labels: torch.Tensor) -> torch.Tensor:
 
 
 def lovasz_sigmoid_batch(logits: torch.Tensor, labels: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
-    """Sync-free batched binary Lovasz-Softmax over (B, N) with boolean validity mask (bit-exact to per-item lovasz_sigmoid)."""
+    """Sync-free batched binary Lovasz-Softmax over (B, N) with boolean validity mask.
+    Bit-exact to per-item ``lovasz_sigmoid`` on positive windows (gts > 0); on all-negative windows (gts == 0,
+    e.g. schematic / non-pipe negative pages), applies top-32 FP probability suppression (matching F253
+    ``lovasz_softmax_flat``) instead of concentrating 100% of the gradient on 1 stroke out of 65,536."""
     if logits.numel() == 0:
         return logits.sum() * 0.0
     err = (labels - torch.sigmoid(logits)).abs()
@@ -1732,7 +1735,11 @@ def lovasz_sigmoid_batch(logits: torch.Tensor, labels: torch.Tensor, mask: torch
     jac = 1.0 - inter / union.clamp(min=1e-6)
     if jac.shape[1] > 1:
         jac = torch.cat([jac[:, :1], jac[:, 1:] - jac[:, :-1]], dim=1)
-    return (err_s * m_s.to(err_s.dtype) * jac).sum(dim=1).mean()
+    pos_lv = (err_s * m_s.to(err_s.dtype) * jac).sum(dim=1)
+    k = min(32, err_s.shape[1])
+    top_m = m_s[:, :k].to(err_s.dtype)
+    neg_lv = (err_s[:, :k] * top_m).sum(dim=1) / top_m.sum(dim=1).clamp(min=1.0)
+    return torch.where(gts.squeeze(1) > 0, pos_lv, neg_lv).mean()
 
 
 def closure_loss(logits, b, tau: float = 1.0):
@@ -1863,7 +1870,7 @@ def loss_multiclass(logits: torch.Tensor, b: dict, pos_weight: float = 2.0, alph
     return total, parts
 
 
-def loss_v2(logits, b, pos_weight=2.0, alpha=0.5, lovasz=1.0, poly=0.0, class_weights=None):
+def loss_v2(logits, b, pos_weight=2.0, alpha=0.5, lovasz=1.0, poly=0.0, class_weights=None, label_smoothing: float = 0.0):
     """-> (total, {"bce": ..., "lovasz": ...}). BCE weighted by (length + 1)**alpha and pos_weight on true.
     Automatically dispatches to ``loss_multiclass`` when ``logits`` has shape ``(B, N, C)`` (dynamic K-class output).
     ``poly`` (Poly-1, Leng et al., ICLR 2022): adds poly * (1 - p_t) to each token's BCE, so a correct answer keeps earning
@@ -1878,7 +1885,10 @@ def loss_v2(logits, b, pos_weight=2.0, alpha=0.5, lovasz=1.0, poly=0.0, class_we
     if "lw" in b:  # E36: coincident true shapes carry no loss
         w = w * b["lw"]
         mask = mask & (b["lw"] > 0)
-    per = F.binary_cross_entropy_with_logits(logits.float(), y.float(), reduction="none")
+    yf = y.float()
+    eps = float(label_smoothing or 0.0)
+    y_bce = yf * (1.0 - 2.0 * eps) + eps if eps > 0.0 else yf
+    per = F.binary_cross_entropy_with_logits(logits.float(), y_bce, reduction="none")
     if poly > 0:
         pt = torch.where(y > 0, torch.sigmoid(logits.float()), 1.0 - torch.sigmoid(logits.float()))
         per = per + poly * (1.0 - pt)
@@ -1886,7 +1896,7 @@ def loss_v2(logits, b, pos_weight=2.0, alpha=0.5, lovasz=1.0, poly=0.0, class_we
     parts = {"bce": bce}
     total = bce
     if lovasz > 0:
-        lv = lovasz_sigmoid_batch(logits.float(), y.float(), mask)
+        lv = lovasz_sigmoid_batch(logits.float(), yf, mask)
         parts["lovasz"] = lv
         total = total + lovasz * lv
     return total, parts

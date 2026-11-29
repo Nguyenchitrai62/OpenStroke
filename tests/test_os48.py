@@ -654,3 +654,52 @@ def test_openstroke48_minimal_cli_defaults_and_weights_upgrade(tmp_path):
     adapt_dataset_heads(a_fi, {"class_names": ["other", "main", "branch"]}, {"p0": fake_fi_page}, lambda *_: None)
     assert a_fi.stroke_classes == 3 and a_fi.class_names == ["other", "main", "branch"]
     assert not a_fi.edge_head and not a_fi.group_head and a_fi.restyle_mode == "fire" and a_fi.pdf_balance is True
+
+
+def test_sparse_binary_loss_and_1d_epoch_objects():
+    """Verify sparse binary auto pos_weight/label_smoothing, top-32 empty-window Lovasz, and 1D epoch_objects hygiene."""
+    from types import SimpleNamespace
+    from openstroke.engine.trainer import Trainer, binary_pos_weight
+    from openstroke.models.openstroke2 import loss_v2, lovasz_sigmoid, lovasz_sigmoid_batch
+
+    # 1. binary_pos_weight: dense HVAC unchanged (2.0, 0.0); sparse PLUMBING (~1.5% len) scales up + mild smoothing
+    dense_pg = SimpleNamespace(label=np.array([0, 0, 0, 1], np.uint8), length=np.array([25.0, 25.0, 25.0, 25.0]))
+    pw_d, ls_d, pi_d = binary_pos_weight([dense_pg], 2.0)
+    assert pw_d == 2.0 and ls_d == 0.0 and abs(pi_d - 0.25) < 1e-6
+
+    sparse_pg = SimpleNamespace(label=np.array([0] * 98 + [1, 1], np.uint8), length=np.array([10.0] * 98 + [7.5, 7.5]))
+    pw_s, ls_s, pi_s = binary_pos_weight([sparse_pg], 2.0)
+    assert 4.0 <= pw_s <= 6.0 and ls_s == 0.015 and pi_s < 0.02
+
+    # 2. lovasz_sigmoid_batch: exact parity on positive window, top-32 FP gradients (not 1-token) on all-negative window
+    torch.manual_seed(0)
+    z_pos = torch.randn(1, 64, requires_grad=True)
+    y_pos = torch.zeros(1, 64)
+    y_pos[0, :6] = 1.0
+    m_pos = torch.ones(1, 64, dtype=torch.bool)
+    lv_b = lovasz_sigmoid_batch(z_pos, y_pos, m_pos)
+    lv_s = lovasz_sigmoid(z_pos[0], y_pos[0])
+    assert torch.allclose(lv_b, lv_s, atol=1e-6)
+
+    z_neg = torch.linspace(-0.2, -5.0, 64)[None].clone().requires_grad_(True)
+    y_neg = torch.zeros(1, 64)
+    lv_n = lovasz_sigmoid_batch(z_neg, y_neg, m_pos)
+    lv_n.backward()
+    nz_grads = int((z_neg.grad[0].abs() > 0).sum().item())
+    assert nz_grads == 32, f"Expected top-32 FP gradients on empty binary window, got {nz_grads}"
+
+    # 3. loss_v2 with label_smoothing=0.015 stays finite and matches eps=0.0 when disabled
+    b = {"mask0": m_pos, "label": y_pos, "length": torch.full((1, 64), 10.0)}
+    tot0, _ = loss_v2(z_pos.detach().requires_grad_(True), b, pos_weight=5.0, label_smoothing=0.0)
+    tot1, _ = loss_v2(z_pos.detach().requires_grad_(True), b, pos_weight=5.0, label_smoothing=0.015)
+    assert torch.isfinite(tot0) and torch.isfinite(tot1) and tot1.item() != tot0.item()
+
+    # 4. epoch_objects skips unlinked stroke_counts when escores=None on plumbing/fire (avoids bogus 0.220)
+    tr = Trainer(SimpleNamespace(), lambda *_: None, lambda *_: None)
+    pl_p = SimpleNamespace(
+        stem="doc000250_p0002_gt150", mode="plumbing", label=np.array([0, 1, 1], np.uint8),
+        length=np.array([10.0, 10.0, 10.0]), oinst=np.array([-1, 0, 0], np.int32), ocls=np.zeros(3, np.int8), pieces=None,
+    )
+    rec = {}
+    tr.epoch_objects([pl_p], [np.array([0.1, 0.9, 0.9])], 0.5, None, None, rec)
+    assert not any(k.startswith("obj_strokes") for k in rec), f"Unexpected unlinked stroke obj metric: {rec}"

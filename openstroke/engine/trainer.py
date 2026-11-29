@@ -518,6 +518,22 @@ def stroke_class_weights(pages, n_classes: int, pos_weight: float = 2.0) -> list
     return w.astype(np.float32).tolist()
 
 
+def binary_pos_weight(pages, base_pos_weight: float = 2.0) -> tuple[float, float, float]:
+    """Auto-calibrate binary BCE ``(pos_weight, label_smoothing, true_len_share)`` for sparse binary datasets.
+
+    Dense datasets (e.g. HVAC, true length >= 5%) stay bit-exact at ``(base_pos_weight, 0.0)``.
+    Ultra-sparse 1D-pipe binary datasets (e.g. PLUMBING, true length ~1.5-3%) scale ``pos_weight`` by
+    ``0.65 * sqrt((1 - pi) / pi)`` clamped to ``[base_pos_weight, 6.0]`` with mild ``label_smoothing=0.015``
+    (matching multi-class FIRE F253 to prevent threshold drift to 0.05 and recall collapse on 98%-background windows)."""
+    pos_l = sum(float(p.length[p.label > 0].sum()) for p in pages)
+    tot_l = sum(float(p.length.sum()) for p in pages)
+    pi = pos_l / max(tot_l, 1e-9)
+    if pi <= 0.0 or pi >= 0.05:
+        return float(base_pos_weight), 0.0, float(pi)
+    eff_pw = float(np.clip(0.65 * math.sqrt((1.0 - pi) / max(pi, 1e-6)), float(base_pos_weight), 6.0))
+    return round(eff_pw, 2), 0.015, float(pi)
+
+
 def object_class_weights(pages) -> list[float]:
     """E62: class weights of the object loss, the inverse square root of each class's true length in the train pages (0 for class 0)."""
 
@@ -941,6 +957,8 @@ class Trainer:
         mae_ratio = float(getattr(c, "pretrain", 0) or 0)  # E19: masked-shape pretraining instead of the label loss
         cols = ["mse"] if mae_ratio > 0 else (["bce", "lovasz"] if c.lovasz > 0 else ["bce"])
         scw = None
+        eff_pw = float(c.pos_weight)
+        bin_ls = 0.0
         if mae_ratio <= 0 and int(getattr(model, "stroke_classes", 1)) > 1:
             from ..metrics import resolve_class_names
             n_sc = int(model.stroke_classes)
@@ -948,6 +966,10 @@ class Trainer:
             scw = torch.tensor(w_sc, device=device)
             cn = resolve_class_names(n_sc, model.config.get("class_names"))
             self.say("class_weights  " + "  ".join(f"{nm}={wt:.2f}" for nm, wt in zip(cn, w_sc)))
+        elif mae_ratio <= 0 and "pos_weight" not in (getattr(c, "_explicit", None) or ()):
+            eff_pw, bin_ls, pi_tr = binary_pos_weight(train_pages, c.pos_weight)
+            if bin_ls > 0.0 or eff_pw != float(c.pos_weight):
+                self.say(f"binary_imbalance  train true_len={pi_tr:.2%} -> auto pos_weight={eff_pw:.2f}, label_smoothing={bin_ls:.3f}")
         if hard_pairs:
             cols = cols + ["rank"]
         if mae_ratio <= 0 and getattr(c, "layer_head", False):
@@ -1038,7 +1060,8 @@ class Trainer:
                     total = err[b["mae"]].mean()
                     parts = {"mse": total}
                 else:
-                    total, parts = loss_fn(c.arch, logits, b, c.pos_weight, c.alpha, c.lovasz, float(getattr(c, "poly", 0.0) or 0.0), class_weights=scw)
+                    total, parts = loss_fn(c.arch, logits, b, eff_pw, c.alpha, c.lovasz, float(getattr(c, "poly", 0.0) or 0.0),
+                                           class_weights=scw, label_smoothing=bin_ls)
                     if hard_pairs:
                         rank, step_pairs = rank_loss(logits, b)
                         total = total + LOSS_WEIGHT * rank
@@ -1496,10 +1519,12 @@ class Trainer:
         """One line per epoch: object F2 (GT / Viewer) of strokes (CC), H142 mutex (mx), OpenStroke41 6-class (6cls), and pieces."""
         from .. import object_eval as oe
 
-        suites = [
-            ("strokes", {p.stem: oe.stroke_counts(p, s, thr, escores[i] if escores else None)
-                         for i, (p, s) in enumerate(zip(val_pages, scores))}),
-        ]
+        suites = []
+        if escores is not None or not all(getattr(p, "mode", "hvac") in ("fire", "plumbing") for p in val_pages):
+            suites.append(
+                ("strokes", {p.stem: oe.stroke_counts(p, s, thr, escores[i] if escores else None)
+                             for i, (p, s) in enumerate(zip(val_pages, scores))})
+            )
         if escores is not None:
             suites.append(
                 ("mx", {p.stem: oe.stroke_counts(p, s, thr, escores[i], signed=True)
