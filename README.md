@@ -36,7 +36,7 @@ cùng một đối tượng nếu checkpoint có đầu ra đó. Train, predict 
 
 - Bản FIRE tốt nhất hiện tại là **`E154` (`openstroke47` trên thân `openstroke46`, `best_deploy.pt` ep 18 EMA, khuyến nghị `@0,20`)**: Raw Pipe `0,929` / Main `0,852` / Branch `0,902`; qua hậu kỳ FIRE v5 (`openstroke/line_decoder.py`, 0 layer) đạt **Line All `0,947`**, **Main `0,943`**, **Branch `0,915`**, **Macro `0,929`**, **Fittings `0,852`** (`last.pt` tương đương: Line All `0,947`). Đối chiếu SQLite GT người vẽ thật trên 4 trang Val LIVE đạt **0,969**; **0** đường giả trên toàn bộ 31 trang âm khó.
 
-- **`openstroke48`** (đang phát triển): chưa chạy train GPU (`E155` HVAC / `E156` FIRE chưa có kết quả).
+- **`openstroke48`** (đang phát triển): chưa chạy train GPU (`E155` HVAC / `E156` FIRE chưa có kết quả), xem [OPENSTROKE48](docs/OPENSTROKE48.md).
 
 ## Cài đặt
 
@@ -175,7 +175,7 @@ python tools/bench_cpu_compile.py --model best_deploy.pt --pages small.json.gz l
 
 | `model=` | Kiến trúc | Tài liệu |
 |---|---|---|
-| `openstroke48` *(đang phát triển)* | v46 + Conv1D đường cong 2 chiều + lấy mẫu ảnh 2 đầu mút + GATv2 cạnh có hướng & tiến hóa 32D + ngữ cảnh kiểu nét/toàn trang + lan truyền CC & APPNP 8 bước | *(chưa train GPU)* |
+| `openstroke48` *(đang phát triển)* | v46 + Conv1D đường cong 2 chiều + lấy mẫu ảnh 2 đầu mút + GATv2 cạnh có hướng & tiến hóa 32D + ngữ cảnh kiểu nét/toàn trang + lan truyền CC & APPNP 8 bước | [OPENSTROKE48](docs/OPENSTROKE48.md) |
 | **`openstroke46`** *(khuyên dùng)* | Một kiến trúc cho mọi bộ dữ liệu: đồ thị nối 18 chiều, GAT theo kiểu nét, nhánh ảnh CAD 3 kênh, đầu ra `K` lớp theo dataset | [OPENSTROKE46](docs/OPENSTROKE46.md) |
 | **`openstroke47`** (`openstroke_fire3`) | Preset 3 lớp FIRE (`other` / `main` / `branch`) trên cùng mạng `openstroke46` | [OPENSTROKE47](docs/OPENSTROKE47.md) |
 | `openstroke45` | v44 + đồ thị nối lọc theo cùng độ dày / màu | [OPENSTROKE45](docs/OPENSTROKE45.md) |
