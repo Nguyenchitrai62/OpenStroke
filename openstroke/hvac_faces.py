@@ -2254,7 +2254,7 @@ def _name_faces(faces, X, clf, classes):
                      or (X[i, col["skew_deg"]] < 2.5 and X[i, col["side_ratio"]] >= 0.92
                          and X[i, col["coaxial_ends"]] >= 0.5 and X[i, col["aspect"]] >= 2.0 and X[i, col["arc_share"]] < 0.10))):
             names[i] = "Duct"
-    all_nb_port = neighbours(faces, min_shared=0.75)
+    all_nb_port = [[j for j in js if names[j] != "none"] for js in neighbours(faces, min_shared=0.75)]
     nb = [[j for j in js if names[j] != "none"] for js in neighbours(faces)]   # neighbours the classifier calls an object
     mrr_cache: dict[int, tuple[float, float, np.ndarray]] = {}
     simp_cache: dict[int, np.ndarray] = {}
@@ -2294,7 +2294,14 @@ def _name_faces(faces, X, clf, classes):
         nbl = all_nb_port[i_idx] if use_all else nb[i_idx]
         ports: list[tuple[np.ndarray, np.ndarray, float]] = []
         for j_idx in nbl:
-            ig = ext_i.intersection(faces[j_idx].buffer(0.65, quad_segs=4))
+            # F262 (v17): Tight 0.20 pt contact buffer first (avoids 0.65 pt corner wrap-around inflating best_l by +1.3 pt
+            # and falsely failing chord < 0.85*best_l on real 3..9 pt Tee branch ports!); fallback 0.65 pt only if separated.
+            ig = ext_i.intersection(faces[j_idx].buffer(0.20, quad_segs=4))
+            if ig.is_empty:
+                ig = ext_i.intersection(faces[j_idx].buffer(0.65, quad_segs=4))
+                wrap_pad = 1.3
+            else:
+                wrap_pad = 0.4
             best_part = None
             best_l = 0.0
             for part in shapely.get_parts(ig):
@@ -2305,9 +2312,11 @@ def _name_faces(faces, X, clf, classes):
                 continue
             xy = np.asarray(best_part.coords)
             chord = float(np.hypot(*(xy[-1] - xy[0])))
-            if chord < 0.85 * best_l:
+            if chord < 0.85 * max(best_l - wrap_pad, chord * 0.5):
                 continue
             if _touched_nb_edge_len(best_part, j_idx) > 1.48 * chord:
+                continue
+            if _touched_nb_edge_len(best_part, i_idx) > 1.48 * chord:
                 continue
             u_d = (xy[-1] - xy[0]) / max(chord, 1e-9)
             ports.append((0.5 * (xy[0] + xy[-1]), u_d, chord))
@@ -2395,13 +2404,15 @@ def _name_faces(faces, X, clf, classes):
                         rk = "Eccentric Reducer"
                     names[i], why[i] = rk, "taper"
                     score[i] = max(score[i], RULE_SCORE)
-        # F240 / F245 / F246 (v8) / F255 (v11) / F261 (v16): 6-corner L-shaped square elbow
-        # Protect clean square/notched Ducts (score >= 0.65 with rf >= 0.94 or T-side contact or >= 3 neighbours).
-        duct_prot_le = (
-            names[i] == "Duct"
-            and (score[i] >= 0.85 or (score[i] >= 0.65 and (x[col["rect_fill"]] >= 0.94 or x[col["nb_t_side_cnt"]] >= 1 or len(nb[i]) >= 3)))
+        # F240 / F245 / F246 (v8) / F255 (v11) / F262 (v17): 6-corner L-shaped square elbow
+        # Strictly straight-sided (arc_share < 0.10) and protects confident Ducts, curved Elbows, and Chân rẽ.
+        prot_le = (
+            x[col["arc_share"]] >= 0.10
+            or (names[i] == "Duct"
+                and (score[i] >= 0.85 or (score[i] >= 0.65 and (x[col["rect_fill"]] >= 0.94 or x[col["nb_t_side_cnt"]] >= 1 or len(nb[i]) >= 3))))
+            or (names[i] in ("Elbow", "Chân rẽ") and score[i] >= 0.80)
         )
-        if x[col["corners"]] == 6 and x[col["cusp_cnt"]] == 1 and not duct_prot_le and (
+        if x[col["corners"]] == 6 and x[col["cusp_cnt"]] == 1 and not prot_le and (
             (x[col["right_corners"]] >= 5 and len(nb[i]) >= 2)
             or (names[i] in ("Duct", "Elbow") and x[col["right_corners"]] >= 4
                 and x[col["aspect"]] <= 1.15 and x[col["rect_fill"]] >= 0.90
@@ -2409,13 +2420,13 @@ def _name_faces(faces, X, clf, classes):
         ):
             names[i], why[i] = "Elbow vuông", "l_elbow"
             score[i] = max(score[i], RULE_SCORE)
-        # F237 / F245 (v7) / F249 (v9) / F254 (v10) / F255 (v11) / F257 (v12) / F261 (v16): physical 3-way Tee junction.
-        # Uses scale-adaptive end-port counting (all_nb_port >= 0.75 pt with side-wall rejection) so curved Y-Tees /
-        # trouser-Tees on zoomed-out drawings (e.g. vw_e241, vw_2f3d, doc000180) and straight-through curved-neck Tees
-        # are never misclassified as Elbow or Duct, while keeping 99.7% specificity against 2-port Elbows!
+        # F237 / F245 (v7) / F257 (v12) / F262 (v17): physical 3-way Tee & 4-way Cross BIM junctions.
+        # Foreground-only scale-adaptive two-sided flange-to-flange end-port counting (buffer 0.20 pt with wrap_pad
+        # compensation) strictly requiring 3 distinct end-ports for Tee and >= 4 distinct end-ports (+ >= 2 cusps)
+        # for Cross, while cleanly excluding 2-port Elbows and straight Ducts with side taps!
         if ((len(nb[i]) >= 3 or len(all_nb_port[i]) >= 3)
-                and not (x[col["hull_fill"]] >= 0.92 and x[col["rect_fill"]] >= 0.88)
-                and (names[i] in ("Elbow", "Elbow vuông", "Chân rẽ")
+                and not (x[col["hull_fill"]] >= 0.95 and x[col["rect_fill"]] >= 0.88)
+                and (names[i] in ("Elbow", "Elbow vuông", "Chân rẽ", "Tee")
                      or (names[i] == "Duct" and x[col["corners"]] >= 7 and x[col["arc_share"]] >= 0.08)
                      or (x[col["arc_share"]] >= 0.12 and x[col["corners"]] >= 8))):
             c_val = cusps(f)
@@ -2435,26 +2446,33 @@ def _name_faces(faces, X, clf, classes):
             )
             if c_val != 0 or smooth_3port_y:
                 n_ports = _count_end_ports(i, use_all=False)
-                n_ports_all = _count_end_ports(i, use_all=True) if n_ports < 3 else n_ports
-                promote_tee = (
-                    # T1: Curved 3-port Y-Tee / Trouser-Tee misclassified as Elbow (even score >= 0.60 or small-scale ports!)
-                    (names[i] == "Elbow" and (
-                        (n_ports_all >= 3 and x[col["hull_fill"]] <= 0.88)
-                        or (c_val > 0 and len(nb[i]) >= 3 and n_ports_all >= 2
-                            and x[col["hull_fill"]] <= 0.85 and x[col["rect_fill"]] <= 0.78
-                            and x[col["arc_share"]] >= 0.18 and x[col["corners"]] >= 8)
-                    ))
-                    # T2: 7+-corner curved/straight-neck Tee with reflex crotch & strictly >= 3 distinct flat end-ports
-                    or (c_val > 0 and names[i] in ("Chân rẽ", "Elbow vuông", "Duct") and x[col["corners"]] >= 7
-                        and f.area >= 45.0 and x[col["hull_fill"]] <= 0.91 and n_ports_all >= 3)
-                    # T3: v11 fallback for lower-conf Elbow or >= 8-corner curved 3-way junctions
-                    or (c_val > 0 and len(nb[i]) >= 3 and (
-                        (names[i] == "Elbow" or (x[col["arc_share"]] >= 0.15 and x[col["corners"]] >= 8))
-                        and not (names[i] == "Elbow" and score[i] >= 0.60)
-                        and not (names[i] == "Elbow" and x[col["hull_fill"]] >= 0.90 and x[col["rect_fill"]] >= 0.85)
-                    ))
+                n_ports_all = _count_end_ports(i, use_all=True) if n_ports < 4 else n_ports
+                hf_t = float(x[col["hull_fill"]])
+                rf_t = float(x[col["rect_fill"]])
+                arc_t = float(x[col["arc_share"]])
+                crn_t = float(x[col["corners"]])
+                is_cross = (
+                    n_ports_all >= 4 and c_val >= 2 and f.area >= 45.0
+                    and crn_t >= 8 and hf_t <= 0.92 and rf_t <= 0.86
                 )
-                if promote_tee:
+                promote_tee = (
+                    # T1: Curved 3-port Y-Tee / Trouser-Tee / compact curved-neck Tee misclassified as Elbow
+                    (names[i] == "Elbow" and n_ports_all == 3 and (
+                        hf_t <= 0.92
+                        or (c_val > 0 and hf_t <= 0.945 and rf_t <= 0.87 and crn_t >= 8 and arc_t >= 0.08)
+                    ))
+                    # T2: 7+-corner curved/straight-neck 3-port Tee misclassified as Chân rẽ / Elbow vuông / Duct
+                    # Two-sided flange-to-flange end-port check (t_i & t_j <= 1.48*chord) cleanly excludes ducts with side taps!
+                    or (c_val > 0 and names[i] in ("Chân rẽ", "Elbow vuông", "Duct") and crn_t >= 7
+                        and f.area >= 45.0 and hf_t <= 0.945 and rf_t <= 0.87 and arc_t >= 0.08 and n_ports_all == 3)
+                    # T3: Lower-confidence 3-port curved Tee fallback (strictly requires n_ports_all == 3!)
+                    or (c_val > 0 and len(nb[i]) >= 3 and n_ports_all == 3 and hf_t <= 0.91 and score[i] < 0.65
+                        and (names[i] == "Elbow" or (arc_t >= 0.15 and crn_t >= 8)))
+                )
+                if is_cross:
+                    names[i], why[i] = "Cross", "four_ways"
+                    score[i] = max(score[i], RULE_SCORE)
+                elif names[i] != "Tee" and promote_tee:
                     names[i], why[i] = "Tee", "three_ways"
                     score[i] = max(score[i], RULE_SCORE)
 
@@ -2978,7 +2996,7 @@ def _post_objects(objects: list[dict], segs, prob: np.ndarray, curved: np.ndarra
         F = (1.0 - fuse) * classifier_shares(pr, clf, classes) + fuse * vote_shares(faces, segs, picked, stroke_cls)
         fused = [group_name(f, int(np.argmax(F[i]))) if F[i].max() > 0 else "none" for i, f in enumerate(faces)]
         for i in range(len(faces)):
-            if fused[i] != "none" and names[i] != "none" and why[i] not in ("taper", "three_ways"):   # the shape rules keep their say
+            if fused[i] != "none" and names[i] != "none" and why[i] not in ("taper", "three_ways", "four_ways"):   # the shape rules keep their say
                 names[i], why[i] = fused[i], "model"
                 score[i] = max(score[i], conf) if fuse >= 1.0 else score[i]
     if inner is not None:   # F158: a 4-corner symbol item with inner lines on one duct's side = square-to-round branch, not a reducer
@@ -3347,7 +3365,7 @@ def faces_first_hybrid(
             if u.geom_type != "Polygon" or u.area <= MIN_AREA:
                 continue
             if k_c == 1:
-                if any(fwhy[i] in ("taper", "three_ways", "l_elbow", "end_taper")
+                if any(fwhy[i] in ("taper", "three_ways", "four_ways", "l_elbow", "end_taper")
                        or fnames[i] in ("Elbow", "Elbow vuông", "Concentric Reducer", "Eccentric Reducer", "Chân rẽ")
                        for i in idxs):
                     continue
@@ -3529,7 +3547,7 @@ def faces_first_hybrid(
         has_match = (cid >= 0 and cid in cid_pr and ciou >= 0.50)
         pr_c = cid_pr[cid] if has_match else None
 
-        if has_match and why not in ("taper", "three_ways", "symbol", "l_elbow", "end_taper"):
+        if has_match and why not in ("taper", "three_ways", "four_ways", "symbol", "l_elbow", "end_taper"):
             # F237 / F255 (v11): Whole-face cluster-consensus GroupClsHead FP veto.
             # Uses length-weighted consensus across ALL clusters overlapping the face so a single fragmented
             # sub-cluster on a long dashed duct (e.g. MB TH4 gt#15) never vetoes a confident connected trunk.
@@ -3568,7 +3586,7 @@ def faces_first_hybrid(
         if nm == "Duct" and why == "face" and f.area < 22.0 and X[i, col_f["aspect"]] < 1.35:
             if (len(fnb[i]) <= 1 and sc_val < 0.72) or (sc_val < 0.50 and float(X[i, col_f["all_ink_in_ratio"]]) >= 0.80):
                 continue
-        if group_objects is not None and why not in ("taper", "three_ways", "symbol", "l_elbow", "end_taper"):
+        if group_objects is not None and why not in ("taper", "three_ways", "four_ways", "symbol", "l_elbow", "end_taper"):
             # F249 (v9) / F257 (v12): Gentle Bayesian class fusion (0.75 face_clf + 0.25 GroupClsHead) when matched
             if cid >= 0 and cid in cid_pr and (ciou >= 0.50 or csh >= 0.70):
                 p_mix = 0.75 * pr_obj8[i] + 0.25 * cid_pr[cid]
@@ -3661,8 +3679,8 @@ def faces_first_hybrid(
                             eb, pb, ebb = _get_ext(b)
                             if max(float(ea.intersection(ebb).length) / pa, float(eb.intersection(eba).length) / pb) < 0.35:
                                 continue
-                        ra = (primary_objs[a].get("refined") in ("taper", "three_ways", "symbol", "l_elbow", "end_taper"), float(primary_objs[a].get("score", 0.0)))
-                        rb = (primary_objs[b].get("refined") in ("taper", "three_ways", "symbol", "l_elbow", "end_taper"), float(primary_objs[b].get("score", 0.0)))
+                        ra = (primary_objs[a].get("refined") in ("taper", "three_ways", "four_ways", "symbol", "l_elbow", "end_taper"), float(primary_objs[a].get("score", 0.0)))
+                        rb = (primary_objs[b].get("refined") in ("taper", "three_ways", "four_ways", "symbol", "l_elbow", "end_taper"), float(primary_objs[b].get("score", 0.0)))
                         drop_ov.add(b if ra >= rb else a)
                     else:
                         if need_ch[k_i] or need_nest[k_i]:
@@ -3700,7 +3718,7 @@ def faces_first_hybrid(
                 sc_s, sc_l = float(os_d.get("score", 0.0)), float(ol_d.get("score", 0.0))
                 sn_s = str(os_d.get("shape_name") or "")
                 ref_s = str(os_d.get("refined") or "")
-                is_rule_s = ref_s in ("taper", "three_ways", "symbol", "l_elbow", "end_taper")
+                is_rule_s = ref_s in ("taper", "three_ways", "four_ways", "symbol", "l_elbow", "end_taper")
                 if crn_s <= 3:
                     drop_ov.add(s_i)
                     continue

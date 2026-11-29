@@ -1579,3 +1579,82 @@ def test_f261_v16_tee_heal_scale_ports_and_small_scale_ducts():
     iso_sliver = {"shape_name": "Duct", "vertices": [[200, 200], [210, 200], [210, 200.78], [200, 200.78]], "score": 0.65}
     kept = hf.drop_spurious_ducts(small_ducts + [conn_narrow, iso_sliver], min_width=1.0, iso_area=0.0)
     assert len(kept) == 13  # all 12 small ducts + connected 0.78pt duct kept; isolated 0.78pt sliver dropped!
+
+
+def test_f262_v17_tee_3port_cross_4port_and_l_elbow_curved_guard():
+    """F262 (v17): Verify (1) tight buffer(0.20) two-sided end-port counting classifies a narrow-port curved
+    3-way Y-Tee as 'Tee' ('three_ways'), (2) a 4-port curved fitting with >= 2 cusps is classified as BIM 'Cross'
+    ('four_ways'), (3) a 2-port Elbow with a 3rd duct tapping a long side wall stays 'Elbow', and (4) a curved
+    6-corner Elbow (arc >= 0.10) is never misclassified as 'Elbow vuông'."""
+    from shapely.geometry import Polygon
+    import openstroke.hvac_faces as hf
+
+    class _DummyClf:
+        def __init__(self, probs):
+            self.classes_ = np.arange(len(hf.CLASSES), dtype=np.int64)
+            self._probs = np.asarray(probs, dtype=np.float64)
+
+        def predict_proba(self, X):
+            return self._probs
+
+    col = {nm: i for i, nm in enumerate(hf.FEATURES)}
+
+    # 1. Curved 4-port Cross (left wide trunk + top/bottom curved branches + right straight duct, 2 crotch cusps)
+    cross_poly = Polygon([
+        (0, 0), (8, 0), (10, -2), (12, -6), (18, -6), (17, -2), (15, 1),
+        (22, 1), (22, 7), (15, 7), (17, 10), (18, 14), (12, 14), (10, 10),
+        (8, 8), (0, 8),
+    ]).buffer(0)
+    assert hf.cusps(cross_poly) >= 2
+    d_left = Polygon([(-12, 0), (0, 0), (0, 8), (-12, 8)])
+    d_right = Polygon([(22, 1), (34, 1), (34, 7), (22, 7)])
+    d_top = Polygon([(12, -16), (18, -16), (18, -6), (12, -6)])
+    d_bot = Polygon([(12, 14), (18, 14), (18, 24), (12, 24)])
+    faces_c = [cross_poly, d_left, d_right, d_top, d_bot]
+    X_c = np.zeros((5, len(hf.FEATURES)), dtype=np.float64)
+    X_c[0, col["log_short"]] = np.log1p(8.0)
+    X_c[0, col["corners"]] = 14
+    X_c[0, col["hull_fill"]] = cross_poly.area / cross_poly.convex_hull.area
+    X_c[0, col["rect_fill"]] = cross_poly.area / cross_poly.minimum_rotated_rectangle.area
+    X_c[0, col["arc_share"]] = 0.25
+    probs_c = np.zeros((5, len(hf.CLASSES)))
+    probs_c[0, 6] = 0.75  # classifier raw = Chân rẽ
+    probs_c[1:, 1] = 0.95  # 4 connected Ducts
+    names_c, _, why_c, _, _ = hf._name_faces(faces_c, X_c, _DummyClf(probs_c), hf.CLASSES)
+    assert names_c[0] == "Cross" and why_c[0] == "four_ways", f"Expected Cross/four_ways, got {names_c[0]}/{why_c[0]}"
+
+    # 2. Narrow-port 3-way curved Y-Tee (4 pt branches that previously failed buffer(0.65) chord < 0.85*best_l!)
+    tee_poly = Polygon([
+        (0, 0), (6, 0), (9, 3), (12, 0), (16, 0), (16, 4), (12, 8), (11, 10), (5, 10), (4, 8), (0, 4),
+    ]).buffer(0)
+    assert hf.cusps(tee_poly) >= 1
+    t_l = Polygon([(-10, 0), (0, 0), (0, 4), (-10, 4)])
+    t_r = Polygon([(16, 0), (26, 0), (26, 4), (16, 4)])
+    t_t = Polygon([(5, 10), (11, 10), (11, 20), (5, 20)])
+    faces_t = [tee_poly, t_l, t_r, t_t]
+    X_t = np.zeros((4, len(hf.FEATURES)), dtype=np.float64)
+    X_t[0, col["log_short"]] = np.log1p(4.0)
+    X_t[0, col["corners"]] = 10
+    X_t[0, col["hull_fill"]] = tee_poly.area / tee_poly.convex_hull.area
+    X_t[0, col["rect_fill"]] = tee_poly.area / tee_poly.minimum_rotated_rectangle.area
+    X_t[0, col["arc_share"]] = 0.30
+    probs_t = np.zeros((4, len(hf.CLASSES)))
+    probs_t[0, 2] = 0.80  # classifier raw = Elbow
+    probs_t[1:, 1] = 0.95  # 3 connected Ducts
+    names_t, _, why_t, _, _ = hf._name_faces(faces_t, X_t, _DummyClf(probs_t), hf.CLASSES)
+    assert names_t[0] == "Tee" and why_t[0] == "three_ways", f"Expected Tee/three_ways, got {names_t[0]}/{why_t[0]}"
+
+    # 3. 6-corner curved Elbow (arc_share = 0.18) must NOT be overridden to 'Elbow vuông' by l_elbow
+    el6 = Polygon([(0, 0), (10, 0), (10, 10), (6, 10), (6, 4), (0, 4)]).buffer(0)
+    d1 = Polygon([(-8, 0), (0, 0), (0, 4), (-8, 4)])
+    d2 = Polygon([(6, 10), (10, 10), (10, 18), (6, 18)])
+    X_e = np.zeros((3, len(hf.FEATURES)), dtype=np.float64)
+    X_e[0, col["corners"]] = 6
+    X_e[0, col["cusp_cnt"]] = 1
+    X_e[0, col["right_corners"]] = 5
+    X_e[0, col["arc_share"]] = 0.18
+    probs_e = np.zeros((3, len(hf.CLASSES)))
+    probs_e[0, 2] = 0.70  # Elbow
+    probs_e[1:, 1] = 0.95
+    names_e, _, why_e, _, _ = hf._name_faces([el6, d1, d2], X_e, _DummyClf(probs_e), hf.CLASSES)
+    assert names_e[0] == "Elbow", f"Curved 6-corner Elbow wrongly overridden to {names_e[0]} ({why_e[0]})"

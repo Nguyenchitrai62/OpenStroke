@@ -87,7 +87,7 @@ def main() -> None:
     ai5 = X5_45[:, col["all_ink_in_ratio"]]
     area5 = np.expm1(X5_45[:, 0])
     shf5 = X5_45[:, 17]
-    # F261 (v16 / M13): Surgical internal-slat de-pollution ONLY (reverts ~2.2k genuine surrounded/high-ink
+    # F261 (v16 / M13): Surgical internal-slat de-pollution ONLY (reverts ~3.7k surrounded/high-ink
     # internal damper/slat boxes instead of 12.3k real hatched Viewer ducts & branches!).
     is_slat = was_y8_zero & (
         (area5 < 2.0)
