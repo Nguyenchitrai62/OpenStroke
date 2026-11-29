@@ -926,10 +926,11 @@ class ComponentVirtualBridge(nn.Module):
     residual readout (zero-init output -> exact Step-0 identity).
     """
 
-    def __init__(self, dim: int, sv_iters: int = 16):
+    def __init__(self, dim: int, sv_iters: int = 16, cc_drop_p: float = 0.20):
         super().__init__()
         self.dim = dim
         self.sv_iters = int(sv_iters)
+        self.cc_drop_p = float(cc_drop_p)
         self.norm = nn.LayerNorm(dim)
         self.imp = nn.Linear(dim, 1)
         self.len_beta = nn.Parameter(torch.tensor(0.25))
@@ -947,12 +948,24 @@ class ComponentVirtualBridge(nn.Module):
             return h
         dev = h.device
         if links is not None and len(links[0]):
-            i0, j0, _ = links
+            i0, j0, k0 = links
             xr = b["x"].reshape(BN, -1).float()
             dw = (xr[i0, LOG_WIDTH] - xr[j0, LOG_WIDTH]).abs()
             rgb = xr[:, STROKE]
             dc = (rgb[i0] - rgb[j0]).abs().amax(dim=-1)
             sw_ok = (dw <= 0.25) & (dc <= 0.15) & mask_f[i0] & mask_f[j0]
+            # Training-only stochastic CC-edge dropout (heavier on pure T-touching interior edges `ekind == 4`):
+            # prevents blind CC bleed onto same-style touching background (e.g. sofas touching ducts on VNG-2
+            # or monochrome walls touching pipes) while keeping eval() 100% deterministic & complete.
+            if self.training and self.cc_drop_p > 0.0 and bool(sw_ok.any()):
+                u_e = torch.rand(sw_ok.shape, device=dev)
+                pure_tee = (k0 == 4)
+                drop_thr = torch.where(
+                    pure_tee,
+                    torch.full_like(u_e, min(2.0 * self.cc_drop_p, 0.50)),
+                    torch.full_like(u_e, self.cc_drop_p),
+                )
+                sw_ok = sw_ok & (u_e >= drop_thr)
             root = shiloach_vishkin_cc(BN, i0[sw_ok], j0[sw_ok], iters=self.sv_iters)
         else:
             root = torch.arange(BN, device=dev, dtype=torch.long)

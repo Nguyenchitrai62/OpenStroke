@@ -275,10 +275,8 @@ def main(argv: list[str] | None = None) -> int:
         recs = [r for r in _json.loads((args.data / "manifest.json").read_text(encoding="utf-8"))["records"] if r["status"] == "ok"]
         for i, r in enumerate(recs, 1):
             t0 = _time.time()
-            lg = r.get("mode") == "plumbing"
-            e, k = load_or_build(args.data / r["npz"], long_gap=lg)
-            vtag = GRAPH_VERSION + ("p1" if lg else "")
-            print(f"[{i}/{len(recs)}] {r['stem']} {len(e)} links ({vtag}) {_time.time() - t0:.1f}s", flush=True)
+            e, k = load_or_build(args.data / r["npz"])
+            print(f"[{i}/{len(recs)}] {r['stem']} {len(e)} links ({GRAPH_VERSION}) {_time.time() - t0:.1f}s", flush=True)
         return 0
     if args.cmd == "baseline-layer":
         import json

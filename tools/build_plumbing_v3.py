@@ -741,7 +741,7 @@ def main():
         assert not wrn, f"{fn} warnings: {wrn}"
         print(f"  {fn:22s}: train={sum(1 for e in ent if e[1]==-1):3d} / val={sum(1 for e in ent if e[1]==0):2d}", flush=True)
 
-    # Verify OpenStroke loader + new plumbing g3p1 long-dash graph bridge!
+    # Verify OpenStroke loader + universal g4 long-dash graph!
     test_cache = AUDIT / "_load_test_cache_v3"
     if test_cache.exists():
         shutil.rmtree(test_cache)
@@ -749,7 +749,7 @@ def main():
         rec_s = next(r for r in kept if r["source"] == src_t)
         pg = load_page(OUT_DIR, rec_s["stem"], "plumbing", test_cache, graph="uni", no_layers=True)
         assert pg.label.dtype == np.uint8 and set(np.unique(pg.label).tolist()) <= {0, 1}
-        assert (test_cache / f"{rec_s['stem']}.graph.g3p1.npz").exists(), "Expected plumbing g3p1 long-dash graph!"
+        assert (test_cache / f"{rec_s['stem']}.graph.g4.npz").exists(), "Expected universal g4 graph!"
     shutil.rmtree(test_cache, ignore_errors=True)
 
     # Pack clean Colab ZIP

@@ -16,7 +16,7 @@ import numpy as np
 import torch
 
 from .data import (DIR_COS, DIR_SIN, FILL, HAS_FILL, HAS_STROKE, LEVEL_CELLS, LOG_LENGTH_FEATURES, LOG_WIDTH, STROKE,
-                   WINDOW_TABLES, Augment)
+                   WINDOW_TABLES, Augment, _I)
 from .features import N_FEATURES
 from .layernames import MAX_TOKENS
 from .serialize import BITS, ORDERS
@@ -159,14 +159,19 @@ def augment_t(w: dict, aug: Augment, rng: np.random.Generator) -> dict:
         x[:, st] = x[:, st[perm]]
         x[:, fi] = x[:, fi[perm]]
     if rng.random() < aug.restyle:
-        if aug.restyle_mode in ("robust", "fire"):
+        if aug.restyle_mode in ("robust", "line", "fire"):
             from .data import restyle_robust
 
             xn = x.detach().cpu().numpy()
-            restyle_robust(xn, rng, flat_p=0.35 if aug.restyle_mode == "fire" else 0.05)
+            restyle_robust(xn, rng, flat_p=0.35 if aug.restyle_mode in ("line", "fire") else 0.05)
             x = torch.as_tensor(xn, dtype=x.dtype, device=x.device)
         else:
             _restyle_t(x, rng)
+    if aug.restyle_mode in ("robust", "line", "fire"):
+        sq = x[:, _I["seqno_rank"]].to(torch.float64)
+        if rng.random() < 0.5:
+            sq = 1.0 - sq
+        x[:, _I["seqno_rank"]] = torch.remainder(sq + float(rng.random()), 1.0).to(x.dtype)
     if rng.random() < aug.gray:
         for cols in (STROKE, FILL):
             c = torch.as_tensor(cols, device=x.device)

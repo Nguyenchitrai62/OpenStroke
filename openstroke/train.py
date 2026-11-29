@@ -306,7 +306,7 @@ def add_args(ap) -> None:
     a("--img-aux", type=float, default=0.0, help="E38: weight of the dense pipe-ink loss on the FPN map (needs img_fpn)")
     a("--img-lum", default="false", help="E30: the image branch draws each shape with its own darkness (gray strokes gray)")
     a("--coincide", type=float, default=0.0, help="E36: no loss on true shapes whose (layer, style) group is < this share true")
-    a("--restyle-mode", default="free", help="E30/F228/F250: free (random colours/widths) | order | robust (5% flat width) | fire (35% flat equal-width)")
+    a("--restyle-mode", default="free", help="E30/F228/F264: free | order | robust (2D region, 5% flat width) | line / fire (1D path, 35% flat equal-width + s->fs ribbon)")
     a("--pool-by", default="layer", help="E31: layer (PDF layer field) | style (colour + fill + width + kind groups, layer_1)")
     a("--image-branch", default="false", help="E28: draw each window as an image, pretrained CNN features at every shape's points")
     a("--img-pretrained", default="true", help="E28: ImageNet weights for the image backbone (false: random init, for offline tests)")
@@ -722,10 +722,32 @@ def filter_modes(args, entries, say):
     return entries
 
 
+def dataset_primitive(manifest: dict, pages: dict) -> str:
+    """Classify a CAD vector dataset purely by its geometric primitive (discipline-agnostic):
+    - ``"region"``: 2D closed-boundary objects with multi-stroke polygon instances & region classes
+      (``oinst >= 0`` and ``ocls > 0`` — e.g. ducts, fittings, beams, rooms, equipment panels).
+    - ``"line"``: 1D path/network strokes without 2D region instances (binary or multi-class stroke
+      labels — e.g. fire/plumbing pipes, electrical conduits, centerlines).
+    An explicit ``manifest["primitive"]`` in ``{"region", "line"}`` overrides auto-detection."""
+    m_prim = str(manifest.get("primitive") or "").strip().lower()
+    if m_prim in ("region", "line"):
+        return m_prim
+    has_region_inst = any(
+        getattr(p, "oinst", None) is not None
+        and getattr(p, "ocls", None) is not None
+        and bool((p.oinst >= 0).any())
+        and bool((p.ocls > 0).any())
+        for p in pages.values()
+    )
+    return "region" if has_region_inst else "line"
+
+
 def adapt_dataset_heads(args, manifest: dict, pages: dict, say) -> None:
-    """Dynamic output-head & task adaptation: infer stroke class count + class_names from the training dataset
-    (binary {0, 1} -> 1-logit sigmoid; K >= 3 -> K-logit softmax with manifest class_names), and disable unused
-    instance-only auxiliary heads (edge_head/group_head/closure) when training on multi-class or instance-free datasets."""
+    """Dynamic output-head & minimal two-primitive (`region` vs `line`) adaptation:
+    - Infers stroke class count + class_names from the dataset/manifest (binary {0, 1} -> 1-logit sigmoid;
+      K >= 3 -> K-logit softmax).
+    - Uses pure geometry (`dataset_primitive`: 2D closed `"region"` vs 1D `"line"`), zero discipline-name
+      hardcoding, while keeping ONE universal `OpenStroke48 + g4` vector backbone across all CAD drawings."""
     from .metrics import FIRE3_CLASSES, resolve_class_names
 
     explicit = set(getattr(args, "_explicit", None) or ())
@@ -756,41 +778,55 @@ def adapt_dataset_heads(args, manifest: dict, pages: dict, say) -> None:
         if not getattr(args, "class_names", None) and m_names and len(m_names) == 2:
             args.class_names = list(m_names)
 
-    has_inst = any(p.oinst is not None and (p.oinst >= 0).any() for p in pages.values())
-    has_hvac = any(p.mode == "hvac" for p in pages.values())
+    prim = dataset_primitive(manifest, pages)
     is_uni = bool(getattr(args, "graph_topo_uni", False)) or str(getattr(args, "model", "")) in ("openstroke46", "openstroke47", "openstroke48", "openstroke_fire3")
     adapted = []
-    if args.stroke_classes > 1 or (is_uni and (not has_inst or not has_hvac)):
+    if args.stroke_classes > 1 or (is_uni and prim == "line"):
         for k, off_val in (("edge_head", False), ("edge_pairs", False), ("group_head", False), ("closure", 0.0), ("viewer_clean_iso", False)):
             if k not in explicit and getattr(args, k, off_val) != off_val:
                 setattr(args, k, off_val)
                 adapted.append(f"{k}={off_val}")
-        if "select_by" not in explicit and getattr(args, "select_by", "stroke") == "object" and (args.stroke_classes > 1 or not has_inst or not has_hvac):
+        if "select_by" not in explicit and getattr(args, "select_by", "stroke") == "object" and (args.stroke_classes > 1 or prim == "line"):
             args.select_by = "stroke"
             adapted.append("select_by=stroke")
-    if is_uni and not has_hvac:
-        pipe_defaults = {
-            "restyle_mode": "fire",
+    if is_uni and prim == "line":
+        line_defaults = {
+            "restyle_mode": "line",
             "restyle": 0.75,
             "scale": 1.0,
             "paste": 0.35,
             "paste_mode": "both",
-            # HVAC neg_boxes injects 2D diffuser/louver boxes + type_fs arrowheads; keep on FIRE3 (E154),
-            # disable on binary 1D pipe datasets (PLUMBING) where it amplifies type_fs => y=0 bias.
+            # Synthetic 2D box/arrow negatives help multi-class 1D path runs separate symbols from branches,
+            # while binary 1D path runs keep pure CAD negatives so filled-polyline ribbons stay unbiased.
             "neg_boxes": 0.30 if args.stroke_classes > 1 else 0.0,
         }
         if not ((getattr(args, "protocol", None) or {}).get("sampling")):
-            pipe_defaults["pdf_balance"] = True
-        for k, val in pipe_defaults.items():
+            line_defaults["pdf_balance"] = True
+        for k, val in line_defaults.items():
             if k not in explicit and getattr(args, k, None) != val:
                 setattr(args, k, val)
                 adapted.append(f"{k}={val}")
+    elif is_uni and prim == "region":
+        # Prevent high-precision GT pages from being starved when mixed with bulk `vw_*` Viewer pages
+        # (e.g. e13_v6 has 20 GT + 168 Viewer = 10.6% GT without viewer_share=0.65).
+        has_vw = any(s.startswith("vw_") for s in pages)
+        has_gt = any(not s.startswith("vw_") for s in pages)
+        if (
+            has_vw
+            and has_gt
+            and "viewer_share" not in explicit
+            and getattr(args, "viewer_share", None) is None
+            and not getattr(args, "gt_only", False)
+            and not ((getattr(args, "protocol", None) or {}).get("sampling"))
+        ):
+            args.viewer_share = 0.65
+            adapted.append("viewer_share=0.65")
 
     if args.stroke_classes > 1:
-        say(f"classes dynamic output head: K={args.stroke_classes} {args.class_names}"
+        say(f"classes [{prim}] dynamic output head: K={args.stroke_classes} {args.class_names}"
             + (f"  (adapted: {', '.join(adapted)})" if adapted else ""))
     elif adapted:
-        say(f"classes binary sigmoid head  (adapted: {', '.join(adapted)})")
+        say(f"classes [{prim}] binary sigmoid head  (adapted: {', '.join(adapted)})")
 
 
 def main_train(args) -> int:

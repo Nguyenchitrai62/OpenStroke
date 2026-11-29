@@ -632,30 +632,46 @@ def test_openstroke48_minimal_cli_defaults_and_weights_upgrade(tmp_path):
     assert m48_loaded.config.get("path_conv") and m48_loaded.config.get("topo_diffuse")
 
     class _FakePage:
-        def __init__(self, mode, label, oinst=None):
+        def __init__(self, mode, label, oinst=None, ocls=None):
             self.mode = mode
             self.label = np.asarray(label, np.int64)
             self.oinst = None if oinst is None else np.asarray(oinst, np.int64)
+            self.ocls = None if ocls is None else np.asarray(ocls, np.int64)
 
         def __len__(self):
             return len(self.label)
 
-    # 3. Minimal PLUMBING (binary with Line oinst) auto-adapts 1D-pipe defaults without ANY extra CLI flags!
+    # 3. Minimal 1D binary line dataset (e.g. PLUMBING or generic ELC) auto-adapts `line` primitive cleanly
     a_pl = _parse(["--model", "openstroke48", "--weights", str(ck_p), "--epochs", "25"])
-    fake_pl_page = _FakePage("plumbing", [0, 1, 1], [-1, 0, 0])
+    fake_pl_page = _FakePage("plumbing", [0, 1, 1], [-1, 0, 0], [0, 0, 0])
     adapt_dataset_heads(a_pl, {"class_names": ["other", "pipe"]}, {"p0": fake_pl_page}, lambda *_: None)
     assert a_pl.stroke_classes == 1
     assert not a_pl.edge_head and not a_pl.group_head and a_pl.closure == 0.0 and a_pl.select_by == "stroke"
-    assert a_pl.restyle_mode == "fire" and a_pl.restyle == 0.75 and a_pl.scale == 1.0 and a_pl.pdf_balance is True
+    assert a_pl.restyle_mode == "line" and a_pl.restyle == 0.75 and a_pl.scale == 1.0 and a_pl.pdf_balance is True
     assert a_pl.neg_boxes == 0.0
 
-    # 4. Minimal FIRE 3-class auto-adapts K=3 + 1D-pipe defaults!
+    # 4. Minimal 1D multi-class line dataset (e.g. FIRE3 or generic conduit) auto-adapts K=3 + `line` defaults!
     a_fi = _parse(["--model", "openstroke48", "--weights", str(ck_p), "--epochs", "20"])
-    fake_fi_page = _FakePage("fire", [0, 1, 2], None)
+    fake_fi_page = _FakePage("fire", [0, 1, 2], None, None)
     adapt_dataset_heads(a_fi, {"class_names": ["other", "main", "branch"]}, {"p0": fake_fi_page}, lambda *_: None)
     assert a_fi.stroke_classes == 3 and a_fi.class_names == ["other", "main", "branch"]
-    assert not a_fi.edge_head and not a_fi.group_head and a_fi.restyle_mode == "fire" and a_fi.pdf_balance is True
+    assert not a_fi.edge_head and not a_fi.group_head and a_fi.restyle_mode == "line" and a_fi.pdf_balance is True
     assert a_fi.neg_boxes == 0.30
+
+    # 5. Discipline-agnostic 2D `region` dataset (arbitrary mode="arch", oinst>=0 & ocls>0) keeps region heads
+    #    AND auto-sets viewer_share=0.65 when mixing GT + vw_* pages!
+    a_reg = _parse(["--model", "openstroke48", "--weights", str(ck_p), "--epochs", "20"])
+    reg_gt = _FakePage("arch", [0, 1, 1], [-1, 0, 0], [0, 1, 2])
+    reg_vw = _FakePage("arch", [0, 1, 1], [-1, 0, 0], [0, 1, 2])
+    adapt_dataset_heads(a_reg, {}, {"doc001_p1": reg_gt, "vw_abc_p1": reg_vw}, lambda *_: None)
+    assert a_reg.stroke_classes == 1 and a_reg.edge_head and a_reg.group_head and a_reg.select_by == "object"
+    assert a_reg.restyle_mode == "robust" and a_reg.viewer_share == 0.65
+
+    # 6. Discipline-agnostic 1D `line` dataset (arbitrary mode="elc", ocls==0) selects `line` primitive!
+    a_elc = _parse(["--model", "openstroke48", "--weights", str(ck_p), "--epochs", "20"])
+    elc_pg = _FakePage("elc", [0, 1, 1], [-1, 0, 0], [0, 0, 0])
+    adapt_dataset_heads(a_elc, {}, {"elc_p1": elc_pg}, lambda *_: None)
+    assert not a_elc.edge_head and not a_elc.group_head and a_elc.restyle_mode == "line" and a_elc.neg_boxes == 0.0
 
 
 def test_sparse_binary_loss_and_1d_epoch_objects():
@@ -762,17 +778,22 @@ def test_os48_mixed_style_and_restyle_fs_invariance():
     assert torch.allclose(out_e1, out_e2, atol=0.0)
 
 
-def test_plumbing_long_dash_graph_bridge():
-    """Verify plumbing long_dash_edges bridges wide inline-text dash gaps (e.g. '--CW--' 16pt) without
-    linking tiny text letters or affecting HVAC/FIRE default g3 graphs."""
-    from openstroke.graph import all_edges, long_dash_edges
+def test_universal_g4_graph_and_v48_2_invariance():
+    """Verify v48.2 universal `g4` long-dash bridge (default ON across all drawings),
+    `ComponentVirtualBridge` stochastic CC-edge dropout (`cc_drop_p`), and universal `seqno_rank` invariance."""
+    from openstroke.data import Augment, _I, augment
+    from openstroke.features import N_FEATURES
+    from openstroke.gpu_batch import augment_t
+    from openstroke.graph import GRAPH_VERSION, all_edges, long_dash_edges
+    from openstroke.models.openstroke48 import ComponentVirtualBridge
 
-    # Two collinear horizontal dashes separated by a 16pt gap with tiny '<2pt' letters ("CW") inside the gap,
-    # plus a parallel non-collinear line 5pt above (must NOT link!).
+    assert GRAPH_VERSION == "g4"
+
+    # 1. Universal g4 default bridges 16pt collinear dash gaps across tiny inline letters without touching parallel walls
     segs = np.array(
         [
-            [0.0, 0.0, 12.0, 0.0],    # shape 0: left pipe dash (L=12)
-            [28.0, 0.0, 40.0, 0.0],   # shape 1: right pipe dash (L=12, gap=16pt > 8pt!)
+            [0.0, 0.0, 12.0, 0.0],    # shape 0: left dash (L=12)
+            [28.0, 0.0, 40.0, 0.0],   # shape 1: right dash (L=12, gap=16pt > 8pt!)
             [16.0, -0.5, 17.2, 0.5],  # shape 2: tiny inline letter stroke inside gap (L=1.56 < 2.5)
             [18.0, -0.5, 19.2, 0.5],  # shape 3: tiny inline letter stroke inside gap
             [20.0, -0.5, 21.2, 0.5],  # shape 4: tiny inline letter stroke inside gap
@@ -782,16 +803,53 @@ def test_plumbing_long_dash_graph_bridge():
     )
     owner = np.arange(len(segs), dtype=np.int64)
 
-    # Default g3 (HVAC / FIRE): 16pt gap is NOT bridged
-    e_def, _ = all_edges(segs, owner, long_gap=False)
-    assert not any(tuple(r) == (0, 1) for r in e_def.tolist())
+    # Legacy g3 opt-out (`long_gap=False`): 16pt gap is NOT bridged
+    e_g3, _ = all_edges(segs, owner, long_gap=False)
+    assert not any(tuple(r) == (0, 1) for r in e_g3.tolist())
 
-    # Plumbing long_gap=True (g3p1): bridges (0, 1) directly across tiny text ticks, emits gap bit 2, ignores parallel wall
+    # Universal g4 default (`long_gap=True` by default): bridges (0, 1) with gap bit 2, ignores parallel wall
     e_lg = long_dash_edges(segs, owner)
     assert e_lg.tolist() == [[0, 1]], f"Expected exact bridge [[0, 1]], got {e_lg.tolist()}"
-    e_pl, k_pl = all_edges(segs, owner, long_gap=True)
-    pairs = {tuple(r): int(k) for r, k in zip(e_pl.tolist(), k_pl.tolist())}
+    e_g4, k_g4 = all_edges(segs, owner)
+    pairs = {tuple(r): int(k) for r, k in zip(e_g4.tolist(), k_g4.tolist())}
     assert (0, 1) in pairs and (pairs[(0, 1)] & 2) > 0
     assert (0, 5) not in pairs and (1, 5) not in pairs
+
+    # 2. ComponentVirtualBridge: training-only cc_drop_p stays finite, eval() stays 100% deterministic
+    b = _make_synth_batch(n_tokens=96, batch_size=2, seed=19)
+    bridge = ComponentVirtualBridge(32, sv_iters=8, cc_drop_p=0.20)
+    with torch.no_grad():
+        torch.nn.init.normal_(bridge.out.weight, std=0.05)
+    h = torch.randn(2, b["mask0"].shape[1], 32)
+    i0 = torch.arange(0, 60, dtype=torch.long)
+    j0 = torch.arange(1, 61, dtype=torch.long)
+    k0 = torch.where((i0 % 3) == 0, torch.full_like(i0, 4), torch.ones_like(i0))
+    links = (i0, j0, k0)
+    bridge.train()
+    outs_tr = [bridge(h, b, links) for _ in range(6)]
+    assert all(torch.isfinite(o).all() for o in outs_tr)
+    bridge.eval()
+    o_e1 = bridge(h, b, links)
+    o_e2 = bridge(h, b, links)
+    assert torch.allclose(o_e1, o_e2, atol=0.0)
+
+    # 3. Universal seqno_rank invariance fires on BOTH `robust` (2D region) and `line` (1D path) in CPU & GPU augment
+    sq_idx = _I["seqno_rank"]
+    for mode in ("robust", "line"):
+        x0 = np.zeros((32, N_FEATURES), dtype=np.float32)
+        x0[:, sq_idx] = np.linspace(0.05, 0.95, 32, dtype=np.float32)
+        w = {
+            "x": x0.copy(), "xy": np.zeros((32, 2), np.float64), "pts": np.zeros((32, 16, 2), np.float32),
+            "layer": np.zeros(32, np.int64), "label": np.zeros(32, np.int64),
+            "length": np.ones(32, np.float32), "pos": np.arange(32, dtype=np.int64),
+        }
+        w_gpu_in = {k: torch.from_numpy(v.copy()) for k, v in w.items()}
+        aug = Augment(fliplr=0.0, rot90=False, scale=0.0, color=0.0, gray=0.0, restyle=0.0,
+                      restyle_mode=mode, drop_tokens=0.0, name_drop=0.0, neg_boxes=0.0)
+        w_cpu = augment(w, aug, np.random.default_rng(123))
+        assert not np.allclose(w_cpu["x"][:, sq_idx], x0[:, sq_idx]), f"CPU seqno_rank unchanged for {mode}"
+        assert (w_cpu["x"][:, sq_idx] >= 0.0).all() and (w_cpu["x"][:, sq_idx] <= 1.0).all()
+        w_gpu = augment_t(w_gpu_in, aug, np.random.default_rng(123))
+        assert torch.allclose(w_gpu["x"][:, sq_idx], torch.from_numpy(w_cpu["x"][:, sq_idx]), atol=1e-5)
 
 

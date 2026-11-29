@@ -1520,7 +1520,8 @@ class Trainer:
         from .. import object_eval as oe
 
         suites = []
-        if escores is not None or not all(getattr(p, "mode", "hvac") in ("fire", "plumbing") for p in val_pages):
+        has_region_gt = any(getattr(p, "ocls", None) is not None and bool((p.ocls > 0).any()) for p in val_pages)
+        if escores is not None or has_region_gt:
             suites.append(
                 ("strokes", {p.stem: oe.stroke_counts(p, s, thr, escores[i] if escores else None)
                              for i, (p, s) in enumerate(zip(val_pages, scores))})

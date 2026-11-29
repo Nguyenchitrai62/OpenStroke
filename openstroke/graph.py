@@ -13,7 +13,7 @@ import numpy as np
 TOL = 0.5
 HUB = 32
 GAP = 8.0  # pt: longest dash gap linked
-GAP_LONG = 24.0  # pt: extended nearest-1 collinear dash bridge for plumbing (--CW--/--HW--/--WP-- inline text gaps)
+GAP_LONG = 24.0  # pt: universal nearest-1 collinear long-dash bridge across all CAD vector drawings (skips <2.5pt inline text ticks)
 GAP_LONG_COS = 0.997  # |cos| (~4.4 deg) for long-range collinear dash bridging
 GAP_LONG_MIN_LEN = 2.5  # pt: skip tiny letter strokes inside inline text labels so dashes jump cleanly across text
 GAP_COS = 0.995  # |cos| between the two segments and the gap direction (about 6 degrees)
@@ -360,8 +360,9 @@ def long_dash_edges(
     return _unique_pairs(np.concatenate(out_a), np.concatenate(out_b), int(owner.max()))
 
 
-def all_edges(seg: np.ndarray, owner: np.ndarray, *, long_gap: bool = False) -> tuple[np.ndarray, np.ndarray]:
-    """Union of the link kinds -> (E, 2) pairs and (E,) kind bits (1 endpoint, 2 gap, 4 tee)."""
+def all_edges(seg: np.ndarray, owner: np.ndarray, *, long_gap: bool = True) -> tuple[np.ndarray, np.ndarray]:
+    """Union of the universal CAD vector link kinds -> (E, 2) pairs and (E,) kind bits (1 endpoint, 2 gap, 4 tee).
+    Includes nearest-1 collinear long-dash bridging (<= 24 pt) across all vector systems (HVAC/FIRE/PLUMBING/CAD)."""
     if len(seg) >= 4096:
         from concurrent.futures import ThreadPoolExecutor
 
@@ -395,10 +396,10 @@ def all_edges(seg: np.ndarray, owner: np.ndarray, *, long_gap: bool = False) -> 
     return e[order[starts]], kind
 
 
-GRAPH_VERSION = "g3"  # g3: tee queried once per (cell, shape), crowded cells skipped (g2 crashed on a 854k-shape page)  # bump when a link rule changes (cached <stem>.graph.npz are then rebuilt)
+GRAPH_VERSION = "g4"  # g4: universal g3 + nearest-1 collinear long-dash bridge (<=24pt, skips <2.5pt text ticks) for all CAD vector drawings
 
 
-def shape_graph(raw_npz, *, long_gap: bool = False) -> tuple[np.ndarray, np.ndarray]:
+def shape_graph(raw_npz, *, long_gap: bool = True) -> tuple[np.ndarray, np.ndarray]:
     """(E, 2) payload-shape pairs and (E,) kind bits of one page npz (``segments`` + ``shape_offsets``)."""
 
     off = raw_npz["shape_offsets"]
@@ -406,7 +407,7 @@ def shape_graph(raw_npz, *, long_gap: bool = False) -> tuple[np.ndarray, np.ndar
     return all_edges(raw_npz["segments"], owner, long_gap=long_gap)
 
 
-def shape_graph_from_arrays(raw, *, facing: bool = False, long_gap: bool = False) -> tuple[np.ndarray, np.ndarray]:
+def shape_graph_from_arrays(raw, *, facing: bool = False, long_gap: bool = True) -> tuple[np.ndarray, np.ndarray]:
     """In-memory equivalent of ``load_or_build`` without touching disk (for inference)."""
     e, k = shape_graph(raw, long_gap=long_gap)
     if not facing:
@@ -475,11 +476,11 @@ def facing_shape_edges(raw) -> np.ndarray:
     return _unique_pairs(np.concatenate(pairs_a), np.concatenate(pairs_b), len(offsets) - 1)
 
 
-def load_or_build(npz_path, cache_dir=None, *, facing: bool = False, long_gap: bool = False) -> tuple[np.ndarray, np.ndarray]:
+def load_or_build(npz_path, cache_dir=None, *, facing: bool = False, long_gap: bool = True) -> tuple[np.ndarray, np.ndarray]:
     """``<stem>.graph.npz`` next to the page (``openstroke build-graph``) or in ``cache_dir``; built and saved if missing."""
 
     npz_path = Path(npz_path)
-    version = GRAPH_VERSION + ("p1" if long_gap else "") + ("f1" if facing else "")
+    version = (GRAPH_VERSION if long_gap else "g3") + ("f1" if facing else "")
     name = npz_path.name.replace(".npz", f".graph.{version}.npz")
     for d in (npz_path.parent, Path(cache_dir) if cache_dir else None):
         if d is not None and (d / name).exists():

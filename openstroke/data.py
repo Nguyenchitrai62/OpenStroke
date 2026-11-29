@@ -194,7 +194,7 @@ def attach_graph(page: Page, npz: Path, n_shapes: int, cache: Path | None = None
 
     from .graph import load_or_build, to_positions
 
-    e, k = load_or_build(npz, cache, facing=facing, long_gap=(page.mode == "plumbing"))
+    e, k = load_or_build(npz, cache, facing=facing)
     page.edges, page.ekind = to_positions(e, k, page.index, n_shapes)
     return page
 
@@ -334,13 +334,6 @@ def page_from_arrays(raw, stem: str, mode: str | None = None, graph: bool | str 
     Runs independent C++/NumPy feature extraction, arc-length resampling, and link graph concurrently for large pages."""
     n_shapes = len(raw["shape_offsets"]) - 1
     facing = graph in ("continuation", "facing")
-    eff_mode = mode
-    if eff_mode is None and "meta" in raw:
-        try:
-            eff_mode = json.loads(str(raw["meta"].item())).get("mode")
-        except Exception:
-            eff_mode = None
-    long_gap = eff_mode == "plumbing"
     if n_shapes >= 4096:
         from concurrent.futures import ThreadPoolExecutor
 
@@ -351,7 +344,7 @@ def page_from_arrays(raw, stem: str, mode: str | None = None, graph: bool | str 
             if graph:
                 from .graph import shape_graph_from_arrays
 
-                f_grp = ex.submit(shape_graph_from_arrays, raw, facing=facing, long_gap=long_gap)
+                f_grp = ex.submit(shape_graph_from_arrays, raw, facing=facing)
             t = f_tok.result()
             pts = f_pts.result()
             eg = f_grp.result() if f_grp is not None else None
@@ -362,7 +355,7 @@ def page_from_arrays(raw, stem: str, mode: str | None = None, graph: bool | str 
         if graph:
             from .graph import shape_graph_from_arrays
 
-            eg = shape_graph_from_arrays(raw, facing=facing, long_gap=long_gap)
+            eg = shape_graph_from_arrays(raw, facing=facing)
     idx = np.flatnonzero(t.keep)
     if len(idx):
         idx = idx[np.argsort(zorder(quantize(t.xy[idx].astype(np.float64))), kind="stable")]
@@ -1405,7 +1398,7 @@ def augment(w: dict, aug: Augment, rng: np.random.Generator) -> dict:
         x[:, STROKE] = x[:, STROKE][:, perm]
         x[:, FILL] = x[:, FILL][:, perm]
     if rng.random() < aug.restyle:
-        if aug.restyle_mode == "fire":
+        if aug.restyle_mode in ("line", "fire"):
             restyle_robust(x, rng, flat_p=0.35)
         elif aug.restyle_mode == "robust":
             restyle_robust(x, rng)
@@ -1413,9 +1406,9 @@ def augment(w: dict, aug: Augment, rng: np.random.Generator) -> dict:
             restyle_order(x, rng)
         else:
             restyle(x, rng)
-    if aug.restyle_mode == "fire":
-        # 100% draw-order invariance in 1D pipe mode (breaks `seqno_rank > 0.7 => pipe` shortcut that fails on
-        # PDFs where pipes are exported before architecture, e.g. Whitex Factory seqno_rank=0.023 & Sheraton 0.287)
+    if aug.restyle_mode in ("robust", "line", "fire"):
+        # Universal 100% draw-order invariance across BOTH 2D region & 1D line CAD primitives
+        # (breaks `seqno_rank > 0.7 => foreground` shortcut regardless of CAD/PDF exporter order)
         sq = x[:, _I["seqno_rank"]].astype(np.float64)
         if rng.random() < 0.5:
             sq = 1.0 - sq
