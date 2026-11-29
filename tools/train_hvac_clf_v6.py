@@ -57,6 +57,7 @@ def main() -> None:
             ref = y5[m] > 0
         pg_med_s[st] = float(np.median(np.expm1(X5_45[m][ref, 2]))) if ref.any() else 6.5
 
+    # Sync FG labels of y5 against BIM-v6 z6 while preserving ALL GT Tee (y==7) rows!
     y5_bim = y5.copy()
     cols = [0, 1, 2, 3, 4, 5, 13, 14]
     scale = np.array([1.0, 1.0, 1.0, 0.2, 2.0, 2.0, 2.0, 0.05], dtype=np.float64)
@@ -67,7 +68,7 @@ def main() -> None:
             tr = cKDTree(X6[i6][:, cols] * scale)
             dists, nbrs = tr.query(X5_45[i5][:, cols] * scale, distance_upper_bound=0.05)
             for la, (d, lb) in enumerate(zip(dists.tolist(), nbrs.tolist())):
-                if np.isfinite(d) and lb < len(i6) and y5_bim[i5[la]] != y6[i6[lb]]:
+                if np.isfinite(d) and lb < len(i6) and y5_bim[i5[la]] != 7 and y5_bim[i5[la]] != y6[i6[lb]]:
                     y5_bim[i5[la]] = y6[i6[lb]]
 
     z8_match_y = np.full(len(y5), -1, dtype=np.int64)
@@ -85,7 +86,16 @@ def main() -> None:
     was_y8_zero = (z8_match_y == 0) & np.char.startswith(pg5, "vw_")
     ai5 = X5_45[:, col["all_ink_in_ratio"]]
     area5 = np.expm1(X5_45[:, 0])
-    y5_bim[was_y8_zero & ((ai5 >= 0.25) | (area5 < 2.0))] = 0
+    shf5 = X5_45[:, 17]
+    # F261 (v16 / M13): Surgical internal-slat de-pollution ONLY (reverts ~2.2k genuine surrounded/high-ink
+    # internal damper/slat boxes instead of 12.3k real hatched Viewer ducts & branches!).
+    is_slat = was_y8_zero & (
+        (area5 < 2.0)
+        | ((area5 < 18.0) & (ai5 >= 1.20))
+        | ((shf5 >= 0.90) & (area5 < 25.0) & (ai5 >= 0.45))
+        | ((shf5 >= 0.95) & (ai5 >= 0.65))
+    )
+    y5_bim[is_slat] = 0
 
     sm_pgs = {st for st, ms in pg_med_s.items() if st.startswith("vw_") and ms < 4.5}
     add_sm = (
@@ -104,15 +114,19 @@ def main() -> None:
     is_gt = ~np.char.startswith(pg, "vw_")
 
     sw = np.where(is_gt, 0.36 / is_gt.sum(), 0.64 / (~is_gt).sum()) * len(y)
+    # Upweight clean human-verified GT20 internal damper/slat negatives so OOD nested boxes stay clean
+    sw = np.where(is_gt & (y == 0) & (in_sh >= 0.50), sw * 3.0, sw)
+    sw = np.where(is_gt & (y == 0) & (in_sh < 0.50), sw * 1.25, sw)
     sw = np.where((~is_gt) & (y == 0) & (in_sh >= 0.50) & (X[:, col["all_ink_in_ratio"]] < 0.20), sw * 0.25, sw)
-    sw = np.where(sm_m, sw * 0.60, sw)
+    sw = np.where(sm_m, sw * 0.50, sw)
     is_vw_noisy = (~is_gt) & (
         ((y == 6) & (X[:, col["coaxial_ends"]] >= 0.5))
         | ((y == 2) & (X[:, col["corners"]] == 4) & (X[:, col["arc_share"]] < 0.05))
         | ((y == 4) & (X[:, col["right_corners"]] == 4))
     )
     sw = np.where(is_vw_noisy, sw * 0.35, sw)
-    sw = np.where((y == 3) | (y == 7), sw * 2.0, sw)
+    sw = np.where(y == 3, sw * 2.0, sw)
+    sw = np.where(y == 7, sw * 4.5, sw)
 
     clf = VotingClassifier(
         estimators=[

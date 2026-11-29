@@ -1,0 +1,331 @@
+# OpenStroke48: Thân mạng Vector+Ảnh CAD phổ quát (PathConv1D + EndpointFPN + Directed/Edge-Evolving GATv2 + Live Style/Global Virtual Nodes + Infinite-Hop CC & 8-Step APPNP Diffusion)
+
+Sổ cái: F248–F249 (`E151` HVAC), F253–F258 (`E154` FIRE & giải phẫu hậu kỳ v4/v15), *chờ ghi sổ cái thiết kế & kết quả GPU sau khi tích hợp*.
+Giả thuyết đăng ký trước: **H179** (`E155` HVAC + đối chứng `E155c` GT-only), **H180** (`E156` FIRE 3 lớp + đối chứng `E156c` GT-only), **H181** (`E157` PLUMBING / đa hệ K lớp) + bộ ablation 1 biến (`A1–A6`).
+Code: `openstroke/models/openstroke48.py` (`OpenStroke48`, `BidirectionalPathEncoder`, `ImageBranchV48`, `directed_junction_geometry`, `EdgeStateInit`, `GraphAttentionV48`, `EdgeHeadV48`, `live_visual_style_ids`, `StyleAndGlobalVirtualContext`, `shiloach_vishkin_cc`, `ComponentVirtualBridge`, `EdgeGatedDiffusion`, `load_openstroke48_weights`), nối vào `openstroke/models/__init__.py`, `openstroke/train.py`, `openstroke/engine/trainer.py`.
+Test: `tests/test_os48.py` (`7/7 passed`). Model: `model=openstroke48`.
+Trạng thái: **Đã thiết kế, tích hợp đầy đủ vào registry/CLI/trainer và vượt qua toàn bộ kiểm thử CPU (`7/7` + tích hợp CLI/warm-start) & benchmark 8.192 token; CHƯA chạy train GPU (sẵn sàng chạy Colab).**
+
+Ký hiệu dùng trong thẻ (nhất quán với [OPENSTROKE46](OPENSTROKE46.md) và [OPENSTROKE47](OPENSTROKE47.md)):
+- **HVAC Val13 (`e13_v4`)**: **GT5** (5 trang nhãn tay AI_Takeoff) + **VW8** (8 trang nhãn web đã rà), giữ ngoài train theo PDF; **POLY / DIR / RNL**: F2 object 6 lớp sau hậu kỳ HVAC (`openstroke/hvac_faces.py`); **OOD4**: `VNG-2 [12]`, `0875-MVAC-CT2-300`, `UAT_clean`, `20. 9062`.
+- **FIRE Val13 (`fire_3cls_v4`)**: 13 trang qua 7 dự án giữ ngoài (`4 GT + 9 LAN`, byte-identical `v3/v4`) + 31 trang âm khó; **Pipe / Main / Branch / Macro**: F2 theo chiều dài nét (Raw trước hậu kỳ và Line sau `openstroke/line_decoder.py`).
+- **Đánh giá toàn cục bắt buộc (`AGENTS.md §0.15`)**: mọi kết quả GPU sau này đều phải chấm đủ 4 nhóm (Train, Val Live+Oracle, OOD4/OOD FIRE, và ca mục tiêu).
+
+---
+
+## 1. Bằng chứng (Điểm mù kiến trúc thật đo được của `OpenStroke46` / `OpenStroke47`)
+
+| Đo thật trên bản trước (`E151` HVAC / `E154` FIRE) & kiểm toán code | Số / Bằng chứng | Nguồn |
+|---|---|---|
+| Mất cân bằng dung lượng trong `OpenStroke46` (`17,32M` tham số) | Nhánh ảnh ResNet18-FPN chiếm `11,50M` (`66,4 %`), PTv3 U-Net chiếm `5,61M` (`32,4 %`); **toàn bộ phần đồ thị + topo vector chỉ có `0,19M` (`1,1 %`)** | `OPENSTROKE46.md` §7 |
+| `E151` HVAC (`openstroke46`, 20 ep): tiêu chí bị bác bỏ & nút thắt OOD | `0875` `*G` raw = **`2.668 pt` > ngưỡng bác bỏ `2.500 pt`** (thanh nan miệng gió + mũi tên vẽ cùng độ dày `0,84 pt`); `POLY TB = 0,8546` chưa vượt `E145` (`0,8557`, v9); `GT5 POLY = 0,9320` (v13) / `0,9289` (v15) nhưng `VW8` vẫn thấp hơn `0,11–0,14` | F249, F258 |
+| `E154` FIRE (`openstroke46` 3 lớp, 20 ep): lỗi Raw còn lại trước hậu kỳ | Raw `Pipe 0,9320 | Main 0,8530 | Branch 0,9053 | Fitness 0,9003`: (1) `lan_jrp_0913_p001` chiếm **`47 %` tổng FN nhánh** (`6.359 pt`) do tuyến nhánh nhiều hop; (2) `7.034 pt` nhầm `main → branch` tập trung trên `doc000163` (`Main 0,680`) và `fp_0875_p003` (`Main 0,603`) đồng độ dày; (3) `RanhGioiKhuDat` cô lập 0 nhánh từng chiếm **`75,5 %` tổng FP `other→main`** (`10.701 pt` ở `E153`); (4) FP ở mũi tên chữ (`TEXT/DIM` `3.094 pt`, `doc000164` `1.496 pt`) và vòng tròn bán kính đầu phun (`ban kinh sp` `1.442 pt`) | F252, F256 |
+| Khoảng nhảy khi hậu kỳ FIRE v3/v4 tự bổ sung 3 năng lực mạng chưa có | Khi hậu kỳ thêm **lan truyền 12 hop**, **độ thuần kiểu hiển thị `rho(S)` (0 layer)** và **2-core thủy lực**, `Line Main` bật **`+0,1032` (`0,8391 → 0,9423`)** và cắt **`~3.800 pt`** FP ngoại màu — chứng minh trực tiếp mạng nơ-ron thiếu **Style-Cohort Attention** và **tầm nhìn topo > 4 hop** | F257, F258 |
+| Kiểm toán mã nguồn `ShapeEncoder` (`openstroke2.py:628-663`) | PointNet MLP độc lập từng điểm trên 16 điểm `[p, t, log_scale]` rồi `max + mean`: **mù hoàn toàn tiếp tuyến cục bộ, góc rẽ, độ cong có dấu** (không phân biệt được cung tròn mượt vs đường zigzag/mũi tên vs vòng tròn bán kính vs thanh chữ nhật kín) và **không bất biến đảo chiều vẽ nét** (`t = 0→1` lật khi đảo thứ tự đỉnh PDF) | Kiểm toán code |
+| Kiểm toán mã nguồn `ImageBranch` (`image_branch.py:490-495`) | Chỉ lấy trung bình đều 16 điểm (`_sample_mean`), làm **loãng `16×` tín hiệu ảnh cục bộ ở đầu mút nét dài** (đầu phun sprinkler, van, mũi tên nan gió, chữ `DN100`/`600x300` nằm sát một đầu ống) | Kiểm toán code |
+| Kiểm toán mã nguồn `edge_geometry` & `GraphAttention` (`openstroke2.py:343-455`) | (1) Đặc trưng cạnh 6D **đối xứng và mù hoàn toàn thẳng hàng vs song song kề bên** (`cos 2Δθ = +1` giống hệt nhau cho ống nối tiếp thẳng hàng và hai thanh nan song song!), mù **bất đối xứng ngã ba chữ T**, mù **khoảng hở đầu mút thực** (`d_ep`), mù **chiều dài/độ dày có dấu** (`main` vs `branch`), và mù **bậc nút**; (2) `eb0` tĩnh không phụ thuộc trạng thái nút; (3) **không có kênh cạnh tiến hóa** qua 4 tầng GAT; (4) **tầm nhìn đồ thị chỉ 4 hop** sau decoder | Kiểm toán code |
+| Kiểm toán mã nguồn `LayerPool` & rò lối tắt `b["style"]` (`openstroke2.py:1602`, `data.py:856,1356`) | Dưới `no_layers=True`, `LayerPool` suy biến thành đúng `1` nhóm toàn cửa sổ (mất hẳn so sánh giữa các nhóm kiểu nét). Đồng thời phát hiện `restyle_robust()` sửa `b["x"]` tại chỗ nhưng **không cập nhật `b["style"]`** → đọc `b["style"]` trực tiếp sẽ rò nhãn style gốc trước restyle! | Kiểm toán code |
+
+---
+
+## 2. Đối chiếu kiến trúc SOTA gốc (`AGENTS.md §0.10`)
+
+Toàn bộ mã nguồn mới trong `openstroke/models/openstroke48.py` được viết thuần từ đầu bằng PyTorch / NumPy / SciPy (giấy phép MIT/BSD, **0 mã/trọng số hạn chế bản quyền**). Mọi cơ chế từng bị bác bỏ thực nghiệm ở `OpenStroke42`/`43` (`facing_edges` ekind=8 gây gộp quá tay `Viewer8` & nổ hộp `0875` ở `E147`; `StrokeContext` lấy mẫu vuông góc cố định gây nổ nội thất `VNG-2 ×3,08` ở `E148`; `feature_drop=strict` phá khung tên `doc000200` ở `E146`) đều **không lặp lại**.
+
+| Bài báo SOTA gốc | Cơ chế lấy vào `OpenStroke48` | Cơ chế bỏ / điều chỉnh cho CAD đa hệ không layer | Chi phí đo được (`dims=64..256`) |
+|---|---|---|---|
+| **VecFormer**: Wei et al., *"Point or Line? Using Line-based Representation for Panoptic Symbol Spotting in CAD Drawings"*, **NeurIPS 2025** | **`BidirectionalPathEncoder`**: tích chập 1D theo chuỗi đoạn thẳng dọc 16 điểm mẫu nét với 8 đặc trưng bất biến xoay/lật/đảo chiều (`r_k, ell_k, cos α_k, \|sin α_k\|, coh_turn_k, sym_t, d_end, log_scale`) + chạy xuôi/ngược trung bình hóa để tách rạch ròi đường thẳng, cung mượt, vòng tròn, zigzag, chữ nhật kín | Không tách mỗi nét thành 15 token riêng cho Transformer (tránh phình `15×` token trên cửa sổ 65.536 nét); cộng dư zero-init thẳng vào đầu ra `ShapeEncoder` | **`+8,3K`** tham số, chunk 16.384 nét (`< 35 MB` kích hoạt) |
+| **GAT-CADNet**: Zheng et al., *"GAT-CADNet: Graph Attention Network for Panoptic Symbol Spotting in CAD Drawings"*, **CVPR 2022** | **Relative Spatial Encoding (RSE)** mở rộng thành `directed_junction_geometry` (6D đối xứng + 4D phản đối xứng có hướng: thẳng hàng vs song song, bất đối xứng chữ T, khoảng hở đầu mút thực `d_ep`, tỷ số khe bất biến tỷ lệ, chênh dài/dày/bậc có dấu) + **Cascaded Edge Encoding (CEE)** gom tóm tắt trọng số attention đa đầu vào kênh cạnh tiến hóa gửi tới `EdgeHeadV48` | Không xây ma trận kề dày `O(N^2)` và **không dùng `facing_edges`** (đã bác bỏ ở `E147`); chạy thuần trên đồ thị thưa `g3` có sẵn (0 dựng lại cache) và giữ nguyên `edge_mlp.geo` 6D cho `supplement_fg_edges` | Gộp trong dòng dưới |
+| **GATv2** (Brody, Alon & Yahav, **ICLR 2022**) + **EGT** (Hussain, Zaki & Subramanian, **ACM KDD 2022**) + **Graphormer** (Ying et al., **NeurIPS 2021**) | **`GraphAttentionV48` + `EdgeStateInit`**: (a) **kênh cạnh tiến hóa 32D** (`e_state`) cập nhật qua 4 tầng GAT; (b) **attention cạnh động phụ thuộc truy vấn** `q_e[i] · k_e(e_ij)` khắc phục điểm yếu attention tĩnh của GAT cũ; (c) **mã hóa bậc nút trung tâm** (Graphormer centrality) | Không dùng dense global attention `O(N^2)` của EGT hay SVD Laplacian PE (quá chậm trên 65k nét); giới hạn cạnh tiến hóa trên tập cạnh thưa `E` của `g3` với `edge_dim=32` | **`+42,5K`** tham số (`EdgeStateInit 0,7K` + `4×GAT +39,3K` + `EdgeHead +2,4K`) |
+| **SymPoint-V2** (Liu et al., *Layer Feature Enhancement*, **arXiv:2407.01928**, 2024) + **Exphormer** (Shirzad et al., **ICML 2023**) + **GraphGPS** (Rampášek et al., **NeurIPS 2022**) | **`StyleAndGlobalVirtualContext`**: thay Layer ID bằng **nhóm kiểu hiển thị sống (`live_visual_style_ids`) tính trực tiếp từ `b["x"]` sau augment** (0 layer PDF, 0 rò `b["style"]` cũ), ghép `K=4` **nút ảo toàn trang** (Exphormer virtual nodes), chạy 2 tầng Transformer (`≤ 132` token) xen giữa tầng `GAT[1]` và `GAT[2]` (cấu trúc Local→Global→Local kiểu GraphGPS) + **Style-Collapse Dropout `15 %`** khi train để miễn nhiễm trang đơn sắc đồng độ dày | Không đọc PDF layer; giới hạn tối đa `128` kiểu dài nhất (`O(132²)` ~ `< 0,5 ms`) | **`+101,1K`** tham số (`< 5 MB` VRAM) |
+| **Exphormer** (ICML 2023) + **APPNP**: Gasteiger, Bojchevski & Günnemann, *"Predict then Propagate: Graph Neural Networks meet Personalized PageRank"*, **ICLR 2019** | (a) **`ComponentVirtualBridge`**: tìm thành phần liên thông đồng kiểu `e_sw` trực tiếp trên GPU/CPU không đồng bộ hóa bằng **Shiloach-Vishkin 16 bước** (thuần PyTorch, 0 chuyển CPU↔GPU), gộp **attention-weighted + max** đặc trưng học được trên từng thành phần liên thông (lan truyền mốc ảnh/CNN vô hạn hop!) và giải mã qua cổng điều kiện theo vai trò nút; (b) **`EdgeGatedDiffusion`**: lan truyền APPNP 8 bước có cổng cạnh đa đầu học được + neo cô lập mềm `+0,10` + tỷ lệ khởi động lại đa tầm nhìn `α ∈ [0,05; 0,65]` (chống over-smoothing và khóa loang qua ranh giới nan gió/tường) | Không dùng expander ngẫu nhiên (phá ranh giới kiến trúc vs ống trong CAD); tách rạch ròi lan truyền theo thành phần đồng kiểu `e_sw` + lan truyền có cổng học được 8 hop trên `32D` | **`+30,0K`** tham số (`ComponentVirtualBridge 20,9K` + `EdgeGatedDiffusion 9,1K`) |
+| **Point Transformer V3** (Wu et al., **CVPR 2024**) + **ImageBranch ResNet18-FPN + CADStemV2** | Giữ nguyên 100 % thân `OpenStroke46` để warm-start khớp `0,00e+00` ở bước 0; nâng cấp nhánh ảnh thành **`ImageBranchV48`** lấy mẫu thêm **chỉ 2 đầu mút (`P=2`)** dạng bất biến đảo chiều `[0,5(f0+f1), \|f0-f1\|]` trên bản đồ FPN đã hợp nhất `CADStemV2` | Không thay thân PTv3 sang LitePT để giữ trọn kế thừa trọng số `E151`/`E154`; không lấy mẫu vuông góc cố định như `StrokeContext` đã bác bỏ ở `E148` | **`+8,3K`** tham số (`P=2` nhanh gấp `8×` lấy mẫu 16 điểm) |
+
+---
+
+## 3. Bài học → cơ chế → kỳ vọng → điều chứng minh sai
+
+| # | Bài học (từ mục 1) | Cơ chế `OpenStroke48` (mỗi mô-đun bật/tắt độc lập để ablation) | Kỳ vọng định lượng (ghi TRƯỚC khi train) | Ngưỡng bác bỏ |
+|---|---|---|---|---|
+| 1 | `ShapeEncoder` mù độ cong/góc rẽ/zigzag và lật khi đảo chiều nét | **`path_conv` (`BidirectionalPathEncoder`, `+8,3K`, zero-init)**: 1D conv xuôi+ngược trên 8 đặc trưng đoạn/độ cong bất biến xoay/lật/đảo chiều + 2 chỉ số độ uốn toàn nét | Giảm FP vòng tròn đầu phun (`ban kinh sp`) & mũi tên chữ FIRE `≥ 30 %`; góp hạ `0875 *G` nan gió + zigzag | Không giảm nhóm lỗi hình học cong/zigzag trên cả HVAC lẫn FIRE trong ablation `A1` |
+| 2 | Trung bình 16 điểm ảnh làm loãng `16×` tín hiệu đầu mút nét dài | **`ep_img` (`ImageBranchV48`, `+8,3K`, zero-init)**: lấy mẫu FPN stride-4 (sau `CADStemV2`) tại đúng 2 đầu mút `grid[:, :, [0, -1]]` → `[0,5(f0+f1), \|f0-f1\|]` | Nâng Raw `Branch` ở nhánh cụt nối đầu phun & côn thu/bích HVAC mà **không** gây nổ nội thất `VNG-2` (khác `StrokeContext`) | `VNG-2` raw vượt `1.000 pt` (gấp `2×` mức `E151_last 505 pt`) |
+| 3 | Cạnh 6D mù thẳng hàng vs song song, mù chữ T / hướng dài-dày & GAT không tiến hóa cạnh | **`edge_geo_v2 + edge_evol` (`GraphAttentionV48 + EdgeHeadV48`, `+42,5K`, zero-init)**: +6D hình học nút đối xứng (`align_mean, T_asym, d_ep, rel_gap, deg_mean, deg_diff`) + 4D có hướng phản đối xứng (`T_dir, Δlen, Δw, Δdeg`) + kênh cạnh 32D tiến hóa + GATv2 query-edge + CEE vào `EdgeHeadV48` | Giảm nhầm `main↔branch` ở ngã ba chữ T FIRE (`Raw Main ≥ 0,880`); nâng độ sạch tách cụm HVAC (`VW8 POLY ≥ 0,805` v9 / `≥ 0,830` v15) | Raw `Main` FIRE `< 0,855` hoặc `EdgeHead` / `POLY TB` HVAC tụt so với `E151` |
+| 4 | `LayerPool` suy biến 1 nhóm dưới `no_layers=True`; hậu kỳ phải tự tính `rho(S)` | **`style_global` (`StyleAndGlobalVirtualContext`, `+101,1K`, zero-init)**: gom nhóm theo **kiểu hiển thị sống từ `b["x"]`** (0 layer, 0 rò `b["style"]`) + `4` nút ảo toàn trang + 2 tầng Transformer xen giữa `GAT[1]` & `GAT[2]` + `style_drop_p=0,15` | Cắt mạnh FP ngoại màu (`TEXT/DIM` FIRE, khung tên `doc000200` HVAC) và tạo nền phân tách `K` tuyến ống PLUMBING đa màu/kiểu mà **không** sập trang đơn sắc `0875` / `VNG-2` | Trang đơn sắc `0875` `*D` recall tụt `< 61 %` hoặc `VNG-2` raw `> 1.000 pt` |
+| 5 | 4 hop GAT không chạm được tuyến dài 15–50 hop (`jrp_0913`, `MB TH4`, `RanhGioiKhuDat`) | **`topo_diffuse` (`ComponentVirtualBridge + EdgeGatedDiffusion`, `+30,0K`, zero-init)**: Shiloach-Vishkin CC đồng kiểu `e_sw` thuần PyTorch + gộp attention/max có cổng vai trò nút (vô hạn hop) + 8 bước lan truyền APPNP có cổng cạnh đa đầu & neo cô lập mềm `+0,10` (mở rộng tầm nhìn có chọn lọc `4 → 12+` hop) | Cắt `≥ 40 %` FN nhánh dài `lan_jrp_0913_p001`, giữ sạch vòng cô lập `RanhGioiKhuDat` ngay từ Raw, hạ `0875 *G` raw `≤ 1.800 pt` (dưới ngưỡng bác bỏ `2.500 pt` của `E151`) | `0875 *G` raw vẫn `> 2.500 pt` hoặc lan truyền làm loang FP trên 31 trang âm FIRE (`> 0` trang âm hỏng) |
+| 6 | Một kiến trúc duy nhất cho mọi bộ môn vẽ CAD vector | Giữ nguyên đầu ra động `stroke_classes=1` (HVAC + `edge_mlp` + `group_head`), `3` (FIRE), `K` (PLUMBING / điện / CAD tổng quát) + `load_openstroke48_weights` warm-start khớp tuyệt đối bước 0 | Warm-start sạch từ `E151` và `E154` với sai số `0,00e+00`, chuyển giao mượt sang PLUMBING `K` lớp | Bất kỳ lỗi không tương thích hình dạng/gradient nào trên `K ∈ {1, 3, 6, 8}` |
+
+---
+
+## 4. Chi tiết triển khai, tham số, tương thích khởi tạo và chi phí
+
+### 4.1. Thống kê tham số đo thật (`dims=(64,96,128,192,256)`, ResNet18-FPN + `CADStemV2`)
+
+Đo trực tiếp bằng script chuẩn hóa (`bench_os48.py`, `tests/test_os48.py`):
+
+| Cấu hình sản phẩm | `OpenStroke46` / `47` | **`OpenStroke48`** | Phần thêm | Tỉ lệ thêm |
+|---|---:|---:|---:|---:|
+| **HVAC** (`1` lớp + `edge_head` + `group_head`) | `17.324.380` (`17,324M`) | **`17.514.562` (`17,515M`)** | **`+190.182`** | **`+1,10 %`** |
+| **FIRE** (`3` lớp: `other / main / branch`) | `17.290.739` (`17,291M`) | **`17.478.489` (`17,478M`)** | **`+187.750`** | **`+1,09 %`** |
+| **PLUMBING** (`6` lớp + `edge_head`, ví dụ `cold/hot/sanitary/vent/storm`) | — | **`17.494.877` (`17,495M`)** | — | — |
+
+Phân bổ phần vector-graph: tăng từ **`181K` (`1,05 %`) → `363K` (`2,07 %`, tăng `2,0×` dung lượng suy luận hình học-topo)** trong khi tổng tham số chỉ tăng `+1,10 %` (file deploy FP16 vẫn ~`33,8 MB`).
+
+### 4.2. Khởi tạo, tương thích ngược & kết quả kiểm thử CPU đã đo (`tests/test_os48.py`)
+
+- **Khớp tuyệt đối bước 0 trên cấu hình sản phẩm đầy đủ (`17,51M`, đo thật):** nạp trọng số `OpenStroke46` HVAC sang `OpenStroke48` cho **`max|y48 − y46| = 0,00e+00`**, **`max|h48 − h46| = 0,00e+00`**, **`max|e48 − e46| = 0,00e+00`**.
+- **Warm-start & chuyển giao đa hệ (`test_openstroke48_warmstart_step0_parity_from_os46_os47_os41`):** hỗ trợ trực tiếp `OpenStroke46` (HVAC nhị phân), `OpenStroke47` (FIRE 3 lớp), `OpenStroke41` (cạnh 4D → 6D tự đệm 0), và chuyển giao xuyên lớp (`1 → 3 → 6 → 8`).
+- **Tương thích trọn vẹn với hạ tầng sẵn có (`test_openstroke48_engine_compat_ablations_zero_edges_and_mae`):**
+  - `trainer.param_groups(..., slow_image=True)` tự động gán **`lr_scale = 1,0`** cho `img.proj_ep_map` & `img.proj_ep_out` (nhờ tiền tố `img.proj`);
+  - `fuse_image_branch(m48, channels_last=True)` khớp chính xác (`atol ≤ 1e-4`);
+  - `edge_mlp.geo` giữ đúng `6` chiều → **`group_head.supplement_fg_edges` chạy nguyên vẹn không cần sửa**;
+  - `topo_mode_of(m48) == "uni"` → DataLoader worker vẫn tính trước `b["topo_feat"]` ngoài GPU;
+  - Hỗ trợ đầy đủ tiền huấn luyện tự giám sát che nét (`pretrain=True`, `b["mae"]`, `AGENTS.md §0.14`) và cửa sổ không có cạnh (`E = 0`).
+- **Không có nhánh chết (double zero-init):** mọi mô-đun mới chỉ zero-init đúng **1 lớp chiếu dư cuối cùng**; kiểm chứng qua 2 bước `AdamW` xác nhận 100 % tham số mới nhận gradient hữu hạn và cập nhật thực tế.
+- **Bất biến toán học đã kiểm chứng:** `BidirectionalPathEncoder` bất biến tuyệt đối với đảo chiều nét và đủ 8 phép đối xứng hình vuông (TTA ×8, `atol ≤ 1e-5`); `directed_junction_geometry` tách sạch 4 loại nút (thẳng hàng `+1`, tường song song `-1`, chữ T bất đối xứng `~1`, góc vuông `d_ep ≈ 0`) và phản đối xứng chính xác khi hoán đổi `i ↔ j`; `live_visual_style_ids` gộp sạch về 1 nhóm trên cửa sổ đơn sắc đồng độ dày (0 rò `b["style"]`); `ComponentVirtualBridge` lan tín hiệu qua chuỗi 40 hop trong 1 bước mà cô lập tuyệt đối nhánh khác độ dày (`atol ≤ 1e-6`); `EdgeGatedDiffusion` lan tới hop thứ 8 trên chuỗi mở và chặn hoàn toàn qua cổng đóng (`atol ≤ 1e-6`).
+
+### 4.3. Chi phí tốc độ & bộ nhớ
+
+- **Đo thật trên CPU (4 luồng, trang tổng hợp `8.192` token, `5.734` cạnh, `img_max_px=1024`, `bench_os48.py`):**
+  - Full Ảnh + Vector: `OpenStroke46 = 1.517,3 ms/trang` vs **`OpenStroke48 = 1.698,4 ms/trang`** (**`1,12×`**, `+181 ms`).
+  - Riêng Vector + Đồ thị (tắt ảnh): `OpenStroke46 = 962,4 ms/trang` vs **`OpenStroke48 = 1.177,0 ms/trang`** (**`1,22×`**).
+- **Dự kiến trên GPU Colab (RTX PRO 6000 / A100 80 GB, `batch=4, window=65536`, `img_max_px=2048` — *dự kiến, chưa đo GPU*):**
+  - VRAM tăng ước tính **`+1,5–2,5 GB`** (~`35–38 GB` tổng trên FIRE / ~`42–46 GB` trên HVAC kèm `group_head`, thoải mái trên A100/PRO 6000).
+  - Thời gian mỗi epoch ước tính **`~1,12–1,18×`** `OpenStroke46` (`~1m45s–1m55s/ep` trên RTX PRO 6000; ~`35–40 phút` cho 20 epoch warm-start, ~`1,5–1,6 giờ` cho 50 epoch từ đầu).
+
+---
+
+## 5. Chỉ số kỳ vọng (ghi TRƯỚC khi train GPU — `AGENTS.md §0.8, §0.11, §0.15`)
+
+> **Lưu ý:** Toàn bộ số liệu ở cột **Kỳ vọng** dưới đây được đăng ký **TRƯỚC khi chạy GPU**, KHÔNG phải kết quả đo. Quy trình pilot (`AGENTS.md §0.11`): sàng lọc nhanh ở **10 / 20 epoch** (warm-start từ `E151`/`E154` có lịch cosine giữ nguyên, hoặc train mới từ đầu 10ep/20ep/50ep với mốc sàng lọc tuyến tính tham khảo `10ep ≥ 0,60 / 20ep ≥ 0,70 / 50ep ≥ 0,80` F2 object khi train mới hoàn toàn trên bộ môn mới).
+
+### 5.1. Nhánh HVAC (`H179` — `E155`: warm-start từ `E151/fold0/last.pt`, `e13_v4`, Val13 + OOD4 + hậu kỳ HVAC v15)
+
+| Thước đo (cùng split `e13_v4` & cùng hậu kỳ v15, TTA ×8) | Mốc `E151` (`last @0,70`) | **Kỳ vọng `E155` (ep 10 pilot)** | **Kỳ vọng `E155` (ep 20 full)** | Đạt | Bác bỏ |
+|---|---:|---:|---:|---|---|
+| Raw Stroke `F2` (`all` / `GT5` / `VW8`) | `0,9426` (`0,9388 / 0,9457`) | ≥ `0,946` | **≥ `0,952`** (`≥ 0,948 / ≥ 0,955`) | ≥ `0,948` | < `0,942` |
+| `doc000200` P nét | `0,912` | ≥ `0,915` | **≥ `0,925`** | ≥ `0,915` | < `0,890` |
+| Live `score_pack_v6_val` `GT5 / VW8 / ALL13` (hậu kỳ v15) | `0,9289 / 0,8206 / 0,8643` | ≥ `0,930 / 0,825 / 0,868` | **≥ `0,936 / ≥ 0,840 / ≥ 0,880`** | `ALL13 ≥ 0,872` & không tụt tập nào `> 0,002` | `ALL13 < 0,863` hoặc `GT5 < 0,925` |
+| OOD `VNG-2 [12]` raw nhiễu nội thất | `505 pt` | ≤ `500 pt` | **≤ `350 pt`** | ≤ `500 pt` | `> 1.000 pt` |
+| OOD `0875` `*G` raw (tiêu chí từng bác bỏ `E151`) | `2.668 pt` | ≤ `2.100 pt` | **≤ `1.600 pt`** (với R `*D ≥ 63,5 %`) | **≤ `2.000 pt`** & R `*D ≥ 62,5 %` | `> 2.500 pt` hoặc R `*D < 61 %` |
+| OOD `UAT_clean` Tee & `MB TH4` Live | `11/11` & `0,9797` | `11/11` & ≥ `0,978` | **`11/11` & ≥ `0,980`** | `11/11` & ≥ `0,975` | mất Tee hoặc `MB TH4 < 0,96` |
+
+- **Đối chứng GT-only bắt buộc (`E155c`, `AGENTS.md §0.13`):** train `openstroke48` từ đầu trên `e13_v4/folds_gt20.json` (20 GT train / 5 GT5 val, `50 ep`), so trực tiếp với `openstroke46` GT-only cùng split.
+
+### 5.2. Nhánh FIRE 3 lớp (`H180` — `E156`: warm-start từ `E154/fold0/best.pt`, `fire_3cls_v4`, Val13 sạch + 31 âm)
+
+| Thước đo (Val13 sạch `fire_3cls_v4`, TTA ×8, `@0,20`) | Mốc `E154` (`best @0,20`) | **Kỳ vọng `E156` (ep 10 pilot)** | **Kỳ vọng `E156` (ep 20 full)** | Đạt | Bác bỏ |
+|---|---:|---:|---:|---|---|
+| **Raw Stroke `Pipe F2`** | `0,9291` (`@0,10: 0,9320`) | ≥ `0,936` | **≥ `0,945`** | ≥ `0,938` | < `0,930` |
+| **Raw Stroke `Main F2`** | `0,8520` (`@0,10: 0,8530`) | ≥ `0,870` | **≥ `0,890`** | ≥ `0,875` | < `0,855` |
+| **Raw Stroke `Branch F2`** | `0,9020` (`@0,10: 0,9053`) | ≥ `0,910` | **≥ `0,922`** | ≥ `0,912` | < `0,900` |
+| **Raw Stroke `Fitness`** | `0,8980` (`@0,10: 0,9003`) | ≥ `0,908` | **≥ `0,920`** | ≥ `0,910` | < `0,900` |
+| **Hậu kỳ FIRE v4 `Line All / Main / Branch / Fit`** | `0,9435 / 0,9423 / 0,9105 / 0,8490` | ≥ `0,946 / 0,945 / 0,915 / 0,855` | **≥ `0,952 / ≥ 0,952 / ≥ 0,925 / ≥ 0,870`** | `LnAll ≥ 0,948` & `LnMacro ≥ 0,933` | `LnAll < 0,942` |
+| **An toàn `31` trang âm khó & trang val sập** | `0` giả / `0/13` sập | `0` giả / `0/13` sập | **`0` giả / `0/13` sập** (`min ≥ 0,84`) | `0` giả & `0/13` sập | ≥ 1 trang sập hoặc nổ FP trang âm |
+
+- **Đối chứng GT-only bắt buộc (`E156c`):** train trên `fire_3cls_v4/folds_gt12.json` (`8/4`), so với `openstroke46` cùng split.
+
+### 5.3. Nhánh PLUMBING / Đa hệ MEP `K` lớp (`H181` — `E157`, chuyển giao từ `E155` / `E156` hoặc train mới 50ep)
+
+- Mục tiêu chuẩn khi có tập PLUMBING `K` lớp sạch (`other` + các tuyến cấp/thoát/thông hơi): sàng lọc `10 ep` (`≥ 0,60` Macro F2) → `20 ep` (`≥ 0,75`) → `50 ep` (`≥ 0,85` Pipe F2, `≥ 0,80` Macro F2 object/line giữ ngoài, 0 trang sập), đồng thời có đối chứng `openstroke46` cùng dữ liệu/split để chứng minh lợi ích ròng của `style_global` + `topo_diffuse` khi số lớp tuyến `K ≥ 4`.
+
+---
+
+## 6. Kế hoạch Ablation 1 biến & Lệnh Colab
+
+> **Lưu ý triển khai (`AGENTS.md §0.9`):** `openstroke48` và 6 cờ ablation (`path_conv`, `ep_img`, `edge_geo_v2`, `edge_evol`, `style_global`, `topo_diffuse`) đã được tích hợp hoàn chỉnh vào `openstroke/models/__init__.py`, `openstroke/train.py` và `openstroke/engine/trainer.py` và đã kiểm chứng CLI + warm-start trên CPU; các lệnh Colab bên dưới chạy trực tiếp được ngay sau khi push lên `main`.
+
+### 6.1. Ma trận Ablation 1 biến (`AGENTS.md §0.6`, chạy pilot 10–15 ep trên cùng `e13_v4` hoặc `fire_3cls_v4`)
+
+| Run Ablation | Thay đổi duy nhất so với `OpenStroke46` | Kiểm chứng giả thuyết nào |
+|---|---|---|
+| `A0` *(baseline)* | `openstroke46` (`E151` / `E154`) | Đối chứng cùng split / recipe |
+| `A1` | `+ path_conv=true` (tắt 5 cờ còn lại) | Lợi ích ròng của `BidirectionalPathEncoder` trên vòng tròn/zigzag/nan gió |
+| `A2` | `+ ep_img=true` | Lợi ích ròng của `EndpointImageFusion` (đầu phun, bích, côn thu) |
+| `A3` | `+ edge_geo_v2=true + edge_evol=true` | Lợi ích ròng của hình học nút có hướng + kênh cạnh tiến hóa 32D |
+| `A4` | `+ style_global=true` | Lợi ích ròng của Style-Cohort sống + 4 nút ảo toàn trang (chống FP ngoại màu & đa tuyến) |
+| `A5` | `+ topo_diffuse=true` | Lợi ích ròng của Shiloach-Vishkin CC + 8-step APPNP (tuyến dài 15–50 hop) |
+| **`E155` / `E156`** | **Full `OpenStroke48`** (cả 6 cờ bật) | Tổng hợp đầy đủ toàn kiến trúc |
+
+### 6.2. Lệnh Colab gọn (`AGENTS.md §0.11`)
+
+#### A. HVAC — Pilot 10 ep & Full 20 ep (warm-start từ `E151/fold0/last.pt`) + Full 50 ep từ đầu
+
+```bash
+# 1. Pilot 10 ep sàng lọc (warm-start E151 -> OpenStroke48, giữ nguyên khớp bước 0)
+openstroke train \
+  data=/content/e13_v4 \
+  model=/content/drive/MyDrive/Train/OpenStroke46/e151_os46_unified_hvac/fold0/last.pt \
+  path_conv=true ep_img=true edge_geo_v2=true edge_evol=true style_global=true topo_diffuse=true \
+  lr0=0.0005 warmup_epochs=2.0 epochs=10 \
+  project=/content/drive/MyDrive/Train/OpenStroke48 \
+  name=e155p_os48_hvac_pilot10
+
+# 2. Full 20 ep warm-start (sau khi pilot 10 ep đạt ngưỡng mục 5.1)
+openstroke train \
+  data=/content/e13_v4 \
+  model=/content/drive/MyDrive/Train/OpenStroke46/e151_os46_unified_hvac/fold0/last.pt \
+  path_conv=true ep_img=true edge_geo_v2=true edge_evol=true style_global=true topo_diffuse=true \
+  lr0=0.0005 warmup_epochs=2.0 epochs=20 \
+  project=/content/drive/MyDrive/Train/OpenStroke48 \
+  name=e155_os48_hvac
+
+# 3. Train mới từ đầu 50 ep (và đối chứng GT-only: thêm folds=/content/e13_v4/folds_gt20.json)
+openstroke train \
+  data=/content/e13_v4 \
+  model=openstroke48 \
+  lr0=0.002 warmup_epochs=3.0 epochs=50 \
+  project=/content/drive/MyDrive/Train/OpenStroke48 \
+  name=e155s_os48_hvac_scratch50
+```
+
+#### B. FIRE 3 lớp — Pilot 10 ep & Full 20 ep (warm-start từ `E154/fold0/best.pt`) + Full 50 ep từ đầu
+
+```bash
+# 1. Pilot 10 ep sàng lọc (warm-start E154 -> OpenStroke48)
+openstroke train \
+  data=/content/fire3_v4/fire_3cls_v4 \
+  model=/content/drive/MyDrive/Train/OpenStroke46_Fire3/e154_os46_fire3_v4/fold0/best.pt \
+  path_conv=true ep_img=true edge_geo_v2=true edge_evol=true style_global=true topo_diffuse=true \
+  lr0=0.0004 warmup_epochs=2.0 epochs=10 \
+  project=/content/drive/MyDrive/Train/OpenStroke48_Fire3 \
+  name=e156p_os48_fire3_pilot10
+
+# 2. Full 20 ep warm-start
+openstroke train \
+  data=/content/fire3_v4/fire_3cls_v4 \
+  model=/content/drive/MyDrive/Train/OpenStroke46_Fire3/e154_os46_fire3_v4/fold0/best.pt \
+  path_conv=true ep_img=true edge_geo_v2=true edge_evol=true style_global=true topo_diffuse=true \
+  lr0=0.0004 warmup_epochs=2.0 epochs=20 \
+  project=/content/drive/MyDrive/Train/OpenStroke48_Fire3 \
+  name=e156_os48_fire3
+
+# 3. Train mới từ đầu 50 ep (đối chứng GT-only: thêm folds=/content/fire3_v4/fire_3cls_v4/folds_gt12.json)
+openstroke train \
+  data=/content/fire3_v4/fire_3cls_v4 \
+  model=openstroke48 \
+  scale=1.0 restyle=0.75 restyle_mode=fire paste=0.35 paste_mode=both neg_boxes=0.30 pdf_balance=true \
+  lr0=0.0015 warmup_epochs=3.0 epochs=50 \
+  project=/content/drive/MyDrive/Train/OpenStroke48_Fire3 \
+  name=e156s_os48_fire3_scratch50
+```
+
+#### C. PLUMBING / Đa hệ MEP `K` lớp (`stroke_classes=auto` đọc `class_names` từ `manifest.json`)
+
+```bash
+# Pilot 20 ep (chuyển giao thân 17,5M từ E155 HVAC hoặc E156 FIRE) -> mở lên 50 ep nếu đạt
+openstroke train \
+  data=/content/plumbing_v1 \
+  model=/content/drive/MyDrive/Train/OpenStroke48/e155_os48_hvac/fold0/best.pt \
+  scale=1.0 restyle=0.75 restyle_mode=fire paste=0.35 paste_mode=both neg_boxes=0.30 pdf_balance=true \
+  lr0=0.0005 warmup_epochs=2.0 epochs=20 \
+  project=/content/drive/MyDrive/Train/OpenStroke48_Plumbing \
+  name=e157_os48_plumbing
+```
+
+*Điều cần kiểm tra trong dòng log đầu tiên:* `arch=openstroke48`, tổng tham số **`~17.51M` (HVAC) / `~17.48M` (FIRE)**, epoch 1 val F2 khi warm-start phải bắt đầu ngay sát mốc `E151`/`E154` (chứng nhận Step-0 parity đúng), và `img.proj_ep_*` nằm trong nhóm `lr_scale=1.0`.
+
+---
+
+## 7. Kết quả thật
+
+**Chưa chạy GPU.** Đã hoàn tất thiết kế, cài đặt mô-đun độc lập `openstroke/models/openstroke48.py`, vượt qua `7/7` bài kiểm thử CPU (`tests/test_os48.py`), xác minh Step-0 parity `0,00e+00` trên kích thước sản phẩm `17,51M` và đo tốc độ `1,12×` trên trang tổng hợp `8.192` token. Bảng kết quả thật sẽ được điền sau khi có log train GPU từ Colab.
+
+| Thước đo | Kỳ vọng | Kết quả thật |
+|---|---|---|
+| `E155` HVAC (`e13_v4` Val13 + OOD4) | Xem mục 5.1 | *chưa chạy* |
+| `E156` FIRE 3 lớp (`fire_3cls_v4` Val13 + 31 âm) | Xem mục 5.2 | *chưa chạy* |
+| `E157` PLUMBING `K` lớp | Xem mục 5.3 | *chưa chạy* |
+
+---
+
+## 8. Phụ lục: Kiến trúc theo lớp (`OpenStroke48`)
+
+### 8.1. Sơ đồ luồng dữ liệu
+
+Xanh dương: mượn (pretrained ImageNet). Xanh lá: kế thừa từ `OpenStroke46`. Cam: **mới ở `OpenStroke48` (mọi nhánh đều zero-init đầu ra)**.
+
+```mermaid
+flowchart TB
+  IN[/"Nét cửa sổ N × (47 đặc trưng + 16 điểm) + đồ thị g3"/]
+
+  EMB["ShapeEncoder<br/>PointNet 16 điểm · 37K"]
+  PENC["BidirectionalPathEncoder<br/>Conv1D xuôi+ngược 8D góc/cong · 8,3K"]
+
+  subgraph TOPO["Topo tĩnh 18D (kế thừa v46)"]
+    direction TB
+    G3["đồ thị g3 (đầu mút/khe/T)"]
+    TM["Topo 18D → MLP 18→64→64 · 5,4K"]
+    G3 --> TM
+  end
+
+  subgraph IMG["Nhánh ảnh ImageBranchV48 · 11,51M"]
+    direction TB
+    R["Raster ≤ 2048px<br/>mực + 3 kênh CAD"]
+    RN["ResNet18 (ImageNet)<br/>/4 /8 /16 /32"]
+    CAD["CADStemV2 (d=2,4)<br/>29K"]
+    FPN["FPN tới /4 · 128ch"]
+    SMP["Lấy mẫu 16 điểm mean"]
+    EPM["EndpointImageFusion (P=2)<br/>0,5(f0+f1) & |f0−f1| · 8,3K"]
+    R --> RN --> FPN --> SMP
+    R --> CAD --> FPN --> EPM
+  end
+
+  UNET["PTv3 U-Net 5 tầng (64→96→128→192→256→64)<br/>4 thứ tự Z/Hilbert + RoPE 2D · 5,61M"]
+
+  subgraph GSTACK["Suy luận Đồ thị + Toàn cục + Topo (Local → Global → Local → Diffuse) · 0,36M"]
+    direction TB
+    DJG["directed_junction_geometry<br/>6D gốc + 6D nút + 4D có hướng"]
+    EINIT["EdgeStateInit 32D · 0,7K"]
+    GAT1["GraphAttentionV48 × 2<br/>GATv2 query-edge + tiến hóa cạnh 32D"]
+    STY["StyleAndGlobalVirtualContext<br/>Live style từ b[x] + 4 nút ảo · 101K"]
+    CCV["ComponentVirtualBridge<br/>Shiloach-Vishkin e_sw CC (∞ hop) · 20,9K"]
+    GAT2["GraphAttentionV48 × 2<br/>Tinh chỉnh cục bộ + CEE cạnh 32D"]
+    DIFF["EdgeGatedDiffusion × 8 bước<br/>APPNP đa đầu có cổng cạnh · 9,1K"]
+    DJG --> EINIT --> GAT1 --> STY --> CCV --> GAT2 --> DIFF
+  end
+
+  subgraph HEADS["Đầu ra đa bộ môn (1 / 3 / K lớp)"]
+    direction TB
+    H1["Đầu nét động<br/>1 (HVAC) hoặc K logit (FIRE/PLUMBING)"]
+    H2["EdgeHeadV48<br/>6D gốc + 6D nút + 32D cạnh tiến hóa · 16,2K"]
+    H3["GroupClsHead<br/>8 lớp / cụm (tùy chọn HVAC) · 20K"]
+  end
+
+  OUT[/"Xác suất nét (N hoặc N×K) + cạnh + cụm"/]
+
+  IN --> EMB & PENC & G3 & R
+  EMB & PENC & TM & SMP & EPM --> UNET
+  UNET --> GAT1
+  G3 -.-> DJG & CCV & DIFF
+  DIFF --> H1 & H2 & H3
+  GAT2 -.->|"e_state 32D"| H2 & DIFF
+  H1 & H2 & H3 --> OUT
+
+  classDef borrowed fill:#dbeafe,stroke:#2563eb,color:#0f172a
+  classDef own fill:#dcfce7,stroke:#16a34a,color:#0f172a
+  classDef newv fill:#ffedd5,stroke:#ea580c,color:#0f172a
+  classDef io fill:#f1f5f9,stroke:#64748b,color:#0f172a
+  class RN borrowed
+  class EMB,G3,TM,R,CAD,FPN,SMP,UNET,H1,H3 own
+  class PENC,EPM,DJG,EINIT,GAT1,STY,CCV,GAT2,DIFF,H2 newv
+  class IN,OUT io
+```
+
+### 8.2. Bảng chi tiết từng khối (kích thước chuẩn `dims=(64,96,128,192,256)`, HVAC `1cls + edge + group`)
+
+| Khối | Mô tả lớp | Đầu ra | Tham số | Nguồn / Mới |
+|---|---|---|---:|---|
+| `embed` (`ShapeEncoder`) | PointNet 16 điểm + MLP 47 đặc trưng | `N × 64` | `37.344` | Tự viết (v2) |
+| **`path_enc`** (`BidirectionalPathEncoder`) | 8D đặc trưng đường cong bất biến → `Conv1d(8→32→32, k=3)` xuôi/ngược → `[mean, max, 2D turn]` → `Linear(66→64)` zero-init | `N × 64` | **`8.324`** | **Mới (v48)** |
+| `topo_mlp` | 18D topo `g3` → `18→64→64` zero-init | `N × 64` | `5.376` | Tự viết (v46) |
+| `img` (`ImageBranchV48`) | ResNet18-FPN (`11,47M`) + `CADStemV2` (`29K`) + **`proj_ep_map (128→32)` + `proj_ep_out (64→64)` zero-init (`8.256`)** | `N × 64` | `11.508.032` | ResNet mượn + **+8,3K mới** |
+| PTv3 U-Net (`enc/dec/down/up/skip`) | 5 tầng (`64/96/128/192/256`), patch `1024`, RoPE 2D, SerialCPE | `N × 64` | `5.605.792` | Tự viết (v2) |
+| **`edge_init`** (`EdgeStateInit`) | `Embedding(8, 32) + Linear(12, 32) + LN` | `E × 32` | **`736`** | **Mới (v48)** |
+| **`gat × 4`** (`GraphAttentionV48`) | 4 khối GAT kế thừa (`138K`) + 6D/4D nút có hướng + query-edge GATv2 + cập nhật cạnh 32D CEE (`+39.344`) | `N × 64`, `E × 32` | `177.312` | v46 + **+39,3K mới** |
+| **`style_ctx`** (`StyleAndGlobalVirtualContext`) | Live visual style `b["x"]` (`≤ 128`) + 4 nút ảo + 2 tầng Transformer + cổng chiếu zero-init | `N × 64` | **`101.056`** | **Mới (v48)** |
+| **`comp_ctx`** (`ComponentVirtualBridge`) | Shiloach-Vishkin CC trên `e_sw` + attention/max pool + role-gate + chiếu zero-init | `N × 64` | **`20.930`** | **Mới (v48)** |
+| **`topo_diff`** (`EdgeGatedDiffusion`) | Cổng cạnh 4 đầu + 8 bước APPNP `32D` + chiếu zero-init | `N × 64` | **`9.104`** | **Mới (v48)** |
+| **`edge_mlp`** (`EdgeHeadV48`) | 6D gốc (`13,8K`, giữ nguyên cho `supplement_fg_edges`) + `geo_ext (6→64)` + `e_evol (32→64)` zero-init (`+2.432`) | `E` | `16.193` | v46 + **+2,4K mới** |
+| `group_head` (`GroupClsHead`) | Cụm 8 lớp + lọc FP (`141→128→8` + auxiliary stroke) | `K × 8` | `20.010` | Tự viết (v41) |
+| `head` | `LN → 64 → GELU → C` (`C = 1, 3, K`) | `N` hoặc `N × C` | `4.353` *(C=1)* | Tự viết (v46) |
+| **Tổng (`OpenStroke48` HVAC)** | **`+190.182` (+1,10 %) so với `OpenStroke46` (`17.324.380`)** | | **`17.514.562`** | |

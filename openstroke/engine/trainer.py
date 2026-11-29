@@ -677,6 +677,9 @@ class Trainer:
                 ck["model"] = {k: v for k, v in ck["model"].items() if not k.startswith("topo_mlp.")}
             if getattr(c, "edge_style", False) and not cfg.get("edge_style"):
                 extra["edge_style"] = True
+            for ok48 in ("path_conv", "ep_img", "edge_geo_v2", "edge_evol", "style_global", "topo_diffuse"):
+                if getattr(c, ok48, False) and not cfg.get(ok48):
+                    extra[ok48] = True
             for hk in ("edge_head", "edge_pairs", "group_head", "obj_head", "piece_head", "region_head"):
                 if cfg.get(hk) and not getattr(c, hk, False):
                     extra[hk] = False
@@ -749,6 +752,12 @@ class Trainer:
                       graph_topo_fire=bool(getattr(c, "graph_topo_fire", False)),
                       graph_topo_uni=bool(getattr(c, "graph_topo_uni", False)),
                       edge_style=bool(getattr(c, "edge_style", False)),
+                      path_conv=bool(getattr(c, "path_conv", False)),
+                      ep_img=bool(getattr(c, "ep_img", False)),
+                      edge_geo_v2=bool(getattr(c, "edge_geo_v2", False)),
+                      edge_evol=bool(getattr(c, "edge_evol", False)),
+                      style_global=bool(getattr(c, "style_global", False)),
+                      topo_diffuse=bool(getattr(c, "topo_diffuse", False)),
                       stroke_classes=max(int(getattr(c, "stroke_classes", 1) or 1), 1),
                       class_names=getattr(c, "class_names", None),
                       # OpenStroke38: a fresh model may read the image with OpenOBB's backbone (img_weights = its weights)

@@ -30,6 +30,9 @@ ARCHS["openstroke46"] = dict(image_branch=True, img_lum=True, img_fpn=True, img_
                              no_layers=True, rel_attn=4, edge_style=True, graph_topo_uni=True)
 ARCHS["openstroke47"] = dict(image_branch=True, img_lum=True, img_fpn=True, img_cad_v2=True, img_max_px=2048,
                              no_layers=True, rel_attn=4, edge_style=True, graph_topo_fire=True, stroke_classes=3)
+from .openstroke48 import OPENSTROKE48_ARCH, OS48_OPTIONAL_PREFIXES  # noqa: E402
+
+ARCHS["openstroke48"] = dict(OPENSTROKE48_ARCH)
 MODELS = ("openstroke1", "openstroke2", "openstroke3", "openstroke4", *ARCHS)
 
 
@@ -92,6 +95,14 @@ def build(name: str, n_features: int, **cfg) -> nn.Module:
                                     "layer_pool", "shuffle_orders", "mode_input", "layer_names", "group_context", "relations", "mixers",
                                     "feature_drop", "pretrain", "layer_head", "layer_head_names", "image_branch", "img_pretrained", "img_lum",
                                     "pool_by", "img_ppt", "img_max_px", "img_fpn", "img_aux", "img_backbone", "img_weights", "obj_head", "rel_attn", "edge_head", "edge_pairs", "piece_head", "region_head", "continuation", "stroke_context", "group_head", "facing_edges", "img_cad", "img_cad_v2", "graph_topo", "graph_topo_v2", "graph_topo_v3", "graph_topo_fire", "graph_topo_uni", "edge_style", "stroke_classes", "class_names") if k in cfg}
+        _OS48_FLAGS = ("path_conv", "ep_img", "edge_geo_v2", "edge_evol", "style_global", "topo_diffuse")
+        if name == "openstroke48" or any(cfg.get(k) for k in _OS48_FLAGS):
+            from .openstroke48 import OpenStroke48
+
+            os48_keep = {**keep, **{k: cfg[k] for k in (*_OS48_FLAGS, "edge_dim", "diff_steps", "style_drop_p") if k in cfg}}
+            m = OpenStroke48(n_features, **os48_keep)
+            m.config = {"arch": "openstroke48" if name == "openstroke48" else name, **m.config}
+            return m
         m = OpenStroke2(n_features, **keep)
         m.config = {"arch": name, **m.config}
         return m
@@ -112,10 +123,11 @@ def from_config(config: dict, weights_follow: bool = False) -> nn.Module:
 
 #: Optional task-specific heads that may be added or dropped during cross-system / dynamic-class transfer learning
 _OPTIONAL_HEAD_PREFIXES = ("layer_mlp.", "lh_name", "img.", "mode_embed.", "obj_mlp.", "gat.", "edge_mlp.",
-                           "piece.", "continuation.", "group_head.", "topo_mlp.", "head.3.", "mask_token", "recon.")
+                           "piece.", "continuation.", "group_head.", "topo_mlp.", "head.3.", "mask_token", "recon.",
+                           *OS48_OPTIONAL_PREFIXES)
 _DROPPABLE_SRC_PREFIXES = ("layer_mlp.", "lh_name", "mode_embed.", "obj_mlp.", "edge_mlp.",
                            "piece.", "continuation.", "group_head.", "mask_token", "recon.",
-                           "img.cad_stem.", "topo_mlp.")
+                           "img.cad_stem.", "topo_mlp.", *OS48_OPTIONAL_PREFIXES)
 _RESIZE_HEAD_PREFIXES = ("head.3.", "topo_mlp.", "img.cad_stem.")
 
 

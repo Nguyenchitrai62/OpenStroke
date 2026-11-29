@@ -1536,3 +1536,43 @@ def test_f260_v15_bim_rules_z_breakline_notch_heal_bridging_spool_and_51f(tmp_pa
     assert pr_s.shape == (len(f_r), len(cls_s)) and np.allclose(pr_s.sum(1), 1.0, atol=1e-5)
     X51 = _add_scale_rel_6(X_r)
     assert X51.shape == (len(f_r), 51) and np.isfinite(X51).all()
+
+
+def test_f261_v16_tee_heal_scale_ports_and_small_scale_ducts():
+    """F261 (v16): Verify (1) `_heal_elbow_notch_triangles` preserves 1-cusp curved Y-Tees instead of downgrading
+    them to Elbow, (2) `neighbours(faces, min_shared=0.75)` detects small-scale <2.0 pt ports, and (3) scale-adaptive
+    `drop_spurious_ducts` keeps connected 0.75 pt ducts on zoomed-out small-scale drawings while still dropping slivers."""
+    from shapely.geometry import Polygon
+    import openstroke.hvac_faces as hf
+
+    # 1. A 1-cusp Y-Tee absorbing a tiny notch triangle must stay "Tee" (NOT downgrade to Elbow!)
+    y_tee2 = Polygon([
+        (0, 0), (10, 0), (12, 4), (16, 0), (22, 0), (22, 10), (12, 12), (0, 10),
+    ]).buffer(0)
+    assert hf.cusps(y_tee2) == 1
+    # Carve a tiny triangle out of the outer top edge to simulate a notch triangle
+    notch2 = Polygon([(8, 10.67), (10, 9.5), (12, 12)]).buffer(0)
+    carved = y_tee2.difference(notch2).buffer(0)
+    faces_t = [carved, notch2]
+    names_t = ["Tee", "Duct"]
+    scores_t = [0.9, 0.5]
+    nb_t = [[1], [0]]
+    hf._heal_elbow_notch_triangles(faces_t, names_t, scores_t, nb_t)
+    assert names_t[0] == "Tee", f"1-cusp Y-Tee wrongly downgraded to {names_t[0]}"
+
+    # 2. Scale-adaptive neighbours(min_shared=0.75) catches narrow 0.85 pt ports missed by default SHARED=2.0 pt
+    # (note: buffer(0.5) extends a 0.85 pt shared edge to ~1.85 pt < 2.0 pt, but >= 0.75 pt)
+    f_a = Polygon([(0, 0), (10, 0), (10, 0.85), (0, 0.85)])
+    f_b = Polygon([(10, 0), (20, 0), (20, 0.85), (10, 0.85)])
+    assert hf.neighbours([f_a, f_b]) == [[], []]
+    assert hf.neighbours([f_a, f_b], min_shared=0.75) == [[1], [0]]
+
+    # 3. Scale-adaptive drop_spurious_ducts preserves connected 0.78 pt ducts on small-scale pages (med_dw < 4.0)
+    small_ducts = [
+        {"shape_name": "Duct", "vertices": [[i * 12, 0], [i * 12 + 10, 0], [i * 12 + 10, 2.0], [i * 12, 2.0]], "score": 0.9}
+        for i in range(12)
+    ]
+    conn_narrow = {"shape_name": "Duct", "vertices": [[10, 0.5], [12, 0.5], [12, 1.28], [10, 1.28]], "score": 0.65}
+    iso_sliver = {"shape_name": "Duct", "vertices": [[200, 200], [210, 200], [210, 200.78], [200, 200.78]], "score": 0.65}
+    kept = hf.drop_spurious_ducts(small_ducts + [conn_narrow, iso_sliver], min_width=1.0, iso_area=0.0)
+    assert len(kept) == 13  # all 12 small ducts + connected 0.78pt duct kept; isolated 0.78pt sliver dropped!
