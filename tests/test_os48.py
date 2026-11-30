@@ -787,7 +787,7 @@ def test_universal_g4_graph_and_v48_2_invariance():
     from openstroke.graph import GRAPH_VERSION, all_edges, long_dash_edges
     from openstroke.models.openstroke48 import ComponentVirtualBridge
 
-    assert GRAPH_VERSION == "g4"
+    assert GRAPH_VERSION == "g5"
 
     # 1. Universal g4 default bridges 16pt collinear dash gaps across tiny inline letters without touching parallel walls
     segs = np.array(

@@ -22,9 +22,10 @@ import numpy as np
 from .objects import OFFSET_SCALE
 from .features import FEATURE_NAMES, FEATURE_VERSION, N_FEATURES, SHAPE_POINTS, page_tokens, page_tokens_from_arrays, shape_points
 from .layernames import MAX_TOKENS, layer_table
+from .ribbon import canonicalize_triangulated_ribbons
 from .serialize import ORDERS, codes, quantize, zorder
 
-DATA_VERSION = f"{FEATURE_VERSION}p{SHAPE_POINTS}"
+DATA_VERSION = f"{FEATURE_VERSION}p{SHAPE_POINTS}r1"
 #: Grid cell (pt) of each pooled level. Level 0 is the shapes themselves (1 pt quantization).
 LEVEL_CELLS = (1, 2, 8, 32, 128)
 #: drawing flows; AI_Takeoff always knows which one a page is run in (LEDGER F14)
@@ -332,35 +333,38 @@ def page_from_arrays(raw, stem: str, mode: str | None = None, graph: bool | str 
                      *, pieces: bool = True) -> Page:
     """In-memory equivalent of ``page_from_npz`` (avoids writing/reading temporary ``.npz`` & graph cache on inference).
     Runs independent C++/NumPy feature extraction, arc-length resampling, and link graph concurrently for large pages."""
-    n_shapes = len(raw["shape_offsets"]) - 1
+    orig_length = np.asarray(raw["length"], dtype=np.float32)
+    canon, _ = canonicalize_triangulated_ribbons(raw)
+    n_shapes = len(canon["shape_offsets"]) - 1
     facing = graph in ("continuation", "facing")
     if n_shapes >= 4096:
         from concurrent.futures import ThreadPoolExecutor
 
         with ThreadPoolExecutor(max_workers=3 if graph else 2) as ex:
-            f_tok = ex.submit(page_tokens_from_arrays, raw, mode, no_layers)
-            f_pts = ex.submit(shape_points, raw["segments"], raw["shape_offsets"])
+            f_tok = ex.submit(page_tokens_from_arrays, canon, mode, no_layers)
+            f_pts = ex.submit(shape_points, canon["segments"], canon["shape_offsets"])
             f_grp = None
             if graph:
                 from .graph import shape_graph_from_arrays
 
-                f_grp = ex.submit(shape_graph_from_arrays, raw, facing=facing)
+                f_grp = ex.submit(shape_graph_from_arrays, canon, facing=facing)
             t = f_tok.result()
             pts = f_pts.result()
             eg = f_grp.result() if f_grp is not None else None
     else:
-        t = page_tokens_from_arrays(raw, mode, no_layers=no_layers)
-        pts = shape_points(raw["segments"], raw["shape_offsets"])
+        t = page_tokens_from_arrays(canon, mode, no_layers=no_layers)
+        pts = shape_points(canon["segments"], canon["shape_offsets"])
         eg = None
         if graph:
             from .graph import shape_graph_from_arrays
 
-            eg = shape_graph_from_arrays(raw, facing=facing)
+            eg = shape_graph_from_arrays(canon, facing=facing)
     idx = np.flatnonzero(t.keep)
     if len(idx):
         idx = idx[np.argsort(zorder(quantize(t.xy[idx].astype(np.float64))), kind="stable")]
+    # Preserve original raw shape lengths in Page.length for exact metric continuity across dataset versions (F270)
     page = Page(stem, t.mode, t.x[idx], t.xy[idx], pts[idx].astype(np.float16), t.layer[idx], t.label[idx],
-                t.length[idx], idx, layer_table(np.array([""]) if no_layers else raw["layer_names"]))
+                orig_length[idx], idx, layer_table(np.array([""]) if no_layers else raw["layer_names"]))
     attach_objects(page, raw, pieces=pieces)
     if eg is not None:
         from .graph import to_positions
@@ -374,15 +378,17 @@ def page_from_npz(npz: Path, stem: str, mode: str, graph: bool | str = False, gr
     """Shapes with geometry, features and arc samples, in z-order of their centres (train, val and inference)."""
 
     with np.load(npz) as raw:
-        t = page_tokens_from_arrays(raw, mode, no_layers=no_layers)
-        pts = shape_points(raw["segments"], raw["shape_offsets"])
+        orig_length = np.asarray(raw["length"], dtype=np.float32)
+        canon, _ = canonicalize_triangulated_ribbons(raw)
+        t = page_tokens_from_arrays(canon, mode, no_layers=no_layers)
+        pts = shape_points(canon["segments"], canon["shape_offsets"])
         idx = np.flatnonzero(t.keep)
         if len(idx):
             idx = idx[np.argsort(zorder(quantize(t.xy[idx].astype(np.float64))), kind="stable")]
         page = Page(stem, mode, t.x[idx], t.xy[idx], pts[idx].astype(np.float16), t.layer[idx], t.label[idx],
-                    t.length[idx], idx, layer_table(np.array([""]) if no_layers else raw["layer_names"]))
+                    orig_length[idx], idx, layer_table(np.array([""]) if no_layers else raw["layer_names"]))
         attach_objects(page, raw, pieces=pieces)
-        n_shapes = len(raw["shape_offsets"]) - 1
+        n_shapes = len(canon["shape_offsets"]) - 1
     return attach_graph(page, npz, n_shapes, graph_cache, facing=graph in ("continuation", "facing")) if graph else page
 
 
@@ -789,6 +795,22 @@ def restyle_robust(x: np.ndarray, rng: np.random.Generator, *, flat_p: float = 0
             # Order-preserving global width scale (strong duct > furniture / thick > thin relative weight hierarchy)
             f = float(np.exp(rng.uniform(-w_span, w_span)))
             x[hs, LOG_WIDTH] = np.log1p(np.expm1(x[hs, LOG_WIDTH]) * f).astype(x.dtype)
+            # In 1D line mode, occasionally merge width groups onto the dominant background width (p=0.25) so
+            # StyleAndGlobalVirtualContext handles impure low-purity monochrome/single-pen CAD drawings (F270).
+            if is_pipe_mode and rng.random() < 0.25:
+                idx = np.flatnonzero(hs)
+                wq = np.rint(np.clip(x[idx, LOG_WIDTH], 0.0, 10.0) * 100.0).astype(np.int64)
+                uw_v, inv_w, cnt_w = np.unique(wq, return_inverse=True, return_counts=True)
+                if len(uw_v) >= 2:
+                    dom_i = int(np.argmax(cnt_w))
+                    dom_lw = float(x[idx[inv_w == dom_i][0], LOG_WIDTH])
+                    others = np.array([g for g in range(len(uw_v)) if g != dom_i], dtype=np.int64)
+                    k_m = max(1, int(round(len(others) * float(rng.uniform(0.35, 0.75)))))
+                    picked = rng.choice(others, size=min(k_m, len(others)), replace=False)
+                    snap = np.isin(inv_w, picked)
+                    if snap.any():
+                        x[idx[snap], LOG_WIDTH] = np.float32(dom_lw)
+                        collapsed_w = True
         elif uw < order_cut + hairline_p:
             # Hairline (0.00pt) invariance on random (colour, width) groups, while remaining groups keep relative order
             idx = np.flatnonzero(hs)
@@ -813,10 +835,10 @@ def restyle_robust(x: np.ndarray, rng: np.random.Generator, *, flat_p: float = 0
             collapsed_w = True
             used_flat_w = True
 
-    # 2) Colour / lightness branch (in 1D pipe mode + flat_w, stress joint monochrome equal-width at 50%)
+    # 2) Colour / lightness branch (in 1D pipe mode + flat_w, stress joint monochrome equal-width at 65%)
     uc = float(rng.random())
-    c_ord_cut = 0.25 if (is_pipe_mode and used_flat_w) else 0.40
-    c_rnd_cut = 0.50 if (is_pipe_mode and used_flat_w) else 0.75
+    c_ord_cut = 0.175 if (is_pipe_mode and used_flat_w) else 0.40
+    c_rnd_cut = 0.35 if (is_pipe_mode and used_flat_w) else 0.75
     cols = [(_STROKE_SL, hs), (_FILL_SL, x[:, HAS_FILL] > 0.5)]
     if uc < c_ord_cut:
         # Order-preserving lightness tints
@@ -1399,7 +1421,7 @@ def augment(w: dict, aug: Augment, rng: np.random.Generator) -> dict:
         x[:, FILL] = x[:, FILL][:, perm]
     if rng.random() < aug.restyle:
         if aug.restyle_mode in ("line", "fire"):
-            restyle_robust(x, rng, flat_p=0.35)
+            restyle_robust(x, rng, flat_p=0.45)
         elif aug.restyle_mode == "robust":
             restyle_robust(x, rng)
         elif aug.restyle_mode == "order":

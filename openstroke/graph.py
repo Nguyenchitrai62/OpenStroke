@@ -396,23 +396,28 @@ def all_edges(seg: np.ndarray, owner: np.ndarray, *, long_gap: bool = True) -> t
     return e[order[starts]], kind
 
 
-GRAPH_VERSION = "g4"  # g4: universal g3 + nearest-1 collinear long-dash bridge (<=24pt, skips <2.5pt text ticks) for all CAD vector drawings
+GRAPH_VERSION = "g5"  # g5: g4 + universal AutoCAD triangulated thin-ribbon (tc=2) centerline canonicalization (F270)
 
 
 def shape_graph(raw_npz, *, long_gap: bool = True) -> tuple[np.ndarray, np.ndarray]:
     """(E, 2) payload-shape pairs and (E,) kind bits of one page npz (``segments`` + ``shape_offsets``)."""
+    from .ribbon import canonicalize_triangulated_ribbons
 
-    off = raw_npz["shape_offsets"]
+    canon, _ = canonicalize_triangulated_ribbons(raw_npz)
+    off = canon["shape_offsets"]
     owner = np.repeat(np.arange(len(off) - 1), np.diff(off))
-    return all_edges(raw_npz["segments"], owner, long_gap=long_gap)
+    return all_edges(canon["segments"], owner, long_gap=long_gap)
 
 
 def shape_graph_from_arrays(raw, *, facing: bool = False, long_gap: bool = True) -> tuple[np.ndarray, np.ndarray]:
     """In-memory equivalent of ``load_or_build`` without touching disk (for inference)."""
-    e, k = shape_graph(raw, long_gap=long_gap)
+    from .ribbon import canonicalize_triangulated_ribbons
+
+    canon, _ = canonicalize_triangulated_ribbons(raw)
+    e, k = shape_graph(canon, long_gap=long_gap)
     if not facing:
         return e, k
-    peer = facing_shape_edges(raw)
+    peer = facing_shape_edges(canon)
     if not len(peer):
         return e, k
     n = len(raw["shape_offsets"]) - 1

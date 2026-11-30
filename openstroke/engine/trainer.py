@@ -495,6 +495,120 @@ def cohort_select(scores, pages, select) -> tuple[dict, dict]:
     return row(j), row(j05)
 
 
+def _plan_region_masks(val_pages: list[Page], data_dir: Path | None) -> dict[str, np.ndarray]:
+    """Load per-token inside-plan_regions boolean masks from ``<data>/gt/<stem>.json`` (cached per fold)."""
+    if data_dir is None:
+        return {}
+    gt_dir = Path(data_dir) / "gt"
+    if not gt_dir.is_dir():
+        return {}
+    out: dict[str, np.ndarray] = {}
+    for p in val_pages:
+        gp = gt_dir / f"{p.stem}.json"
+        if not gp.is_file():
+            continue
+        try:
+            gj = json.loads(gp.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        prs = gj.get("plan_regions") or []
+        if not prs:
+            continue
+        xy = np.asarray(p.xy, dtype=np.float64)
+        m = np.zeros(len(p), dtype=bool)
+        for pr in prs:
+            arr = np.asarray(pr, dtype=np.float64)
+            if arr.ndim == 1 and len(arr) == 4:
+                x0, y0, x1, y1 = arr
+            elif arr.ndim == 2 and len(arr) >= 2:
+                x0, y0 = float(arr[:, 0].min()), float(arr[:, 1].min())
+                x1, y1 = float(arr[:, 0].max()), float(arr[:, 1].max())
+            else:
+                continue
+            m |= (xy[:, 0] >= x0 - 10.0) & (xy[:, 0] <= x1 + 10.0) & (xy[:, 1] >= y0 - 10.0) & (xy[:, 1] <= y1 + 10.0)
+        if m.any():
+            out[p.stem] = m
+    return out
+
+
+def _print_report_cohorts(
+    val_pages: list[Page],
+    vscores: list[np.ndarray],
+    thr: float,
+    protocol: dict,
+    pr_masks: dict[str, np.ndarray],
+    rec: dict,
+) -> None:
+    """F270: Print per-cohort Val diagnostics (e.g. val_lan_tc0, val_lan_tc2, val_sql_full, val_sql_pr,
+    val_neg_schem, val_all_pr) every epoch without altering the frozen primary metric."""
+    cohorts = protocol.get("report_cohorts") or {}
+    if not cohorts:
+        return
+    by_stem = {p.stem: i for i, p in enumerate(val_pages)}
+    for cname, stems in cohorts.items():
+        idxs = [by_stem[s] for s in stems if s in by_stem]
+        if not idxs:
+            continue
+        t_len = float(sum(val_pages[i].length[val_pages[i].label > 0].sum() for i in idxs))
+        n_sh = sum(len(val_pages[i]) for i in idxs)
+        if t_len <= 0.0:
+            fp_t = float(sum(val_pages[i].length[vscores[i] >= thr].sum() for i in idxs))
+            fp_05 = float(sum(val_pages[i].length[vscores[i] >= 0.5].sum() for i in idxs))
+            print(f"{cname:>12}  {len(idxs):>10}  {n_sh:>10,}  FP@{thr:.2f}={fp_t:,.0f}pt  FP@0.50={fp_05:,.0f}pt", flush=True)
+            rec[f"FP:{cname}"] = round(fp_t, 1)
+            continue
+        tp = fp = fn = tp5 = fp5 = fn5 = 0.0
+        for i in idxs:
+            p = val_pages[i]
+            a, b, c = length_counts(vscores[i] >= thr, p.label, p.length)
+            tp += a; fp += b; fn += c
+            a5, b5, c5 = length_counts(vscores[i] >= 0.5, p.label, p.length)
+            tp5 += a5; fp5 += b5; fn5 += c5
+        r_t = prf(tp, fp, fn)
+        r_5 = prf(tp5, fp5, fn5)
+        print(val_row(cname[:12], len(idxs), n_sh, t_len, r_t["precision"], r_t["recall"], r_t["f2"], r_5["f2"], thr), flush=True)
+        rec[f"F2:{cname}"] = round(float(r_t["f2"]), 4)
+        # If this cohort has plan_regions masks (e.g. sqlite_gt), also print inside-plan_regions score!
+        if any(val_pages[i].stem in pr_masks for i in idxs):
+            tp_p = fp_p = fn_p = tp5_p = fp5_p = fn5_p = 0.0
+            t_len_p = 0.0
+            for i in idxs:
+                p = val_pages[i]
+                pm = pr_masks.get(p.stem)
+                sc_i = vscores[i][pm] if pm is not None else vscores[i]
+                lb_i = p.label[pm] if pm is not None else p.label
+                ln_i = p.length[pm] if pm is not None else p.length
+                t_len_p += float(ln_i[lb_i > 0].sum())
+                a, b, c = length_counts(sc_i >= thr, lb_i, ln_i)
+                tp_p += a; fp_p += b; fn_p += c
+                a5, b5, c5 = length_counts(sc_i >= 0.5, lb_i, ln_i)
+                tp5_p += a5; fp5_p += b5; fn5_p += c5
+            rp = prf(tp_p, fp_p, fn_p)
+            rp5 = prf(tp5_p, fp5_p, fn5_p)
+            print(val_row(f"{cname[:9]}_pr", len(idxs), n_sh, t_len_p, rp["precision"], rp["recall"], rp["f2"], rp5["f2"], thr), flush=True)
+            rec[f"F2:{cname}_pr"] = round(float(rp["f2"]), 4)
+
+    # Also print overall all-Val score with sqlite_gt masked to plan_regions (matches AI_Takeoff official evaluator)
+    if pr_masks:
+        tp_a = fp_a = fn_a = tp5_a = fp5_a = fn5_a = 0.0
+        t_len_a = 0.0
+        for p, sc in zip(val_pages, vscores):
+            pm = pr_masks.get(p.stem)
+            sc_i = sc[pm] if pm is not None else sc
+            lb_i = p.label[pm] if pm is not None else p.label
+            ln_i = p.length[pm] if pm is not None else p.length
+            t_len_a += float(ln_i[lb_i > 0].sum())
+            a, b, c = length_counts(sc_i >= thr, lb_i, ln_i)
+            tp_a += a; fp_a += b; fn_a += c
+            a5, b5, c5 = length_counts(sc_i >= 0.5, lb_i, ln_i)
+            tp5_a += a5; fp5_a += b5; fn5_a += c5
+        ra = prf(tp_a, fp_a, fn_a)
+        ra5 = prf(tp5_a, fp5_a, fn5_a)
+        print(val_row("all_pr", len(val_pages), sum(len(p) for p in val_pages), t_len_a,
+                      ra["precision"], ra["recall"], ra["f2"], ra5["f2"], thr), flush=True)
+        rec["F2:all_pr"] = round(float(ra["f2"]), 4)
+
+
 def stroke_class_weights(pages, n_classes: int, pos_weight: float = 2.0) -> list[float]:
     """Dynamic length-balanced foreground class weights for K-class stroke CE (0=other -> 1.0, 1..K-1 balanced
     by inverse sqrt of true length share, scaled around 2.0*pos_weight and clamped to [max(pos_weight, 1.5),
@@ -1002,7 +1116,8 @@ class Trainer:
             gcw = torch.tensor(group_class_weights(train_pages), device=device)
         if mae_ratio > 0:
             self.say(f"pretrain masked shapes: {mae_ratio:.0%} of tokens hidden, recon of their features (labels unused)")
-        if ((getattr(c, "gt_only", False) or getattr(c, "protocol", None)) and init is not None and val_pages and mae_ratio == 0
+        pr_masks = _plan_region_masks(val_pages, Path(c.data) if getattr(c, "data", None) else None) if (getattr(c, "protocol", None) or {}).get("report_cohorts") else {}
+        if ((getattr(c, "gt_only", False) or (getattr(c, "protocol", None) or {}).get("select")) and init is not None and val_pages and mae_ratio == 0
                 and (not c.resume or (hard_pairs and start_epoch == 0))):   # F213: also the start checkpoint on a protocol dataset
             inputs, initial, _ = evaluate(ema.module, val_pages, c, device, amp_dtype)
             if hard_pairs:
@@ -1181,6 +1296,8 @@ class Trainer:
                     print(val_row(g + (" *" if g in bst["selected"] else ""), v["pages"], v["shapes"], v["true_length"],
                                   v["precision"], v["recall"], v["f2"], at05["cohorts"][g]["f2"], bst["threshold"]), flush=True)
                     rec[f"F2:{g}"] = round(v["f2"], 4)
+                if (getattr(c, "protocol", None) or {}).get("report_cohorts"):
+                    _print_report_cohorts(val_pages, vscores, float(bst["threshold"]), c.protocol, pr_masks, rec)
                 fitness = bst.get("macro_f2", bst["f2"])
                 if cv is not None:
                     from ..metrics import multiclass_metrics, resolve_class_names
@@ -1232,15 +1349,23 @@ class Trainer:
                     rs = report_regions(val_pages, pv, self.say, "val")
                     fitness = rs["f2"]
                     rec.update(region_f2=fitness, region_precision=rs["precision"], region_recall=rs["recall"], fitness=fitness)
-                if continuation is not None or stroke_context is not None or hard_pairs or (getattr(c, "gt_only", False) and region is None):
-                    # train3 next to val on every GT-only stroke run: the train / val gap is what OpenStroke38 measures (AGENTS 0.12)
-                    diag = sorted(train_pages, key=lambda p: p.stem)[:3]
-                    train_scores = [predict_page(ema.module, p, c.window, device, c.val_batch, 1, amp_dtype) for p in diag]
-                    train_rows = per_page(train_scores, [p.label for p in diag], [p.length for p in diag],
-                                          [p.stem for p in diag], bst["threshold"])
-                    rec["train3_f2"] = round(float(np.mean([r["f2"] for r in train_rows])), 4)
-                    val_s = bst["f2"] if getattr(c, "select_by", "stroke") == "object" else fitness
-                    self.say(f"Stroke F2 train3 {rec['train3_f2']:.3f} / val {val_s:.3f} @ {bst['threshold']:.2f}")
+                if (continuation is not None or stroke_context is not None or hard_pairs
+                        or (getattr(c, "gt_only", False) and region is None)
+                        or (getattr(c, "protocol", None) or {}).get("train_diag_stems")):
+                    # train3 next to val: the train / val gap diagnoses underfit vs overfit every epoch (AGENTS 0.12)
+                    t_stems = (getattr(c, "protocol", None) or {}).get("train_diag_stems")
+                    if t_stems:
+                        by_ts = {p.stem: p for p in train_pages}
+                        diag = [by_ts[s] for s in t_stems if s in by_ts][:3]
+                    else:
+                        diag = sorted(train_pages, key=lambda p: p.stem)[:3]
+                    if diag:
+                        train_scores = [predict_page(ema.module, p, c.window, device, c.val_batch, 1, amp_dtype) for p in diag]
+                        train_rows = per_page(train_scores, [p.label for p in diag], [p.length for p in diag],
+                                              [p.stem for p in diag], bst["threshold"])
+                        rec["train3_f2"] = round(float(np.mean([r["f2"] for r in train_rows])), 4)
+                        val_s = bst["f2"] if getattr(c, "select_by", "stroke") == "object" else fitness
+                        self.say(f"Stroke F2 train3 {rec['train3_f2']:.3f} / val {val_s:.3f} @ {bst['threshold']:.2f}")
                 if len(val_pages) <= 12:  # small val (dev split): every page, to see which one collapses
                     for pg, sc, row in zip(val_pages, vscores, per_page(vscores, [q.label for q in val_pages],
                                                                          [q.length for q in val_pages],

@@ -73,9 +73,9 @@ SYSTEM_CONFIGS: dict[str, dict[str, Any]] = {
     "plumbing": {
         "folder_name": "PLUMBING",
         "mode": "plumbing",
-        "dataset_dir": ROOT / "datasets" / "plumbing_v3",
+        "dataset_dir": ROOT / "datasets" / "plumbing_v4",
         "score_pack_dir": None,
-        "gt_name": "openstroke_plumbing_v3",
+        "gt_name": "openstroke_plumbing_v4",
     },
 }
 
@@ -983,7 +983,9 @@ def main() -> None:
         cfg = SYSTEM_CONFIGS[sys_name]
         recs = plan_by_sys[sys_name]
         folder_id = client.ensure_subfolder(cfg["folder_name"], args.root_folder)
-        print(f"\n=== Publishing {sys_name.upper()} -> Dataset/{cfg['folder_name']} (folder_id={folder_id}, {len(recs)} pages) ===", flush=True)
+        has_negs = any(str(r.get("kind") or "pos").lower().startswith("neg") for r in recs)
+        neg_folder_id = client.ensure_subfolder("Negative", folder_id) if has_negs else folder_id
+        print(f"\n=== Publishing {sys_name.upper()} -> Dataset/{cfg['folder_name']} (folder_id={folder_id}, neg_folder_id={neg_folder_id}, {len(recs)} pages) ===", flush=True)
 
         idx_path = sync_dir / f"{sys_name}_index.json"
         existing_index: dict[str, dict[str, Any]] = {}
@@ -1023,10 +1025,11 @@ def main() -> None:
 
             disp_name = make_display_filename(r)
             staged_pdf = Path(r["_staged_pdf"])
-            doc = client.upload_pdf(staged_pdf, disp_name, folder_id)
+            kind = str(r.get("kind") or "pos")
+            target_fid = neg_folder_id if kind.lower().startswith("neg") else folder_id
+            doc = client.upload_pdf(staged_pdf, disp_name, target_fid)
             doc_id = int(doc["id"])
 
-            kind = str(r.get("kind") or "pos")
             split = str(r.get("split") or "train")
             note_bits = [
                 f"OpenStroke {sys_name.upper()} canonical GT",

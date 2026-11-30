@@ -296,3 +296,61 @@ flowchart TB
 | `group_head` (`GroupClsHead`) | Cụm 8 lớp + lọc FP (`141→128→8` + auxiliary stroke) | `K × 8` | `20.010` | Tự viết (v41) |
 | `head` | `LN → 64 → GELU → C` (`C = 1, 3, K`) | `N` hoặc `N × C` | `4.353` *(C=1)* | Tự viết (v46) |
 | **Tổng (`OpenStroke48` HVAC)** | **`+190.182` (+1,10 %) so với `OpenStroke46` (`17.324.380`)** | | **`17.514.562`** | |
+
+
+---
+
+## 9. Chẩn đoán thực nghiệm PLUMBING (`E157` trên `plumbing_v3`) & Chuẩn hóa Vector Phổ Quát (`F270`, 2026-11-30)
+
+### 9.1. Bằng chứng thật từ `e157_os48_plumbing_v3` (Ep 1–10 trên RTX PRO 6000)
+- **Diễn biến sập:** `Ep 1`: `P=0.455 R=0.759 F2=0.670 (thr=0.10)` → `Ep 4–10`: `P=0.724–0.727 R=0.519–0.520 F2=0.551 (thr=0.05)`, trong khi `train lovasz` giảm đều `0.567 → 0.202`.
+- **Đo trực tiếp `best.pt` (Ep 1) vs `last.pt` (Ep 10) trên 8 trang đại diện theo cohort:**
+  - `VAL_lan_tc0` (`lan_sheraton_dn_p141`): **`Ep 10 EMA F2 = 0.969` (`P=0.938 R=0.977`)**!
+  - `VAL_sql_1` (`doc000250_p0002_gt150`): **`Ep 10 EMA@0.5 F2 = 0.930`, trong `plan_regions` = `0.935` (`P=0.981 R=0.925`)**!
+  - `VAL_sql_2` (`doc000261_p0002_gt157`): **`Ep 10 RAW F2 = 0.902` (`IN_PR 0.912`)**!
+  - `VAL_neg_sch` (`neg_whitex_p001`): **`FP = 0 pt`** ở cả Ep 1 và Ep 10!
+  - **`VAL_lan_tc2` (`lan_whitex_factory_p002` & `p007`) — SẬP VỀ `0.000`:**
+    - `whitex_p002`: `Ep 1 F2 = 0.319 (R_tc2=0.328)` → **`Ep 10 EMA F2 = 0.003 (R_tc0=0.005, R_tc2=0.000, max_p=0.022)`**!
+    - `whitex_p007`: `Ep 1 F2 = 0.378 (R_tc2=0.401)` → **`Ep 10 EMA F2 = 0.000 (R_tc0=0.000, R_tc2=0.000, max_p=0.020)`**!
+
+### 9.2. Bốn nguyên nhân gốc đã chứng minh định lượng & nhân quả
+1. **Hố sâu `7.180 : 1` trên ống polyline dày tách tam giác AutoCAD (`tc=2 / type="fs"`):**
+   - `plumbing_v3` Train có `1.798 pt` (`0,13%`, **0 dự án**) ống `tc=2` vs `12.910.700 pt` âm (`7.180 : 1`, gồm `490k pt` khung tên `matrix_one` tách tam giác giống hệt gán `y=0`); trong khi Val có **`48.301 pt` (`23,6%` tổng chiều dài ống Val)** ở 6 trang `shilla_dn` (`51,9%`) + `whitex_factory` (`61,2%`, tới `92,7%` ở `p007`).
+   - AutoCAD tách mỗi đoạn polyline dày (`0,2–1,3 pt`) thành 2 tam giác chồng nhau (6 cạnh = phồng chiều dài `4,01×`), khiến `shape_points(16)` giật ngược tạo **5 khúc cua 180°** (`cos_t = [1, 1, -1, 1, 1, -1, ...]`), đánh lừa `BidirectionalPathEncoder` (`PathConv1D`) nhận nhầm ống thẳng thành hatch/zigzag.
+   - **Thí nghiệm phản thực chứng zero-shot (không train lại 1 trọng số nào):** chạy đúng `last.pt` Ep 10 qua bộ chuẩn hóa đường tâm `openstroke/ribbon.py`:
+     - `whitex_p002`: **`F2: 0.003 → 0.567` (`+0.564`), `R_tc2: 0.000 → 0.884`, `P = 0.991`**!
+     - `whitex_p007`: **`F2: 0.000 → 0.698` (`+0.698`), `R_tc2: 0.000 → 0.699`, `P = 0.999`**!
+2. **Mâu thuẫn nhãn trên cùng 1 trang ở `sqlite_gt` (`30,1%` mẫu Train + `29,5%` ống Val):**
+   - `plan_regions` chứa **`99,96%`** (Train `67p`) và **`100,00%`** (Val `18p`) ống `y=1`, nhưng ngoài `plan_regions` trên cùng tờ giấy lại có **`385.053 pt` (`1,47×`, Train)** và **`75.285 pt` (`1,25×`, Val; tối đa `11,78×` ở `doc000261_p0002`)** sơ đồ không gian/trục đứng vẽ bằng đúng layer & style ống thật bị gán `y=0` — làm hỏng gradient, `StyleAndGlobalVirtualContext` và `paste`.
+3. **9 trang âm mặt bằng đơn nét xung đột (`4 neg_elc` + `5 neg_elv`) & thiếu mẫu đơn sắc đồng bề rộng:**
+   - Mặt bằng điện/điện nhẹ đơn nét xung đột trực tiếp với mặt bằng ống nước đơn sắc (`100%` Val đơn sắc, `24,2%` trang Val có `52–99%` nền trùng khít style ống như `whitex` `98,4–99,4%`, `parkcity` `96,4%`).
+4. **Log Val gộp mù (`all 39p`) & thiếu `train3` (`AGENTS.md §0.12`).**
+
+### 9.3. Giải pháp thống nhất `F270` (phổ quát cho mọi hệ vector)
+1. **Chuẩn hóa dải polyline tách tam giác phổ quát (`openstroke/ribbon.py`, `DATA_VERSION=f1p16r1`, `GRAPH_VERSION=g5`):**
+   - Thuần hình học (0 quy tắc bộ môn/layer): rút gọn mọi dải tam giác mảnh `tc=2` (`0,02 < med_w ≤ 2,5 pt`, `diag ≥ 6 pt`, `diag ≥ 4*med_w`, `ratio ∈ [2,2; 6,5]`, hỗ trợ cả tam giác suy biến 2 cạnh `nseg=17`) về đường tâm 1D sạch + `width = med_w` + `0` khúc cua 180° cho đầu vào model & đồ thị `g5`, đồng thời **giữ nguyên `Page.length` gốc** để thước đo F2 khớp 100% lịch sử.
+   - Độ bao phủ đo được: `100%` trên `whitex_p002/p006/p007/p008` (`12/12`), `shilla_p013/p019`, `fire_3cls_v5` (`doc000154`, `hh1_td`, `vng_cpe`), và **`0,0%` (`0/92`)** kích hoạt nhầm trên ống gió 2D HVAC (`e13_v6`).
+2. **Tăng cường mẫu đơn sắc đồng bề rộng / style lẫn (`openstroke/data.py` `restyle_robust` cho `restyle_mode="line"`):**
+   - Nâng `flat_p: 0.35 → 0.45`, tỷ lệ đơn sắc khi `used_flat_w`: `50% → 65%` (~`22%` cửa sổ đơn sắc đồng bề rộng khớp `24,2%` thực tế Val) + gộp ngẫu nhiên nhóm độ dày về độ dày nền chủ đạo (`p=0.25`) trên nhánh `order`.
+3. **Tập `datasets/plumbing_v4` (`tools/build_plumbing_v4.py`, `datasets/openstroke_plumbing_v4_data.zip`):**
+   - Cắt sạch `67` trang `sqlite_gt` Train theo `plan_regions` (`+24 pt` lề): bỏ **`384.069 pt`** ống sơ đồ không gian `y=0` ngoài khung mặt bằng, giữ `100,0%` ống mặt bằng.
+   - Bỏ `9` trang `neg_elc`/`neg_elv` Train; giữ `25` trang âm cấu trúc sạch (`15 neg_plumb_schem`, `5 neg_hvac`, `3 neg_plumb_legend`, `2 neg_plumb_detail`).
+   - **Đóng băng 100,0% toàn bộ 39 trang Val (`204.768 pt`)** y hệt `v2/v3` + nhúng `protocol.report_cohorts` (`val_lan_tc0`, `val_lan_tc2`, `val_sql` & `val_sql_pr`, `val_neg_sch`, `all_pr`) và `train_diag_stems` (`train3`) in tự động mỗi epoch trong `openstroke/engine/trainer.py`.
+
+### 9.4. Giả thuyết & Tiêu chí Đạt / Bác bỏ trước GPU (`E158: e158_os48_plumbing_v4`)
+- **Đối chứng:** `e157_os48_plumbing_v3` trên cùng 39 trang Val đóng băng (`Ep 1: 0.670`, `Ep 10: 0.551`, `R = 0.520`).
+- **Kỳ vọng định lượng ghi trước:**
+  - Ep 10: `all (39p nguyên trang)` ≥ `0.78`, `all_pr (39p đúng plan_regions)` ≥ `0.83`, `val_lan_tc2` ≥ `0.75` (từ `~0.00`), `val_lan_tc0` ≥ `0.88`, `val_sql_pr` ≥ `0.85`, `FP:val_neg_sch` ≤ `1.500 pt`.
+  - Ep 25: `all` ≥ `0.82`, `all_pr` ≥ `0.86`, không sập Recall sau Ep 4 (`R ≥ 0.80`), `train3` không lệch quá `0.12` so với `all_pr`.
+- **Tiêu chí bác bỏ:** Nếu `val_lan_tc2 < 0.65` hoặc `all` vẫn tụt dưới `0.70` sau Ep 10 → kiểm tra ngay từng cohort `val_lan_tc0`/`val_lan_tc2`/`val_sql_pr`/`train3` từ log để cô lập nút thắt kế tiếp.
+
+### 9.5. Lệnh train Colab (`E158`)
+```bash
+!openstroke train \
+  data=/content/plumbing_v4/plumbing_v4 \
+  model=openstroke48 \
+  weights=/content/drive/MyDrive/Train/OpenStroke46_Fire3/e154_os46_fire3_v4/fold0/best.pt \
+  epochs=25 \
+  project=/content/drive/MyDrive/Train/OpenStroke48_Plumbing \
+  name=e158_os48_plumbing_v4
+```
