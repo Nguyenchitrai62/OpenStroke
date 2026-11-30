@@ -148,7 +148,7 @@ const SETTLE_MS = 85, SUBPX_BG = 0.35, MAX_OV = 1600, LIVE_WORK_INIT = 14000;
 let doc = null, R = null, P = null, off = null, prob = null, len = null, layer = null, owner = null, bins = null;
 let fgcls = null, cprob = null;
 let SI = null, H = null;
-let L = null, logicVer = 0, objChunks = null, polysByCls = null, clipPolys = null, linesByCls = null, fittingsByCls = null;
+let L = null, logicVer = 0, postPending = false, objChunks = null, polysByCls = null, clipPolys = null, linesByCls = null, fittingsByCls = null;
 let raster = null, rasterBmp = null, rasterWant = false, rasterVer = 0, sel = -1, selObj = -1, selLine = -1;
 let isObjModel = false, isMultiCls = false, modelClasses = null;
 const hiddenCls = new Set();
@@ -170,6 +170,7 @@ const split = () => S.view === 'split';
 const paneW = () => split() ? (mainW || main.clientWidth) / 2 : (mainW || main.clientWidth);
 const isLineLogic = () => !!(L && (L.kind === 'line' || L.kind === 'fire'));
 const isNoneLogic = () => !!(L && L.kind === 'none');
+const hasPostReady = () => !!(L && !L.error && !isNoneLogic());
 const hasMultiRaw = () => !!(R && R.class_names && R.class_names.length >= 2 && fgcls);
 
 function shortCkpt(path) {
@@ -236,7 +237,7 @@ async function openFile(f) {
   if (!f) return; if (!/\.pdf$/i.test(f.name)) { alert('Chỉ nhận file PDF'); return; }
   $('fname').textContent = f.name + ' · đang đọc…'; $('empty').style.display = 'none';
   try {
-    const d = await api('/api/pdf?name=' + encodeURIComponent(f.name), {method: 'POST', body: await f.arrayBuffer()});
+    const d = await api('/api/pdf?name=' + encodeURIComponent(f.name) + '&system=' + encodeURIComponent(S.postSys), {method: 'POST', body: await f.arrayBuffer()});
     doc = d; $('fname').textContent = `${d.name} · ${d.pages} trang`; $('pagerow').hidden = false; $('npages').textContent = `/ ${d.pages}`; $('page').max = d.pages;
     pollDoc(); if (d.pages === 1) runPage(1); else showGrid();
   } catch (e) { $('fname').innerHTML = `<span class="err">${esc(e.message)}</span>`; }
@@ -278,23 +279,37 @@ async function runPage(p) {
     for (;;) {
       const j = await api('/api/job?id=' + job); if (token !== runToken) return; drawSteps(j);
       if (j.queued) $('progs').textContent = 'đang chờ trang trước';
-      if (j.error) { $('progs').textContent = 'Lỗi'; $('steps').insertAdjacentHTML('beforeend', `<div class="err small">${esc(j.error)}</div>`); return; }
+      if (j.error) { postPending = false; $('progs').textContent = 'Lỗi'; $('steps').insertAdjacentHTML('beforeend', `<div class="err small">${esc(j.error)}</div>`); return; }
       if (!shown && j.raw && !j.done) {
-        const r = await api('/api/result?id=' + job); if (token !== runToken) return;
+        const r = await api('/api/result?id=' + job + '&raw=1'); if (token !== runToken) return;
+        postPending = S.postSys !== 'none';
         load(r); shown = true; $('runlogic').disabled = true;
-        if (S.postSys !== 'none') $('logicinfo').innerHTML = `<span class="muted">Đang chạy hậu kỳ ${esc(SYS_NAME[S.postSys])}…</span>`;
+        if (postPending) {
+          $('postbusy').dataset.busy = 1; $('postbusy').textContent = 'đang chạy…';
+          $('logicinfo').innerHTML = `<span class="muted">Đang chạy hậu kỳ ${esc(SYS_NAME[S.postSys])}… (đang xem tạm model raw)</span>`;
+        }
+        updatePaneLabels();
       }
-      if (j.done) break; await new Promise(r => setTimeout(r, 400));
+      if (j.done) break; await new Promise(r => setTimeout(r, 180));
     }
-    const r = await api('/api/result?id=' + job); if (token !== runToken) return;
-    if (shown && R && R.id === r.id) { R.seconds = r.seconds; R.total_s = r.total_s; setLogic(r.logic); }
-    else load(r);
-    if (r.logic && !r.logic.error && r.logic.system !== S.postSys) {
+    let logicObj = null;
+    if (shown && R && R.id === job) {
+      const lr = await api('/api/logic_result?id=' + job); if (token !== runToken) return;
+      postPending = false; delete $('postbusy').dataset.busy;
+      R.seconds = lr.seconds; R.total_s = lr.total_s; logicObj = lr.logic;
+      setLogic(lr.logic);
+    } else {
+      const r = await api('/api/result?id=' + job); if (token !== runToken) return;
+      postPending = false; delete $('postbusy').dataset.busy;
+      logicObj = r.logic;
+      load(r);
+    }
+    if (logicObj && !logicObj.error && logicObj.system !== S.postSys) {
       await runLogic(false);
     }
     syncUI();
     $('prog').style.display = 'none';
-  } catch (e) { if (token === runToken) $('steps').innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+  } catch (e) { postPending = false; delete $('postbusy').dataset.busy; if (token === runToken) $('steps').innerHTML = `<div class="err">${esc(e.message)}</div>`; }
 }
 const ICON = {done: '✓', run: '▶', wait: '○', fail: '✕'};
 function drawSteps(j) {
@@ -667,13 +682,22 @@ function setLogic(l) {
 
 async function runLogic(switchToPost = false) {
   if (!R) return;
-  $('runlogic').disabled = true; $('postbusy').dataset.busy = 1; $('postbusy').textContent = S.postSys === 'none' ? '' : 'đang chạy…';
+  const targetSys = S.postSys;
+  postPending = targetSys !== 'none';
+  $('runlogic').disabled = true; $('postbusy').dataset.busy = 1; $('postbusy').textContent = postPending ? 'đang chạy…' : '';
+  if (postPending && (!L || L.system !== targetSys)) {
+    L = null; objChunks = null; polysByCls = null; clipPolys = null; linesByCls = null; fittingsByCls = null;
+    overview.post = null; logicVer++;
+    $('logicinfo').innerHTML = `<span class="muted">Đang chạy hậu kỳ ${esc(SYS_NAME[targetSys])}… (đang xem tạm model raw)</span>`;
+    updatePaneLabels(); refresh();
+  }
   try {
-    const res = await api('/api/logic', {method: 'POST', body: JSON.stringify({job: R.id, thr: S.thr, system: S.postSys})});
+    const res = await api('/api/logic', {method: 'POST', body: JSON.stringify({job: R.id, thr: S.thr, system: targetSys})});
+    postPending = false;
     setLogic(res);
     if (S.postSys === 'none' && S.view === 'post') setView('raw');
     else if (switchToPost && S.postSys !== 'none' && S.view === 'raw') setView('post');
-  } catch (e) { $('logicinfo').innerHTML = `<span class="err">${esc(e.message)}</span>`; }
+  } catch (e) { postPending = false; $('logicinfo').innerHTML = `<span class="err">${esc(e.message)}</span>`; updatePaneLabels(); refresh(); }
   delete $('postbusy').dataset.busy; syncUI(); staleNote();
 }
 
@@ -697,14 +721,32 @@ function updateZoomLabel() {
 }
 function updatePaneLabels() {
   const pl = $('paneL'), pr = $('paneR');
-  const sp = split() && !!R;
-  pl.style.display = pr.style.display = sp ? 'block' : 'none';
-  if (!sp) return;
+  if (!R) { pl.style.display = pr.style.display = 'none'; return; }
+  const sp = split();
+  if (!sp) {
+    pr.style.display = 'none';
+    if (S.view === 'post' && !hasPostReady()) {
+      pl.style.display = 'block';
+      pl.style.left = '10px';
+      pl.textContent = postPending
+        ? `Vector model · đang chạy hậu kỳ ${SYS_NAME[S.postSys] || ''}…`
+        : (S.postSys === 'none' ? 'Vector model · chưa bật hậu kỳ' : `Vector model · chờ hậu kỳ ${SYS_NAME[S.postSys] || ''}`);
+    } else if (postPending) {
+      pl.style.display = 'block';
+      pl.style.left = '10px';
+      pl.textContent = `Vector model · đang chạy hậu kỳ ${SYS_NAME[S.postSys] || ''}…`;
+    } else {
+      pl.style.display = 'none';
+    }
+    return;
+  }
+  pl.style.display = pr.style.display = 'block';
   const W = mainW || main.clientWidth;
   pl.style.left = '10px'; pr.style.left = (W / 2 + 10) + 'px';
   pl.textContent = `Vector model · p ≥ ${S.thr.toFixed(2)}`;
   const sysTag = SYS_NAME[(L && L.system) || S.postSys] || 'Hậu kỳ';
-  pr.textContent = !L || isNoneLogic() ? 'Hậu kỳ · chưa chọn hệ'
+  pr.textContent = !hasPostReady()
+    ? (postPending ? `Đang chạy hậu kỳ ${sysTag}… (tạm hiện Vector model)` : 'Hậu kỳ · chưa chọn hệ')
     : isLineLogic() ? `Hậu kỳ ${sysTag} · ${L.objects} tuyến, ${L.fittings_count || 0} phụ kiện`
     : `Hậu kỳ ${sysTag} · ${L.objects} object`;
 }
@@ -768,6 +810,9 @@ function hiddenKey() {
 function modeSceneKey(mode) {
   const rOn = ($('raster').checked && (rasterBmp || raster)) ? rasterVer : 0;
   if (mode === 'post') {
+    if (!hasPostReady()) {
+      return `${R.id}|post-raw|${cut()}|${S.rest ? 1 : 0}|${rOn}|${hiddenKey()}`;
+    }
     return `${R.id}|post|${L ? L._ver : 0}|${S.rest ? 1 : 0}|${$('polys').checked ? 1 : 0}|${$('objstr').checked ? 1 : 0}|${rOn}|${hiddenKey()}`;
   }
   return `${R.id}|raw|${cut()}|${S.rest ? 1 : 0}|${rOn}|${hiddenKey()}`;
@@ -784,8 +829,9 @@ function estimateVisibleWork(pw, H, sp) {
   const c = cut();
   let work = 0;
 
-  const needRaw = sp || S.view === 'raw';
-  const needPost = sp || S.view === 'post';
+  const postReady = hasPostReady();
+  const needRaw = sp || S.view === 'raw' || (S.view === 'post' && !postReady);
+  const needPost = (sp || S.view === 'post') && postReady;
 
   if (needRaw || (needPost && S.rest)) {
     const {nCh, chStart, chEnd, chX0, chY0, chX1, chY1, chMaxSpan, chMaxBin, chMinBgBin} = SI;
@@ -966,7 +1012,8 @@ function drawPaneTo(tctx, x0, w, mode, sx, sy) {
   drawRasterTo(tctx, vx0, vy0, vx1, vy1);
 
   const c = cut();
-  if (mode === 'post') {
+  const effMode = (mode === 'post' && !hasPostReady()) ? 'raw' : mode;
+  if (effMode === 'post') {
     if (S.rest) drawRestBackground(tctx, vx0, vy0, vx1, vy1, 100, hair, 0.5);
     if (isLineLogic()) {
       const fg = (L.classes || ['other', 'pipe']).slice(1);
@@ -1295,7 +1342,7 @@ function renderClassFilters(rawStats, totFg) {
   const seen = new Set();
   const addItem = (key, label, col, meta) => { if (seen.has(key)) return; seen.add(key); items.push({key, label, col, meta}); };
 
-  if (S.view === 'raw' || S.view === 'split') {
+  if (S.view === 'raw' || S.view === 'split' || (S.view === 'post' && !hasPostReady())) {
     if (hasMultiRaw()) {
       R.class_names.slice(1).forEach((name, idx) => {
         const st = (rawStats && rawStats[idx]) || {n: 0, l: 0};

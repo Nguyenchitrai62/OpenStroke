@@ -299,6 +299,10 @@ def step(job: dict, key: str, detail: str = "") -> None:
             s["detail"] = detail
 
 
+def _dumps_json(obj) -> bytes:
+    return _orjson.dumps(obj) if _orjson is not None else json.dumps(obj).encode("utf-8")
+
+
 def run_page(job: dict, doc: dict) -> None:
     try:
         while APP.get("pred") is None or APP.get("warming"):   # a PDF dropped while the model still loads waits for it
@@ -341,11 +345,12 @@ def run_page(job: dict, doc: dict) -> None:
                 "fgcls": b64(fg_cls),
                 "cprob": [b64(np.round(np.clip(cp[:, c], 0.0, 1.0) * 255).astype(np.uint8)) for c in range(1, cp.shape[1])],
             }
+        step(job, "post")
         job["data"] = {"payload": str(pfile), "prob": out["prob"], "cls_prob": cls_prob, "class_names": class_names or None,
                        "oprob": out.get("oprob"), "edges": out.get("edges"),
                        "group_objects": out.get("group_objects"), "segs": seg, "attrs": attrs,
                        "length": info["length"].astype(np.float64)}
-        job["result"] = {
+        raw_res = {
             "id": job["id"], "file": doc["name"], "page": job["page"], "pages": doc["pages"], "w": info["width"], "h": info["height"],
             "n": int(info["shapes"]), "m": int(len(seg.seg)), "kept": out["kept"], "lo": lo.tolist(), "span": span.tolist(),
             "seg": b64(q), "off": b64(seg.shape_offsets.astype(np.int32)), "prob": b64(np.round(out["prob"] * 255).astype(np.uint8)),
@@ -353,15 +358,24 @@ def run_page(job: dict, doc: dict) -> None:
             "ghost": b64(ghost_strokes(attrs).astype(np.uint8)),
             "layers": [str(n) for n in attrs["layer_names"]], "seconds": {s["key"]: s["seconds"] for s in job["steps"]},
             "total_s": None, **mc_extra}
-        step(job, "post")
+        # Pre-serialize raw JSON BEFORE CPU-bound post-processing so the browser can pull raw strokes in <10ms
+        # via a GIL-free socket write without waiting for post-processing to finish.
+        job["raw_bytes"] = _dumps_json(raw_res)
+        job["result"] = raw_res
+        pd = post_defaults()
+        if pd["system"] != "none":
+            time.sleep(0.22)   # let polling HTTP thread grab /api/job + raw_bytes before CPU-bound postproc starts
         try:
-            pd = post_defaults()
-            job["result"]["logic"] = run_logic(job, pd["thr"], system=pd["system"])
+            logic_res = run_logic(job, pd["thr"], system=pd["system"])
         except Exception as e:  # noqa: BLE001  (the model result still shows; the logic error is reported with it)
-            job["result"]["logic"] = {"error": f"{type(e).__name__}: {e}"}
+            logic_res = {"error": f"{type(e).__name__}: {e}"}
         step(job, "_end")
-        job["result"]["seconds"] = {s["key"]: s["seconds"] for s in job["steps"]}
-        job["result"]["total_s"] = round(time.time() - job["t0"], 1)
+        secs = {s["key"]: s["seconds"] for s in job["steps"]}
+        tot_s = round(time.time() - job["t0"], 1)
+        job["result"]["logic"] = logic_res
+        job["result"]["seconds"] = secs
+        job["result"]["total_s"] = tot_s
+        job["logic_bytes"] = _dumps_json({"id": job["id"], "logic": logic_res, "seconds": secs, "total_s": tot_s})
         job["done"] = True
     except Exception as e:  # noqa: BLE001
         job["error"] = f"{type(e).__name__}: {e}"
@@ -515,7 +529,7 @@ def run_logic(job: dict, thr: float, how: str = "style", refine_shapes: bool = T
             polys.append({"c": HVAC_CLASSES[k] if k else "khác", "name": o.get("shape_name"), "score": o.get("score"),
                           "refined": o.get("refined"),
                           "v": np.round(np.asarray(v, float), 1).tolist() if len(v) >= 3 else [], "g": gv})
-        return {"thr": thr, "how": how_used, "refine": False, "faces": clf is not None, "legacy": False, "logic_objects": 0,
+        return {"system": "hvac", "thr": thr, "how": how_used, "refine": False, "faces": clf is not None, "legacy": False, "logic_objects": 0,
                 "dropped": 0, "added_faces": len(objects) if clf is not None else 0, "fixed": {}, "end2end": e2e,
                 "selected": int(len(sel)), "objects": len(objects), "texts": 0, "counts": counts,
                 "classes": list(HVAC_CLASSES), "cls": b64(cls.astype(np.int8)), "inst": b64(inst.astype(np.int32)),
@@ -581,7 +595,7 @@ def run_logic(job: dict, thr: float, how: str = "style", refine_shapes: bool = T
     for o in objects:
         if o.get("refined"):
             fixed[o["refined"]] = fixed.get(o["refined"], 0) + 1
-    return {"thr": thr, "how": how, "refine": bool(refine_shapes), "faces": clf is not None, "legacy": bool(legacy), "logic_objects": n_logic,
+    return {"system": "hvac", "thr": thr, "how": how, "refine": bool(refine_shapes), "faces": clf is not None, "legacy": bool(legacy), "logic_objects": n_logic,
             "dropped": n_logic - n_refined, "added_faces": len(objects) - n_refined, "fixed": fixed,
             "selected": int(len(sel)), "objects": len(objects), "texts": res.get("texts", 0), "counts": counts,
             "classes": list(HVAC_CLASSES), "cls": b64(cls.astype(np.int8)), "inst": b64(inst.astype(np.int32)), "polys": polys, **seg_extra,
@@ -595,14 +609,16 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):  # quiet console
         return
 
-    def send_json(self, obj, code=200):
-        body = _orjson.dumps(obj) if _orjson is not None else json.dumps(obj).encode("utf-8")
+    def send_raw_json(self, body: bytes, code=200):
         self.send_response(code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
         self.wfile.write(body)
+
+    def send_json(self, obj, code=200):
+        self.send_raw_json(_dumps_json(obj), code=code)
 
     def body(self) -> bytes:
         return self.rfile.read(int(self.headers.get("Content-Length") or 0))
@@ -646,7 +662,20 @@ class Handler(BaseHTTPRequestHandler):
                                 "done": job["done"], "error": job["error"], "queued": not job["started"],
                                 "raw": job.get("result") is not None})   # the model result can be shown before the post-processing ends
             elif u.path == "/api/result":
-                self.send_json(JOBS[q["id"]]["result"])
+                job = JOBS[q["id"]]
+                if q.get("raw") == "1" and job.get("raw_bytes") is not None:
+                    self.send_raw_json(job["raw_bytes"])
+                elif not job["done"] and job.get("raw_bytes") is not None:
+                    self.send_raw_json(job["raw_bytes"])
+                else:
+                    self.send_json(job["result"])
+            elif u.path == "/api/logic_result":
+                job = JOBS[q["id"]]
+                if job.get("logic_bytes") is not None:
+                    self.send_raw_json(job["logic_bytes"])
+                else:
+                    r = job.get("result") or {}
+                    self.send_json({"id": job["id"], "logic": r.get("logic"), "seconds": r.get("seconds"), "total_s": r.get("total_s")})
             elif u.path == "/api/preview":
                 job = JOBS[q["id"]]
                 if "preview" not in job:
@@ -662,6 +691,8 @@ class Handler(BaseHTTPRequestHandler):
         q = {k: v[0] for k, v in parse_qs(u.query).items()}
         try:
             if u.path == "/api/pdf":
+                if q.get("system"):
+                    APP["post_system"] = str(q["system"]).strip().lower()
                 data = self.body()
                 did = uuid.uuid4().hex[:10]
                 d = WORK / did
@@ -688,8 +719,15 @@ class Handler(BaseHTTPRequestHandler):
                 sys_arg = a.get("system")
                 if sys_arg:
                     APP["post_system"] = str(sys_arg).strip().lower()
-                job["result"]["logic"] = run_logic(job, round(float(a["thr"]), 2), system=sys_arg)
-                self.send_json(job["result"]["logic"])
+                logic_res = run_logic(job, round(float(a["thr"]), 2), system=sys_arg)
+                job["result"]["logic"] = logic_res
+                job["logic_bytes"] = _dumps_json({
+                    "id": job["id"],
+                    "logic": logic_res,
+                    "seconds": job["result"].get("seconds"),
+                    "total_s": job["result"].get("total_s"),
+                })
+                self.send_json(logic_res)
             else:
                 self.send_json({"error": "not found"}, 404)
         except Exception as e:  # noqa: BLE001
