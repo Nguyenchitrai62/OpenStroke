@@ -1905,7 +1905,9 @@ def loss_v2(logits, b, pos_weight=2.0, alpha=0.5, lovasz=1.0, poly=0.0, class_we
     parts = {"bce": bce}
     total = bce
     if lovasz > 0:
-        w_lv = (b["length"].float().clamp(min=0) + 1.0) ** alpha
+        # Soft length weighting (L+1)^(0.5*alpha) = (L+1)^0.25: prioritizes long corridor mains (~4.7x) without
+        # starving short 3-5 pt dashed pipes (lesson from E159 where full alpha=0.5 hurt short-dash recall).
+        w_lv = (b["length"].float().clamp(min=0) + 1.0) ** (0.5 * alpha)
         if "lw" in b:
             w_lv = w_lv * b["lw"].float().clamp(min=0.0)
         lv = lovasz_sigmoid_batch(logits.float(), yf, mask, weights=w_lv)

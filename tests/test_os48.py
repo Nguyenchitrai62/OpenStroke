@@ -687,7 +687,7 @@ def test_sparse_binary_loss_and_1d_epoch_objects():
 
     sparse_pg = SimpleNamespace(label=np.array([0] * 98 + [1, 1], np.uint8), length=np.array([10.0] * 98 + [7.5, 7.5]))
     pw_s, ls_s, pi_s = binary_pos_weight([sparse_pg], 2.0)
-    assert 4.0 <= pw_s <= 6.0 and ls_s == 0.003 and pi_s < 0.02
+    assert 4.0 <= pw_s <= 6.0 and ls_s == 0.008 and pi_s < 0.02
 
     # 2. lovasz_sigmoid_batch: exact parity on positive window, top-32 FP gradients (not 1-token) on all-negative window
     torch.manual_seed(0)

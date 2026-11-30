@@ -443,6 +443,38 @@ class Augment:
     rot_free: float = 0.0
 
 
+def _page_ctx_6d(page: Page, sl: slice) -> np.ndarray:
+    """6D strictly dihedral- & rotation-invariant whole-page spatial context descriptor for a window slice."""
+    n_page = max(len(page), 1)
+    n_win = max(sl.stop - sl.start, 0)
+    span = getattr(page, "_p_span_cache", None)
+    if span is None:
+        if len(page.xy):
+            dx = float(page.xy[:, 0].max() - page.xy[:, 0].min())
+            dy = float(page.xy[:, 1].max() - page.xy[:, 1].min())
+        else:
+            dx = dy = 0.0
+        span = (max(dx, dy), min(dx, dy))
+        page._p_span_cache = span
+    p_max, p_min = span
+    if n_win > 0:
+        wxy = page.xy[sl]
+        wdx = float(wxy[:, 0].max() - wxy[:, 0].min())
+        wdy = float(wxy[:, 1].max() - wxy[:, 1].min())
+        w_max, w_min = max(wdx, wdy), min(wdx, wdy)
+    else:
+        w_max = w_min = 0.0
+    p_diag = float(np.hypot(p_max, p_min))
+    return np.array([
+        np.log1p(n_page) / 12.0,
+        n_win / n_page,
+        min(w_max / max(p_max, 1.0), 1.5),
+        min(w_min / max(p_min, 1.0), 1.5),
+        p_min / max(p_max, 1.0),
+        np.log1p(p_diag) / 8.0,
+    ], dtype=np.float32)
+
+
 def window(page: Page, start: int, n: int) -> dict:
     sl = slice(start, min(start + n, len(page)))
     return {"x": page.x[sl].copy(), "xy": page.xy[sl].astype(np.float64), "pts": page.pts[sl].astype(np.float32),
@@ -451,6 +483,7 @@ def window(page: Page, start: int, n: int) -> dict:
             "lw": page.lw[sl] if page.lw is not None else np.ones(sl.stop - sl.start, np.float32),
             "mode": np.full(sl.stop - sl.start, MODES.index(page.mode) if page.mode in MODES else 0, np.int64),
             "ltab": page.ltab if page.ltab is not None else np.zeros((1, MAX_TOKENS), np.int64),
+            "page_ctx": _page_ctx_6d(page, sl),
             "style": page.style[sl], **window_edges(page, sl.start, sl.stop),
             **({"pair_teacher": page.pair_teacher[sl]} if page.pair_teacher is not None else {}),
             **({"ocls": page.ocls[sl], "octr": page.octr[sl].copy()} if page.ocls is not None else {}),
@@ -469,7 +502,7 @@ def window_edges(page: Page, start: int, stop: int) -> dict:
 
 
 #: window entries that are not one row per shape (kept whole by drop / reorder)
-WINDOW_TABLES = ("ltab", "edges", "ekind", "ppos", "ppts", "plen", "pcur", "pfg", "pcls", "pinst", "pid", "pedges", "pekind")
+WINDOW_TABLES = ("ltab", "page_ctx", "edges", "ekind", "ppos", "ppts", "plen", "pcur", "pfg", "pcls", "pinst", "pid", "pedges", "pekind")
 
 
 
@@ -1584,6 +1617,7 @@ def collate(windows: list[dict], n_levels: int = len(LEVEL_CELLS), topo_mode: st
         "length": np.zeros((B, N[0]), np.float32), "pos": np.full((B, N[0]), -1, np.int64),
         "mode": np.zeros(B, np.int64), "style": np.zeros((B, N[0]), np.int64),
         "ylayer": np.zeros((B, N[0]), np.float32), "lw": np.ones((B, N[0]), np.float32),
+        "page_ctx": np.zeros((B, 6), np.float32),
     }
     if any("pair_teacher" in w for w in windows):
         out["pair_teacher"] = np.full((B, N[0]), -1.0, np.float32)
@@ -1657,6 +1691,8 @@ def collate(windows: list[dict], n_levels: int = len(LEVEL_CELLS), topo_mode: st
             out["ltok"][b, : len(uniq[b])][ok] = tab[uniq[b][ok]]
         if "pair_teacher" in w:
             out["pair_teacher"][b, :n] = w["pair_teacher"]
+        if "page_ctx" in w:
+            out["page_ctx"][b] = w["page_ctx"]
         out["label"][b, :n] = w["label"]
         out["length"][b, :n] = w["length"]
         if "ylayer" in w:

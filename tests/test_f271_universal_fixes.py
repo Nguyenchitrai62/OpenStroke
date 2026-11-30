@@ -200,7 +200,7 @@ def test_length_weighted_lovasz_and_binary_calibration():
             self.length = np.array([pos_l, tot_l - pos_l], dtype=np.float32)
 
     pw_pl, ls_pl, _ = binary_pos_weight([_P(19.0, 1000.0)], 2.0)
-    assert 3.0 <= pw_pl <= 6.0 and ls_pl == 0.003
+    assert 3.0 <= pw_pl <= 6.0 and ls_pl == 0.008
     pw_hv, ls_hv, _ = binary_pos_weight([_P(120.0, 1000.0)], 2.0)
     assert pw_hv == 2.0 and ls_hv == 0.0
 

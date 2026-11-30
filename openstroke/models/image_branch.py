@@ -117,7 +117,7 @@ def enable_image_channels_last(model: nn.Module) -> nn.Module:
     if img is None:
         return model
     img._channels_last = True
-    for name in ("stem", "layer2", "layer3", "layer4", "hg", "lat", "smooth", "cad_stem"):
+    for name in ("stem", "layer2", "layer3", "layer4", "hg", "lat", "smooth", "cad_stem", "cad_hi"):
         sub = getattr(img, name, None)
         if sub is not None:
             sub.to(memory_format=torch.channels_last)

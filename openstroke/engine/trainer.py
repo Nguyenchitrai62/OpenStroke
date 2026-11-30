@@ -34,7 +34,7 @@ def param_groups(model, weight_decay, slow_image=True):
         if not p.requires_grad:
             continue
         nd = p.ndim < 2 or "norm" in n or n.endswith(".bias")
-        slow = slow_image and n.startswith("img.") and not n.startswith(("img.proj", "img.stroke_context.", "img.cad_stem."))
+        slow = slow_image and n.startswith("img.") and not n.startswith(("img.proj", "img.stroke_context.", "img.cad_stem.", "img.cad_hi."))
         groups.setdefault((nd, slow), []).append(p)
     return [{"params": ps, "weight_decay": 0.0 if nd else weight_decay, "lr_scale": 0.1 if slow else 1.0}
             for (nd, slow), ps in groups.items()]
@@ -608,6 +608,41 @@ def _print_report_cohorts(
                       ra["precision"], ra["recall"], ra["f2"], ra5["f2"], thr), flush=True)
         rec["F2:all_pr"] = round(float(ra["f2"]), 4)
 
+        # OpenStroke49 read-only diagnostic: clean-pipe F2 inside plan_regions excluding deterministic non-pipe
+        # vectorized SHX text glyphs & small arrowheads on auto-curated `lan_*` Val pages (frozen `all` untouched).
+        from ..features import FEATURE_NAMES as _FN
+
+        _fi = {nm: idx for idx, nm in enumerate(_FN)}
+        i_ll, i_ld, i_ln, i_tfs = _fi["log_len"], _fi["log_bbox_diag"], _fi["log_nseg"], _fi["type_fs"]
+        tp_c = fp_c = fn_c = tp5_c = fp5_c = fn5_c = t_len_c = 0.0
+        has_lan_clean = False
+        for p, sc in zip(val_pages, vscores):
+            pm = pr_masks.get(p.stem)
+            keep_c = pm.copy() if pm is not None else np.ones(len(p), dtype=bool)
+            if str(p.stem).startswith("lan_") and len(p.x):
+                diag_c = np.expm1(np.clip(p.x[:, i_ld].astype(np.float64), 0.0, 12.0))
+                nseg_c = np.expm1(np.clip(p.x[:, i_ln].astype(np.float64), 0.0, 10.0))
+                len_c = np.expm1(np.clip(p.x[:, i_ll].astype(np.float64), 0.0, 12.0))
+                y_pos = p.label > 0
+                is_glyph = y_pos & (diag_c <= 10.0) & (nseg_c >= 2.5) & ((diag_c / np.maximum(len_c, 1e-6)) < 0.65)
+                is_arrow = y_pos & (p.x[:, i_tfs] > 0.5) & (nseg_c <= 4.5) & (diag_c <= 15.0)
+                bad_c = is_glyph | is_arrow
+                if bad_c.any():
+                    has_lan_clean = True
+                    keep_c &= ~bad_c
+            sc_i, lb_i, ln_i = sc[keep_c], p.label[keep_c], p.length[keep_c]
+            t_len_c += float(ln_i[lb_i > 0].sum())
+            a, b, c = length_counts(sc_i >= thr, lb_i, ln_i)
+            tp_c += a; fp_c += b; fn_c += c
+            a5, b5, c5 = length_counts(sc_i >= 0.5, lb_i, ln_i)
+            tp5_c += a5; fp5_c += b5; fn5_c += c5
+        if has_lan_clean:
+            rc = prf(tp_c, fp_c, fn_c)
+            rc5 = prf(tp5_c, fp5_c, fn5_c)
+            print(val_row("all_clean_pr", len(val_pages), sum(len(p) for p in val_pages), t_len_c,
+                          rc["precision"], rc["recall"], rc["f2"], rc5["f2"], thr), flush=True)
+            rec["F2:all_clean_pr"] = round(float(rc["f2"]), 4)
+
 
 def stroke_class_weights(pages, n_classes: int, pos_weight: float = 2.0) -> list[float]:
     """Dynamic length-balanced foreground class weights for K-class stroke CE (0=other -> 1.0, 1..K-1 balanced
@@ -645,9 +680,9 @@ def binary_pos_weight(pages, base_pos_weight: float = 2.0) -> tuple[float, float
     if pi <= 0.0 or pi >= 0.05:
         return float(base_pos_weight), 0.0, float(pi)
     eff_pw = float(np.clip(0.65 * math.sqrt((1.0 - pi) / max(pi, 1e-6)), float(base_pos_weight), 6.0))
-    # F271: 0.003 (down from 0.015) prevents logit overflow without creating a p~0.010 background floor that
-    # pinned thr=0.05 and leaked weak 0-HATCH/Title-block strokes at p=0.07-0.16.
-    return round(eff_pw, 2), 0.003, float(pi)
+    # OpenStroke49: balanced 0.008 smoothing avoids both the 0.015 background floor (E158 thr=0.05)
+    # and the rapid logit overconfidence/overfit seen at 0.003 (E159 train3=0.932 at Ep 8).
+    return round(eff_pw, 2), 0.008, float(pi)
 
 
 def object_class_weights(pages) -> list[float]:
@@ -809,9 +844,12 @@ class Trainer:
                 ck["model"] = {k: v for k, v in ck["model"].items() if not k.startswith("topo_mlp.")}
             if getattr(c, "edge_style", False) and not cfg.get("edge_style"):
                 extra["edge_style"] = True
-            for ok48 in ("path_conv", "ep_img", "edge_geo_v2", "edge_evol", "style_global", "topo_diffuse"):
+            for ok48 in ("path_conv", "ep_img", "edge_geo_v2", "edge_evol", "style_global", "topo_diffuse",
+                         "poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate"):
                 if getattr(c, ok48, False) and not cfg.get(ok48):
                     extra[ok48] = True
+            if getattr(c, "style_drop_p", None) is not None and float(getattr(c, "style_drop_p")) != float(cfg.get("style_drop_p", 0.30)):
+                extra["style_drop_p"] = float(getattr(c, "style_drop_p"))
             for hk in ("edge_head", "edge_pairs", "group_head", "obj_head", "piece_head", "region_head"):
                 if cfg.get(hk) and not getattr(c, hk, False):
                     extra[hk] = False
@@ -890,6 +928,12 @@ class Trainer:
                       edge_evol=bool(getattr(c, "edge_evol", False)),
                       style_global=bool(getattr(c, "style_global", False)),
                       topo_diffuse=bool(getattr(c, "topo_diffuse", False)),
+                      poly_tee_v49=bool(getattr(c, "poly_tee_v49", False)),
+                      img_hi_v49=bool(getattr(c, "img_hi_v49", False)),
+                      style_v49=bool(getattr(c, "style_v49", False)),
+                      cc_v49=bool(getattr(c, "cc_v49", False)),
+                      page_gate=bool(getattr(c, "page_gate", False)),
+                      style_drop_p=float(getattr(c, "style_drop_p", 0.30) if getattr(c, "style_drop_p", None) is not None else 0.30),
                       stroke_classes=max(int(getattr(c, "stroke_classes", 1) or 1), 1),
                       class_names=getattr(c, "class_names", None),
                       # OpenStroke38: a fresh model may read the image with OpenOBB's backbone (img_weights = its weights)
@@ -1117,6 +1161,12 @@ class Trainer:
             from ..models.group_head import group_class_weights, group_cls_loss
             cols = cols + ["grp"]
             gcw = torch.tensor(group_class_weights(train_pages), device=device)
+        page_gate_w = 0.15 if (mae_ratio <= 0 and bool(getattr(model, "page_gate", False))) else 0.0
+        fg_bnd_w = 0.15 if (mae_ratio <= 0 and bool(getattr(model, "cc_v49", False))) else 0.0
+        if page_gate_w > 0:
+            cols = cols + ["pg"]
+        if fg_bnd_w > 0:
+            cols = cols + ["fgb"]
         if mae_ratio > 0:
             self.say(f"pretrain masked shapes: {mae_ratio:.0%} of tokens hidden, recon of their features (labels unused)")
         pr_masks = _plan_region_masks(val_pages, Path(c.data) if getattr(c, "data", None) else None) if (getattr(c, "protocol", None) or {}).get("report_cohorts") else {}
@@ -1215,6 +1265,17 @@ class Trainer:
                         lg = group_cls_loss(model.group_head, model.last_h, logits, model.last_edge, b, gcw, c.alpha)
                         total = total + group_w * lg
                         parts = {**parts, "grp": lg}
+                    if page_gate_w > 0 or fg_bnd_w > 0:
+                        from ..models.openstroke49 import fg_boundary_loss, page_gate_loss
+
+                        if page_gate_w > 0 and getattr(model, "last_page_logit", None) is not None:
+                            lpg = page_gate_loss(model.last_page_logit, b)
+                            total = total + page_gate_w * lpg
+                            parts = {**parts, "pg": lpg}
+                        if fg_bnd_w > 0 and getattr(model, "last_edge_gate", None) is not None:
+                            lfb = fg_boundary_loss(model.last_edge_gate, b)
+                            total = total + fg_bnd_w * lfb
+                            parts = {**parts, "fgb": lfb}
                     img = getattr(model, "img", None)
                     if aux_w > 0 and img is not None and img.last_aux is not None:
                         la = aux_loss(*img.last_aux)
