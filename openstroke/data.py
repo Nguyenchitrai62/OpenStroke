@@ -438,6 +438,9 @@ class Augment:
     sparse_bg: float = 0.0
     #: OpenStroke42 (F235): probability of injecting same-style isolated hard-negative boxes / X-diffusers / louver grilles (label=0)
     neg_boxes: float = 0.0
+    #: F271: probability of continuous non-orthogonal rotation theta in [-45, +45] deg (paired with rot90 covers full 360 deg
+    #: for 45-deg wing plans & tilted factories while updating xy, pts, dir_cos2/sin2, and rotated bbox geometry exactly)
+    rot_free: float = 0.0
 
 
 def window(page: Page, start: int, n: int) -> dict:
@@ -594,6 +597,68 @@ def _rot90_arrays(k: int, xy: np.ndarray, pts: np.ndarray, x: np.ndarray,
             pp0 = pp[..., 0].copy(); pp[..., 0] = pp[..., 1]; pp[..., 1] = -pp0
     x[:, DIR_COS] = -x[:, DIR_COS]
     x[:, DIR_SIN] = -x[:, DIR_SIN]
+
+
+_LOG_LEN_I = _I["log_len"]
+_LOG_BW_I = _I["log_bbox_w"]
+_LOG_BH_I = _I["log_bbox_h"]
+_LOG_BD_I = _I["log_bbox_diag"]
+_ELONG_I = _I["elong"]
+_FILL_R_I = _I["fill_ratio"]
+
+
+def _rot_angle_arrays(theta: float, xy: np.ndarray, pts: np.ndarray, x: np.ndarray,
+                      oc: np.ndarray | None = None, pp: np.ndarray | None = None) -> None:
+    """Exact in-place continuous CCW rotation by ``theta`` radians of window arrays and all 7 angle-dependent features
+    (``dir_cos2``, ``dir_sin2``, ``log_bbox_w``, ``log_bbox_h``, ``log_bbox_diag``, ``elong``, ``fill_ratio``)."""
+    if not len(xy) or abs(theta) < 1e-7:
+        return
+    c, s = float(np.cos(theta)), float(np.sin(theta))
+    c2, s2 = float(np.cos(2.0 * theta)), float(np.sin(2.0 * theta))
+
+    # Pre-rotation pts extent vs true bbox diag gives exact per-shape endpoint sampling factor (e.g. 16/15 on straight lines)
+    p64 = pts.astype(np.float64, copy=False)
+    w0 = p64[..., 0].max(axis=1) - p64[..., 0].min(axis=1)
+    h0 = p64[..., 1].max(axis=1) - p64[..., 1].min(axis=1)
+    d0 = np.hypot(w0, h0)
+    diag_orig = np.expm1(np.clip(x[:, _LOG_BD_I].astype(np.float64), 0.0, 12.0))
+    has_ext = d0 > 1e-4
+    sf = np.where(has_ext, diag_orig / np.maximum(d0, 1e-6), 1.0)
+
+    # Rotate 2D coordinates (xy, pts, optional oc/pp)
+    x0 = xy[:, 0].copy()
+    xy[:, 0] = x0 * c - xy[:, 1] * s
+    xy[:, 1] = x0 * s + xy[:, 1] * c
+    px0 = pts[..., 0].copy()
+    pts[..., 0] = (px0 * c - pts[..., 1] * s).astype(pts.dtype, copy=False)
+    pts[..., 1] = (px0 * s + pts[..., 1] * c).astype(pts.dtype, copy=False)
+    if oc is not None:
+        ox0 = oc[:, 0].copy()
+        oc[:, 0] = ox0 * c - oc[:, 1] * s
+        oc[:, 1] = ox0 * s + oc[:, 1] * c
+    if pp is not None:
+        ppx0 = pp[..., 0].copy()
+        pp[..., 0] = (ppx0 * c - pp[..., 1] * s).astype(pp.dtype, copy=False)
+        pp[..., 1] = (ppx0 * s + pp[..., 1] * c).astype(pp.dtype, copy=False)
+
+    # Rotate doubled-angle orientation vector by 2*theta
+    dc = x[:, DIR_COS].astype(np.float64)
+    ds = x[:, DIR_SIN].astype(np.float64)
+    x[:, DIR_COS] = (dc * c2 - ds * s2).astype(x.dtype)
+    x[:, DIR_SIN] = (dc * s2 + ds * c2).astype(x.dtype)
+
+    # Recompute axis-aligned rotated bbox features from rotated pts scaled by exact sf
+    if has_ext.any():
+        pr = pts.astype(np.float64, copy=False)
+        wr = (pr[..., 0].max(axis=1) - pr[..., 0].min(axis=1)) * sf
+        hr = (pr[..., 1].max(axis=1) - pr[..., 1].min(axis=1)) * sf
+        dr = np.hypot(wr, hr)
+        L = np.expm1(np.clip(x[:, _LOG_LEN_I].astype(np.float64), 0.0, 12.0))
+        x[has_ext, _LOG_BW_I] = np.log1p(wr[has_ext]).astype(x.dtype)
+        x[has_ext, _LOG_BH_I] = np.log1p(hr[has_ext]).astype(x.dtype)
+        x[has_ext, _LOG_BD_I] = np.log1p(dr[has_ext]).astype(x.dtype)
+        x[has_ext, _ELONG_I] = (np.minimum(wr[has_ext], hr[has_ext]) / np.maximum(np.maximum(wr[has_ext], hr[has_ext]), 1e-6)).astype(x.dtype)
+        x[has_ext, _FILL_R_I] = (L[has_ext] / np.maximum(dr[has_ext], 1e-6) / 10.0).astype(x.dtype)
 
 
 def _turn_rows(w: dict, idx: np.ndarray, k: int, flip: bool, centre: np.ndarray) -> dict:
@@ -795,21 +860,27 @@ def restyle_robust(x: np.ndarray, rng: np.random.Generator, *, flat_p: float = 0
             # Order-preserving global width scale (strong duct > furniture / thick > thin relative weight hierarchy)
             f = float(np.exp(rng.uniform(-w_span, w_span)))
             x[hs, LOG_WIDTH] = np.log1p(np.expm1(x[hs, LOG_WIDTH]) * f).astype(x.dtype)
-            # In 1D line mode, occasionally merge width groups onto the dominant background width (p=0.25) so
-            # StyleAndGlobalVirtualContext handles impure low-purity monochrome/single-pen CAD drawings (F270).
-            if is_pipe_mode and rng.random() < 0.25:
+            # In 1D line mode, occasionally merge width (and half the time joint colour+width) groups onto the
+            # dominant background style (p=0.35) so StyleAndGlobalVirtualContext handles impure single-pen monochrome CAD
+            # drawings where pipes share exact width+colour with 90% of walls (e.g. Whitex, F270/F271).
+            if is_pipe_mode and rng.random() < 0.35:
                 idx = np.flatnonzero(hs)
                 wq = np.rint(np.clip(x[idx, LOG_WIDTH], 0.0, 10.0) * 100.0).astype(np.int64)
                 uw_v, inv_w, cnt_w = np.unique(wq, return_inverse=True, return_counts=True)
                 if len(uw_v) >= 2:
                     dom_i = int(np.argmax(cnt_w))
-                    dom_lw = float(x[idx[inv_w == dom_i][0], LOG_WIDTH])
+                    dom_mask = inv_w == dom_i
+                    dom_idx0 = int(idx[dom_mask][0])
+                    dom_lw = float(x[dom_idx0, LOG_WIDTH])
                     others = np.array([g for g in range(len(uw_v)) if g != dom_i], dtype=np.int64)
-                    k_m = max(1, int(round(len(others) * float(rng.uniform(0.35, 0.75)))))
+                    k_m = max(1, int(round(len(others) * float(rng.uniform(0.35, 0.80)))))
                     picked = rng.choice(others, size=min(k_m, len(others)), replace=False)
                     snap = np.isin(inv_w, picked)
                     if snap.any():
                         x[idx[snap], LOG_WIDTH] = np.float32(dom_lw)
+                        if rng.random() < 0.55:
+                            x[idx[snap], _STROKE_SL] = x[dom_idx0, _STROKE_SL]
+                            collapsed_c = True
                         collapsed_w = True
         elif uw < order_cut + hairline_p:
             # Hairline (0.00pt) invariance on random (colour, width) groups, while remaining groups keep relative order
@@ -885,7 +956,7 @@ def restyle_robust(x: np.ndarray, rng: np.random.Generator, *, flat_p: float = 0
     # (e.g. Shilla DN, Whitex Factory, FIRE mains). Randomly converting 25%–50% of stroked visual cohorts
     # (label-blind across both foreground & background) breaks the catastrophic `type_fs => y=0` shortcut
     # even on datasets where natural `type_fs` pipes are rare in train.
-    if is_pipe_mode and rng.random() < 0.30:
+    if is_pipe_mode and rng.random() < 0.12:
         cand_s = hs & (x[:, TYPE_COLS[0]] > 0.5) & (x[:, HAS_FILL] < 0.5)
         if cand_s.any():
             idx_s = np.flatnonzero(cand_s)
@@ -1403,6 +1474,11 @@ def augment(w: dict, aug: Augment, rng: np.random.Generator) -> dict:
             pp[..., 0] = -pp[..., 0]
     if aug.rot90:
         _rot90_arrays(int(rng.integers(0, 4)), xy, pts, x, oc=oc, pp=pp)
+    if aug.rot_free > 0 and rng.random() < aug.rot_free:
+        theta = float(rng.uniform(-np.pi / 4.0, np.pi / 4.0))
+        if abs(theta) < np.deg2rad(5.0):
+            theta = float(np.deg2rad(45.0) * (1.0 if rng.random() < 0.5 else -1.0))
+        _rot_angle_arrays(theta, xy, pts, x, oc=oc, pp=pp)
     if aug.scale > 0:
         s = float(np.exp(rng.uniform(-np.log1p(aug.scale), np.log1p(aug.scale))))
         xy *= s
@@ -1672,8 +1748,10 @@ class WindowDataset:
         self._epoch_val = 0
         sizes = np.array([len(p) for p in pages], np.float64)
         self.prob = sampling_prob(sizes, [p.mode for p in pages], plumbing_share, [p.stem for p in pages], viewer_share, cohort_share)
+        self._has_pos = np.array([bool((p.label > 0).any()) for p in pages], dtype=bool)
+        self._pos_idx = np.flatnonzero(self._has_pos)
         if pdf_by_stem is not None:
-            has_pos = np.array([bool((p.label > 0).any()) for p in pages], dtype=bool)
+            has_pos = self._has_pos
             if has_pos.any() and (~has_pos).any():
                 # Balance PDFs/projects equally WITHIN positive pages and WITHIN negative pages while preserving the
                 # natural positive-vs-negative page mass so adding diverse negative projects never starves positive pipes.
@@ -1709,10 +1787,20 @@ class WindowDataset:
         p = self.pages[pi]
         start = int(rng.integers(0, max(len(p) - self.window, 0) + 1))
         w = window(p, start, self.window)
-        if self.aug is not None and self.aug.paste > 0 and len(self.pages) > 1 and rng.random() < self.aug.paste:   # OpenStroke32
-            rest = np.delete(self.prob, pi)
-            qi = int(rng.choice(len(rest), p=rest / rest.sum()))
-            q = self.pages[qi + (qi >= pi)]
+        # F271: Never paste positive pipes onto a pure-negative host page (riser schematics / legends / non-target
+        # disciplines must stay 100% negative so global page virtual tokens learn clean whole-page rejection), and
+        # draw donors strictly from other positive pages so paste steps are never wasted on empty negative donors.
+        if (
+            self.aug is not None
+            and self.aug.paste > 0
+            and self._has_pos[pi]
+            and len(self._pos_idx) > 1
+            and rng.random() < self.aug.paste
+        ):   # OpenStroke32 + F271 negative-page purity
+            donors = self._pos_idx[self._pos_idx != pi]
+            dp = self.prob[donors]
+            qi = int(rng.choice(donors, p=dp / dp.sum()))
+            q = self.pages[qi]
             donor = window(q, int(rng.integers(0, max(len(q) - self.window, 0) + 1)), self.window)
             mode = self.aug.paste_mode if self.aug.paste_mode != "both" else ("region" if rng.random() < 0.5 else "fg")
             w = (fg_swap if mode == "fg" else region_swap)(w, donor, rng, cap=self.window)

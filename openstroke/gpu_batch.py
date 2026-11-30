@@ -163,7 +163,7 @@ def augment_t(w: dict, aug: Augment, rng: np.random.Generator) -> dict:
             from .data import restyle_robust
 
             xn = x.detach().cpu().numpy()
-            restyle_robust(xn, rng, flat_p=0.35 if aug.restyle_mode in ("line", "fire") else 0.05)
+            restyle_robust(xn, rng, flat_p=0.45 if aug.restyle_mode in ("line", "fire") else 0.05)
             x = torch.as_tensor(xn, dtype=x.dtype, device=x.device)
         else:
             _restyle_t(x, rng)

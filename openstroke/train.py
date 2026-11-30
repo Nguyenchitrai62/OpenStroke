@@ -114,7 +114,7 @@ ALIASES = {"openstroke-v1": "openstroke28", "openstroke-v2": "openstroke30", "op
 #: Training recipe a checkpoint passes on when a run starts from it (its args.json values; the command line still wins). Paths, epochs,
 #: run names, the device and pretraining are never inherited.
 INHERIT = ("batch", "window", "val_batch", "lr0", "lrf", "cos_lr", "warmup_epochs", "weight_decay", "clip", "ema", "patience", "steps",
-           "tta", "amp", "pos_weight", "poly", "alpha", "lovasz", "fliplr", "rot90", "scale", "color", "gray", "restyle", "restyle_mode",
+           "tta", "amp", "pos_weight", "poly", "alpha", "lovasz", "fliplr", "rot90", "rot_free", "scale", "color", "gray", "restyle", "restyle_mode",
            "drop_tokens", "paste", "paste_mode", "sparse_bg", "neg_boxes", "viewer_clean_iso", "pdf_balance",
            "modes", "no_layers", "viewer_share", "plumbing_share", "feature_drop", "pool_by", "layer_loss", "obj_loss", "edge_loss", "piece_loss", "group_loss", "select_by", "closure",
            "coincide", "img_ppt", "img_max_px", "img_aux", "mode_input", "drop_path")
@@ -246,6 +246,7 @@ def add_args(ap) -> None:
     # augmentation
     a("--fliplr", type=float, default=0.5)
     a("--rot90", default="true")
+    a("--rot-free", type=float, default=0.0, help="F271: probability of continuous arbitrary-angle rotation in [-45, +45] deg")
     a("--scale", type=float, default=0.2)
     a("--color", type=float, default=0.5)
     a("--gray", type=float, default=0.1)
@@ -794,6 +795,7 @@ def adapt_dataset_heads(args, manifest: dict, pages: dict, say) -> None:
             "restyle_mode": "line",
             "restyle": 0.75,
             "scale": 1.0,
+            "rot_free": 0.35,
             "paste": 0.35,
             "paste_mode": "both",
             # Synthetic 2D box/arrow negatives help multi-class 1D path runs separate symbols from branches,
@@ -962,7 +964,9 @@ def main_train(args) -> int:
         + (f" select_by={args.select_by}" if getattr(args, "select_by", "stroke") != "stroke" else ""))
     say(f"loss    BCE (length+1)^{args.alpha} x pos_weight {args.pos_weight}" + (f" + Lovasz {args.lovasz}" if args.lovasz else "")
         + (f" + GroupCls {args.group_loss}" if getattr(args, "group_head", False) and getattr(args, "group_loss", 0) else ""))
-    say(f"augment flip {args.fliplr} | rot90 {args.rot90} | scale ±{args.scale} | color perm {args.color} | gray "
+    say(f"augment flip {args.fliplr} | rot90 {args.rot90}"
+        + (f" | rot_free {args.rot_free}" if getattr(args, "rot_free", 0) else "")
+        + f" | scale ±{args.scale} | color perm {args.color} | gray "
         f"{args.gray} | restyle {args.restyle} ({args.restyle_mode}) | drop shapes ≤{args.drop_tokens}"
         + (f" | page mix {args.paste} ({getattr(args, 'paste_mode', 'region')})" if getattr(args, "paste", 0) else "")
         + (f" | sparse_bg {args.sparse_bg}" if getattr(args, "sparse_bg", 0) else "")

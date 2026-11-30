@@ -645,7 +645,9 @@ def binary_pos_weight(pages, base_pos_weight: float = 2.0) -> tuple[float, float
     if pi <= 0.0 or pi >= 0.05:
         return float(base_pos_weight), 0.0, float(pi)
     eff_pw = float(np.clip(0.65 * math.sqrt((1.0 - pi) / max(pi, 1e-6)), float(base_pos_weight), 6.0))
-    return round(eff_pw, 2), 0.015, float(pi)
+    # F271: 0.003 (down from 0.015) prevents logit overflow without creating a p~0.010 background floor that
+    # pinned thr=0.05 and leaked weak 0-HATCH/Title-block strokes at p=0.07-0.16.
+    return round(eff_pw, 2), 0.003, float(pi)
 
 
 def object_class_weights(pages) -> list[float]:
@@ -1015,9 +1017,10 @@ class Trainer:
                       drop_tokens=c.drop_tokens, paste=float(getattr(c, "paste", 0.0) or 0.0),
                       paste_mode=str(getattr(c, "paste_mode", "region") or "region"),
                       sparse_bg=float(getattr(c, "sparse_bg", 0.0) or 0.0),
-                      neg_boxes=float(getattr(c, "neg_boxes", 0.0) or 0.0))
+                      neg_boxes=float(getattr(c, "neg_boxes", 0.0) or 0.0),
+                      rot_free=float(getattr(c, "rot_free", 0.0) or 0.0))
         gpu_batch = (use_gpu_batch(c, device) and getattr(model, "piece", None) is None
-                     and aug.sparse_bg <= 0 and aug.neg_boxes <= 0)   # pieces / sparse_bg / neg_boxes are augmented in numpy (data.augment)
+                     and aug.sparse_bg <= 0 and aug.neg_boxes <= 0 and aug.rot_free <= 0)   # pieces / sparse_bg / neg_boxes / rot_free run in numpy (data.augment)
         co = float(getattr(c, "coincide", 0) or 0)
         clean_iso = bool(getattr(c, "viewer_clean_iso", False))
         for p in train_pages:  # E36 coincide + OpenStroke42 Viewer V1 isolated-object hygiene (train pages only; val untouched)

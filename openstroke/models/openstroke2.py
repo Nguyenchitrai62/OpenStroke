@@ -1717,28 +1717,37 @@ def lovasz_sigmoid(logits: torch.Tensor, labels: torch.Tensor) -> torch.Tensor:
     return torch.dot(errors_sorted, _lovasz_grad(labels[order]))
 
 
-def lovasz_sigmoid_batch(logits: torch.Tensor, labels: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
-    """Sync-free batched binary Lovasz-Softmax over (B, N) with boolean validity mask.
-    Bit-exact to per-item ``lovasz_sigmoid`` on positive windows (gts > 0); on all-negative windows (gts == 0,
-    e.g. schematic / non-pipe negative pages), applies top-32 FP probability suppression (matching F253
-    ``lovasz_softmax_flat``) instead of concentrating 100% of the gradient on 1 stroke out of 65,536."""
+def lovasz_sigmoid_batch(
+    logits: torch.Tensor,
+    labels: torch.Tensor,
+    mask: torch.Tensor,
+    weights: torch.Tensor | None = None,
+) -> torch.Tensor:
+    """Sync-free batched binary Lovasz-Softmax over (B, N) with boolean validity mask and optional positive
+    per-token ``weights`` (exact convex Lovasz extension of weighted Jaccard; F271 aligns Lovasz with
+    length-weighted F2 so long corridor pipes are not drowned out by hundreds of tiny 2pt dashes).
+    Bit-exact to unweighted ``lovasz_sigmoid`` when ``weights is None``; on all-negative windows (gts == 0),
+    applies weighted top-32 FP probability suppression."""
     if logits.numel() == 0:
         return logits.sum() * 0.0
     err = (labels - torch.sigmoid(logits)).abs()
     err_pad = torch.where(mask, err, err.new_full((), -1.0))
     err_s, order = torch.sort(err_pad, dim=1, descending=True)
     m_s = torch.gather(mask, 1, order)
-    gt = torch.gather(labels, 1, order) * m_s.to(labels.dtype)
-    gts = gt.sum(dim=1, keepdim=True)
-    inter = gts - gt.cumsum(dim=1)
-    union = gts + (1.0 - gt).cumsum(dim=1)
+    mf = m_s.to(err_s.dtype)
+    w_s = (torch.gather(weights.to(err_s.dtype), 1, order) if weights is not None else torch.ones_like(err_s)) * mf
+    gt = torch.gather(labels, 1, order).to(err_s.dtype) * mf
+    gt_w = gt * w_s
+    gts = gt_w.sum(dim=1, keepdim=True)
+    inter = gts - gt_w.cumsum(dim=1)
+    union = gts + ((1.0 - gt) * w_s).cumsum(dim=1)
     jac = 1.0 - inter / union.clamp(min=1e-6)
     if jac.shape[1] > 1:
         jac = torch.cat([jac[:, :1], jac[:, 1:] - jac[:, :-1]], dim=1)
-    pos_lv = (err_s * m_s.to(err_s.dtype) * jac).sum(dim=1)
+    pos_lv = (err_s * mf * jac).sum(dim=1)
     k = min(32, err_s.shape[1])
-    top_m = m_s[:, :k].to(err_s.dtype)
-    neg_lv = (err_s[:, :k] * top_m).sum(dim=1) / top_m.sum(dim=1).clamp(min=1.0)
+    top_w = w_s[:, :k]
+    neg_lv = (err_s[:, :k] * top_w).sum(dim=1) / top_w.sum(dim=1).clamp(min=1e-6)
     return torch.where(gts.squeeze(1) > 0, pos_lv, neg_lv).mean()
 
 
@@ -1896,7 +1905,10 @@ def loss_v2(logits, b, pos_weight=2.0, alpha=0.5, lovasz=1.0, poly=0.0, class_we
     parts = {"bce": bce}
     total = bce
     if lovasz > 0:
-        lv = lovasz_sigmoid_batch(logits.float(), yf, mask)
+        w_lv = (b["length"].float().clamp(min=0) + 1.0) ** alpha
+        if "lw" in b:
+            w_lv = w_lv * b["lw"].float().clamp(min=0.0)
+        lv = lovasz_sigmoid_batch(logits.float(), yf, mask, weights=w_lv)
         parts["lovasz"] = lv
         total = total + lovasz * lv
     return total, parts

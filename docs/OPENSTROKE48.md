@@ -350,7 +350,67 @@ flowchart TB
   data=/content/plumbing_v4/plumbing_v4 \
   model=openstroke48 \
   weights=/content/drive/MyDrive/Train/OpenStroke46_Fire3/e154_os46_fire3_v4/fold0/best.pt \
-  epochs=25 \
+  epochs=20 \
   project=/content/drive/MyDrive/Train/OpenStroke48_Plumbing \
   name=e158_os48_plumbing_v4
+```
+
+### 9.6. Kết quả thực nghiệm `E158` (`e158_os48_plumbing_v4`, 20 epoch, 0,99h RTX PRO 6000, Best Ep 18)
+- **Tăng vọt `+0,200 F2` so với `E157` (`0,551 → 0,751`), hết hoàn toàn hiện tượng sập Recall:**
+  - **Stroke F2 (`all 39p` frozen, TTA ×8 @ 0,05):** `P = 0,692, R = 0,767, F2 = 0,751` (`@0,50: F2 = 0,692`, Ep 18 TTA ×1: `0,753`).
+  - **Stroke F2 (`all_pr 39p`, đúng giao thức `plan_regions`):** `P = 0,780, R = 0,767, F2 = 0,770` (`POS 33p PR: P = 0,850, R = 0,767, F2 = 0,782`).
+  - **Line Objects F2 (`line_decoder.decode_lines`, 39p):** `all = 0,758`, **`all_pr = 0,781`**, **`POS 33p PR = 0,797`**, **`val_sql_pr (18p GT người chấm) = 0,893 @ 0,20` (`P = 0,877, R = 0,897`)**!
+  - **Theo từng cohort Val (Stroke @ 0,05):** `val_sql_pr = 0,878` (`@0,50 = 0,880`), `val_lan_tc0 = 0,742`, `val_lan_tc2 = 0,735` (nhảy từ `~0,00` ở E157; riêng `ME-THOATNUOCBAN` đạt `R = 0,838–0,999`), `val_neg_sch = 16.612 pt` FP (`4/6` trang đạt `0,0%`, chỉ còn 2 trang `neg_schem_shilla_p007` `12,1k pt` và `neg_schem_whitex_p003` `4,5k pt`).
+  - **Khoảng cách Train/Val (`AGENTS.md §0.12`):** `train3 = 0,969` vs `val = 0,751` (**`+0,218` gap**).
+
+---
+
+## 10. Kiểm toán toàn cục 6 nhóm lỗi `E158` & Giải pháp thống nhất `F271` (`plumbing_v5` + 4 sửa lỗi phổ quát, 2026-11-30)
+
+### 10.1. Sáu nhóm lỗi toàn cục của `E158` (đo trực tiếp từ `val_scores.npz` + zoom kiểm chứng hình ảnh trên 39p Val & 195p Train)
+1. **G1 — Nhiễu nhãn chữ SHX & mũi tên trong `lan200_curated` (`TRAIN: 116.147 pt / 12.965 shape = 12,5%` số shape dương; `VAL: ~14,9k pt` FN giả):**
+   - Kiểm chứng trực tiếp trên ảnh crop Train (`lan_hilton_hp_e43687b7_p041` **59,1%**, `p049` **58,9%**, `lan_jd_p030` **19,9%**): hàng nghìn ký tự chữ SHX `"PWC"`, `"S"`, `"W"`, `"CẤP NƯỚC"` nằm trên layer ống bị gán `y = 1`, chiếm tỷ trọng lớn trong Lovász không trọng số chiều dài và dạy model bắn nhầm chữ `H-TXT25-CW` (`2.483 pt`) trên sơ đồ nguyên lý âm.
+   - Trên 39p Val đóng băng (giữ nguyên 100%, không chỉnh sửa): ~`14,9k pt` FN (`~31%` tổng `47,7k pt` FN) là nhãn nhiễu của `lan200_curated` gồm `7.202 pt` đường mũi tên callout leader lines (`chicland A-CNL nseg=2`, trong khi ống thẳng `nseg=1` cùng layer đạt `R=0,968`), `~4,3k pt` chữ SHX `"CẤP NƯỚC"` (`whitex`), `512 pt` mũi tên hướng chảy (`sheraton`).
+2. **G2 — Mất đoạn ống hành lang dài 45° chéo & ống đen mỏng trùng 90% tường (`shilla_p019`, `whitex_p002/008`):**
+   - `lovasz_sigmoid_batch` cũ đếm theo **số lượng shape (`1 shape = 1 phiếu`)**, nên 2 đoạn ống hành lang chính `466 pt` (`#232809`, `#234217` = `3.742 pt` raw trên `shilla_p019`) bị chìm `1 : 300` trước 300 nét đứt `2 pt`.
+   - `openstroke` mới chỉ có `rot90` (0°/90°/180°/270°), **chưa có xoay góc tự do `±45°`**: các nhánh hành lang chéo `45°` (`shilla` chữ X) và nhà xưởng xoay lệch góc (`whitex_p002`) yếu hơn hẳn nhánh ngang/dọc (`#232810` 0°: `p = 0,98` vs `#232809` 45°: `p = 0,014`).
+   - `whitex_p002/008` `ME_Water sewew` (`w = 0,36`, đen, `bg_cw = 87–90%` trùng khít nét+màu với tường nền) chỉ đạt `R = 0,029–0,351`.
+3. **G3 — Ống thoát nước mưa nét đứt/chấm rìa (`sheraton_p111`, `doc000267_p0004`):**
+   - `sheraton_p111` `H-STORMWATER` (`6.077 pt`) nằm ngay dưới ngưỡng (`p = 0,019–0,048`) do nền xác suất bị kẹt gần `0,010`.
+   - `doc000267_p0004` `CPG-PS-ST` (`1.100 pt`, chấm `0,2–3,8 pt`) + `doc000268_p0001` (`409 pt`).
+4. **G4 — Lỗi `paste = 0.35` làm hỏng 35% batch trang âm (`val_neg_sch` = `16.612 pt` FP ở 2 trang):**
+   - Phát hiện lỗi gốc trong `WindowDataset.__getitem__` (`openstroke/data.py`): `fg_swap` / `region_swap` vẫn chạy khi `host` là trang thuần âm (`neg_schem`), **dán ống mặt bằng `y = 1` đè lên 35% số batch sơ đồ trục đứng**, phá hỏng tín hiệu từ chối toàn trang của 4 nút ảo `StyleAndGlobalVirtualContext`!
+5. **G5 — Sàn `label_smoothing = 0,015` khóa chặt `thr = 0,05` + mất khung tên `Title block` trên 67 trang `sqlite_gt` Train:**
+   - `y_bce = 0,015` tạo sàn nền `p ≈ 0,010`, kéo `thr` về `0,05` và làm lọt `8.628 pt` FP yếu trên `doc000259_p0001` (`0-HATCH` `4.711 pt` `p=0,13`, `Title block` `3.917 pt` `p=0,11` — cả hai đều bằng **`0 pt` tại `@0,50`**!).
+   - Việc cắt cứng `sqlite_gt` Train theo `plan_regions` ở `v4` vô tình bỏ luôn khung tên `Title block` trên 67 trang Train.
+6. **G6 — Overfit `train3 = 0,969` vs `val = 0,751` (`+0,218` gap).**
+
+### 10.2. Giải pháp thống nhất `F271` (4 sửa lỗi phổ quát trong `openstroke` + tập `datasets/plumbing_v5`)
+1. **Bảo vệ tuyệt đối độ sạch trang âm trong `WindowDataset` (`openstroke/data.py`):** không bao giờ chạy `paste` (`fg_swap`/`region_swap`) khi `host` là trang thuần âm (`not has_pos[pi]`), và chỉ lấy `donor` từ tập trang dương khác.
+2. **Lovász nhị phân có trọng số chiều dài `(length + 1)^α` (`openstroke/models/openstroke2.py`):** mở rộng Lovász lồi chuẩn (weighted submodular Jaccard) đồng bộ với BCE và thước đo F2 theo chiều dài, kèm top-32 FP suppression có trọng số trên trang âm.
+3. **Chỉnh chuẩn xác suất nhị phân (`label_smoothing: 0,015 → 0,003` trong `openstroke/engine/trainer.py`):** hạ sàn nền `5×`, đưa ngưỡng tối ưu từ `0,05` về vùng sạch `0,15–0,40` và triệt tiêu FP yếu (`0-HATCH` / `Title block` / `FIRE-FH`).
+4. **Xoay góc liên tục `±45°` chính xác (`_rot_angle_arrays`, `rot_free = 0.35` trong `openstroke/data.py` + `openstroke/train.py`) & gộp style đồng màu+bề rộng `restyle_robust`:** cập nhật bit-exact `xy`, `pts`, `dir_cos2/sin2`, `log_bbox_w/h/diag`, `elong`, `fill_ratio` (tự động kích hoạt cho `prim == "line"` không cần cờ CLI phụ); tăng xác suất gộp đồng thời `(width, color)` vào style nền chủ đạo lên `35%` (giảm `s→fs` dư thừa `0,30 → 0,12` vì đã có `ribbon.py`).
+5. **Tập `datasets/plumbing_v5` (`tools/build_plumbing_v5.py`, `datasets/openstroke_plumbing_v5_data.zip`):**
+   - **Đóng băng 100,0% 39 trang Val (`204.768 pt`)** y hệt `v2/v3/v4`.
+   - **`lan200_curated` Train (103p):** lật `y = 1 → 0` cho `116.147 pt` (`12.965` shape) chữ SHX gấp nhỏ & `572 pt` mũi tên tam giác (kiểm an toàn trên 67p `sqlite_gt`: chỉ `0,72%`).
+   - **`sqlite_gt` Train (67p):** giữ toàn tờ giấy (**`4,28M pt` khung tên `Title block` / ghi chú ngoài PR**), chỉ cắt phẫu thuật đúng các nét ngoài PR thuộc layer ống dương (**`384.136 pt`** sơ đồ không gian mâu thuẫn).
+
+### 10.3. Giả thuyết & Tiêu chí Đạt / Bác bỏ trước GPU (`E159: e159_os48_plumbing_v5`)
+- **Đối chứng:** `E158` (`e158_os48_plumbing_v4`, Ep 18 + TTA ×8) trên cùng 39 trang Val đóng băng: `all = 0,751`, `all_pr = 0,770`, `all_pr Line = 0,781`, `val_sql_pr Line = 0,893`, `val_lan_tc2 = 0,735`, `FP:val_neg_sch = 16.612 pt`, `F2@0,5 = 0,692`, `thr = 0,05`.
+- **Kỳ vọng định lượng ghi trước (20–25 epoch):**
+  - `all (39p nguyên trang)` ≥ **`0,785–0,805`** (Line Objects `all_pr` ≥ **`0,82–0,84`**, `POS 33p PR` ≥ **`0,84`**).
+  - `val_sql_pr` ≥ **`0,90`** (Line Objects ≥ `0,91`).
+  - `val_lan_tc2` ≥ **`0,78`** (`shilla_p019` phục hồi 2 cánh chéo 45°, `whitex` tăng Recall `ME_Water sewew`).
+  - `FP:val_neg_sch` giảm ≥ **50%** (`16.612 pt → ≤ 8.000 pt`), ngưỡng tối ưu nâng lên `thr ≥ 0,15` (`F2@0,5 ≥ 0,75`), và giảm gap `train3 − val` xuống `≤ 0,16`.
+- **Tiêu chí bác bỏ:** Nếu `all_pr < 0,78` hoặc `FP:val_neg_sch` không giảm đáng kể so với `16.612 pt` → phân tích trực tiếp `val_scores.npz` của `E159` để kiểm chứng xem phần còn lại là trần nhãn nhiễu Val (`G1`) hay thiếu mẫu sơ đồ nguyên lý trục đứng.
+
+### 10.4. Lệnh train Colab (`E159`)
+```bash
+!openstroke train \
+  data=/content/plumbing_v5/plumbing_v5 \
+  model=openstroke48 \
+  weights=/content/drive/MyDrive/Train/OpenStroke46_Fire3/e154_os46_fire3_v4/fold0/best.pt \
+  epochs=25 \
+  project=/content/drive/MyDrive/Train/OpenStroke48_Plumbing \
+  name=e159_os48_plumbing_v5
 ```
