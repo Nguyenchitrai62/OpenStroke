@@ -103,8 +103,10 @@ Không nới tiêu chí sau khi có số.
   name=e164c_os50_hvac_lossless_noaug
 ```
 
-Trong log phải thấy: dòng `augment ... | ribbon_aug 0.25 | heavy_pen 0.15` (E164c: không có), dòng `inputs ... ribbon_canon=False`, cache mới
-(`... features 201 pages to compute`). Sau khi có checkpoint, chấm OOD ở máy:
+Trong log phải thấy: dòng `inputs ... ribbon_canon=False`, cache mới (`features 201 pages to compute`) và dòng
+`classes [region] binary sigmoid head  (adapted: viewer_share=0.65, ribbon_aug=0.25, heavy_pen=0.15)` (hai augmentation được bật tự động sau
+khi đọc dataset, nên dòng `augment` in trước đó không có chúng). E164c: dòng `adapted` không có `ribbon_aug` / `heavy_pen`.
+Sau khi có checkpoint, chấm OOD ở máy:
 
 ```bash
 py -3.12 tools/eval_ood_hvac.py --model e164=<run>/fold0/last_deploy.pt --model e164c=<run_c>/fold0/last_deploy.pt
