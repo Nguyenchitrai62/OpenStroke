@@ -1458,3 +1458,9 @@ One factor on E128, original e12 GT19/5. Preserve the raw IoU >= .50 positive ta
 - Mốc: stress `ribbon` E155 `duct_R` 0,000 cả 5 trang OOD (lối tắt "`fs` = không phải ống").
 - Đạt: E164 stress `ribbon` `duct_R` ≥ 0,8 × `duct_R` thường của nó; stress `heavy` `bg_FP` thấp hơn E164c; Val13 không tụt quá 0,005 so với E164c.
 - Bác bỏ: E164 không hơn E164c ở stress nào. Chưa chạy GPU.
+
+## H184 (OpenStroke50 / E165 — nguồn lỗi miệng gió 0875 là mạng / công thức v49, 2026-12-01, ghi trước GPU; `docs/OPENSTROKE50.md` §6b)
+
+- Bằng chứng: E164 khởi tạo lại từ E155 vẫn nhặt 3.816 pt miệng gió `*AG` (epoch 7), E155 2 pt → không do fine-tune nối tiếp.
+- Biến: như E164 nhưng `model=openstroke48` (mạng + công thức của E155), giữ `ribbon_canon=false`, `ribbon_aug`, `heavy_pen`, `e13_v7_clean`, 12 epoch.
+- Đạt: miệng gió 0875 ≤ 500 pt, Val13 ≥ 0,940. Bác bỏ: > 1.500 pt. Chưa chạy GPU.

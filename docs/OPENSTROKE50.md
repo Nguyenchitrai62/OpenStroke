@@ -116,7 +116,42 @@ py -3.12 tools/eval_ood_hvac.py --stress heavy --model e164=... --model e164c=..
 
 ## 6. Kết quả thật
 
-Chưa chạy.
+**E164** (`F:\Downloads\e164_os50_hvac_lossless`, 12 epoch, 0,89 h, best epoch 7). Log xác nhận `ribbon_canon=False`, `adapted: ...
+ribbon_aug=0.25, heavy_pen=0.15`. OOD chấm bằng `tools/eval_ood_hvac.py` (ngưỡng 0,65, TTA ×1), kết quả ở `runs_ood/f279_b/`.
+
+| | Kỳ vọng | E155 | E164 `best` (ep 7) | E164 `last` (ep 12) |
+|---|---|---|---|---|
+| Val13 F2 nét (TTA ×8) | ≥ 0,940 | 0,9487 | **0,949** đạt | 0,946 đạt |
+| da ghép `bg_FP` | ≤ 1.000 pt | 254 | 1.459 (`ke vach` 1.338) **không đạt** | 1.442 **không đạt** |
+| 0875 miệng gió `*AG` | ≤ 500 pt | 2 | 3.816 **không đạt** | 1.384 **không đạt** |
+| `duct_R` OOD5 trung bình | ≥ 0,341 | 0,351 | 0,340 sát ngưỡng, không đạt | 0,337 không đạt |
+| stress `ribbon`: `duct_R` trung bình | ≥ 0,8 × thường | 0,000 | **0,311 = 0,92 ×** đạt | **0,306 = 0,91 ×** đạt |
+| stress `heavy`: `bg_FP` tổng | ≤ E164c và ≤ 2.834 | 4.446 | 8.276 không đạt | 3.934 không đạt (tốt hơn E155) |
+| Object F2 model only (Val13: strokes / mx / 6cls) | | | 0,880 / 0,898 / 0,875 | |
+
+Hậu kỳ app trên 2 trang user (object có ≥ 30 % nét trên layer ống / trên nền): `PDF da ghep (2)` E155 880 / 95, E164 `last` 859 / 86;
+`04.ĐHTG (1) [7]` E155 1.026 / 139, E164 `last` 1.119 / 135.
+
+Kết luận:
+- **Lối tắt "`fs` = không phải ống" đã hết:** ống xuất thành dải tam giác được giữ 91–92 % recall (E155, E163 tắt F270: 0 %). Đây là đóng
+  góp lớn nhất về tổng quát, không mất Val13.
+- **Lỗi ô đỗ xe về mức nhỏ** (1.442 pt so với 224.498 của E163) nhưng vẫn trên ngưỡng 1.000 và cao hơn E155 (254): `ribbon_aug` dạy "dải có
+  thể là ống", một ít viền ô đỗ xe (khung chữ nhật cỡ ống) bị kéo theo.
+- **Miệng gió 0875 không do fine-tune nối tiếp:** khởi tạo lại từ E155, epoch 7 đã 3.816 pt. Nguyên nhân là phần chung của E161 / E163 / E164
+  mà E155 không có (mạng OpenStroke49 + công thức 49: `style_drop_p` 0,45, `viewer_share` 0,65, loss F271), cần tách ở bản sau.
+- H182 chờ E164c. H183 (phần ribbon) đạt; phần heavy chưa đạt ngưỡng tuyệt đối.
+- App chuyển sang **E164 `last`** (F281): bền với dải tam giác, ít miệng gió hơn `best`, Val13 trong mức chấp nhận (−0,003).
+
+## 6b. Bước tiếp (đăng ký trước, chưa chạy)
+
+- **E164c** (lệnh mục 5): tách phần của `ribbon_aug` / `heavy_pen`.
+- **E165 / H184 — tách nguồn lỗi miệng gió:** cùng E164 nhưng mạng OpenStroke48 của E155 (`model=openstroke48`), cùng `ribbon_canon=false`,
+  `ribbon_aug`, `heavy_pen`, `e13_v7_clean`, 12 epoch. Đạt (nguồn là các khối / công thức v49): miệng gió 0875 ≤ 500 pt với Val13 ≥ 0,940.
+  Bác bỏ: miệng gió > 1.500 pt (nguồn là dữ liệu / công thức chung, không phải mạng v49).
+
+```bash
+!openstroke train   data=/content/hvac_v7/e13_v7_clean   model=openstroke48   weights=/content/drive/MyDrive/Train/OpenStroke48/e155_os48_hvac_v6/fold0/best.pt   epochs=12   project=/content/drive/MyDrive/Train/OpenStroke50_HVAC   name=e165_os48_hvac_lossless
+```
 
 ## 7. Điểm yếu đã biết
 
