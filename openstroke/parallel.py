@@ -25,6 +25,9 @@ def _serve(checkpoint: str, threads: int, tasks, results) -> None:
 
     torch.set_flush_denormal(True)
     pred = Predictor(checkpoint, device="cpu", threads=threads)
+    from .ribbon import set_enabled as _ribbon_set
+
+    _ribbon_set(bool(getattr(pred, "ribbon_canon", True)))   # F279: this worker reads pages as the checkpoint was trained
     results.put((READY, None, None))
     parent = mp.parent_process()
     current, page = None, None

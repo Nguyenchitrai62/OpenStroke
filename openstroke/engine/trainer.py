@@ -1120,6 +1120,8 @@ class Trainer:
         """OpenStroke28: the checkpoint remembers that its pages were read without layers (inference does the same)."""
         if bool(getattr(self.cfg, "no_layers", False)):
             model.config = {**model.config, "no_layers": True}
+        # F279: the checkpoint remembers how its pages were read (ribbon canonicalizer), inference reads them the same way
+        model.config = {**model.config, "ribbon_canon": bool(getattr(self.cfg, "ribbon_canon", False))}
         return model
 
     def run_fold(self, fold, n_folds, train_pages, val_pages, out: Path, init=None):
@@ -1234,9 +1236,12 @@ class Trainer:
                       paste_mode=str(getattr(c, "paste_mode", "region") or "region"),
                       sparse_bg=float(getattr(c, "sparse_bg", 0.0) or 0.0),
                       neg_boxes=float(getattr(c, "neg_boxes", 0.0) or 0.0),
-                      rot_free=float(getattr(c, "rot_free", 0.0) or 0.0))
+                      rot_free=float(getattr(c, "rot_free", 0.0) or 0.0),
+                      ribbon_aug=float(getattr(c, "ribbon_aug", 0.0) or 0.0),
+                      heavy_pen=float(getattr(c, "heavy_pen", 0.0) or 0.0))
         gpu_batch = (use_gpu_batch(c, device) and getattr(model, "piece", None) is None
-                     and aug.sparse_bg <= 0 and aug.neg_boxes <= 0 and aug.rot_free <= 0)   # pieces / sparse_bg / neg_boxes / rot_free run in numpy (data.augment)
+                     and aug.sparse_bg <= 0 and aug.neg_boxes <= 0 and aug.rot_free <= 0
+                     and aug.ribbon_aug <= 0 and aug.heavy_pen <= 0)   # pieces / sparse_bg / neg_boxes / rot_free run in numpy (data.augment)
         co = float(getattr(c, "coincide", 0) or 0)
         clean_iso = bool(getattr(c, "viewer_clean_iso", False))
         for p in train_pages:  # E36 coincide + OpenStroke42 Viewer V1 isolated-object hygiene (train pages only; val untouched)

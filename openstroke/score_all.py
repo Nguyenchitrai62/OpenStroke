@@ -45,6 +45,9 @@ def score_all(model: Path, data: Path, out: Path | None = None, folds: Path | No
     gpu.configure(dev, train=False)
     amp_dtype = gpu.amp_dtype(dev) if a.get("amp", True) else None   # bf16 where native, fp16 (inf / NaN -> fp32) on Turing
     m = from_config(ck["config"], weights_follow=True)
+    from .ribbon import resolve as _ribbon_resolve, set_enabled as _ribbon_set
+
+    _ribbon_set(_ribbon_resolve(ck["config"]))   # F279: read pages exactly as the checkpoint was trained
     load_weights(m, (ck.get("ema") or {}).get("module") or ck["model"])   # best.pt: EMA weights; last.pt: its "ema" entry (the scored ones)
     m.to(dev).eval()
     tta = int(tta or ck.get("tta") or 1)

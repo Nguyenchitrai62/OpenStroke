@@ -485,7 +485,9 @@ def load_or_build(npz_path, cache_dir=None, *, facing: bool = False, long_gap: b
     """``<stem>.graph.npz`` next to the page (``openstroke build-graph``) or in ``cache_dir``; built and saved if missing."""
 
     npz_path = Path(npz_path)
-    version = (GRAPH_VERSION if long_gap else "g3") + ("f1" if facing else "")
+    from .ribbon import cache_tag
+
+    version = (GRAPH_VERSION if long_gap else "g3") + cache_tag() + ("f1" if facing else "")
     name = npz_path.name.replace(".npz", f".graph.{version}.npz")
     for d in (npz_path.parent, Path(cache_dir) if cache_dir else None):
         if d is not None and (d / name).exists():

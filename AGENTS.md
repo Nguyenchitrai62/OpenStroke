@@ -39,6 +39,12 @@ Các quy tắc dưới đây thay thế những hạn chế cũ mâu thuẫn ở
       4. **Các file/ca cụ thể được user nhắc tới trong lượt prompt đó** (ví dụ `MB TH4.pdf`, ảnh lỗi chụp màn hình, trang khó nhất cùng dạng).
     - Mục tiêu tối thượng là **độ chính xác tổng quát cao nhất** trên toàn bộ hệ thống.
 
+16. **User 2026-12-01 (tổng quát trên bản vẽ lạ là mục tiêu chính, F279):** agent toàn quyền chọn / bỏ bước tiền xử lý, sửa kiến trúc hay hậu kỳ,
+    miễn pipeline mới tổng quát và xử lý tốt bản vẽ không có trong train / val. Chấp nhận F2 train / val tụt khoảng 0,5–1 % nếu bản vẽ lạ tốt hơn rõ.
+    **Tiền xử lý chỉ được trích xuất và biểu diễn không mất thông tin** (trích PDF, tách path gộp có giữ chỉ số gốc); không viết lại hình học / kiểu
+    nét của đầu vào model (lỗi F270). Bất biến với cách xuất PDF học bằng augmentation; chuẩn hóa hình dạng đầu ra làm ở hậu kỳ. Mỗi model mới
+    phải qua `tools/eval_ood_hvac.py` (OOD mù + stress) trước khi thay model đang dùng; mọi thay đổi tiền xử lý dùng chung phải chấm trên mọi hệ.
+
 10. **User 2026-11-11, điều kiện bắt buộc:** nhánh ảnh có thể tham khảo OpenOBB (repo chỉ đọc); nhánh vector phải tham khảo/đối chiếu kiến trúc SOTA vector/CAD từ bài gốc trước khi chốt. Mỗi thẻ ghi nguồn, cơ chế lấy/bỏ, thay đổi cần cho HVAC không layer, chi phí và ablation; không chỉ gắn tên SOTA hoặc lấy PQ benchmark khác làm kỳ vọng F2 HVAC. Code gốc mới phải phù hợp license; không tự import code/weights hạn chế.
 
 11. **Pilot và tốc độ (user2026-11-11):** user chạy10/20epoch đểsànglọc rồi mới fullkhoảng50. Đây làquytrình, khôngđảm bảođiểmtăngtuyếntính. GiữlịchLR/optimizer/EMA khiresume;ghi kỳvọng10ep0,60/20ep0,70/50ep0,80trướcGPU vàđánhgiálogtrướcquyếtđịnh. Tốiưu train/infercùngaccuracy;khôngcắtthôngtin/giảmkiếntrúc đểclaimnhanh. User yêu cầukhôngchạytest/modelCPUthêmtrongphiênnày;đẩycodeđãcóvàđưalệnhColab.
@@ -361,7 +367,15 @@ Lưu ý F45: số pipeline đã qua logic hậu kỳ của AI_Takeoff; số mặ
   - Chấm lại 9 model lịch sử `E114–E126` + Oracle (0 GPU, `research/probes/rescore_relabel_v2.py`): `openstroke31` thắng áp đảo — `E122` nét GT5 0,931 / `val8` 0,910, `PureObj(mx)` GT5 **0,833** / `val8` **0,793**; `E123` `PureObj(mx)` **0,800 / 0,803**; `E124` `PureObj(mx)` **0,798 / 0,814**; 6-lớp `E122` (`viewer=True`) GT5 0,825 / `val8` 0,526→**0,613** (nút thắt hậu kỳ là `Chân rẽ` hở đầu R 0,338 và `faces_train5` cũ).
   - Đóng gói `datasets/e13_v2` (201 trang: 188 train = 20 GT + 168 Viewer sạch, 13 val = 5 GT5 + 8 Viewer8 sạch; kèm `folds_gt20.json`) → `datasets/openstroke_e13_v2_data.zip` (721,9 MB), viết thẻ `docs/OPENSTROKE40.md` (H159–H161: E140/E140c/E141/E142). Chờ user chạy Colab và gửi log.
 
+- [ ] **OpenStroke50 / E164–E164c (2026-12-01, F279, H182–H183; user: toàn quyền, ưu tiên tổng quát trên bản vẽ lạ hơn điểm Val, chấp nhận tụt ~0,5–1 %):**
+  E163 nhặt 78 % viền ô đỗ xe trên `PDF da ghep (2).pdf` vì F270 (gộp dải tam giác, viết cho PLUMBING) viết lại đầu vào mọi hệ; tắt khi chạy → 0 %.
+  Lỗi thứ hai: miệng gió 0875 tăng theo epoch fine-tune nối tiếp (E155 2 pt → E163 3.766 pt), không do khối v49. Sửa: `ribbon_canon` theo từng
+  checkpoint (mới mặc định tắt, OpenStroke49 cũ = bật), `ribbon_aug` + `heavy_pen` (augmentation không nhìn nhãn), khởi tạo lại từ E155 12 epoch.
+  Đánh giá mù `tools/eval_ood_hvac.py` (+ `--stress ribbon|heavy`). Thẻ `docs/OPENSTROKE50.md`. Chờ user chạy E164 / E164c.
+
 ## 9. Nhật ký
+
+- 2026-12-01: F279 E163 kém trên bản vẽ lạ: F270 viết lại dải tam giác thành nét dày (ô đỗ xe = ống) và fine-tune nối tiếp học thuộc (miệng gió 0875). `ribbon_canon` theo checkpoint, `ribbon_aug`, `heavy_pen`, công cụ OOD mù + stress, thẻ OpenStroke50 (E164 / E164c), test `tests/test_f279_ribbon.py`. Tiền xử lý từ nay chỉ trích xuất + bước không mất thông tin (user).
 
 - 2026-12-01: F278 hậu kỳ FIRE chấm Live trên mọi trang có điểm của e162 (Val 13 + 67 trang Train chạy CPU TTA×1 + OOD), user: số hậu kỳ phải tính toàn bộ file, không chỉ Val. Thêm luật ô chữ cho hysteresis (`GLYPH_MAX_DIAG = 8`, `SYMBOL_MIN_SEGS = 3`) và `chain_ratio = 0,05`: Train main/branch 0,909/0,910 → 0,935/0,951, fitting đúng loại 0,751 → 0,903; Val 0,926/0,932 → 0,927/0,933; âm tính 31/31 sạch. Công cụ `tools/eval_fire_postproc_all.py`, `tools/fire_error_groups.py`. Chưa commit.
 

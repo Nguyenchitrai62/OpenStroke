@@ -27,7 +27,60 @@ Idempotent: calling it on an already-canonicalized dict converts 0 shapes in O(1
 
 from __future__ import annotations
 
+import contextlib
+import os
+
 import numpy as np
+
+# ---------------------------------------------------------------------------------------------------------------
+# F279 (2026-12-01): the canonicalizer is a per-model setting, not a global truth.
+# It rewrites model input (geometry, type, width), so a model must see at inference exactly what it saw in training.
+# E163 (HVAC, trained with it) turned triangulated parking-stripe ribbons into 1.08 pt closed strokes and called 78 % of
+# them ducts on an unseen basement plan; with it off the same checkpoint picked 0 %. New runs default to OFF
+# (lossless input; the representation invariance is taught by the ``ribbon_aug`` augmentation instead).
+# ``OPENSTROKE_RIBBON_CANON`` = 1 / 0 sets the process default (child processes inherit it); ``enabled(flag)`` scopes it.
+# ---------------------------------------------------------------------------------------------------------------
+_ENV = "OPENSTROKE_RIBBON_CANON"
+
+
+def is_enabled() -> bool:
+    """Current process setting (default ON for backward compatibility of tools that never set it)."""
+    return os.environ.get(_ENV, "1").strip().lower() not in ("0", "false", "off", "no")
+
+
+def set_enabled(flag: bool) -> None:
+    """Set the process-wide setting; inherited by worker processes started afterwards."""
+    os.environ[_ENV] = "1" if flag else "0"
+
+
+@contextlib.contextmanager
+def enabled(flag: bool):
+    """Scope the setting (e.g. one predictor among several in the same process)."""
+    old = os.environ.get(_ENV)
+    set_enabled(flag)
+    try:
+        yield
+    finally:
+        if old is None:
+            os.environ.pop(_ENV, None)
+        else:
+            os.environ[_ENV] = old
+
+
+def cache_tag() -> str:
+    """Suffix for feature / graph cache names: pages built with the canonicalizer off never collide with canonical ones."""
+    return "" if is_enabled() else "r0"
+
+
+def resolve(config: dict | None) -> bool:
+    """Setting a checkpoint was trained with: ``config["ribbon_canon"]`` when recorded (runs from F279 on), otherwise the
+    legacy rule: OpenStroke49 checkpoints (E160 / E161 / E162 / E163) were all trained after F270 with it ON; earlier
+    architectures (E155 and before) were trained without it."""
+    cfg = config or {}
+    if "ribbon_canon" in cfg and cfg["ribbon_canon"] is not None:
+        return bool(cfg["ribbon_canon"])
+    return str(cfg.get("arch", "")) == "openstroke49" or any(
+        bool(cfg.get(k)) for k in ("poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate"))
 
 #: Maximum ribbon width (pt) to collapse back into a 1D stroked polyline.
 #: Wide enough for all AutoCAD wide polylines (0.15-2.5 pt) while strictly below 2D HVAC ducts / walls.
@@ -153,6 +206,8 @@ def canonicalize_triangulated_ribbons(raw) -> tuple[dict | object, int]:
 
     Returns ``(raw, 0)`` directly (zero copy) if no shapes qualify or required fields are absent.
     """
+    if not is_enabled():
+        return raw, 0
     keys = raw.files if hasattr(raw, "files") else raw
     if "type_code" not in keys or "segments" not in keys or "shape_offsets" not in keys:
         return raw, 0

@@ -1,0 +1,8 @@
+{
+  "_note": "Proxy GT for tools/eval_ood_hvac.py (F279): regexes on PDF layer names. duct = duct / fitting layers (targets); ignore = duct text, equipment, diffusers, sensors (neither target nor background). Everything else is background. Proxy only: layers are not human GT.",
+  "PDF_da_ghep": {"duct": ["AC - Duct"], "ignore": ["AC - Text", "Fan", "CO SENSOR"]},
+  "0875_MVAC": {"duct": ["MVAC-(FAD|EAD|SAD|RAD)$"], "ignore": ["-TXT", "Equip", "MVAC-FAC", "DRAIN"]},
+  "9062": {"duct": ["M-_MEVS(EXHA|PRESS|FRES|SPUR|KITC)", "M-_ACON(PREC|SUPP|RETN)"], "ignore": ["DF", "EQ", "ACCES", "ANOT", "TEXT"]},
+  "M_MH_2000": {"duct": ["M-_MEVS(EXHA|PRESS|FRES|SPUR|KITC)", "M-_ACON(PREC|SUPP|RETN)"], "ignore": ["DF", "EQ", "ACCES", "ANOT", "Hvac", "RISER", "OPENING", "DWAT"]},
+  "MB_TH4": {"duct": ["CDC-ACMV-(SE|B\\.SA|B\\.EA|PA)", "Duct with insulation"], "ignore": ["TEXT", "-EQ", "FAN", "CO SENSOR", "PS & SE"]}
+}

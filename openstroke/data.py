@@ -392,9 +392,17 @@ def page_from_npz(npz: Path, stem: str, mode: str, graph: bool | str = False, gr
     return attach_graph(page, npz, n_shapes, graph_cache, facing=graph in ("continuation", "facing")) if graph else page
 
 
+def page_cache_name(stem: str, no_layers: bool = False) -> str:
+    """Feature cache file of a page; F279: pages read with the ribbon canonicalizer off get their own name."""
+    from .ribbon import cache_tag
+
+    tag = cache_tag()
+    return f"{stem}.{DATA_VERSION}{tag}{'.nl' if no_layers else ''}.npz"
+
+
 def load_page(data: Path, stem: str, mode: str, cache: Path, graph: bool | str = False, no_layers: bool = False,
               *, pieces: bool = True) -> Page:
-    f = Path(cache) / f"{stem}.{DATA_VERSION}{'.nl' if no_layers else ''}.npz"
+    f = Path(cache) / page_cache_name(stem, no_layers)
     npz = Path(data) / f"{stem}.npz"
     if f.exists():
         z = np.load(f)
@@ -441,6 +449,10 @@ class Augment:
     #: F271: probability of continuous non-orthogonal rotation theta in [-45, +45] deg (paired with rot90 covers full 360 deg
     #: for 45-deg wing plans & tilted factories while updating xy, pts, dir_cos2/sin2, and rotated bbox geometry exactly)
     rot_free: float = 0.0
+    #: F279: probability of redrawing 25-60 % of the window's stroke styles as real triangulated wide-polyline ribbons (label-blind)
+    ribbon_aug: float = 0.0
+    #: F279: probability of making 1-2 random stroke styles the heaviest pen of the window (label-blind)
+    heavy_pen: float = 0.0
 
 
 def _page_ctx_6d(page: Page, sl: slice) -> np.ndarray:
@@ -1493,6 +1505,235 @@ def inject_neg_boxes(w: dict, rng: np.random.Generator) -> dict:
     return out
 
 
+#: F279: columns ``_synth_shape_row`` computes from the new geometry (everything else -- draw order, page / style / neighbour
+#: context -- stays the shape's own)
+_RIBBON_COLS = np.array(sorted({_I[k] for k in (
+    "log_len", "log_bbox_w", "log_bbox_h", "log_bbox_diag", "elong", "fill_ratio", "dir_cos2", "dir_sin2", "dir_coherence",
+    "log_nseg", "frac_l", "frac_c", "frac_re", "frac_qu", "closed_ends", "type_s", "type_f", "type_fs", "log_width",
+    "stroke_r", "stroke_g", "stroke_b", "has_stroke", "fill_r", "fill_g", "fill_b", "has_fill", "stroke_opacity",
+    "fill_opacity", "close_path", "dashed")}), dtype=np.int64)
+
+
+def _polyline_vertices(p: np.ndarray, arc_len: float | None = None, tol_deg: float = 3.0) -> np.ndarray:
+    """Corner vertices of a stroke known only by its ``SHAPE_POINTS`` arc-length samples (features.shape_points samples at
+    (k + 0.5) / P): drops repeated and collinear samples, puts the two ends back half a step out and the corners back where
+    the samples cut them."""
+    keep = [p[0]]
+    for q in p[1:]:
+        if np.hypot(*(q - keep[-1])) > 1e-3:
+            keep.append(q)
+    if len(keep) < 2:
+        return np.asarray(keep)
+    step = (float(arc_len) / len(p)) if arc_len else float(np.median([np.hypot(*(b - a)) for a, b in zip(keep[:-1], keep[1:])]))
+    if len(keep) >= 3:
+        head = _end_with_corner(keep[0], keep[1], keep[2], step)
+        tail = _end_with_corner(keep[-1], keep[-2], keep[-3], step)
+        keep = head + keep[1:-1] + tail[::-1]
+    else:
+        d = keep[1] - keep[0]
+        n = max(np.hypot(*d), 1e-9)
+        keep = [keep[0] - d / n * 0.5 * step, keep[1] + d / n * 0.5 * step]
+    v = [keep[0]]
+    cos_t = np.cos(np.deg2rad(tol_deg))
+    for i in range(1, len(keep) - 1):
+        a, b = keep[i] - v[-1], keep[i + 1] - keep[i]
+        na, nb = np.hypot(*a), np.hypot(*b)
+        if na < 1e-9 or nb < 1e-9 or float(a @ b) / (na * nb) < cos_t:
+            v.append(keep[i])
+    v.append(keep[-1])
+    return _restore_corners(np.asarray(v), step)
+
+
+def _end_with_corner(s0: np.ndarray, s1: np.ndarray, s2: np.ndarray, step: float) -> list:
+    """The end sample ``s0`` sits half a step from the true end; when a corner lies between ``s0`` and ``s1`` it is on the
+    line of ``s2 -> s1`` at the distance ``u`` where the path ``s0 -> corner -> s1`` is one step long. Returns [end, corner]."""
+    e = s1 - s2
+    ne = np.hypot(*e)
+    d = s0 - s1
+    if ne < 1e-9:
+        u = 0.0
+    else:
+        e = e / ne
+        den = 2.0 * (step - float(d @ e))   # |s0 - (s1 + u e)| = step - u
+        u = (step * step - float(d @ d)) / den if abs(den) > 1e-9 else 0.0
+        u = float(np.clip(u, 0.0, step))
+    c = s1 + (e * u if ne >= 1e-9 else 0.0)
+    r = s0 - c
+    nr = np.hypot(*r)
+    if nr < 1e-9:
+        return [s0, c]
+    end = c + r / nr * (nr + 0.5 * step)
+    return [end, c]
+
+
+def _restore_corners(v: np.ndarray, step: float) -> np.ndarray:
+    """A corner between two samples shows up as a chamfer no longer than one sample step; put the corner back at the
+    intersection of the two sides."""
+    pts = [p for p in v]
+    i = 1
+    while i < len(pts) - 2:
+        a0, a1, b0, b1 = pts[i - 1], pts[i], pts[i + 1], pts[i + 2]
+        da, db = a1 - a0, b1 - b0
+        la, lc, lb = np.hypot(*da), np.hypot(*(b0 - a1)), np.hypot(*db)
+        den = da[0] * db[1] - da[1] * db[0]
+        if lc <= 1.02 * step and abs(den) > 0.05 * la * lb:
+            t = ((b0[0] - a0[0]) * db[1] - (b0[1] - a0[1]) * db[0]) / den
+            q = a0 + t * da
+            if np.hypot(*(q - a1)) <= 1.2 * lc and np.hypot(*(q - b0)) <= 1.2 * lc:
+                pts[i:i + 2] = [q]
+        i += 1
+    return np.asarray(pts)
+
+
+def triangulated_ribbon(vertices: np.ndarray, half_width: float) -> np.ndarray:
+    """(6 * (V-1), 4) segments of an AutoCAD wide polyline as PDF exporters write it (F270 doc): every polyline segment becomes a
+    quad split by its diagonal into two closed 3-segment triangles."""
+    out = []
+    for a, b in zip(vertices[:-1], vertices[1:]):
+        d = b - a
+        n = np.hypot(*d)
+        if n < 1e-6:
+            continue
+        o = np.array([-d[1], d[0]]) / n * half_width
+        al, ar, bl, br = a + o, a - o, b + o, b - o
+        for t in ((al, ar, bl), (ar, br, bl)):
+            out += [(*t[0], *t[1]), (*t[1], *t[2]), (*t[2], *t[0])]
+    return np.asarray(out, dtype=np.float64).reshape(-1, 4)
+
+
+def _ribbon_rows_batch(segs: np.ndarray, rgb: np.ndarray, n_pts: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Vectorized ``_synth_shape_row(..., log_w=0, close_path=False, has_fill=True)`` for N shapes of M segments each
+    (``segs`` (N, M, 4)); returns (rows (N, F), xy (N, 2), pts (N, P, 2)) with the pipeline's own point sampler."""
+    n, m = segs.shape[:2]
+    dx = segs[..., 2] - segs[..., 0]
+    dy = segs[..., 3] - segs[..., 1]
+    sl = np.hypot(dx, dy)
+    L = sl.sum(1)
+    p_all = segs.reshape(n, -1, 2)
+    lo, hi = p_all.min(1), p_all.max(1)
+    bw, bh = hi[:, 0] - lo[:, 0], hi[:, 1] - lo[:, 1]
+    diag = np.hypot(bw, bh)
+    xy = (lo + hi) * 0.5
+    ang = np.arctan2(dy, dx)
+    c2, s2 = (sl * np.cos(2 * ang)).sum(1), (sl * np.sin(2 * ang)).sum(1)
+    mag = np.hypot(c2, s2)
+    ok = mag > 1e-12
+    rows = np.zeros((n, N_FEATURES), np.float32)
+    rows[:, _I["log_len"]] = np.log1p(L)
+    rows[:, _I["log_bbox_w"]] = np.log1p(bw)
+    rows[:, _I["log_bbox_h"]] = np.log1p(bh)
+    rows[:, _I["log_bbox_diag"]] = np.log1p(diag)
+    rows[:, _I["elong"]] = np.minimum(bw, bh) / np.maximum(np.maximum(bw, bh), 1e-6)
+    rows[:, _I["fill_ratio"]] = L / np.maximum(diag, 1e-6) / 10.0
+    rows[:, _I["dir_cos2"]] = np.where(ok, c2 / np.where(ok, mag, 1.0), 0.0)
+    rows[:, _I["dir_sin2"]] = np.where(ok, s2 / np.where(ok, mag, 1.0), 0.0)
+    rows[:, _I["dir_coherence"]] = mag / np.maximum(L, 1e-9)
+    rows[:, _I["log_nseg"]] = np.log1p(m)
+    rows[:, _I["frac_l"]] = 1.0
+    rows[:, _I["closed_ends"]] = (np.hypot(segs[:, 0, 0] - segs[:, -1, 2], segs[:, 0, 1] - segs[:, -1, 3]) < 1e-3).astype(np.float32)
+    rows[:, _I["type_fs"]] = 1.0
+    rows[:, FILL] = rgb
+    rows[:, HAS_FILL] = 1.0
+    rows[:, STROKE] = rgb
+    rows[:, HAS_STROKE] = 1.0
+    rows[:, _I["stroke_opacity"]] = 1.0
+    rows[:, _I["fill_opacity"]] = 1.0
+    off = np.arange(n + 1, dtype=np.int64) * m
+    pts = shape_points(segs.reshape(-1, 4).astype(np.float32), off, n_pts)
+    return rows, xy, pts
+
+
+def ribbonize_window(w: dict, rng: np.random.Generator, *, max_shapes: int = 4000) -> dict:
+    """F279 (label-blind): redraw 25-60 % of the window's straight-stroke styles as real triangulated wide-polyline ribbons
+    (``type='fs'``, width 0, exact triangle geometry, 0.3-2.5 pt wide), the way AutoCAD / Foxit export ``PLINE`` with a global
+    width. Ducts, pipes and background are converted alike, so the label never depends on how the exporter wrote the line --
+    the invariance F270 forced by rewriting the input, learned instead (model input stays lossless). Without it E155 picks 0 %
+    of the ducts of a page whose ducts are exported as ribbons (``eval_ood_hvac.py --stress ribbon``). At most ``max_shapes``
+    shapes per window (longer shapes first, by length-weighted sampling) keep the CPU cost bounded."""
+    x, xy, pts = w["x"], w["xy"], w["pts"]
+    cand = ((x[:, TYPE_COLS[0]] > 0.5) & (x[:, HAS_STROKE] > 0.5) & (x[:, HAS_FILL] < 0.5)
+            & (x[:, _I["frac_l"]] > 0.95) & (x[:, _I["log_len"]] > np.log1p(4.0)))
+    idx = np.flatnonzero(cand)
+    if len(idx) < 4:
+        return w
+    sid = style_ids(x[idx])
+    groups = np.unique(sid)
+    k = max(1, int(round(len(groups) * float(rng.uniform(0.25, 0.60)))))
+    chosen = rng.choice(groups, size=min(k, len(groups)), replace=False)
+    sel = idx[np.isin(sid, chosen)]
+    if len(sel) > max_shapes:
+        wts = np.expm1(np.clip(x[sel, _I["log_len"]].astype(np.float64), 0.0, 12.0))
+        sel = rng.choice(sel, size=max_shapes, replace=False, p=wts / wts.sum())
+    n_pts = pts.shape[1]
+    sid_sel = style_ids(x[sel])
+    ug, ginv = np.unique(sid_sel, return_inverse=True)
+    hw_g = 0.5 * np.exp(rng.uniform(np.log(0.3), np.log(2.5), len(ug)))   # one ribbon width per style
+    # fast path: straight strokes (all samples on one line: most duct walls / pipes) -> one quad, vectorized
+    P = xy[sel].astype(np.float64)[:, None, :] + pts[sel].astype(np.float64)
+    d = P[:, -1] - P[:, 0]
+    nd = np.hypot(d[:, 0], d[:, 1])
+    u = d / np.maximum(nd, 1e-9)[:, None]
+    off_line = np.abs((P[..., 0] - P[:, :1, 0]) * u[:, None, 1] - (P[..., 1] - P[:, :1, 1]) * u[:, None, 0]).max(1)
+    straight = (nd > 1e-6) & (off_line < 0.05)
+    if straight.any():
+        ids = np.flatnonzero(straight)
+        arc = np.expm1(np.clip(x[sel[ids], _I["log_len"]].astype(np.float64), 0.0, 12.0))
+        half_step = 0.5 * arc / n_pts
+        a = P[ids, 0] - u[ids] * half_step[:, None]
+        b = P[ids, -1] + u[ids] * half_step[:, None]
+        o = np.stack([-u[ids, 1], u[ids, 0]], 1) * hw_g[ginv[ids]][:, None]
+        al, ar, bl, br = a + o, a - o, b + o, b - o
+        seg6 = np.stack([np.c_[al, ar], np.c_[ar, bl], np.c_[bl, al], np.c_[ar, br], np.c_[br, bl], np.c_[bl, ar]], 1)
+        rows, cxy, cpts = _ribbon_rows_batch(seg6, x[sel[ids]][:, STROKE].astype(np.float32), n_pts)
+        tgt = sel[ids]
+        x[np.ix_(tgt, _RIBBON_COLS)] = rows[:, _RIBBON_COLS]
+        xy[tgt] = cxy.astype(xy.dtype)
+        pts[tgt] = cpts.astype(pts.dtype)
+    half = {g: float(hw_g[j]) for j, g in enumerate(ug)}
+    for i, g in zip(sel[~straight], sid_sel[~straight]):
+        arc = float(np.expm1(np.clip(x[i, _I["log_len"]], 0.0, 12.0)))
+        v = _polyline_vertices(xy[i].astype(np.float64) + pts[i].astype(np.float64), arc)
+        if len(v) < 2:
+            continue
+        segs = triangulated_ribbon(v, half[g])
+        if not len(segs):
+            continue
+        rgb = x[i, STROKE].astype(np.float32)
+        row, cxy, _, _ = _synth_shape_row(segs, rgb, 0.0, False, n_pts, has_fill=True)
+        x[i, _RIBBON_COLS] = row[_RIBBON_COLS]
+        xy[i] = cxy.astype(xy.dtype)
+        # the pipeline's own sampler (features.shape_points: (k + 0.5) / P), so the points match a real exported ribbon
+        pts[i] = shape_points(segs.astype(np.float32), np.array([0, len(segs)]), n_pts)[0].astype(pts.dtype)
+    return w
+
+
+def heavy_pen_window(x: np.ndarray, rng: np.random.Generator) -> None:
+    """F279 (label-blind, in place): 1-2 random stroke styles become the heaviest pen of the window (1.15-2.5x the current
+    maximum width). ``restyle_robust`` keeps duct >= background width order in 2D region mode, so a model trained only on it
+    learns 'thickest closed outline = duct' and fails on drawings with heavy background pens (parking stripes, walls)."""
+    hs = x[:, HAS_STROKE] > 0.5
+    if int(hs.sum()) < 4:
+        return
+    idx = np.flatnonzero(hs)
+    sid = style_ids(x[idx])
+    groups = np.unique(sid)
+    if len(groups) < 2:
+        return
+    w_max = float(np.expm1(np.clip(x[idx, LOG_WIDTH].astype(np.float64), 0.0, 10.0)).max()) / 10.0
+    w_max = max(w_max, 0.25)
+    k = int(rng.integers(1, min(2, len(groups)) + 1))
+    for g in rng.choice(groups, size=k, replace=False):
+        new_w = w_max * float(rng.uniform(1.15, 2.5))
+        x[idx[sid == g], LOG_WIDTH] = np.float32(np.log1p(10.0 * new_w))
+    s2 = style_ids(x)
+    ns = int(s2.max()) + 1
+    L_w = np.expm1(np.clip(x[:, _I["log_len"]].astype(np.float64), 0.0, 12.0))
+    scnt = np.bincount(s2, minlength=ns).astype(np.float64)
+    slen = np.bincount(s2, weights=L_w, minlength=ns)
+    x[:, _I["style_shape_share"]] = (scnt[s2] / max(len(x), 1)).astype(x.dtype)
+    x[:, _I["style_len_share"]] = (slen[s2] / max(float(L_w.sum()), 1e-6)).astype(x.dtype)
+
+
 def augment(w: dict, aug: Augment, rng: np.random.Generator) -> dict:
     x, xy, pts = w["x"], w["xy"], w["pts"]
     oc = w.get("octr")  # E62: object centres move with the shapes
@@ -1524,6 +1765,9 @@ def augment(w: dict, aug: Augment, rng: np.random.Generator) -> dict:
         for j in LOG_LENGTH_FEATURES:
             x[:, j] = np.log1p(np.expm1(x[:, j]) * s)
         x[:, LOG_WIDTH] = np.log1p(np.expm1(x[:, LOG_WIDTH]) * s)
+    if aug.ribbon_aug > 0 and rng.random() < aug.ribbon_aug:   # F279: before colours / widths, so restyle treats ribbons like any shape
+        w = ribbonize_window(w, rng)
+        x, xy, pts = w["x"], w["xy"], w["pts"]
     if rng.random() < aug.color:
         perm = rng.permutation(3)
         x[:, STROKE] = x[:, STROKE][:, perm]
@@ -1537,6 +1781,8 @@ def augment(w: dict, aug: Augment, rng: np.random.Generator) -> dict:
             restyle_order(x, rng)
         else:
             restyle(x, rng)
+    if aug.heavy_pen > 0 and rng.random() < aug.heavy_pen:   # F279: after restyle (which keeps duct >= background width order)
+        heavy_pen_window(x, rng)
     if aug.restyle_mode in ("robust", "line", "fire"):
         # Universal 100% draw-order invariance across BOTH 2D region & 1D line CAD primitives
         # (breaks `seqno_rank > 0.7 => foreground` shortcut regardless of CAD/PDF exporter order)

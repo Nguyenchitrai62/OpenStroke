@@ -123,7 +123,7 @@ INHERIT = ("batch", "window", "val_batch", "lr0", "lrf", "cos_lr", "warmup_epoch
            "tta", "amp", "pos_weight", "poly", "alpha", "lovasz", "fliplr", "rot90", "rot_free", "scale", "color", "gray", "restyle", "restyle_mode",
            "drop_tokens", "paste", "paste_mode", "sparse_bg", "neg_boxes", "viewer_clean_iso", "pdf_balance",
            "modes", "no_layers", "viewer_share", "plumbing_share", "feature_drop", "pool_by", "layer_loss", "obj_loss", "edge_loss", "piece_loss", "group_loss", "select_by", "closure",
-           "coincide", "img_ppt", "img_max_px", "img_aux", "mode_input", "drop_path", "style_drop_p")
+           "coincide", "img_ppt", "img_max_px", "img_aux", "mode_input", "drop_path", "style_drop_p", "ribbon_aug", "heavy_pen")
 #: Architecture switches read back from a checkpoint's config (what the network really is), for the log and args.json.
 ARCH_KEYS = ("image_branch", "img_lum", "img_fpn", "img_cad", "img_cad_v2", "img_backbone", "no_layers", "layer_head", "obj_head", "mode_input", "layer_names",
              "group_context", "relations", "pool_by", "rel_attn", "edge_head", "edge_pairs", "piece_head", "region_head", "continuation", "stroke_context", "group_head", "facing_edges", "graph_topo", "graph_topo_v2", "graph_topo_v3", "graph_topo_fire", "graph_topo_uni", "edge_style", "path_conv", "ep_img", "edge_geo_v2", "edge_evol", "style_global", "topo_diffuse", "poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate", "style_drop_p", "stroke_classes")
@@ -263,6 +263,16 @@ def add_args(ap) -> None:
       help="OpenStroke32: region = a square of another page around a GT object (E123); fg = this window's background + another page's GT objects (E124); both = either")
     a("--sparse-bg", type=float, default=0.0, help="OpenStroke42: probability of dropping 60-95% of background shapes (architecture-stripped OOD invariance)")
     a("--neg-boxes", type=float, default=0.0, help="OpenStroke42: probability of injecting same-style isolated hard-negative boxes / diffusers / louver grilles")
+    a("--ribbon-canon", default="false",
+      help="F279: rewrite AutoCAD triangulated thin ribbons into 1D strokes before the model (F270). Off by default: model input stays "
+           "lossless and ribbon_aug teaches the invariance; the checkpoint records the setting and inference reads pages the same way")
+    a("--ribbon-aug", type=float, default=None,
+      help="F279: probability per window of redrawing 25-60%% of the stroke styles as real AutoCAD triangulated wide-polyline ribbons "
+           "(label-blind, exact triangle geometry). Default: 0.25 for openstroke46+ (auto), else 0")
+    a("--heavy-pen", type=float, default=None,
+      help="F279: probability per window of making 1-2 random stroke styles the heaviest pen of the window (label-blind; breaks the "
+           "'thickest pen = duct' shortcut on drawings whose background is drawn heavier than the ducts). Default: 0.15 for 2D region "
+           "runs of openstroke46+ (auto), else 0")
     a("--viewer-clean-iso", default="false", help="OpenStroke42: ignore loss (lw=0) on isolated 0-neighbor fittings / small boxes on Viewer V1 train pages only")
     # architecture
     a("--layer-pool", default="true")
@@ -470,7 +480,7 @@ def finalize(args):
     args.arch = arch
     if not isinstance(args.feature_drop, list):
         args.feature_drop = [f.strip() for f in str(args.feature_drop or "").split(",") if f.strip()]
-    for k in ("gt_only", "pdf_balance", "hard_pairs", "region_recoverable", "cos_lr", "tta", "amp", "rot90", "layer_pool", "mode_input", "layer_names", "group_context", "layer_head", "layer_head_names", "image_branch", "img_pretrained", "img_lum", "img_fpn", "img_cad", "img_cad_v2", "obj_head", "no_layers", "edge_head", "edge_pairs", "piece_head", "region_head", "continuation", "stroke_context", "group_head", "facing_edges", "graph_topo", "graph_topo_v2", "graph_topo_v3", "graph_topo_fire", "graph_topo_uni", "edge_style", "path_conv", "ep_img", "edge_geo_v2", "edge_evol", "style_global", "topo_diffuse", "poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate", "viewer_clean_iso"):
+    for k in ("gt_only", "pdf_balance", "hard_pairs", "region_recoverable", "cos_lr", "tta", "amp", "rot90", "layer_pool", "mode_input", "layer_names", "group_context", "layer_head", "layer_head_names", "image_branch", "img_pretrained", "img_lum", "img_fpn", "img_cad", "img_cad_v2", "obj_head", "no_layers", "edge_head", "edge_pairs", "piece_head", "region_head", "continuation", "stroke_context", "group_head", "facing_edges", "graph_topo", "graph_topo_v2", "graph_topo_v3", "graph_topo_fire", "graph_topo_uni", "edge_style", "path_conv", "ep_img", "edge_geo_v2", "edge_evol", "style_global", "topo_diffuse", "poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate", "viewer_clean_iso", "ribbon_canon"):
         setattr(args, k, _bool(getattr(args, k)))
     args.stroke_classes = _parse_stroke_classes(getattr(args, "stroke_classes", "auto"))
     if isinstance(getattr(args, "class_names", None), str):
@@ -514,10 +524,10 @@ def build_cache(data: Path, entries, cache: Path, graph: bool, no_layers: bool, 
     run on a fresh cache took 4 min one page at a time, silently). Same files as load_page writes; pages already cached are skipped."""
     from concurrent.futures import ProcessPoolExecutor
 
-    from .data import DATA_VERSION
+    from .data import page_cache_name
 
     todo = [(data, s, m, cache, graph, no_layers, pieces) for s, _, m in entries
-            if not (Path(cache) / f"{s}.{DATA_VERSION}{'.nl' if no_layers else ''}.npz").exists()]
+            if not (Path(cache) / page_cache_name(s, no_layers)).exists()]
     if not todo:
         return
     n = workers or max(1, min(8, (os.cpu_count() or 2) - 1, len(todo)))
@@ -581,7 +591,7 @@ def _child_args(args):
     ap = argparse.ArgumentParser()
     add_args(ap)
     ns = argparse.Namespace(**{**vars(ap.parse_args([])), **prev})
-    for k in ("gt_only", "pdf_balance", "hard_pairs", "region_recoverable", "cos_lr", "tta", "amp", "rot90", "layer_pool", "mode_input", "layer_names", "group_context", "layer_head", "layer_head_names", "image_branch", "img_pretrained", "img_lum", "img_fpn", "img_cad", "img_cad_v2", "obj_head", "no_layers", "edge_head", "edge_pairs", "piece_head", "region_head", "continuation", "stroke_context", "group_head", "facing_edges", "graph_topo", "graph_topo_v2", "graph_topo_v3", "graph_topo_fire", "graph_topo_uni", "edge_style", "path_conv", "ep_img", "edge_geo_v2", "edge_evol", "style_global", "topo_diffuse", "poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate", "viewer_clean_iso"):
+    for k in ("gt_only", "pdf_balance", "hard_pairs", "region_recoverable", "cos_lr", "tta", "amp", "rot90", "layer_pool", "mode_input", "layer_names", "group_context", "layer_head", "layer_head_names", "image_branch", "img_pretrained", "img_lum", "img_fpn", "img_cad", "img_cad_v2", "obj_head", "no_layers", "edge_head", "edge_pairs", "piece_head", "region_head", "continuation", "stroke_context", "group_head", "facing_edges", "graph_topo", "graph_topo_v2", "graph_topo_v3", "graph_topo_fire", "graph_topo_uni", "edge_style", "path_conv", "ep_img", "edge_geo_v2", "edge_evol", "style_global", "topo_diffuse", "poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate", "viewer_clean_iso", "ribbon_canon"):
         setattr(ns, k, _bool(getattr(ns, k)))
     ns.stroke_classes = _parse_stroke_classes(getattr(ns, "stroke_classes", 1))
     ns.child, ns.fold, ns.parallel, ns.workers = args.child, str(args.child), 1, args.workers
@@ -836,6 +846,14 @@ def adapt_dataset_heads(args, manifest: dict, pages: dict, say) -> None:
             args.viewer_share = 0.65
             adapted.append("viewer_share=0.65")
 
+    # F279: lossless input + representation invariance by augmentation (all primitives); heavy pens only matter for 2D regions
+    if is_uni and getattr(args, "ribbon_aug", None) is None:
+        args.ribbon_aug = 0.25
+        adapted.append("ribbon_aug=0.25")
+    if is_uni and prim == "region" and getattr(args, "heavy_pen", None) is None:
+        args.heavy_pen = 0.15
+        adapted.append("heavy_pen=0.15")
+
     if args.stroke_classes > 1:
         say(f"classes [{prim}] dynamic output head: K={args.stroke_classes} {args.class_names}"
             + (f"  (adapted: {', '.join(adapted)})" if adapted else ""))
@@ -870,6 +888,10 @@ def main_train(args) -> int:
             if k not in ("resume", "parallel", "child", "workers", "device", "out", "exist_ok", "val_batch"):
                 setattr(args, k, v)
         args.region_recoverable = prev.get("region_recoverable", False)
+        if "ribbon_canon" not in prev:   # F279: runs older than the setting read pages as their architecture did
+            from .ribbon import resolve as _ribbon_resolve
+
+            args.ribbon_canon = _ribbon_resolve({"arch": prev.get("arch") or prev.get("model"), **prev})
         if fixed_schedule and requested_epochs is not None:
             if requested_epochs < prev["epochs"] or requested_epochs > 50:
                 raise ValueError("The 50-epoch schedule expects the same or a larger epoch budget up to 50")
@@ -983,11 +1005,14 @@ def main_train(args) -> int:
         + (f" | page mix {args.paste} ({getattr(args, 'paste_mode', 'region')})" if getattr(args, "paste", 0) else "")
         + (f" | sparse_bg {args.sparse_bg}" if getattr(args, "sparse_bg", 0) else "")
         + (f" | neg_boxes {args.neg_boxes}" if getattr(args, "neg_boxes", 0) else "")
+        + (f" | ribbon_aug {args.ribbon_aug}" if getattr(args, "ribbon_aug", 0) else "")
+        + (f" | heavy_pen {args.heavy_pen}" if getattr(args, "heavy_pen", 0) else "")
         + (" | viewer_clean_iso" if getattr(args, "viewer_clean_iso", False) else "")
         + (" | TTA x8 on final val" if args.tta else ""))
     say(f"inputs  mode_input={args.mode_input}  layer_names={args.layer_names} (name_drop {args.name_drop})  "
         f"group_context={args.group_context}  relations={args.relations}  feature_drop={args.feature_drop or '-'}  "
-        f"plumbing_share={args.plumbing_share}  no_layers={getattr(args, 'no_layers', False)}  viewer_share={getattr(args, 'viewer_share', None)}")
+        f"plumbing_share={args.plumbing_share}  no_layers={getattr(args, 'no_layers', False)}  viewer_share={getattr(args, 'viewer_share', None)}"
+        f"  ribbon_canon={bool(getattr(args, 'ribbon_canon', False))}")
     t0 = time.time()
     pages = {}
     graph = (bool(getattr(args, "relations", 0)) or args.arch == "openstroke4" or bool(getattr(args, "rel_attn", 0))
@@ -998,6 +1023,9 @@ def main_train(args) -> int:
         graph = "facing"
     no_layers = bool(getattr(args, "no_layers", False))
     pieces = bool(args.piece_head)
+    from .ribbon import set_enabled as _ribbon_set
+
+    _ribbon_set(bool(getattr(args, "ribbon_canon", False)))   # F279: workers started below inherit it
     build_cache(data, entries, cache, graph, no_layers, say, workers=2 if args.continuation else None, pieces=pieces)
     for s, _, mode in entries:
         pages[s] = load_page(data, s, mode, cache, graph=graph, no_layers=no_layers, pieces=pieces)

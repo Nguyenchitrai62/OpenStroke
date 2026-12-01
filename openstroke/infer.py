@@ -391,6 +391,10 @@ class OpenStroke:
         self.default_mode = meta["default_mode"]
         self.feature_names = meta["feature_names"]
         self.deploy = meta["deploy"]
+        from .ribbon import resolve as _ribbon_resolve
+
+        #: F279: read pages exactly as this checkpoint was trained (ribbon canonicalizer on / off); may be overridden by hand
+        self.ribbon_canon: bool = _ribbon_resolve(self.config)
         self.batch = int(self._batch_arg) if self._batch_arg is not None else (1 if dev.type == "cpu" else GPU_BATCH)
         from . import gpu
 
@@ -460,6 +464,7 @@ class OpenStroke:
             "compiled": bool(self.compile),
             "precision": "fp32" if self.amp_dtype is None else str(self.amp_dtype).replace("torch.", ""),
             "runtime": self.runtime,
+            "ribbon_canon": bool(getattr(self, "ribbon_canon", True)),
         }
 
     def info(self, verbose: bool = True) -> str:
@@ -598,7 +603,10 @@ class OpenStroke:
             graph = "continuation"
         elif self.config.get("facing_edges"):
             graph = "facing"
-        page = page_from_arrays(arrays, "page", mode=eff_mode, graph=graph, no_layers=bool(self.config.get("no_layers")))
+        from .ribbon import enabled as _ribbon_enabled
+
+        with _ribbon_enabled(bool(getattr(self, "ribbon_canon", True))):
+            page = page_from_arrays(arrays, "page", mode=eff_mode, graph=graph, no_layers=bool(self.config.get("no_layers")))
         t1 = time.perf_counter()
 
         n_shapes = info["shapes"]
