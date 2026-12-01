@@ -244,9 +244,10 @@ def _eval_fire_page(args: tuple[str, str, float]) -> dict[str, Any]:
     if not (y > 0).any():
         return {"neg": True, "stem": st, "dt": dt, "fp_len": float(L[pc > 0].sum()), "fp_lines": len(res["lines"])}
 
-    gt_d = decode_lines(segs, (y > 0).astype(float), thr=0.5, mode="fire")
-    gt_m = decode_lines(segs, (y == 1).astype(float), thr=0.5, mode="fire")["lines"]
-    gt_b = decode_lines(segs, (y == 2).astype(float), thr=0.5, mode="fire")["lines"]
+    tc = attrs.get("type_code")   # F277: filled thick-polyline GT pipes are referenced by their centerline, not their walls
+    gt_d = decode_lines(segs, (y > 0).astype(float), thr=0.5, mode="fire", type_code=tc)
+    gt_m = decode_lines(segs, (y == 1).astype(float), thr=0.5, mode="fire", type_code=tc)["lines"]
+    gt_b = decode_lines(segs, (y == 2).astype(float), thr=0.5, mode="fire", type_code=tc)["lines"]
     pl = res["lines"]
     sa = score_lines_length(pl, gt_d["lines"])
     sm = score_lines_length([o for o in pl if o["pipe_class"] == "main"], gt_m)

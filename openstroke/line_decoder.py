@@ -30,6 +30,169 @@ FIRE_GAP = 12.0
 PLUMBING_GAP = 20.0
 MIN_STUB = 2.0
 FITTING_STRAIGHT_DOT = -0.985   # ~10 deg bend threshold for degree-2 Elbow vs straight pass-through
+#: Compact zig-zag shapes with at least this many segments are glyphs / symbols, never auto-accepted by hysteresis.
+SYMBOL_MIN_SEGS = 3
+#: Shapes of >= 3 segments whose bounding-box diagonal is at most this (pt) are glyphs for hysteresis (0 disables).
+GLYPH_MAX_DIAG = 8.0
+
+
+#: Filled thick-polyline ribbons (CAD PLINE global width exported as triangle pairs) up to this width collapse to a centerline.
+FILL_RIBBON_MAX_W = 3.0
+
+
+def _fill_subpath_polygons(sg: np.ndarray, tol: float = 0.05) -> list:
+    """Closed polygons of one filled shape's consecutive sub-paths (a fill closes every sub-path implicitly)."""
+    from shapely import make_valid
+    from shapely.geometry import Polygon
+
+    polys = []
+    start = 0
+    n = len(sg)
+    for i in range(1, n + 1):
+        if i == n or abs(sg[i, 0] - sg[i - 1, 2]) > tol or abs(sg[i, 1] - sg[i - 1, 3]) > tol:
+            part = sg[start:i]
+            pts = np.vstack([part[:, 0:2], part[-1:, 2:4]])
+            if len(pts) >= 3:
+                q = Polygon(pts)
+                if not q.is_valid:
+                    q = make_valid(q)
+                if q.area > 1e-9:
+                    polys.append(q)
+            start = i
+    return polys
+
+
+def _fill_ribbon_centerline(sg: np.ndarray, *, max_w: float = FILL_RIBBON_MAX_W, max_edges: int = 4000) -> np.ndarray | None:
+    """One filled shape's segments -> centerline segments when it is a thin ribbon, else ``None`` (keep the shape as is).
+
+    CAD exporters draw a thick polyline (global width) as a fill made of triangle pairs: decoded edge by edge it turns into
+    two parallel walls, slanted triangle diagonals, sub-point cap ticks and fake Tee / Elbow nodes. The union of the
+    sub-path polygons drops every interior diagonal; each boundary edge is then paired with the facing parallel wall
+    (``<= 1.6 w + 0.3`` pt away), the mid-line of their overlap is the pipe axis, extended by ``w / 2`` at both ends (clipped
+    to the ribbon) so axes meet exactly at corners, tee joints and pipe ends. Zero-area fills (back-and-forth 2-segment
+    paths) and blobs (``w > max_w`` or not elongated: sprinkler heads, arrows, wipeouts) return ``None``.
+    """
+    import shapely
+    from shapely.geometry import LineString
+
+    if len(sg) < 3:
+        return None
+    polys = _fill_subpath_polygons(sg)
+    if not polys:
+        return None
+    u = shapely.unary_union(polys) if len(polys) > 1 else polys[0]
+    area, perim = float(u.area), float(u.length)
+    if area <= 1e-6 or perim <= 1e-6:
+        return None
+    w = 2.0 * area / perim
+    if w > max_w or perim < 6.0 * w:
+        return None
+    parts = list(getattr(u, "geoms", [u]))
+    edges = []
+    simp = min(0.05, 0.2 * w)
+    for g in parts:
+        if g.geom_type != "Polygon":
+            continue
+        for ring in [g.exterior, *g.interiors]:
+            c = np.asarray(ring.simplify(simp).coords, np.float64)
+            if len(c) >= 2:
+                edges.append(np.concatenate([c[:-1], c[1:]], axis=1))
+    if not edges:
+        return None
+    E = np.vstack(edges)
+    v = E[:, 2:4] - E[:, 0:2]
+    L = np.hypot(v[:, 0], v[:, 1])
+    E, v, L = E[L > 1e-6], v[L > 1e-6], L[L > 1e-6]
+    if len(E) < 2 or len(E) > max_edges:
+        return None
+    U = v / L[:, None]
+    max_d = 1.6 * w + 0.3
+    cos_min = math.cos(math.radians(8.0))
+    grown = u.buffer(0.05)
+    out = []
+    for i in range(len(E)):
+        p0, ui = E[i, 0:2], U[i]
+        ni = np.array([-ui[1], ui[0]])
+        dots = np.abs(U[i + 1:] @ ui)
+        js = np.flatnonzero(dots >= cos_min) + i + 1
+        for j in js.tolist():
+            d0 = E[j, 0:2] - p0
+            d1 = E[j, 2:4] - p0
+            s0, s1 = float(d0 @ ni), float(d1 @ ni)
+            if s0 * s1 <= 0.0 or max(abs(s0), abs(s1)) > max_d or min(abs(s0), abs(s1)) < 0.01:
+                continue
+            t0, t1 = float(d0 @ ui), float(d1 @ ui)
+            a, b = max(0.0, min(t0, t1)), min(float(L[i]), max(t0, t1))
+            if b - a <= 0.05:
+                continue
+            off = 0.25 * (s0 + s1)   # half the mean wall-to-wall offset
+            ext = 0.5 * w + 0.05
+            qa = p0 + ui * (a - ext) + ni * off
+            qb = p0 + ui * (b + ext) + ni * off
+            mid = p0 + ui * (0.5 * (a + b)) + ni * off
+            seg_ls = LineString([qa, qb]).intersection(grown)
+            pieces = list(getattr(seg_ls, "geoms", [seg_ls]))
+            best = None
+            for pc in pieces:
+                if pc.geom_type == "LineString" and pc.length > 0.05 and pc.distance(shapely.Point(mid)) <= 1e-6:
+                    best = pc
+                    break
+            if best is None:
+                continue
+            c = np.asarray(best.coords, np.float64)
+            out.append([c[0, 0], c[0, 1], c[-1, 0], c[-1, 1]])
+    if not out:
+        return None
+    return np.asarray(out, np.float64)
+
+
+def canonicalize_fill_ribbons(segs, type_code: np.ndarray, cand: np.ndarray | None = None):
+    """Replace the segments of filled thin-ribbon shapes with their centerline (0 PDF layers; owners / shape count kept).
+
+    ``cand`` limits the work to candidate shapes (e.g. ``prob >= floor``). Returns ``(segs, converted_mask)``; ``segs`` is
+    the input object when nothing changed.
+    """
+    from .geometry import PageSegments
+
+    tc = np.asarray(type_code)
+    off = getattr(segs, "shape_offsets", None)
+    if off is None:   # light segment containers (seg + owner): offsets only exist when owners are grouped
+        own = np.asarray(segs.owner, np.int64)
+        if len(own) and np.any(np.diff(own) < 0):
+            return segs, np.zeros(len(tc), dtype=bool)
+        off = np.concatenate([[0], np.cumsum(np.bincount(own, minlength=len(tc)))]).astype(np.int64)
+    n = len(off) - 1
+    want = tc[:n] >= 1
+    if cand is not None:
+        want &= np.asarray(cand, bool)[:n]
+    want &= (off[1:] - off[:-1]) >= 3
+    conv = np.zeros(n, dtype=bool)
+    if not want.any():
+        return segs, conv
+    repl: dict[int, np.ndarray] = {}
+    for s in np.flatnonzero(want).tolist():
+        cl = _fill_ribbon_centerline(np.asarray(segs.seg[off[s]:off[s + 1]], np.float64))
+        if cl is not None:
+            repl[s] = cl
+            conv[s] = True
+    if not repl:
+        return segs, conv
+    counts = (off[1:] - off[:-1]).copy()
+    for s, cl in repl.items():
+        counts[s] = len(cl)
+    new_off = np.zeros(n + 1, dtype=np.int64)
+    np.cumsum(counts, out=new_off[1:])
+    new_seg = np.empty((int(new_off[-1]), 4), dtype=np.float64)
+    keep = np.ones(len(segs.seg), dtype=bool)
+    for s in repl:
+        keep[off[s]:off[s + 1]] = False
+    dst_keep = np.ones(len(new_seg), dtype=bool)
+    for s, cl in repl.items():
+        new_seg[new_off[s]:new_off[s + 1]] = cl
+        dst_keep[new_off[s]:new_off[s + 1]] = False
+    new_seg[dst_keep] = np.asarray(segs.seg, np.float64)[keep]
+    owner = np.repeat(np.arange(n, dtype=np.int64), counts)
+    return PageSegments(seg=new_seg, owner=owner, shape_offsets=new_off), conv
 
 
 def _seg_dir_len(s: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -455,11 +618,17 @@ def decode_lines(
     shape_cls: np.ndarray | None = None,
     return_member_lengths: bool = False,
     return_graph: bool = False,
+    type_code: np.ndarray | None = None,
 ) -> dict[str, Any]:
-    """Decode picked vector strokes (``prob >= thr``) directly into clean 2-vertex pipe Lines + topology fittings."""
+    """Decode picked vector strokes (``prob >= thr``) directly into clean 2-vertex pipe Lines + topology fittings.
+
+    With ``type_code`` (0 stroke, 1 fill, 2 fill+stroke), picked filled thin ribbons are first collapsed to their centerline.
+    """
     picked = np.asarray(prob, np.float64) >= thr
     if not picked.any() or not len(segs.seg):
         return {"lines": [], "fittings": []}
+    if type_code is not None:
+        segs, _ = canonicalize_fill_ribbons(segs, type_code, picked)
     m = picked[segs.owner]
     if not m.any():
         return {"lines": [], "fittings": []}
@@ -691,7 +860,7 @@ def _non_pipe_symbol_mask(segs, cand_mask: np.ndarray, n_shapes: int) -> np.ndar
     ss = np.asarray(segs.seg[m], np.float64)
     oo = np.asarray(segs.owner[m], np.int64)
     counts = np.bincount(oo, minlength=n_shapes)
-    multi = np.flatnonzero(cand_mask & (counts >= 4))
+    multi = np.flatnonzero(cand_mask & (counts >= min(SYMBOL_MIN_SEGS, 3)))
     if not len(multi):
         return bad
     by_o: dict[int, list[int]] = {}
@@ -714,7 +883,12 @@ def _non_pipe_symbol_mask(segs, cand_mask: np.ndarray, n_shapes: int) -> np.ndar
         if tot_l <= 1e-6:
             bad[o] = True
             continue
-        if diag <= 22.0 and len(ks) >= 4 and tot_l / diag >= 2.2:
+        if diag <= 22.0 and len(ks) >= SYMBOL_MIN_SEGS and tot_l / diag >= 2.2:
+            bad[o] = True
+            continue
+        # F278: multi-stroke shapes inside a glyph-sized box are text / symbol marks (pipe-colored "DN" labels chain into
+        # thousands of fake Cross / Elbow nodes); pipes rescued by hysteresis are 1-2 segment dashes or drops.
+        if GLYPH_MAX_DIAG > 0.0 and len(ks) >= 3 and diag <= GLYPH_MAX_DIAG:
             bad[o] = True
             continue
         if len(ks) >= 10 and tot_l / diag >= 1.8 and float(sl.max()) <= 30.0:
@@ -1586,6 +1760,52 @@ def _apply_anchor_style_mb_prior(
     return changed, False
 
 
+def _biconnected_edge_blocks(adj: dict[int, list[tuple[int, int]]]) -> list[list[int]]:
+    """Edge ids of every biconnected block (iterative Tarjan; parallel edges count as cycles)."""
+    disc: dict[int, int] = {}
+    low: dict[int, int] = {}
+    t = 0
+    blocks: list[list[int]] = []
+    estack: list[int] = []
+    for root in adj:
+        if root in disc:
+            continue
+        disc[root] = low[root] = t
+        t += 1
+        stack = [(root, -1, iter(adj[root]))]
+        while stack:
+            u, pe, it = stack[-1]
+            advanced = False
+            for v, e in it:
+                if e == pe:
+                    continue
+                if v not in disc:
+                    disc[v] = low[v] = t
+                    t += 1
+                    estack.append(e)
+                    stack.append((v, e, iter(adj[v])))
+                    advanced = True
+                    break
+                if disc[v] < disc[u]:
+                    estack.append(e)
+                    low[u] = min(low[u], disc[v])
+            if advanced:
+                continue
+            stack.pop()
+            if stack:
+                p = stack[-1][0]
+                low[p] = min(low[p], low[u])
+                if low[u] >= disc[p]:
+                    blk: list[int] = []
+                    while estack:
+                        e2 = estack.pop()
+                        blk.append(e2)
+                        if e2 == pe:
+                            break
+                    blocks.append(blk)
+    return blocks
+
+
 def _smooth_fire_topology(
     lines: list[dict[str, Any]],
     *,
@@ -1596,11 +1816,18 @@ def _smooth_fire_topology(
     bridge_alpha: float = 0.06,
     topo_gap: float = 10.0,
     snap_tol: float = NODE_TOL,
+    ring_mode: str = "hybrid",
+    hybrid_ratio: float = 0.05,
+    chain_ratio: float = 0.05,
+    skip: frozenset[str] | set[str] = frozenset(),
 ) -> bool:
     """Graph-level main/branch consistency smoothing v4 (0 layers; 0.00% exact-Oracle flip):
       1. Hydraulic 2-core ring closure with virtual valve/symbol-gap bridging (``topo_gap`` pt ONLY for cycle
          detection, never synthesizing fake geometry): promotes remaining mid-loop ``branch`` gaps with
-         ``p_main > 0`` & ``p_main >= ring_ratio * p_branch``.
+         ``p_main > 0`` & ``p_main >= ring_ratio * p_branch``. ``ring_mode="hybrid"`` (default, F277): a line the model
+         calls branch with ``p_main < hybrid_ratio * p_branch`` is promoted only when its own biconnected block is a main
+         ring, so a branch loop hanging off a big main ring (often closed by a virtual gap edge or a weak FP) is no longer
+         voted into main by the ring's length. ``"core"`` = previous behaviour, ``"block"`` = blocks only.
       2. Filled-main-page parallel-header propagation: on drawings whose main trunks are drawn as filled ribbons
          (>= 30% of main length has ``tc >= 1``), promotes companion stroked pipes running tightly parallel
          (1.2..5.0pt) to an existing main or forming a main-touching / tight <=3.3pt 3+ pipe header bundle
@@ -1683,6 +1910,38 @@ def _smooth_fire_topology(
 
     changed_any = False
 
+    # 1a. Ring closure per biconnected block: a small branch loop hanging off a main ring through a path is its own block,
+    #     so the main ring's length can no longer vote the whole attached branch network into "main".
+    block_ok: set[int] = set()
+    if ring_mode in ("block", "hybrid"):
+        for es in _biconnected_edge_blocks(v_adj):
+            real = [e for e in es if e < n]
+            if len(real) < 3:
+                continue
+            xs = [p[0] for ei in real for p in lines[ei]["vertices"]]
+            ys = [p[1] for ei in real for p in lines[ei]["vertices"]]
+            span = math.hypot(max(xs) - min(xs), max(ys) - min(ys))
+            if span < 80.0:
+                continue
+            tot_l = sum(float(lines[ei]["length"]) for ei in real)
+            main_l = sum(float(lines[ei]["length"]) for ei in real if lines[ei]["pipe_class"] == "main")
+            frac = main_l / max(tot_l, 1e-6)
+            bset = set(es)
+            b_nodes = {nd for ei in real for nd in edge_uv[ei]}
+            n_off = sum(1 for nd in b_nodes for _, ej in adj[nd] if ej not in bset)
+            if frac >= ring_frac and (frac >= 0.65 or (span >= 100.0 and n_off >= 2)):
+                block_ok.update(real)
+                if ring_mode == "hybrid":
+                    continue
+                for ei in real:
+                    if lines[ei]["pipe_class"] == "branch":
+                        cs = lines[ei].get("class_scores") or {}
+                        pm = float(cs.get("main", 0.0))
+                        if pm > 0.0 and pm >= ring_ratio * max(float(cs.get("branch", 1e-6)), 1e-6):
+                            lines[ei]["pipe_class"] = "main"
+                            lines[ei]["class_id"] = main_id
+                            changed_any = True
+
     # 1. Hydraulic 2-core loop closure
     deg = {u: len(inc) for u, inc in v_adj.items()}
     alive_e = np.ones(virt_edge_id, dtype=bool)
@@ -1700,7 +1959,7 @@ def _smooth_fire_topology(
                     q.append(v)
     core_all = np.flatnonzero(alive_e)
     core_real = [int(e) for e in core_all if e < n]
-    if len(core_real) >= 3:
+    if len(core_real) >= 3 and ring_mode in ("core", "hybrid") and "ring" not in skip:
         ep = {int(e): int(e) for e in core_all}
 
         def efind(x: int) -> int:
@@ -1741,13 +2000,17 @@ def _smooth_fire_topology(
                     if lines[ei]["pipe_class"] == "branch":
                         cs = lines[ei].get("class_scores") or {}
                         pm = float(cs.get("main", 0.0))
-                        if pm > 0.0 and pm >= ring_ratio * max(float(cs.get("branch", 1e-6)), 1e-6):
+                        pb_ = max(float(cs.get("branch", 1e-6)), 1e-6)
+                        # hybrid: a confident branch line is promoted only when its own biconnected block is a main ring
+                        if ring_mode == "hybrid" and ei not in block_ok and pm < hybrid_ratio * pb_:
+                            continue
+                        if pm > 0.0 and pm >= ring_ratio * pb_:
                             lines[ei]["pipe_class"] = "main"
                             lines[ei]["class_id"] = main_id
                             changed_any = True
 
     # 2. Filled-main-page parallel-to-main & parallel-header bundle propagation
-    if has_filled_main:
+    if has_filled_main and "parallel" not in skip:
         P = np.array(
             [[ln["vertices"][0][0], ln["vertices"][0][1], ln["vertices"][1][0], ln["vertices"][1][1]] for ln in lines],
             np.float64,
@@ -1819,7 +2082,7 @@ def _smooth_fire_topology(
                 break
 
     # 3. Interior single-edge bridge between two main junctions
-    for _ in range(3):
+    for _ in range(0 if "bridge" in skip else 3):
         node_main: dict[int, int] = {}
         for ei, (u, v) in enumerate(edge_uv):
             if lines[ei]["pipe_class"] == "main":
@@ -1873,7 +2136,7 @@ def _smooth_fire_topology(
         if lines[ei]["pipe_class"] == "main":
             node_main[u] = node_main.get(u, 0) + 1
             node_main[v] = node_main.get(v, 0) + 1
-    for es in chains.values():
+    for es in ([] if "chain" in skip else chains.values()):
         if len(es) < 2:
             continue
         c_nodes = {nd for ei in es for nd in edge_uv[ei]}
@@ -1881,7 +2144,7 @@ def _smooth_fire_topology(
         if len(m_nodes) >= 2:
             w_m = sum(float(lines[ei]["length"]) * float((lines[ei].get("class_scores") or {}).get("main", 0.0)) for ei in es)
             w_b = sum(float(lines[ei]["length"]) * float((lines[ei].get("class_scores") or {}).get("branch", 1e-6)) for ei in es)
-            if w_m > 0.0 and w_m >= 0.005 * max(w_b, 1e-6):
+            if w_m > 0.0 and w_m >= chain_ratio * max(w_b, 1e-6):
                 for ei in es:
                     cs = lines[ei].get("class_scores") or {}
                     if float(cs.get("main", 0.0)) > 0.0:
@@ -1902,7 +2165,7 @@ def _smooth_fire_topology(
             else:
                 sh_b[m] += wm
     main_shapes = {m for m, vm in sh_m.items() if vm > sh_b.get(m, 0.0) and vm >= 0.55 * (vm + sh_b.get(m, 0.0))}
-    if main_shapes:
+    if main_shapes and "shape" not in skip:
         for ln in lines:
             if ln["pipe_class"] == "branch":
                 cs = ln.get("class_scores") or {}
@@ -1939,6 +2202,7 @@ def decode_fire_network(
     hysteresis_low: float = 0.02,
     smooth_topo: bool = True,
     attrs: dict[str, Any] | None = None,
+    style_prior: bool = True,
 ) -> dict[str, Any]:
     """Class-aware FIRE / PLUMBING pipe network post-processor v4 (0 PDF layers, torch-free, ~0.20s/page CPU).
 
@@ -1981,6 +2245,19 @@ def decode_fire_network(
     style = _precompute_visual_style(attrs, n_shapes)
     qstyle = _quantize_visual_style(style) if style is not None else None
 
+    # Filled thick-polyline pipes -> centerline strokes BEFORE any graph step (no diagonals, cap ticks or doubled walls)
+    # (sub-0.02 fill candidates that hysteresis later accepts are converted right after it: bounded cost on glyph-heavy pages)
+    tc_in = style[0] if style is not None else (np.asarray(attrs["type_code"]) if attrs and attrs.get("type_code") is not None else None)
+    if tc_in is not None and len(tc_in) != n_shapes:
+        tc_in = None
+    conv = np.zeros(n_shapes, dtype=bool)
+    if tc_in is not None:
+        floor = min(0.02, 0.9 * thr) if hysteresis else thr
+        segs, conv = canonicalize_fill_ribbons(segs, tc_in, prob_arr >= floor)
+        if conv.any():
+            len_arr = len_arr.copy()
+            len_arr[conv] = segs.shape_length()[conv]
+
     gap_tol = (PLUMBING_GAP if mode == "plumbing" else FIRE_GAP) if gap is None else float(gap)
     eff_prob = prob_arr
     if hysteresis and hysteresis_low < thr:
@@ -1990,6 +2267,14 @@ def decode_fire_network(
         )
         if (fg_h & (prob_arr < thr)).any():
             eff_prob = np.where(fg_h & (prob_arr < thr), float(thr), prob_arr)
+            if tc_in is not None:
+                late = fg_h & ~conv & (tc_in >= 1)
+                if late.any():
+                    segs, conv2 = canonicalize_fill_ribbons(segs, tc_in, late)
+                    if conv2.any():
+                        len_arr = len_arr.copy()
+                        len_arr[conv2] = segs.shape_length()[conv2]
+                        conv |= conv2
 
     # Confident per-shape class barrier (only separates confident opposite pipe classes >= 65% share)
     shape_cls: np.ndarray | None = None
@@ -2060,7 +2345,7 @@ def decode_fire_network(
     if smooth_topo and cp is not None and "main" in names and "branch" in names:
         main_idx = names.index("main")
         branch_idx = names.index("branch")
-        if style is not None and qstyle is not None and len(lines) >= 4:
+        if style_prior and style is not None and qstyle is not None and len(lines) >= 4:
             c_st, is_chrom_disjoint = _apply_anchor_style_mb_prior(
                 lines, style, qstyle, main_id=main_idx, branch_id=branch_idx,
             )
@@ -2223,4 +2508,6 @@ def postprocess_lines(
             segs, res.prob, res.cls_prob, segs.shape_length(),
             thr=eff_thr, class_names=res.class_names, mode=mode, **kw,
         )
+    if "type_code" not in kw and len(shapes) == len(res.prob):
+        kw = {**kw, "type_code": _visual_style_from_shapes(shapes)["type_code"]}
     return decode_lines(segs, res.prob, thr=eff_thr, mode=mode, **kw)

@@ -613,3 +613,132 @@ def test_v5_pass_a_connected_guard_leader_fan_drop_and_x_crossing_rescue():
     assert out["cls"][4] > 0, "Connected high-conf pipe (max_p=0.96, deg>=1) must survive Pass A"
     assert out["cls"][5] == 0, "Low-score foreign-color FP must be dropped by Pass A"
     assert np.all(out["cls"][6:10] == 0), f"Acute leader fan spokes + shelf must all be dropped, got {out['cls'][6:10]}"
+
+
+def _tri_ribbon(path, w):
+    """CAD thick polyline (global width ``w``) exported as a fill of triangle pairs: 3 segments per triangle."""
+    rows = []
+    p = np.asarray(path, np.float64)
+    for a, b in zip(p[:-1], p[1:]):
+        d = (b - a) / np.hypot(*(b - a))
+        n = np.array([-d[1], d[0]]) * (0.5 * w)
+        a0, a1, b0, b1 = a + n - d * 0.5 * w, a - n - d * 0.5 * w, b + n + d * 0.5 * w, b - n + d * 0.5 * w
+        for t in ((a0, b0, a1), (b0, b1, a1)):
+            rows += [[*t[0], *t[1]], [*t[1], *t[2]], [*t[2], *t[0]]]
+    return np.asarray(rows, np.float64)
+
+
+def _page(shape_rows):
+    from openstroke.geometry import PageSegments
+
+    counts = [len(r) for r in shape_rows]
+    off = np.concatenate([[0], np.cumsum(counts)]).astype(np.int64)
+    seg = np.vstack(shape_rows).astype(np.float64)
+    return PageSegments(seg=seg, owner=np.repeat(np.arange(len(counts)), counts), shape_offsets=off)
+
+
+def test_fill_ribbon_ring_collapses_to_centerline_with_four_elbows():
+    """F277: a filled thick-polyline ring (triangle pairs) decodes to 4 axis lines + 4 Elbows: no diagonals, ticks or Tees."""
+    from openstroke.line_decoder import canonicalize_fill_ribbons, decode_fire_network
+
+    ring = _tri_ribbon([[0, 0], [400, 0], [400, 13], [0, 13], [0, 0]], 0.54)
+    drops = [np.array([[150, 0, 150, -60]], np.float64), np.array([[250, 13, 250, 70]], np.float64)]   # two stroked branches
+    segs = _page([ring, *drops])
+    tc = np.array([2, 0, 0], np.int8)
+    canon, conv = canonicalize_fill_ribbons(segs, tc)
+    assert conv.tolist() == [True, False, False]
+    r = slice(canon.shape_offsets[0], canon.shape_offsets[1])
+    total = float(np.hypot(canon.seg[r, 2] - canon.seg[r, 0], canon.seg[r, 3] - canon.seg[r, 1]).sum())
+    assert abs(total - 2 * (400 + 13)) < 6.0   # centerline length, not the 2x wall perimeter
+    attrs = {"stroke_rgb": np.zeros((3, 3)), "fill_rgb": np.zeros((3, 3)), "width": np.array([0.0, 0.36, 0.36]), "type_code": tc}
+    cp = np.array([[0.0, 1.0, 0.0], [0.0, 0.0, 1.0], [0.0, 0.0, 1.0]])
+    out = decode_fire_network(segs, np.ones(3), cp, thr=0.5, attrs=attrs)
+    names = sorted(f["shape_name"] for f in out["fittings"])
+    assert names == ["Elbow"] * 4 + ["Tee"] * 2
+    assert sum(ln["pipe_class"] == "main" for ln in out["lines"]) == 6   # 4 sides, 2 of them split at the Tees
+    for ln in out["lines"]:
+        (x0, y0), (x1, y1) = ln["vertices"]
+        assert min(abs(x1 - x0), abs(y1 - y0)) < 0.05   # axis-aligned, no triangle diagonal
+
+
+def test_fill_ribbon_l_shape_and_non_ribbons_untouched():
+    from openstroke.line_decoder import canonicalize_fill_ribbons, decode_lines
+
+    ell = _tri_ribbon([[0, 0], [100, 0], [100, 60]], 2.0)
+    blob = np.array([[0, 0, 10, 0], [10, 0, 10, 10], [10, 10, 0, 10], [0, 10, 0, 0]], np.float64) + 300.0   # 10x10 filled box
+    back_forth = np.array([[500, 0, 560, 0], [560, 0, 500, 0], [500, 0, 500, 0]], np.float64)               # zero-area fill
+    segs = _page([ell, blob, back_forth])
+    tc = np.array([1, 1, 1], np.int8)
+    _, conv = canonicalize_fill_ribbons(segs, tc)
+    assert conv.tolist() == [True, False, False]
+    out = decode_lines(segs, np.array([1.0, 0.0, 0.0]), thr=0.5, type_code=tc)
+    assert len(out["lines"]) == 2 and [f["shape_name"] for f in out["fittings"]] == ["Elbow"]
+
+
+def _ln(p, q, cls, pm, pb, mem):
+    L = float(np.hypot(q[0] - p[0], q[1] - p[1]))
+    return {"shape_name": "Line", "vertices": [list(p), list(q)], "length": L, "members": [mem], "_member_lengths": {mem: L},
+            "pipe_class": cls, "class_id": 1 if cls == "main" else 2, "class_scores": {"main": pm, "branch": pb}}
+
+
+def _ring_page(loop_pm):
+    # big main ring 300x300, a 50 pt branch path off its right side, then a 100x100 branch loop
+    sq = [(0, 0), (300, 0), (300, 300), (0, 300)]
+    lines = [_ln(sq[i], sq[(i + 1) % 4], "main", 0.99, 0.01, i) for i in range(4)]
+    lines.append(_ln((300, 150), (350, 150), "branch", loop_pm, 0.99, 4))
+    lp = [(350, 100), (450, 100), (450, 200), (350, 200)]
+    lines += [_ln(lp[i], lp[(i + 1) % 4], "branch", loop_pm, 0.99, 5 + i) for i in range(4)]
+    # split the ring side and the loop side at the path's T-junctions
+    lines[1] = _ln((300, 0), (300, 150), "main", 0.99, 0.01, 1)
+    lines.append(_ln((300, 150), (300, 300), "main", 0.99, 0.01, 9))
+    lines[8] = _ln((350, 200), (350, 150), "branch", loop_pm, 0.99, 8)
+    lines.append(_ln((350, 150), (350, 100), "branch", loop_pm, 0.99, 10))
+    return lines
+
+
+def test_ring_closure_hybrid_keeps_confident_branch_loop_off_main_ring():
+    """F277: a branch loop hanging off a big main ring is its own biconnected block; the ring no longer votes it to main."""
+    from openstroke.line_decoder import _smooth_fire_topology
+
+    old = _ring_page(0.003)
+    _smooth_fire_topology(old, ring_mode="core")
+    assert sum(ln["pipe_class"] == "main" for ln in old[4:9]) >= 4          # previous behaviour: loop + path flipped
+    new = _ring_page(0.003)
+    _smooth_fire_topology(new)
+    assert all(ln["pipe_class"] == "branch" for ln in new[4:9] + new[10:])
+    unsure = _ring_page(0.2)                                                 # model unsure (p_main >= 0.05 p_branch): still promoted
+    _smooth_fire_topology(unsure)
+    assert sum(ln["pipe_class"] == "main" for ln in unsure[5:9]) >= 3
+
+
+def test_ring_closure_hybrid_still_repairs_mislabeled_side_of_main_ring():
+    from openstroke.line_decoder import _smooth_fire_topology
+
+    sq = [(0, 0), (300, 0), (300, 300), (0, 300)]
+    lines = [_ln(sq[i], sq[(i + 1) % 4], "main", 0.99, 0.01, i) for i in range(4)]
+    lines[2] = _ln(sq[2], sq[3], "branch", 0.003, 0.99, 2)                  # confident but wrong: one side of a main ring
+    lines.append(_ln((150, 0), (150, -40), "branch", 0.01, 0.99, 7))
+    lines.append(_ln((0, 150), (-40, 150), "branch", 0.01, 0.99, 8))
+    _smooth_fire_topology(lines)
+    assert lines[2]["pipe_class"] == "main"
+
+
+def test_glyph_box_rule_blocks_text_but_keeps_dashes():
+    """F278: hysteresis never accepts multi-stroke glyph-sized marks (pipe-colored text), still rescues 1-segment dashes."""
+    import openstroke.line_decoder as ld
+
+    pipe = np.array([[0, 0, 100, 0]], np.float64)
+    dash = np.array([[104, 0, 112, 0]], np.float64)                                  # collinear dash after a 4 pt gap
+    glyph = np.array([[100.5, 0.5, 101.7, 3.0], [101.7, 3.0, 102.9, 0.5], [102.9, 0.5, 104.1, 3.0]], np.float64)   # "N"
+    segs = _page([pipe, dash, glyph])
+    prob = np.array([0.99, 0.03, 0.03])
+    old = ld.GLYPH_MAX_DIAG
+    try:
+        ld.GLYPH_MAX_DIAG = 0.0
+        loose = ld._non_pipe_symbol_mask(segs, prob < 0.5, 3)
+        ld.GLYPH_MAX_DIAG = 8.0
+        strict = ld._non_pipe_symbol_mask(segs, prob < 0.5, 3)
+    finally:
+        ld.GLYPH_MAX_DIAG = old
+    assert not loose[2] and strict[2]
+    assert not strict[1]   # single-segment dash stays a candidate
