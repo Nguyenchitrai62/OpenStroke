@@ -1348,8 +1348,21 @@ class Trainer:
                     from ..gpu import compile_os48_49, plan_for
                     from ..models.image_branch import set_image_channels_last
 
-                    with torch.no_grad():
-                        tr_plan = plan_for(model, device, fn=lambda: model(b), amp=True, train=True, verbose=True)
+                    cpu_rng = torch.random.get_rng_state()
+                    gpu_rng = torch.cuda.get_rng_state(device)
+
+                    def _bench_train_step():
+                        model.zero_grad(set_to_none=True)
+                        z_t = model(b)
+                        z_t.float().sum().backward()
+                        model.zero_grad(set_to_none=True)
+                        return z_t.detach()
+
+                    try:
+                        tr_plan = plan_for(model, device, fn=_bench_train_step, amp=True, train=True, verbose=True)
+                    finally:
+                        torch.random.set_rng_state(cpu_rng)
+                        torch.cuda.set_rng_state(gpu_rng, device)
                     amp_dtype = tr_plan.dtype
                     amp = bool(amp_dtype is not None)
                     set_image_channels_last(ema.module, tr_plan.channels_last)

@@ -71,11 +71,7 @@ def _scatter_channel(pix, seg, keep, S: int, shape_bnp: tuple[int, int, int], de
         img.index_fill_(0, pix, 1.0)
     elif binary:
         sv = (val[:, :, None].expand(B, N, P - 1).reshape(-1)[keep] > 0.5)
-        if device.type == "cuda":
-            # Sync-free exact {0.0, 1.0} scatter on CUDA (avoids GPU->CPU bool(sv.any()) stall)
-            img.scatter_reduce_(0, pix, sv.float()[seg], reduce="amax")
-        elif bool(sv.any()):
-            img.index_fill_(0, pix[sv[seg]], 1.0)
+        img.index_fill_(0, pix[sv[seg]], 1.0)
     else:
         sv = val.float()[:, :, None].expand(B, N, P - 1).reshape(-1)[keep]
         img.scatter_reduce_(0, pix, sv[seg], reduce="amax")  # the darkest / thickest stroke wins a pixel

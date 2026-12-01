@@ -738,8 +738,8 @@ class LearnedComponentBridgeV49(nn.Module):
                     u_e = torch.rand(keep_e.shape, device=dev)
                     drop_thr = torch.where(k0 == 4, torch.full_like(u_e, min(2.0 * self.cc_drop_p, 0.50)), torch.full_like(u_e, self.cc_drop_p))
                     keep_e = keep_e & (u_e >= drop_thr)
-                # Sync-free self-loop masking eliminates i0[keep_e] compaction & GPU->CPU stall
-                root = shiloach_vishkin_cc(BN, i0, torch.where(keep_e, j0, i0), iters=self.sv_iters)
+                # Compact active edges (avoids 10-20x redundant atomic scatter_reduce writes across 14 SV iterations)
+                root = shiloach_vishkin_cc(BN, i0[keep_e], j0[keep_e], iters=self.sv_iters)
         else:
             root = torch.arange(BN, device=dev, dtype=torch.long)
 
@@ -806,19 +806,18 @@ def fg_boundary_loss(edge_gate: tuple[torch.Tensor, torch.Tensor, torch.Tensor] 
     if "lw" in b:
         m = m & (b["lw"].reshape(B * N) > 0)
     yi, yj = y[i0], y[j0]
-    active_f = (m[i0] & m[j0] & (yi | yj)).float()
-    tgt = (yi & yj).float()
-    per = F.binary_cross_entropy_with_logits(g_logit.float(), tgt, reduction="none") * active_f
-    w_pos = active_f * tgt
-    w_neg = active_f * (1.0 - tgt)
-    n_pos = w_pos.sum()
-    n_neg = w_neg.sum()
+    active = m[i0] & m[j0] & (yi | yj)
+    gl = g_logit[active].float()
+    tgt = (yi[active] & yj[active]).float()
+    per = F.binary_cross_entropy_with_logits(gl, tgt, reduction="none")
+    n_pos = tgt.sum()
+    n_neg = tgt.numel() - n_pos
     has_pos = n_pos > 0.5
     has_neg = n_neg > 0.5
     both = has_pos & has_neg
-    loss_both = 0.5 * (per * w_pos).sum() / n_pos.clamp(min=1.0) + 0.5 * (per * w_neg).sum() / n_neg.clamp(min=1.0)
-    loss_one = per.sum() / active_f.sum().clamp(min=1.0)
-    return torch.where(both, loss_both, torch.where(has_pos | has_neg, loss_one, per.sum() * 0.0))
+    loss_both = 0.5 * (per * tgt).sum() / n_pos.clamp(min=1.0) + 0.5 * (per * (1.0 - tgt)).sum() / n_neg.clamp(min=1.0)
+    loss_one = per.sum() / tgt.new_tensor(max(tgt.numel(), 1), dtype=torch.float32)
+    return g_logit.sum() * 0.0 + torch.where(both, loss_both, torch.where(has_pos | has_neg, loss_one, per.sum() * 0.0))
 
 
 # ---------------------------------------------------------------------------

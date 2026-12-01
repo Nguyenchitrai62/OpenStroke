@@ -180,23 +180,27 @@ class BidirectionalPathEncoder(nn.Module):
             net_ratio = torch.where(tot_turn > 1e-3, net_ratio.clamp(0.0, 1.0), torch.zeros_like(net_ratio))
             g_turn = torch.stack([tot_turn.clamp(max=8.0) / 4.0, net_ratio], dim=-1).reshape(B * M, 2)
 
-        # Exact reversal-symmetry fast-path: when seq == seq.flip(-1) (~85-95% of CAD shapes: straight lines,
-        # dots, symmetric arcs), 0.5*(f(x)+flip(f(flip(x)))) == 0.5*(f(x)+flip(f(x))) in BOTH forward & backward.
-        BM = seq_flat.shape[0]
-        with torch.no_grad():
+        # Exact reversal-symmetry fast-path during no_grad inference/val (zero backward scatter/gather cost):
+        # when grad is enabled, direct batched fwd+rev stays fastest and avoids index_copy_backward overhead.
+        if not torch.is_grad_enabled():
+            BM = seq_flat.shape[0]
             seq_rev = seq_flat.flip(-1)
             asym_idx = torch.nonzero((seq_flat - seq_rev).abs().amax(dim=(1, 2)) > 1e-5, as_tuple=False).flatten()
             n_asym = int(asym_idx.numel())
-        if n_asym == 0:
-            y_fwd = F.gelu(self.conv2(F.gelu(self.conv1(seq_flat))))
-            y = 0.5 * (y_fwd + y_fwd.flip(-1))
-        elif n_asym < (BM * 3) // 4:
-            y_all = F.gelu(self.conv2(F.gelu(self.conv1(torch.cat([seq_flat, seq_rev[asym_idx]], dim=0)))))
-            y_fwd, y_rev_a = y_all[:BM], y_all[BM:]
-            y = 0.5 * (y_fwd + y_fwd.flip(-1))
-            y = y.index_copy(0, asym_idx, 0.5 * (y_fwd[asym_idx] + y_rev_a.flip(-1)))
+            if n_asym == 0:
+                y_fwd = F.gelu(self.conv2(F.gelu(self.conv1(seq_flat))))
+                y = 0.5 * (y_fwd + y_fwd.flip(-1))
+            elif n_asym < (BM * 3) // 4:
+                y_all = F.gelu(self.conv2(F.gelu(self.conv1(torch.cat([seq_flat, seq_rev[asym_idx]], dim=0)))))
+                y_fwd, y_rev_a = y_all[:BM], y_all[BM:]
+                y = 0.5 * (y_fwd + y_fwd.flip(-1))
+                y = y.index_copy(0, asym_idx, 0.5 * (y_fwd[asym_idx] + y_rev_a.flip(-1)))
+            else:
+                y_fwd, y_rev = F.gelu(self.conv2(F.gelu(self.conv1(torch.cat([seq_flat, seq_rev], dim=0))))).chunk(2, dim=0)
+                y = 0.5 * (y_fwd + y_rev.flip(-1))
         else:
-            y_fwd, y_rev = F.gelu(self.conv2(F.gelu(self.conv1(torch.cat([seq_flat, seq_rev], dim=0))))).chunk(2, dim=0)
+            seq_both = torch.cat([seq_flat, seq_flat.flip(-1)], dim=0)
+            y_fwd, y_rev = F.gelu(self.conv2(F.gelu(self.conv1(seq_both)))).chunk(2, dim=0)
             y = 0.5 * (y_fwd + y_rev.flip(-1))  # (B*M, H, P)
 
         pooled = torch.cat([y.mean(dim=-1), y.amax(dim=-1), g_turn.to(y.dtype)], dim=-1)
@@ -206,7 +210,12 @@ class BidirectionalPathEncoder(nn.Module):
         B, N, P, _ = pts.shape
         if N == 0 or P < 3:
             return pts.new_zeros((B, N, self.dim))
-        chunk = 8192 if (not torch.is_grad_enabled() and pts.device.type == "cpu") else 65536
+        if torch.is_grad_enabled():
+            chunk = 16384
+        elif pts.device.type == "cpu":
+            chunk = 8192
+        else:
+            chunk = 65536
         if N <= chunk:
             out = self._encode_chunk(pts)
         else:
@@ -1000,8 +1009,8 @@ class ComponentVirtualBridge(nn.Module):
                     torch.full_like(u_e, self.cc_drop_p),
                 )
                 sw_ok = sw_ok & (u_e >= drop_thr)
-            # Self-loop masking eliminates i0[sw_ok] compaction & GPU->CPU nonzero sync with exact CC parity
-            root = shiloach_vishkin_cc(BN, i0, torch.where(sw_ok, j0, i0), iters=self.sv_iters)
+            # Compact active edges (avoids 10-20x wasted atomic scatter_reduce writes on dropped/non-SW edges)
+            root = shiloach_vishkin_cc(BN, i0[sw_ok], j0[sw_ok], iters=self.sv_iters)
         else:
             root = torch.arange(BN, device=dev, dtype=torch.long)
 

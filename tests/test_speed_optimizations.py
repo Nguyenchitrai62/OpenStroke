@@ -236,9 +236,13 @@ def test_fg_boundary_loss_branchless_all_regimes():
          "label": torch.tensor([[1.0, 1.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0]])}
     l1 = fg_boundary_loss((logits, i0, j0), b)
     assert torch.isfinite(l1) and l1.item() > 0
-    # Case 2: empty active (all labels 0)
+    # Case 2: empty active (all labels 0) -> value 0.0 and valid zero gradient
     b_zero = {**b, "label": torch.zeros(1, 8)}
-    assert fg_boundary_loss((logits, i0, j0), b_zero).item() == 0.0
+    l_zero = fg_boundary_loss((logits, i0, j0), b_zero)
+    assert l_zero.item() == 0.0
+    l_zero.backward()
+    assert torch.all(logits.grad == 0)
+    logits.grad = None
     # Case 3: pos only (all labels 1)
     b_ones = {**b, "label": torch.ones(1, 8)}
     l_ones = fg_boundary_loss((logits, i0, j0), b_ones)
@@ -451,13 +455,15 @@ def test_path_encoder_symmetry_fast_path_fwd_and_bwd_parity():
         g_f = dict(enc_fast.named_parameters())[pname].grad
         assert (g_r - g_f).abs().max().item() < 1e-5, f"grad mismatch on {pname}"
 
-    # Case B: all-symmetric branch (n_asym == 0)
+    # Case B: no_grad eval symmetry fast-path (mixed & all-symmetric)
     pts_sym = torch.cat([straight, dots, arcs], dim=1)
     m_sym = torch.ones(B, pts_sym.shape[1], dtype=torch.bool)
-    enc_ref.zero_grad(); enc_fast.zero_grad()
-    yr2 = ref_encode(enc_ref, pts_sym, m_sym)
-    yf2 = enc_fast(pts_sym, m_sym)
-    assert (yr2 - yf2).abs().max().item() < 1e-5
+    enc_ref.eval(); enc_fast.eval()
+    with torch.no_grad():
+        assert (ref_encode(enc_ref, pts, mask) - enc_fast(pts, mask)).abs().max().item() < 1e-5
+        yr2 = ref_encode(enc_ref, pts_sym, m_sym)
+        yf2 = enc_fast(pts_sym, m_sym)
+        assert (yr2 - yf2).abs().max().item() < 1e-5
 
 
 def test_raster_coords_single_px_dedup_bit_exact():

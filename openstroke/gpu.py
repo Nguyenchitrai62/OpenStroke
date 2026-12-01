@@ -335,7 +335,7 @@ def _plan_key(model, device, train: bool) -> str:
     arch = str(cfg.get("arch") or type(model).__name__)
     n = sum(p.numel() for p in model.parameters())
     cudnn = torch.backends.cudnn.version() if torch.backends.cudnn.is_available() else 0
-    return f"{info.name}|{info.sm}|torch {torch.__version__}|cudnn {cudnn}|{arch}|{n}|{'train' if train else 'infer'}"
+    return f"{info.name}|{info.sm}|torch {torch.__version__}|cudnn {cudnn}|{arch}|{n}|{'train_fb' if train else 'infer'}"
 
 
 def _load_plan_cache() -> dict:
@@ -404,7 +404,7 @@ def _time_plan(model, plan: Plan, device, fn, warmup: int = 1, runs: int = 2, be
             ts.append((time.perf_counter() - t0) * 1000.0)
             if best_ms is not None and ts[-1] > 1.5 * best_ms:
                 break
-    if plan.dtype is not None and not _finite(out):
+    if out is not None and plan.dtype is not None and not _finite(out):
         raise NonFiniteOutput("non-finite output during autotune")
     return sorted(ts)[len(ts) // 2]
 
@@ -451,7 +451,14 @@ def plan_for(model, device, fn=None, *, amp: bool = True, train: bool = False, v
                 except Exception as exc:  # noqa: BLE001
                     if not (isinstance(exc, NonFiniteOutput) or is_precision_error(exc)):
                         raise
-            best = min(times, key=times.get) if times else None
+            if times:
+                if train:
+                    # Require NHWC to beat NCHW by >2% in training so sub-1% noise never flips into slower NHWC backward
+                    best = min(times, key=lambda cand: times[cand] * (1.02 if cand.channels_last else 1.0))
+                else:
+                    best = min(times, key=times.get)
+            else:
+                best = None
             plan = Plan(best.dtype, best.channels_last, "tuned") if best else rule
             _save_plan_cache(key, plan, {c.label: t for c, t in times.items()})
             if verbose and times:
