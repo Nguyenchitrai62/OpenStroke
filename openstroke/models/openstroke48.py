@@ -129,69 +129,69 @@ class BidirectionalPathEncoder(nn.Module):
     def _encode_chunk(self, pts_c: torch.Tensor) -> torch.Tensor:
         """pts_c: (B, M, P, 2) -> (B, M, dim)."""
         B, M, P, _ = pts_c.shape
-        pf = pts_c.float()
-        # Euclidean max radius is invariant to arbitrary SO(2) rotations & reflections
-        rad = pf.norm(dim=-1)  # (B, M, P)
-        scale = rad.amax(dim=-1, keepdim=True).clamp(min=1e-3)  # (B, M, 1)
-        p = pf / scale[..., None]  # (B, M, P, 2)
-        r_k = rad / scale  # (B, M, P)
+        with torch.no_grad():
+            pf = pts_c.float()
+            # Euclidean max radius is invariant to arbitrary SO(2) rotations & reflections
+            rad = pf.norm(dim=-1)  # (B, M, P)
+            scale = rad.amax(dim=-1, keepdim=True).clamp(min=1e-3)  # (B, M, 1)
+            p = pf / scale[..., None]  # (B, M, P, 2)
+            r_k = rad / scale  # (B, M, P)
 
-        # Consecutive directed segments (P - 1)
-        seg = p[:, :, 1:, :] - p[:, :, :-1, :]  # (B, M, P-1, 2)
-        ell = seg.norm(dim=-1)  # (B, M, P-1)
-        u = seg / ell.clamp(min=1e-6)[..., None]
+            # Consecutive directed segments (P - 1)
+            seg = p[:, :, 1:, :] - p[:, :, :-1, :]  # (B, M, P-1, 2)
+            ell = seg.norm(dim=-1)  # (B, M, P-1)
+            u = seg / ell.clamp(min=1e-6)[..., None]
 
-        # Symmetric per-point average adjacent segment length (P)
-        ell_pad = F.pad(ell, (1, 1), mode="replicate")
-        ell_avg = 0.5 * (ell_pad[:, :, :-1] + ell_pad[:, :, 1:])  # (B, M, P)
+            # Symmetric per-point average adjacent segment length (P)
+            ell_pad = F.pad(ell, (1, 1), mode="replicate")
+            ell_avg = 0.5 * (ell_pad[:, :, :-1] + ell_pad[:, :, 1:])  # (B, M, P)
 
-        # Interior vertex turning angles (P - 2 -> padded to P with 0 at endpoints)
-        u0, u1 = u[:, :, :-1, :], u[:, :, 1:, :]
-        valid_turn = (ell[:, :, :-1] > 1e-5) & (ell[:, :, 1:] > 1e-5)
-        cos_t = (u0 * u1).sum(dim=-1).clamp(-1.0, 1.0) * valid_turn
-        cross_t = (u0[..., 0] * u1[..., 1] - u0[..., 1] * u1[..., 0]).clamp(-1.0, 1.0) * valid_turn
-        abs_sin_t = cross_t.abs()
+            # Interior vertex turning angles (P - 2 -> padded to P with 0 at endpoints)
+            u0, u1 = u[:, :, :-1, :], u[:, :, 1:, :]
+            valid_turn = (ell[:, :, :-1] > 1e-5) & (ell[:, :, 1:] > 1e-5)
+            cos_t = (u0 * u1).sum(dim=-1).clamp(-1.0, 1.0) * valid_turn
+            cross_t = (u0[..., 0] * u1[..., 1] - u0[..., 1] * u1[..., 0]).clamp(-1.0, 1.0) * valid_turn
+            abs_sin_t = cross_t.abs()
 
-        # Reflection- & reversal-invariant curvature sign-coherence:
-        # Both reflection and reversal flip the sign of EVERY cross_t -> product with net_turn is invariant!
-        net_turn = cross_t.sum(dim=-1, keepdim=True)  # (B, M, 1)
-        net_dir = net_turn / torch.sqrt(net_turn * net_turn + 1e-4)
-        coh_t = cross_t * net_dir  # >0: convex arc/circle/box; <0: zigzag/S-curve inflection
+            # Reflection- & reversal-invariant curvature sign-coherence:
+            # Both reflection and reversal flip the sign of EVERY cross_t -> product with net_turn is invariant!
+            net_turn = cross_t.sum(dim=-1, keepdim=True)  # (B, M, 1)
+            net_dir = net_turn / torch.sqrt(net_turn * net_turn + 1e-4)
+            coh_t = cross_t * net_dir  # >0: convex arc/circle/box; <0: zigzag/S-curve inflection
 
-        cos_p = F.pad(cos_t, (1, 1), value=0.0)
-        abs_sin_p = F.pad(abs_sin_t, (1, 1), value=0.0)
-        coh_p = F.pad(coh_t, (1, 1), value=0.0)
+            cos_p = F.pad(cos_t, (1, 1), value=0.0)
+            abs_sin_p = F.pad(abs_sin_t, (1, 1), value=0.0)
+            coh_p = F.pad(coh_t, (1, 1), value=0.0)
 
-        sym_t = self.sym_t.to(device=pf.device, dtype=pf.dtype)
-        if sym_t.shape[0] != P:
-            t_dyn = torch.linspace(0.0, 1.0, P, device=pf.device, dtype=pf.dtype)
-            sym_t = torch.minimum(t_dyn, 1.0 - t_dyn)
-        sym_t_b = sym_t.view(1, 1, P).expand(B, M, P)
-        d_end = (p[:, :, -1, :] - p[:, :, 0, :]).norm(dim=-1, keepdim=True).expand(B, M, P)
-        lscale = (torch.log1p(scale) / 5.0).expand(B, M, P)
+            sym_t = self.sym_t.to(device=pf.device, dtype=pf.dtype)
+            if sym_t.shape[0] != P:
+                t_dyn = torch.linspace(0.0, 1.0, P, device=pf.device, dtype=pf.dtype)
+                sym_t = torch.minimum(t_dyn, 1.0 - t_dyn)
+            sym_t_b = sym_t.view(1, 1, P).expand(B, M, P)
+            d_end = (p[:, :, -1, :] - p[:, :, 0, :]).norm(dim=-1, keepdim=True).expand(B, M, P)
+            lscale = (torch.log1p(scale) / 5.0).expand(B, M, P)
 
-        # (B*M, 8, P)
-        seq = torch.stack([r_k, ell_avg, cos_p, abs_sin_p, coh_p, sym_t_b, d_end, lscale], dim=-2)
-        seq_flat = seq.reshape(B * M, 8, P).to(self.conv1.weight.dtype)
+            # (B*M, 8, P)
+            seq = torch.stack([r_k, ell_avg, cos_p, abs_sin_p, coh_p, sym_t_b, d_end, lscale], dim=-2)
+            seq_flat = seq.reshape(B * M, 8, P).to(self.conv1.weight.dtype)
+            tot_turn = abs_sin_t.sum(dim=-1)  # (B, M)
+            net_ratio = net_turn.squeeze(-1).abs() / tot_turn.clamp(min=1e-3)
+            net_ratio = torch.where(tot_turn > 1e-3, net_ratio.clamp(0.0, 1.0), torch.zeros_like(net_ratio))
+            g_turn = torch.stack([tot_turn.clamp(max=8.0) / 4.0, net_ratio], dim=-1).reshape(B * M, 2)
 
-        # Exact reversal invariance by running shared 1D convs on forward & reversed paths
-        y_fwd = F.gelu(self.conv2(F.gelu(self.conv1(seq_flat))))
-        y_rev = F.gelu(self.conv2(F.gelu(self.conv1(seq_flat.flip(-1)))))
+        # Batched forward + reversed 1D convs in one kernel call per layer
+        seq_both = torch.cat([seq_flat, seq_flat.flip(-1)], dim=0)
+        y_fwd, y_rev = F.gelu(self.conv2(F.gelu(self.conv1(seq_both)))).chunk(2, dim=0)
         y = 0.5 * (y_fwd + y_rev.flip(-1))  # (B*M, H, P)
 
-        tot_turn = abs_sin_t.sum(dim=-1)  # (B, M)
-        net_ratio = net_turn.squeeze(-1).abs() / tot_turn.clamp(min=1e-3)
-        net_ratio = torch.where(tot_turn > 1e-3, net_ratio.clamp(0.0, 1.0), torch.zeros_like(net_ratio))
-        g_turn = torch.stack([tot_turn.clamp(max=8.0) / 4.0, net_ratio], dim=-1).reshape(B * M, 2).to(y.dtype)
-
-        pooled = torch.cat([y.mean(dim=-1), y.amax(dim=-1), g_turn], dim=-1)
+        pooled = torch.cat([y.mean(dim=-1), y.amax(dim=-1), g_turn.to(y.dtype)], dim=-1)
         return self.out(self.norm(pooled)).reshape(B, M, self.dim)
 
     def forward(self, pts: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
         B, N, P, _ = pts.shape
         if N == 0 or P < 3:
             return pts.new_zeros((B, N, self.dim))
-        chunk = 4096 if (not torch.is_grad_enabled() and pts.device.type == "cpu") else 16384
+        chunk = 4096 if (not torch.is_grad_enabled() and pts.device.type == "cpu") else 65536
         if N <= chunk:
             out = self._encode_chunk(pts)
         else:
@@ -314,7 +314,7 @@ class ImageBranchV48(ImageBranch):
             g_ep = torch.stack([grid[:, :, 0, :], grid[:, :, -1, :]], dim=2)  # (B, N, 2, 2)
             # Chunked bilinear sample on P=2 for bounded peak memory
             n_tok = g_ep.shape[1]
-            chunk = 16384
+            chunk = 65536 if g_ep.device.type == "cuda" else 16384
             if n_tok <= chunk:
                 ep_s = F.grid_sample(ep_map, g_ep, align_corners=False)  # (B, ep_dim, N, 2)
             else:
@@ -341,6 +341,7 @@ class ImageBranchV48(ImageBranch):
 # ---------------------------------------------------------------------------
 
 
+@torch.no_grad()
 def directed_junction_geometry(
     b: dict,
     i: torch.Tensor,
@@ -509,13 +510,16 @@ class GraphAttentionV48(GraphAttention):
         geo_ext: torch.Tensor | None = None,
         geo_dir: torch.Tensor | None = None,
         e_state: torch.Tensor | None = None,
+        i_both: torch.Tensor | None = None,
+        kind0_c: torch.Tensor | None = None,
     ) -> tuple[torch.Tensor, torch.Tensor | None]:
         if links is None:
             return h, e_state
         B, N, C = h.shape
         BN = B * N
         i0, j0, kind0 = links
-        kind0_c = kind0.clamp(0, self.kind_b.num_embeddings - 1)
+        if kind0_c is None:
+            kind0_c = kind0.clamp(0, self.kind_b.num_embeddings - 1)
         if geo is None:
             geo = edge_geometry(b, i0, j0, x_raw, style=(self.geo_b.in_features >= 6))
         flat = self.norm(h).reshape(BN, C)
@@ -526,26 +530,40 @@ class GraphAttentionV48(GraphAttention):
         k = k.view(BN, self.h, self.dh)
         inv_sq = 1.0 / math.sqrt(self.dh)
 
-        eb0 = (self.kind_b(kind0_c) + self.geo_b(geo.to(self.geo_b.weight.dtype))).float()
-        ev0 = (self.kind_v(kind0_c) + self.geo_v(geo.to(self.geo_v.weight.dtype))).to(v.dtype)
+        gb, gv = F.linear(
+            geo.to(self.geo_b.weight.dtype),
+            torch.cat([self.geo_b.weight, self.geo_v.weight], dim=0),
+        ).split([self.h, C], dim=-1)
+        eb0 = (self.kind_b(kind0_c) + gb).float()
+        ev0 = (self.kind_v(kind0_c) + gv).to(v.dtype)
         eb_dir = None
         ev_dir = None
         if self.edge_geo_v2 and geo_ext is not None:
-            ge_dt = geo_ext.to(self.geo_ext_b.weight.dtype)
-            eb0 = eb0 + self.geo_ext_b(ge_dt).float()
-            ev0 = ev0 + self.geo_ext_v(ge_dt).to(v.dtype)
+            geb, gev = F.linear(
+                geo_ext.to(self.geo_ext_b.weight.dtype),
+                torch.cat([self.geo_ext_b.weight, self.geo_ext_v.weight], dim=0),
+            ).split([self.h, C], dim=-1)
+            eb0 = eb0 + geb.float()
+            ev0 = ev0 + gev.to(v.dtype)
             if geo_dir is not None:
-                gd_dt = geo_dir.to(self.dir_b.weight.dtype)
-                eb_dir = self.dir_b(gd_dt).float()
-                ev_dir = self.dir_v(gd_dt).to(v.dtype)
+                db, dv = F.linear(
+                    geo_dir.to(self.dir_b.weight.dtype),
+                    torch.cat([self.dir_b.weight, self.dir_v.weight], dim=0),
+                ).split([self.h, C], dim=-1)
+                eb_dir = db.float()
+                ev_dir = dv.to(v.dtype)
 
         qe_n = ke_e = None
         if self.edge_evol and e_state is not None:
             en = self.e_norm(e_state.to(self.eb_evol.weight.dtype))
-            eb0 = eb0 + self.eb_evol(en).float()
-            ev0 = ev0 + self.ev_evol(en).to(v.dtype)
+            eb_e, ev_e, ke_t = F.linear(
+                en,
+                torch.cat([self.eb_evol.weight, self.ev_evol.weight, self.k_edge.weight], dim=0),
+            ).split([self.h, C, self.h * self.d_qe], dim=-1)
+            eb0 = eb0 + eb_e.float()
+            ev0 = ev0 + ev_e.to(v.dtype)
             qe_n = self.q_edge(flat).view(BN, self.h, self.d_qe).float()
-            ke_e = self.k_edge(en).view(-1, self.h, self.d_qe).float()
+            ke_e = ke_t.view(-1, self.h, self.d_qe).float()
 
         E = len(i0)
         cpu_chunk = (not torch.is_grad_enabled()) and (h.device.type == "cpu") and (E > 32768)
@@ -577,7 +595,8 @@ class GraphAttentionV48(GraphAttention):
                 s_ij = s_ij + (qe_n[i0] * ke_e).sum(-1) * 0.5
                 s_ji = s_ji + (qe_n[j0] * ke_e).sum(-1) * 0.5
 
-        i_both = torch.cat([i0, j0])
+        if i_both is None:
+            i_both = torch.cat([i0, j0])
         s_both = torch.cat([s_ij, s_ji])
         smax = torch.full((BN, self.h), -1e4, device=h.device, dtype=s_both.dtype).scatter_reduce(
             0, i_both[:, None].expand(-1, self.h), s_both, reduce="amax", include_self=True
@@ -616,11 +635,10 @@ class GraphAttentionV48(GraphAttention):
         # Evolving edge channel update (EGT + GAT-CADNet CEE from multi-head attention weights)
         if self.edge_evol and e_state is not None:
             h_flat = h.reshape(BN, C).to(self.eu_node.weight.dtype)
-            u_n = self.eu_node(h_flat)
-            v_n = self.ev_node(h_flat)
-            a_sum = 0.5 * (a_ij_n.mean(dim=-1, keepdim=True) + a_ji_n.mean(dim=-1, keepdim=True))
-            a_dif = (a_ij_n.mean(dim=-1, keepdim=True) - a_ji_n.mean(dim=-1, keepdim=True)).abs()
-            att2 = torch.cat([a_sum, a_dif], dim=-1).to(e_state.dtype)
+            u_n, v_n = F.linear(h_flat, torch.cat([self.eu_node.weight, self.ev_node.weight], dim=0)).split(16, dim=-1)
+            am_ij = a_ij_n.mean(dim=-1, keepdim=True)
+            am_ji = a_ji_n.mean(dim=-1, keepdim=True)
+            att2 = torch.cat([0.5 * (am_ij + am_ji), (am_ij - am_ji).abs()], dim=-1).to(e_state.dtype)
             if cpu_chunk:
                 e_next = torch.empty_like(e_state)
                 for s0 in range(0, E, 32768):
@@ -726,17 +744,37 @@ def live_visual_style_ids(
     )
 
     sid = torch.zeros((B, N), device=dev, dtype=torch.long)
+    if N == 0:
+        return sid, 1
+
+    # Batched radix sort across all B rows simultaneously (0 per-batch syncs!).
+    _BIG = 1 << 62
+    m_b = mask.bool()
+    k_masked = torch.where(m_b, key, key.new_full((), _BIG))
+    ks, order = torch.sort(k_masked, dim=1)
+    valid_s = ks < _BIG
+    is_new = torch.zeros_like(valid_s)
+    if N > 1:
+        is_new[:, 1:] = (ks[:, 1:] != ks[:, :-1]) & valid_s[:, 1:]
+    rank = torch.cumsum(is_new.to(torch.int64), dim=1)
+    max_r = int(rank.max().item())
+
+    if max_r < max_styles:
+        sid.scatter_(1, order, rank)
+        sid = torch.where(m_b, sid, torch.zeros_like(sid))
+        return sid, max_r + 1
+
+    # Rare tail-compaction path when a batch item has > max_styles distinct styles (e.g. gradient fills)
     S_max = 1
     Lf = length.float().clamp(min=0.0)
     for bi in range(B):
-        m = mask[bi]
+        m = m_b[bi]
         if not bool(m.any()):
             continue
         k_valid = key[bi, m]
         u, inv = torch.unique(k_valid, return_inverse=True)
         n_u = int(u.shape[0])
         if n_u > max_styles:
-            # Keep top (max_styles - 1) styles by stroke length; map rare tail styles to bucket 0
             len_u = torch.zeros(n_u, device=dev, dtype=torch.float32).index_add_(0, inv, Lf[bi, m])
             top_idx = torch.topk(len_u, k=max_styles - 1, largest=True).indices
             remap = torch.zeros(n_u, device=dev, dtype=torch.long)
@@ -805,28 +843,24 @@ class StyleAndGlobalVirtualContext(nn.Module):
     def forward(self, h: torch.Tensor, b: dict) -> torch.Tensor:
         B, N, C = h.shape
         mask = b["mask0"]
-        if N == 0 or not bool(mask.any()):
+        if N == 0:
             return h
         dev = h.device
         sid, S = live_visual_style_ids(b["x"], b["length"], mask, max_styles=self.max_styles)
 
-        # Stochastic style-cohort regularization during training:
-        #   - 50% of dropped windows: full collapse (sid=0 -> monochrome/equal-width invariance)
-        #   - 50% of dropped windows: random coarse cohort merging into K in [2..6] buckets,
-        #     explicitly simulating impure/mixed visual styles where pipes share style with
-        #     same-page schematics, walls, or fills (prevents style-cohort shortcut overfitting).
+        # Stochastic style-cohort regularization during training (branchless & zero GPU->CPU sync):
         if self.training and self.style_drop_p > 0.0 and S > 1:
             u_drop = torch.rand(B, device=dev)
             full_drop = u_drop < (0.5 * self.style_drop_p)
             mix_drop = (u_drop >= (0.5 * self.style_drop_p)) & (u_drop < self.style_drop_p)
-            if bool(full_drop.any()):
-                sid = torch.where(full_drop[:, None], torch.zeros_like(sid), sid)
-            if bool(mix_drop.any()):
-                hi_k = min(7, S + 1)
-                for bi in torch.nonzero(mix_drop, as_tuple=False).flatten().tolist():
-                    k_mix = int(torch.randint(2, hi_k, (1,)).item())
-                    perm = torch.randperm(S, device=dev) % k_mix
-                    sid[bi] = perm[sid[bi]]
+            k_mix = torch.randint(2, min(7, S + 1), (B, 1), device=dev)
+            perm = torch.rand(B, S, device=dev).argsort(dim=1) % k_mix
+            sid_mix = torch.gather(perm, 1, sid)
+            sid = torch.where(
+                full_drop[:, None],
+                torch.zeros_like(sid),
+                torch.where(mix_drop[:, None], sid_mix, sid),
+            )
 
         key = (sid + torch.arange(B, device=dev, dtype=torch.long)[:, None] * S).reshape(-1)
         m = mask.reshape(-1).float()
@@ -944,7 +978,7 @@ class ComponentVirtualBridge(nn.Module):
         B, N, C = h.shape
         BN = B * N
         mask_f = b["mask0"].reshape(BN)
-        if BN == 0 or not bool(mask_f.any()):
+        if BN == 0:
             return h
         dev = h.device
         if links is not None and len(links[0]):
@@ -954,19 +988,16 @@ class ComponentVirtualBridge(nn.Module):
             rgb = xr[:, STROKE]
             dc = (rgb[i0] - rgb[j0]).abs().amax(dim=-1)
             sw_ok = (dw <= 0.25) & (dc <= 0.15) & mask_f[i0] & mask_f[j0]
-            # Training-only stochastic CC-edge dropout (heavier on pure T-touching interior edges `ekind == 4`):
-            # prevents blind CC bleed onto same-style touching background (e.g. sofas touching ducts on VNG-2
-            # or monochrome walls touching pipes) while keeping eval() 100% deterministic & complete.
-            if self.training and self.cc_drop_p > 0.0 and bool(sw_ok.any()):
+            if self.training and self.cc_drop_p > 0.0:
                 u_e = torch.rand(sw_ok.shape, device=dev)
-                pure_tee = (k0 == 4)
                 drop_thr = torch.where(
-                    pure_tee,
+                    k0 == 4,
                     torch.full_like(u_e, min(2.0 * self.cc_drop_p, 0.50)),
                     torch.full_like(u_e, self.cc_drop_p),
                 )
                 sw_ok = sw_ok & (u_e >= drop_thr)
-            root = shiloach_vishkin_cc(BN, i0[sw_ok], j0[sw_ok], iters=self.sv_iters)
+            # Self-loop masking eliminates i0[sw_ok] compaction & GPU->CPU nonzero sync with exact CC parity
+            root = shiloach_vishkin_cc(BN, i0, torch.where(sw_ok, j0, i0), iters=self.sv_iters)
         else:
             root = torch.arange(BN, device=dev, dtype=torch.long)
 
@@ -1067,14 +1098,14 @@ class EdgeGatedDiffusion(nn.Module):
         u = self.u_proj(hn)
         v = self.v_proj(hn)
         ef = e_state.to(hn.dtype) if e_state is not None else geo6.to(hn.dtype)
-        parts_ij = [u[i0] + u[j0], (v[i0] - v[j0]).abs(), ef]
-        parts_ji = [u[i0] + u[j0], (v[i0] - v[j0]).abs(), ef]
+        sym_e = torch.cat([u[i0] + u[j0], (v[i0] - v[j0]).abs(), ef], dim=-1)
         if geo_dir is not None:
             gd = geo_dir.to(hn.dtype)
-            parts_ij.append(gd)
-            parts_ji.append(-gd)
-        g_ij = torch.sigmoid(self.gate_mlp(torch.cat(parts_ij, dim=-1)).float())  # (E, H)
-        g_ji = torch.sigmoid(self.gate_mlp(torch.cat(parts_ji, dim=-1)).float())
+            e_both = torch.cat([torch.cat([sym_e, gd], dim=-1), torch.cat([sym_e, -gd], dim=-1)], dim=0)
+            g_ij, g_ji = torch.sigmoid(self.gate_mlp(e_both).float()).chunk(2, dim=0)
+        else:
+            g_ij = torch.sigmoid(self.gate_mlp(sym_e).float())
+            g_ji = g_ij
 
         # Soft-isolation anchor (+0.10): preserves ~95% propagation on open pipe chains while blocking closed gates (~0)
         den = torch.full((BN, self.heads), 0.10, device=h.device, dtype=torch.float32)
@@ -1083,12 +1114,14 @@ class EdgeGatedDiffusion(nn.Module):
         w_ij = (g_ij / den[i0])[..., None]  # (E, H, 1)
         w_ji = (g_ji / den[j0])[..., None]
 
+        one_m_a = 1.0 - alpha
+        az0 = alpha * z0
         z = z0
         for _ in range(self.steps):
             agg = torch.zeros_like(z)
             agg.index_add_(0, i0, z[j0] * w_ij)
             agg.index_add_(0, j0, z[i0] * w_ji)
-            z = (1.0 - alpha) * agg + alpha * z0
+            z = one_m_a * agg + az0
 
         upd = self.out_proj(z.reshape(BN, self.diff_dim).to(self.out_proj.weight.dtype)).reshape(B, N, C)
         return h + upd.to(h.dtype) * b["mask0"][..., None].to(h.dtype)
@@ -1391,12 +1424,11 @@ class OpenStroke48(OpenStroke2):
             n_grp = None
 
         skips = []
-        all_valids = []
+        all_valids = torch.stack([b[f"mask{l}"].all() for l in range(self.levels)]).tolist() if self.levels > 0 else []
         bi = 0
         for l in range(self.levels):
             mask, pos = b[f"mask{l}"], b[f"xy{l}"] / LEVEL_CELLS[l] / 8.0
-            av = bool(mask.all()) if mask.device.type == "cpu" else False
-            all_valids.append(av)
+            av = bool(all_valids[l])
             if l > 0:
                 h = self._pool(self.down[l - 1](h), b[f"parent{l}"], b[f"mask{l - 1}"], mask.shape[1])
                 if not av:
@@ -1453,12 +1485,18 @@ class OpenStroke48(OpenStroke2):
                 geo_sym = torch.cat([link_geo, link_ext], dim=-1) if link_ext is not None else link_geo
                 e_state = self.edge_init(links[2], geo_sym)
 
+        i_both = kind0_c = None
+        if links is not None and len(links[0]) > 0 and len(self.gat) > 0:
+            i_both = torch.cat([links[0], links[1]])
+            kind0_c = links[2].clamp(0, self.gat[0].kind_b.num_embeddings - 1)
+
         # GraphGPS-style Local -> Global (Style + Virtual + SW-CC) -> Local interleaved reasoning
         mid = len(self.gat) // 2
         for idx_g, ga in enumerate(self.gat):
             h, e_state = ga(
                 h, b, b["x"], links,
                 geo=link_geo, geo_ext=link_ext, geo_dir=link_dir, e_state=e_state,
+                i_both=i_both, kind0_c=kind0_c,
             )
             if idx_g + 1 == mid:
                 if self.style_ctx is not None:

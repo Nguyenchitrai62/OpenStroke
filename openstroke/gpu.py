@@ -20,14 +20,20 @@ Rules (each GPU picks its own path, nothing to configure):
 """
 from __future__ import annotations
 
+import json
 import os
 import re
+import time
 import warnings
 from dataclasses import dataclass
 from functools import lru_cache
+from pathlib import Path
 
 AMP_ENV = "OPENSTROKE_AMP"
 BENCHMARK_ENV = "OPENSTROKE_CUDNN_BENCHMARK"
+AUTOTUNE_ENV = "OPENSTROKE_AUTOTUNE"
+LAYOUT_ENV = "OPENSTROKE_CHANNELS_LAST"
+CACHE_ENV = "OPENSTROKE_CACHE"
 _OFF = ("fp32", "float32", "off", "none", "0", "false", "no")
 
 #: messages of kernels / dtypes a GPU or a PyTorch build does not support (retry in fp32, or on the CPU)
@@ -72,6 +78,19 @@ class GpuInfo:
     @property
     def compile_ok(self) -> bool:  # Triton needs sm_70+
         return self.capability >= (7, 0)
+
+
+@dataclass(frozen=True)
+class Plan:
+    """How a model runs on a device: autocast dtype (None = fp32) and NHWC image conv weights or not."""
+
+    dtype: object = None
+    channels_last: bool = False
+    source: str = "rule"  # rule | tuned | cache | env | fallback
+
+    @property
+    def label(self) -> str:
+        return f"{dtype_name(self.dtype)}+{'NHWC' if self.channels_last else 'NCHW'}"
 
 
 def _arch_num(tag: str) -> tuple[str, tuple[int, int], bool] | None:
@@ -215,7 +234,7 @@ def amp_dtype(device, *, train: bool = False, override: str | None = None):
 
 
 def configure(device, *, train: bool) -> None:
-    """CUDA backend flags for the device: TF32 where it exists, cuDNN autotuning for training only (see module doc)."""
+    """CUDA backend flags for the device: TF32 where it exists, PyTorch matmul precision, cuDNN autotuning for training."""
     import torch
 
     info = gpu_info(device)
@@ -223,6 +242,11 @@ def configure(device, *, train: bool) -> None:
         return
     torch.backends.cuda.matmul.allow_tf32 = info.tf32
     torch.backends.cudnn.allow_tf32 = info.tf32
+    if hasattr(torch, "set_float32_matmul_precision"):
+        try:
+            torch.set_float32_matmul_precision("high" if info.tf32 else "highest")
+        except Exception:  # noqa: BLE001
+            pass
     env = os.environ.get(BENCHMARK_ENV)
     torch.backends.cudnn.benchmark = (env.strip().lower() not in _OFF) if env is not None else bool(train)
 
@@ -235,6 +259,211 @@ def channels_last_ok(device, dtype) -> bool:
     if info is None:
         return True
     return info.fp16 and dtype in (torch.float16, torch.bfloat16)
+
+
+def _env_amp() -> str:
+    mode = str(os.environ.get(AMP_ENV, "auto")).strip().lower()
+    if mode in ("", "auto"):
+        return "auto"
+    if mode in _OFF:
+        return "fp32"
+    if mode in ("bf16", "bfloat16"):
+        return "bf16"
+    if mode in ("fp16", "float16", "half"):
+        return "fp16"
+    raise ValueError(f"{AMP_ENV}={mode!r}: use auto, bf16, fp16 or fp32")
+
+
+def _env_layout() -> bool | None:
+    v = os.environ.get(LAYOUT_ENV)
+    if v is None or v.strip().lower() in ("", "auto"):
+        return None
+    return v.strip().lower() not in _OFF
+
+
+def rule_plan(device, amp: bool = True, *, train: bool = False) -> Plan:
+    """Heuristic plan for ``device`` without running runtime benchmarks."""
+    dtype = amp_dtype(device, train=train) if amp else None
+    cl = _env_layout()
+    info = gpu_info(device)
+    if cl is None:
+        return Plan(dtype, channels_last_ok(device, dtype), "rule")
+    return Plan(dtype, bool(cl), "env" if info is not None else "rule")
+
+
+def candidates(device, amp: bool = True, *, train: bool = False) -> list[Plan]:
+    """Candidate (dtype x layout) plans worth timing on ``device`` (GTX / T4 / RTX 20-50 / L40S / A100 / RTX 5000-6000)."""
+    import torch
+
+    info = gpu_info(device)
+    if info is None or not amp:
+        return [rule_plan(device, amp, train=train)]
+    env_amp = _env_amp()
+    cl = _env_layout()
+    dtype = amp_dtype(device, train=train)
+    # Force explicit AMP override if non-auto
+    if env_amp != "auto":
+        layouts = [cl] if cl is not None else ([True, False] if dtype is not None else [False])
+        return list(dict.fromkeys(Plan(dtype, bool(c and (dtype is not None)), "tuned") for c in layouts))
+    # sm_80+ (Ampere / Ada / Hopper / Blackwell): native bf16 Tensor Cores; test NHWC vs NCHW
+    if info.bf16:
+        layouts = [cl] if cl is not None else [True, False]
+        return [Plan(torch.bfloat16, bool(c), "tuned") for c in layouts]
+    # sm_70 / sm_75 (Volta / Turing: V100, T4, RTX 20xx, Quadro RTX 5000, AND non-Tensor-Core GTX 1650/1660):
+    # Tensor-Core GPUs fly on fp16+NHWC/NCHW; GTX 16xx (no Tensor Cores) may be faster & overflow-free in fp32+NCHW!
+    if info.fp16:
+        layouts = [cl] if cl is not None else [True, False]
+        out = [Plan(torch.float16, bool(c), "tuned") for c in layouts]
+        out.append(Plan(None, False, "tuned"))
+        return list(dict.fromkeys(out))
+    # < sm_70 (Pascal P100 sm_60 vs GTX 10xx sm_61): test fp32 vs fp16 on NCHW
+    return [Plan(None, False, "tuned"), Plan(torch.float16, False, "tuned")]
+
+
+def _cache_path() -> Path:
+    root = os.environ.get(CACHE_ENV)
+    return (Path(root) if root else Path.home() / ".cache" / "openstroke") / "gpu_plans.json"
+
+
+def _plan_key(model, device, train: bool) -> str:
+    import torch
+
+    info = gpu_info(device)
+    cfg = getattr(model, "config", None) or {}
+    arch = str(cfg.get("arch") or type(model).__name__)
+    n = sum(p.numel() for p in model.parameters())
+    cudnn = torch.backends.cudnn.version() if torch.backends.cudnn.is_available() else 0
+    return f"{info.name}|{info.sm}|torch {torch.__version__}|cudnn {cudnn}|{arch}|{n}|{'train' if train else 'infer'}"
+
+
+def _load_plan_cache() -> dict:
+    try:
+        return json.loads(_cache_path().read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+def _save_plan_cache(key: str, plan: Plan, times: dict) -> None:
+    try:
+        p = _cache_path()
+        p.parent.mkdir(parents=True, exist_ok=True)
+        data = _load_plan_cache()
+        data[key] = {
+            "dtype": dtype_name(plan.dtype),
+            "channels_last": bool(plan.channels_last),
+            "ms": {k: round(v, 2) for k, v in times.items()},
+        }
+        p.write_text(json.dumps(data, indent=1), encoding="utf-8")
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def _dtype_from_name(name: str):
+    import torch
+
+    return {"bf16": torch.bfloat16, "fp16": torch.float16}.get(str(name))
+
+
+def _floats(out):
+    import torch
+
+    if isinstance(out, torch.Tensor):
+        yield out
+    elif isinstance(out, dict):
+        for v in out.values():
+            yield from _floats(v)
+    elif isinstance(out, (list, tuple)):
+        for v in out:
+            yield from _floats(v)
+
+
+def _finite(out) -> bool:
+    import torch
+
+    ts = [t for t in _floats(out) if t.is_floating_point() and t.numel()]
+    return (not ts) or bool(torch.stack([torch.isfinite(t).all() for t in ts]).all())
+
+
+def _time_plan(model, plan: Plan, device, fn, warmup: int = 1, runs: int = 2, best_ms: float | None = None) -> float:
+    import torch
+    from .models.image_branch import set_image_channels_last
+
+    set_image_channels_last(model, plan.channels_last)
+    out = None
+    with torch.autocast(device_type="cuda", dtype=plan.dtype or torch.float32, enabled=plan.dtype is not None):
+        for _ in range(warmup):
+            out = fn()
+        torch.cuda.synchronize(device)
+        ts = []
+        for _ in range(runs):
+            t0 = time.perf_counter()
+            out = fn()
+            torch.cuda.synchronize(device)
+            ts.append((time.perf_counter() - t0) * 1000.0)
+            if best_ms is not None and ts[-1] > 1.5 * best_ms:
+                break
+    if plan.dtype is not None and not _finite(out):
+        raise NonFiniteOutput("non-finite output during autotune")
+    return sorted(ts)[len(ts) // 2]
+
+
+def plan_for(model, device, fn=None, *, amp: bool = True, train: bool = False, verbose: bool = True) -> Plan:
+    """Pick and cache the empirically fastest ``Plan(dtype, channels_last)`` for ``model`` on ``device`` (OpenOBB F119).
+
+    On CUDA (when ``fn`` is given, autotune is enabled, and ``OPENSTROKE_AUTOTUNE != 0``), benchmarks candidate
+    plans on the real input batch once per GPU + PyTorch + cuDNN + model tuple and persists to ``gpu_plans.json``.
+    """
+    import torch
+    from .models.image_branch import set_image_channels_last
+
+    plan = getattr(model, "_openstroke_plan", None)
+    if plan is not None:
+        return plan if amp or plan.dtype is None else Plan(None, plan.channels_last, plan.source)
+    dev = torch.device(device)
+    rule = rule_plan(dev, amp, train=train)
+    cands = candidates(dev, amp, train=train)
+    tune = (
+        dev.type == "cuda"
+        and amp
+        and fn is not None
+        and len(cands) > 1
+        and not getattr(model, "_openstroke_compiled", False)
+        and os.environ.get(AUTOTUNE_ENV, "1").strip().lower() not in _OFF
+    )
+    if not tune:
+        plan = rule
+    else:
+        key = _plan_key(model, dev, train)
+        hit = _load_plan_cache().get(key)
+        if hit is not None and any(
+            c.channels_last == bool(hit.get("channels_last")) and dtype_name(c.dtype) == hit.get("dtype")
+            for c in cands
+        ):
+            plan = Plan(_dtype_from_name(hit["dtype"]), bool(hit["channels_last"]), "cache")
+        else:
+            times: dict[Plan, float] = {}
+            first = (rule.dtype, rule.channels_last)
+            for c in sorted(cands, key=lambda c: (c.dtype, c.channels_last) != first):
+                try:
+                    times[c] = _time_plan(model, c, dev, fn, best_ms=min(times.values()) if times else None)
+                except Exception as exc:  # noqa: BLE001
+                    if not (isinstance(exc, NonFiniteOutput) or is_precision_error(exc)):
+                        raise
+            best = min(times, key=times.get) if times else None
+            plan = Plan(best.dtype, best.channels_last, "tuned") if best else rule
+            _save_plan_cache(key, plan, {c.label: t for c, t in times.items()})
+            if verbose and times:
+                info = gpu_info(dev)
+                print(
+                    f"gpu: {info.name} ({info.sm}) {'train' if train else 'infer'} autotune "
+                    + ", ".join(f"{c.label} {t:.1f} ms" for c, t in times.items())
+                    + f" -> {plan.label}",
+                    flush=True,
+                )
+    if dev.type == "cuda":
+        set_image_channels_last(model, plan.channels_last)
+    model._openstroke_plan = plan
+    return plan
 
 
 def is_precision_error(exc: BaseException) -> bool:

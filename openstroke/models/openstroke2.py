@@ -711,7 +711,8 @@ def _build_sym_csr(n: int, e):
 
     if n == 0 or not len(e):
         return None
-    u, v = e[:, 0], e[:, 1]
+    u = np.asarray(e[:, 0], dtype=np.int32)
+    v = np.asarray(e[:, 1], dtype=np.int32)
     keep = u != v
     if not keep.all():
         u, v = u[keep], v[keep]
@@ -719,7 +720,7 @@ def _build_sym_csr(n: int, e):
         return None
     row = np.concatenate([u, v])
     col = np.concatenate([v, u])
-    adj = csr_matrix((np.ones(len(row), dtype=np.int32), (row, col)), shape=(n, n))
+    adj = csr_matrix((np.ones(len(row), dtype=np.int8), (row, col)), shape=(n, n))
     adj.sum_duplicates()
     adj.data.fill(1)
     return adj
@@ -1060,14 +1061,25 @@ def _kcore2_and_peel(n: int, e: np.ndarray, xy: np.ndarray, max_rounds: int = 16
             starts = indptr[frontier]
             ends = indptr[frontier + 1]
             lens = ends - starts
-            if not int(lens.sum()):
+            tot = int(lens.sum())
+            if not tot:
                 break
-            nbs = indices[starts] if (lens == 1).all() else adj[frontier].indices
+            if (lens == 1).all():
+                nbs = indices[starts]
+            else:
+                base = np.repeat(starts, lens)
+                off = np.arange(tot, dtype=np.int64) - np.repeat(np.cumsum(lens, dtype=np.int64) - lens, lens)
+                nbs = indices[base + off]
             nbs = nbs[alive[nbs]]
             if not len(nbs):
                 break
-            u_nb, cnt_nb = np.unique(nbs, return_counts=True)
-            deg[u_nb] -= cnt_nb.astype(np.int32)
+            if len(nbs) >= 1024:
+                hit = np.bincount(nbs, minlength=int(nbs.max()) + 1)
+                u_nb = np.flatnonzero(hit)
+                deg[u_nb] -= hit[u_nb].astype(np.int32)
+            else:
+                u_nb, cnt_nb = np.unique(nbs, return_counts=True)
+                deg[u_nb] -= cnt_nb.astype(np.int32)
         else:
             f_vec = np.zeros(n, dtype=np.int32)
             f_vec[frontier] = 1
@@ -1091,12 +1103,28 @@ def _kcore2_and_peel(n: int, e: np.ndarray, xy: np.ndarray, max_rounds: int = 16
     core_span = np.zeros(n, dtype=np.float64)
     if in_core.any():
         ic_idx = np.flatnonzero(in_core)
-        sub_adj = adj[ic_idx][:, ic_idx]
-        if sub_adj.nnz > 0:
-            nc, cl = connected_components(sub_adj, directed=False)
-            sp = _cc_spans(nc, cl, xy[ic_idx].astype(np.float64, copy=False))
-            core_span[ic_idx] = sp[cl]
-            in_core = in_core & (core_span >= 60.0)
+        if e is not None and len(e):
+            from scipy.sparse import coo_matrix
+
+            u0, v0 = e[:, 0], e[:, 1]
+            keep = in_core[u0] & in_core[v0] & (u0 != v0)
+            if keep.any():
+                remap = np.full(n, -1, dtype=np.int32)
+                remap[ic_idx] = np.arange(len(ic_idx), dtype=np.int32)
+                ru = remap[u0[keep]]
+                rv = remap[v0[keep]]
+                sub_adj = coo_matrix((np.ones(len(ru), dtype=np.int8), (ru, rv)), shape=(len(ic_idx), len(ic_idx)))
+                nc, cl = connected_components(sub_adj, directed=False)
+                sp = _cc_spans(nc, cl, xy[ic_idx].astype(np.float64, copy=False))
+                core_span[ic_idx] = sp[cl]
+                in_core = in_core & (core_span >= 60.0)
+        else:
+            sub_adj = adj[ic_idx][:, ic_idx]
+            if sub_adj.nnz > 0:
+                nc, cl = connected_components(sub_adj, directed=False)
+                sp = _cc_spans(nc, cl, xy[ic_idx].astype(np.float64, copy=False))
+                core_span[ic_idx] = sp[cl]
+                in_core = in_core & (core_span >= 60.0)
     return in_core, core_span, peel_norm
 
 
@@ -1608,12 +1636,14 @@ class OpenStroke2(nn.Module):
         else:
             n_grp = None
         skips = []
-        all_valids = []
+        if self.levels > 0:
+            all_valids = torch.stack([b[f"mask{l}"].all() for l in range(self.levels)]).tolist()
+        else:
+            all_valids = []
         bi = 0
         for l in range(self.levels):
             mask, pos = b[f"mask{l}"], b[f"xy{l}"] / LEVEL_CELLS[l] / 8.0
-            av = bool(mask.all()) if mask.device.type == "cpu" else False
-            all_valids.append(av)
+            av = bool(all_valids[l])
             if l > 0:
                 h = self._pool(self.down[l - 1](h), b[f"parent{l}"], b[f"mask{l - 1}"], mask.shape[1])
                 if not av:

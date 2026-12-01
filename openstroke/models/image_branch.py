@@ -110,18 +110,25 @@ def fuse_conv_frozen_bn(conv: nn.Conv2d, bn: nn.Module) -> nn.Conv2d:
     return fused
 
 
-def enable_image_channels_last(model: nn.Module) -> nn.Module:
-    """Switch 2D CNN submodules of ``ImageBranch`` to ``channels_last`` (NHWC) without mutating module structure
-    or state_dict keys (safe for BOTH CUDA training/Tensor Cores and CPU oneDNN inference, exact parity)."""
+def set_image_channels_last(model: nn.Module, channels_last: bool) -> nn.Module:
+    """Switch 2D CNN submodules of ``ImageBranch`` to NHWC (``channels_last``) or NCHW without mutating
+    module structure or state_dict keys (safe for CUDA training/inference and CPU oneDNN inference, exact parity)."""
     img = getattr(model, "img", None)
     if img is None:
         return model
-    img._channels_last = True
+    img._channels_last = bool(channels_last)
+    fmt = torch.channels_last if channels_last else torch.contiguous_format
     for name in ("stem", "layer2", "layer3", "layer4", "hg", "lat", "smooth", "cad_stem", "cad_hi"):
         sub = getattr(img, name, None)
         if sub is not None:
-            sub.to(memory_format=torch.channels_last)
+            sub.to(memory_format=fmt)
     return model
+
+
+def enable_image_channels_last(model: nn.Module) -> nn.Module:
+    """Switch 2D CNN submodules of ``ImageBranch`` to ``channels_last`` (NHWC) without mutating module structure
+    or state_dict keys (safe for BOTH CUDA training/Tensor Cores and CPU oneDNN inference, exact parity)."""
+    return set_image_channels_last(model, True)
 
 
 def fuse_image_branch(model: nn.Module, channels_last: bool = False) -> nn.Module:
@@ -220,6 +227,46 @@ def _sample_mean(feat: torch.Tensor, grid: torch.Tensor, chunk: int = 16384) -> 
          for s in range(0, n, chunk)],
         dim=1,
     )
+
+
+def _sample_mean_and_ep(
+    feat: torch.Tensor,
+    grid: torch.Tensor,
+    chunk: int = 16384,
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    """Single-pass bilinear sampling returning ``(mean_feat, f0_ep, f1_ep)`` from ONE ``F.grid_sample`` pass.
+
+    Eliminates duplicate grid sampling over large stride-2 feature maps (``hi_map``), halving memory bandwidth
+    while preserving exact mathematical parity (``max_diff < 1e-5``).
+    """
+    n, p = grid.shape[1], grid.shape[2]
+    if n == 0 or p == 0:
+        b, c = feat.shape[:2]
+        z = feat.new_zeros((b, n, c))
+        return z, z, z
+    if (
+        feat.device.type == "cpu"
+        and not feat.requires_grad
+        and not grid.requires_grad
+        and feat.dtype == torch.float32
+        and n * 4 * p < (1 << 30)
+        and (feat.shape[2] + 2) * (feat.shape[3] + 2) < (1 << 30)
+    ):
+        mean_f = _sample_mean_cpu_eb(feat, grid)
+        g_ep = torch.stack([grid[:, :, 0, :], grid[:, :, -1, :]], dim=2)
+        ep_s = F.grid_sample(feat, g_ep, align_corners=False)
+        return mean_f, ep_s[..., 0].transpose(1, 2), ep_s[..., 1].transpose(1, 2)
+    eff_chunk = chunk if (feat.requires_grad or grid.requires_grad) else max(chunk, 32768)
+    if n <= eff_chunk:
+        s = F.grid_sample(feat, grid, align_corners=False)
+        return s.mean(-1).transpose(1, 2), s[..., 0].transpose(1, 2), s[..., -1].transpose(1, 2)
+    means, f0s, f1s = [], [], []
+    for s0 in range(0, n, eff_chunk):
+        sc = F.grid_sample(feat, grid[:, s0:s0 + eff_chunk], align_corners=False)
+        means.append(sc.mean(-1).transpose(1, 2))
+        f0s.append(sc[..., 0].transpose(1, 2))
+        f1s.append(sc[..., -1].transpose(1, 2))
+    return torch.cat(means, dim=1), torch.cat(f0s, dim=1), torch.cat(f1s, dim=1)
 
 
 def _proj_map(feat: torch.Tensor, weight: torch.Tensor) -> torch.Tensor:

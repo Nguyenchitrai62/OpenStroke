@@ -9,8 +9,10 @@ EMA weights for validation and checkpoints, non-finite steps skipped, ``best.pt`
 
 from __future__ import annotations
 
+from contextlib import nullcontext
 import json
 import math
+import os
 import time
 from pathlib import Path
 
@@ -194,6 +196,89 @@ def predict_page(model, page: Page, window_size: int, device, batch: int = 4, tt
         return _predict_page(*args, None, **outs)
 
 
+def _build_eval_batch(
+    page: Page,
+    sub_items: list[tuple[int, int]],
+    window_size: int,
+    t_mode: str | None,
+    *,
+    tta: int = 1,
+    win_cache: dict | None = None,
+    topo_ex=None,
+    pin: bool = False,
+):
+    """Build one inference/eval batch with TTA ``topo_feat`` reuse + multi-threaded CPU topology computation.
+
+    Because every feature in ``topo_feat`` is strictly dihedral-invariant (flip / rot90), ``tta > 1`` views of
+    the same window ``s`` reuse the cached base window ``w0`` and sorted ``topo_feat`` lookup (eliminating up to
+    7x redundant ``window()`` + ``topo_uni`` passes with exact parity). When ``tta == 1`` and ``len(sub_items) > 1``,
+    computes ``compute_graph_topo`` concurrently across batch items via ``topo_ex``.
+    """
+    import torch
+
+    use_tta_cache = (t_mode is not None) and (tta > 1) and (win_cache is not None)
+    if win_cache is not None and len(win_cache) >= 2:
+        cur_s = {s for s, _ in sub_items}
+        for k_old in list(win_cache):
+            if k_old not in cur_s:
+                del win_cache[k_old]
+
+    entries = []
+    for s, k in sub_items:
+        cached = win_cache.get(s) if win_cache is not None else None
+        if cached is None:
+            w0 = window(page, s, window_size)
+            t_lookup = None
+            if use_tta_cache:
+                b0 = collate([w0], topo_mode=t_mode)
+                m0 = b0["mask0"][0].numpy()
+                pos0 = b0["pos"][0, m0].numpy()
+                tf0 = b0["topo_feat"][0, m0].numpy()
+                if len(pos0):
+                    o0 = np.argsort(pos0)
+                    t_lookup = (pos0[o0], tf0[o0])
+                else:
+                    t_lookup = (np.zeros(0, np.int64), np.zeros((0, tf0.shape[-1]), np.float32))
+            if win_cache is not None:
+                win_cache[s] = (w0, t_lookup)
+        else:
+            w0, t_lookup = cached
+        entries.append((dihedral(w0, k) if k else w0, t_lookup))
+
+    ws = [e[0] for e in entries]
+    b_cpu = collate(ws, topo_mode=None)
+    if t_mode is not None:
+        B_cur, N_cur = b_cpu["mask0"].shape
+        if use_tta_cache:
+            d_t = entries[0][1][1].shape[-1]
+            tf_out = torch.zeros((B_cur, N_cur, d_t), dtype=torch.float32)
+            for bi, (_, (pos0_s, tf0_s)) in enumerate(entries):
+                if not len(pos0_s):
+                    continue
+                pm = b_cpu["mask0"][bi].numpy()
+                pos_k = b_cpu["pos"][bi, pm].numpy()
+                if len(pos_k):
+                    idx = np.searchsorted(pos0_s, pos_k)
+                    tf_out[bi, pm] = torch.from_numpy(tf0_s[idx])
+            b_cpu["topo_feat"] = tf_out
+        else:
+            from ..models.openstroke2 import compute_graph_topo
+
+            if topo_ex is not None and B_cur > 1:
+                _KEYS = ("mask0", "xy0", "length", "x", "edges", "emask")
+                avail = [kk for kk in _KEYS if kk in b_cpu]
+
+                def _one_topo(bi: int):
+                    return compute_graph_topo({kk: b_cpu[kk][bi:bi + 1] for kk in avail}, t_mode)
+
+                b_cpu["topo_feat"] = torch.cat(list(topo_ex.map(_one_topo, range(B_cur))), dim=0)
+            else:
+                b_cpu["topo_feat"] = compute_graph_topo(b_cpu, t_mode)
+    if pin:
+        b_cpu = {k: (v.pin_memory() if hasattr(v, "pin_memory") else v) for k, v in b_cpu.items()}
+    return b_cpu
+
+
 def _predict_page(model, page: Page, window_size: int, device, batch: int = 4, tta: int = 1, amp_dtype=None,
                   layer_out: list | None = None, on_batch=None, obj_out: list | None = None, edge_out: list | None = None,
                   piece_out: list | None = None, group_out: list | None = None, cls_out: list | None = None):
@@ -215,84 +300,110 @@ def _predict_page(model, page: Page, window_size: int, device, batch: int = 4, t
     model.eval()
     n_page = len(page)
     batches = [items[a:a + batch] for a in range(0, len(items), batch)]
-    # On CUDA multi-window pages (e.g. val / TTA x8 / large sheets), overlap NEXT batch's CPU collate+topo_feat
-    # on a background thread while the GPU executes the current batch forward (exact parity, hides CPU latency!).
+
+    from concurrent.futures import ThreadPoolExecutor
+    from ..models.openstroke2 import topo_mode_of
+
+    t_mode = topo_mode_of(model)
     use_prefetch = (device.type == "cuda") and len(batches) > 1
+    n_topo_workers = min(4, max(1, os.cpu_count() or 1)) if t_mode is not None else 1
+    win_cache = {} if (tta > 1 and items) else None
+
+    def _acc_batch(pos, prob, tok, cls, scls, g_batch):
+        nonlocal sctotal, ctotal, htotal, stotal, total, count, ltotal
+        total += np.bincount(pos, weights=prob, minlength=n_page)
+        count += np.bincount(pos, minlength=n_page)
+        if use_cls and scls is not None:
+            if sctotal is None:
+                sctotal = np.zeros((n_page, scls.shape[1]), np.float64)
+            np.add.at(sctotal, pos, scls)
+        if use_layer:
+            ltotal += np.bincount(pos, weights=tok, minlength=n_page)
+        if use_obj:
+            if ctotal is None:
+                ctotal = np.zeros((len(page), cls.shape[1]), np.float64)
+            np.add.at(ctotal, pos, cls)
+        if use_group and g_batch:
+            for p_w, h_w, s_w in g_batch[0]:
+                if not len(p_w):
+                    continue
+                if htotal is None:
+                    htotal = np.zeros((n_page, h_w.shape[1]), np.float32)
+                    stotal = np.zeros((n_page, s_w.shape[1]), np.float32)
+                htotal[p_w] += h_w
+                stotal[p_w] += s_w
+
+    def _maybe_plan(prebuilt_b):
+        nonlocal amp_dtype
+        if device.type != "cuda" or amp_dtype is None or getattr(model, "_fp16_unsafe", False):
+            return prebuilt_b
+        existing = getattr(model, "_openstroke_plan", None)
+        if existing is not None:
+            amp_dtype = existing.dtype
+            return prebuilt_b
+        img = getattr(model, "img", None)
+        is_compiled = bool(getattr(model, "_openstroke_compiled", False)) or (
+            img is not None and any(hasattr(getattr(img, nm, None), "_orig_mod") for nm in ("stem", "layer2", "layer3"))
+        )
+        b_dev = to_device(prebuilt_b, device)
+        if is_compiled:
+            return b_dev
+        from ..gpu import plan_for
+
+        plan = plan_for(model, device, fn=lambda: model(b_dev), amp=True, train=False, verbose=False)
+        amp_dtype = plan.dtype
+        return b_dev
+
     if use_prefetch:
-        from concurrent.futures import ThreadPoolExecutor
-        from ..models.openstroke2 import topo_mode_of
-
-        t_mode = topo_mode_of(model)
-
-        def _prep(sub_items):
-            ws = [dihedral(window(page, s, window_size), k) if k else window(page, s, window_size) for s, k in sub_items]
-            b_cpu = collate(ws, topo_mode=t_mode)
-            return {k: (v.pin_memory() if hasattr(v, "pin_memory") else v) for k, v in b_cpu.items()}
-
-        with ThreadPoolExecutor(max_workers=1) as ex:
-            fut = ex.submit(_prep, batches[0])
+        with ThreadPoolExecutor(max_workers=1) as ex, (
+            ThreadPoolExecutor(max_workers=n_topo_workers) if n_topo_workers > 1 else nullcontext()
+        ) as topo_ex:
+            t_ex = topo_ex if n_topo_workers > 1 else None
+            fut = ex.submit(
+                _build_eval_batch, page, batches[0], window_size, t_mode,
+                tta=tta, win_cache=win_cache, topo_ex=t_ex, pin=True,
+            )
             done = 0
             for bi, sub in enumerate(batches):
                 prebuilt = fut.result()
                 if bi + 1 < len(batches):
-                    fut = ex.submit(_prep, batches[bi + 1])
+                    fut = ex.submit(
+                        _build_eval_batch, page, batches[bi + 1], window_size, t_mode,
+                        tta=tta, win_cache=win_cache, topo_ex=t_ex, pin=True,
+                    )
+                if bi == 0:
+                    prebuilt = _maybe_plan(prebuilt)
                 g_batch = [] if use_group else None
                 pos, prob, tok, cls, scls = score_items(
                     model, page, sub, window_size, device, amp_dtype, use_layer, use_obj, edge_acc,
                     piece_acc, group_acc=g_batch, prebuilt_b=prebuilt,
                 )
-                total += np.bincount(pos, weights=prob, minlength=n_page)
-                count += np.bincount(pos, minlength=n_page)
-                if use_cls and scls is not None:
-                    if sctotal is None:
-                        sctotal = np.zeros((n_page, scls.shape[1]), np.float64)
-                    np.add.at(sctotal, pos, scls)
-                if use_layer:
-                    ltotal += np.bincount(pos, weights=tok, minlength=n_page)
-                if use_obj:
-                    if ctotal is None:
-                        ctotal = np.zeros((len(page), cls.shape[1]), np.float64)
-                    np.add.at(ctotal, pos, cls)
-                if use_group and g_batch:
-                    for p_w, h_w, s_w in g_batch[0]:
-                        if not len(p_w):
-                            continue
-                        if htotal is None:
-                            htotal = np.zeros((n_page, h_w.shape[1]), np.float32)
-                            stotal = np.zeros((n_page, s_w.shape[1]), np.float32)
-                        htotal[p_w] += h_w
-                        stotal[p_w] += s_w
+                _acc_batch(pos, prob, tok, cls, scls, g_batch)
                 done += len(sub)
                 if on_batch is not None:
                     on_batch(done, len(items))
-    else:
-        for a in range(0, len(items), batch):
-            g_batch = [] if use_group else None
-            pos, prob, tok, cls, scls = score_items(model, page, items[a:a + batch], window_size, device, amp_dtype, use_layer, use_obj, edge_acc,
-                                                    piece_acc, group_acc=g_batch)
-            total += np.bincount(pos, weights=prob, minlength=n_page)
-            count += np.bincount(pos, minlength=n_page)
-            if use_cls and scls is not None:
-                if sctotal is None:
-                    sctotal = np.zeros((n_page, scls.shape[1]), np.float64)
-                np.add.at(sctotal, pos, scls)
-            if use_layer:
-                ltotal += np.bincount(pos, weights=tok, minlength=n_page)
-            if use_obj:   # per-shape class probabilities: averaged over windows and views like the stroke probability
-                if ctotal is None:
-                    ctotal = np.zeros((len(page), cls.shape[1]), np.float64)
-                np.add.at(ctotal, pos, cls)
-            if use_group and g_batch:
-                for p_w, h_w, s_w in g_batch[0]:
-                    if not len(p_w):
-                        continue
-                    if htotal is None:
-                        htotal = np.zeros((n_page, h_w.shape[1]), np.float32)
-                        stotal = np.zeros((n_page, s_w.shape[1]), np.float32)
-                    htotal[p_w] += h_w
-                    stotal[p_w] += s_w
-            if on_batch is not None:
-                on_batch(min(a + batch, len(items)), len(items))
+    elif batches:
+        with (ThreadPoolExecutor(max_workers=n_topo_workers) if n_topo_workers > 1 else nullcontext()) as topo_ex:
+            t_ex = topo_ex if n_topo_workers > 1 else None
+            done = 0
+            for bi, sub in enumerate(batches):
+                prebuilt = None
+                if tta > 1 or len(sub) > 1 or device.type == "cuda":
+                    prebuilt = _build_eval_batch(
+                        page, sub, window_size, t_mode,
+                        tta=tta, win_cache=win_cache, topo_ex=t_ex, pin=(device.type == "cuda"),
+                    )
+                    if bi == 0:
+                        prebuilt = _maybe_plan(prebuilt)
+                g_batch = [] if use_group else None
+                pos, prob, tok, cls, scls = score_items(
+                    model, page, sub, window_size, device, amp_dtype, use_layer, use_obj, edge_acc,
+                    piece_acc, group_acc=g_batch, prebuilt_b=prebuilt,
+                )
+                _acc_batch(pos, prob, tok, cls, scls, g_batch)
+                done += len(sub)
+                if on_batch is not None:
+                    on_batch(done, len(items))
     if use_cls:
         nc = int(getattr(model, "stroke_classes", 3))
         if sctotal is not None:
@@ -1220,6 +1331,23 @@ class Trainer:
                     b = to_device(b, device)
                 if mae_ratio > 0:
                     b["mae"] = (torch.rand(b["mask0"].shape, device=device) < mae_ratio) & (b["mask0"] > 0)
+                if (
+                    device.type == "cuda"
+                    and amp
+                    and epoch == start_epoch
+                    and bi == 0
+                    and getattr(model, "_openstroke_plan", None) is None
+                    and not getattr(model, "_openstroke_compiled", False)
+                ):
+                    from ..gpu import plan_for
+                    from ..models.image_branch import set_image_channels_last
+
+                    with torch.no_grad():
+                        tr_plan = plan_for(model, device, fn=lambda: model(b), amp=True, train=True, verbose=True)
+                    amp_dtype = tr_plan.dtype
+                    amp = bool(amp_dtype is not None)
+                    set_image_channels_last(ema.module, tr_plan.channels_last)
+                    scaler = torch.amp.GradScaler("cuda", enabled=amp and amp_dtype == torch.float16)
                 opt.zero_grad(set_to_none=True)
                 with torch.autocast(device_type=device.type, dtype=amp_dtype, enabled=amp):
                     logits = model(b)
