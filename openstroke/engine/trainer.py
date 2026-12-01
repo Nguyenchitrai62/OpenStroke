@@ -202,6 +202,49 @@ def predict_page(model, page: Page, window_size: int, device, batch: int = 4, tt
         return _predict_page(*args, None, **outs)
 
 
+def _merge_eval_singles(singles: list[dict]) -> dict:
+    """Stack B single-window collated dicts into one padded batch matching ``collate(ws, ...)`` bit-for-bit."""
+    import torch
+
+    if len(singles) == 1:
+        return singles[0]
+    B = len(singles)
+    out: dict[str, torch.Tensor] = {}
+    _FILL_NEG1 = {"pos", "oinst"}
+    for key, t0 in singles[0].items():
+        if key in ("mode", "page_ctx") or t0.ndim <= 1:
+            out[key] = torch.cat([s[key] for s in singles], dim=0)
+        elif key.startswith("perm"):
+            M = max(int(s[key].shape[2]) for s in singles)
+            if all(int(s[key].shape[2]) == M for s in singles):
+                out[key] = torch.cat([s[key] for s in singles], dim=0)
+            else:
+                buf = torch.arange(M, dtype=t0.dtype).view(1, 1, M).expand(B, int(t0.shape[1]), M).clone()
+                for bi, s in enumerate(singles):
+                    m = int(s[key].shape[2])
+                    buf[bi, :, :m] = s[key][0]
+                out[key] = buf
+        else:
+            M = max(int(s[key].shape[1]) for s in singles)
+            if all(int(s[key].shape[1]) == M for s in singles):
+                out[key] = torch.cat([s[key] for s in singles], dim=0)
+            else:
+                shape = (B, M, *t0.shape[2:])
+                if key in _FILL_NEG1:
+                    buf = torch.full(shape, -1, dtype=t0.dtype)
+                elif key == "pair_teacher":
+                    buf = torch.full(shape, -1.0, dtype=t0.dtype)
+                elif key == "lw":
+                    buf = torch.ones(shape, dtype=t0.dtype)
+                else:
+                    buf = torch.zeros(shape, dtype=t0.dtype)
+                for bi, s in enumerate(singles):
+                    m = int(s[key].shape[1])
+                    buf[bi, :m] = s[key][0]
+                out[key] = buf
+    return out
+
+
 def _build_eval_batch(
     page: Page,
     sub_items: list[tuple[int, int]],
@@ -213,12 +256,12 @@ def _build_eval_batch(
     topo_ex=None,
     pin: bool = False,
 ):
-    """Build one inference/eval batch with TTA ``topo_feat`` reuse + multi-threaded CPU topology computation.
+    """Build one inference/eval batch with TTA ``topo_feat`` reuse + multi-threaded CPU collate & topology.
 
     Because every feature in ``topo_feat`` is strictly dihedral-invariant (flip / rot90), ``tta > 1`` views of
     the same window ``s`` reuse the cached base window ``w0`` and sorted ``topo_feat`` lookup (eliminating up to
     7x redundant ``window()`` + ``topo_uni`` passes with exact parity). When ``tta == 1`` and ``len(sub_items) > 1``,
-    computes ``compute_graph_topo`` concurrently across batch items via ``topo_ex``.
+    runs ``window + collate + compute_graph_topo`` concurrently across batch items via ``topo_ex``.
     """
     import torch
 
@@ -228,6 +271,18 @@ def _build_eval_batch(
         for k_old in list(win_cache):
             if k_old not in cur_s:
                 del win_cache[k_old]
+
+    if topo_ex is not None and len(sub_items) > 1 and not use_tta_cache and getattr(page, "pieces", None) is None:
+        def _build_one(item: tuple[int, int]) -> dict:
+            s, k = item
+            w0 = window(page, s, window_size)
+            wk = dihedral(w0, k) if k else w0
+            return collate([wk], topo_mode=t_mode)
+
+        b_cpu = _merge_eval_singles(list(topo_ex.map(_build_one, sub_items)))
+        if pin:
+            b_cpu = {k: (v.pin_memory() if hasattr(v, "pin_memory") else v) for k, v in b_cpu.items()}
+        return b_cpu
 
     entries = []
     for s, k in sub_items:
@@ -312,7 +367,7 @@ def _predict_page(model, page: Page, window_size: int, device, batch: int = 4, t
 
     t_mode = topo_mode_of(model)
     use_prefetch = (device.type == "cuda") and len(batches) > 1
-    n_topo_workers = min(4, max(1, os.cpu_count() or 1)) if t_mode is not None else 1
+    n_topo_workers = min(4, max(1, os.cpu_count() or 1)) if (t_mode is not None or batch > 1) else 1
     win_cache = {} if (tta > 1 and items) else None
 
     def _acc_batch(pos, prob, tok, cls, scls, g_batch):

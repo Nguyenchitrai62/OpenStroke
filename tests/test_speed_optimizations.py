@@ -569,3 +569,70 @@ def test_cpu_bf16_and_compile_os48_49_guards(monkeypatch):
     monkeypatch.setattr(gpu, "gpu_info", lambda d: pas)
     assert gpu.compile_os48_49(m, CUDA0, mode="default", train=True) is False
     assert not getattr(m, "_openstroke_compiled", False)
+
+
+def test_serialize_hilbert_and_zorder_lut_bit_exact():
+    from openstroke.serialize import _spread, hilbert, zorder
+
+    def ref_hilbert(q: np.ndarray, bits: int) -> np.ndarray:
+        n = 1 << bits
+        x = q[:, 0].astype(np.int32, copy=True)
+        y = q[:, 1].astype(np.int32, copy=True)
+        d = np.zeros(len(q), np.int64)
+        s = n >> 1
+        nm1 = np.int32(n - 1)
+        while s > 0:
+            rx = (x & s) != 0
+            ry = (y & s) != 0
+            d += (np.int64(s) * np.int64(s)) * ((rx.astype(np.int64) * 3) ^ ry.astype(np.int64))
+            swap = ~ry
+            flip = swap & rx
+            x = np.where(flip, nm1 - x, x)
+            y = np.where(flip, nm1 - y, y)
+            x, y = np.where(swap, y, x), np.where(swap, x, y)
+            s >>= 1
+        return d
+
+    rng = np.random.default_rng(123)
+    # Test empty
+    q_empty = np.zeros((0, 2), dtype=np.int64)
+    assert np.array_equal(zorder(q_empty), np.zeros(0, dtype=np.int64))
+    assert np.array_equal(hilbert(q_empty, 16), np.zeros(0, dtype=np.int64))
+
+    # Exhaustive 4-bit (16x16) and random tests across EVERY bit width 1..16 (hitting all rem=0,1,2,3)
+    gx, gy = np.meshgrid(np.arange(16), np.arange(16), indexing="ij")
+    q_16x16 = np.stack([gx.ravel(), gy.ravel()], axis=1)
+    assert np.array_equal(hilbert(q_16x16, 4), ref_hilbert(q_16x16, 4))
+
+    for bits in range(1, 17):
+        q = rng.integers(0, 1 << bits, size=(512, 2), dtype=np.int64)
+        assert np.array_equal(hilbert(q, bits=bits), ref_hilbert(q, bits=bits)), f"hilbert mismatch at bits={bits}"
+        ref_z = (_spread(q[:, 0]) | (_spread(q[:, 1]) << np.uint64(1))).astype(np.int64)
+        assert np.array_equal(zorder(q), ref_z), f"zorder mismatch at bits={bits}"
+
+
+def test_parallel_eval_batch_collate_bit_exact():
+    from concurrent.futures import ThreadPoolExecutor
+    import glob
+    from openstroke.engine.trainer import _build_eval_batch
+
+    cands = sorted(glob.glob(r"f:\Source_code\OpenStroke\datasets\**\lan_chicland_dn_75fbdb57_p003.npz", recursive=True))
+    if not cands:
+        pytest.skip("sample dataset not present locally")
+    p_path = pathlib.Path(cands[0])
+    p = load_page(p_path.parent, p_path.stem, "vector", p_path.parent / "cache", graph=True)
+    win_sz = 4096
+    # Mix full window, rotated view, and unequal-size windows to exercise every padding path
+    items = [(0, 0), (1024, 1), (len(p) - 1500, 2), (2048, 5)]
+    ws = [dihedral(window(p, s, win_sz), k) if k else window(p, s, win_sz) for s, k in items]
+    ref_b = collate(ws, topo_mode="uni")
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        fast_b = _build_eval_batch(p, items, win_sz, "uni", tta=1, topo_ex=ex)
+
+    assert set(fast_b.keys()) == set(ref_b.keys())
+    for k in ref_b:
+        if fast_b[k].is_floating_point():
+            diff = (fast_b[k] - ref_b[k]).abs().max().item()
+            assert diff < 1e-5, f"float mismatch on key {k}: {diff}"
+        else:
+            assert torch.equal(fast_b[k], ref_b[k]), f"exact mismatch on key {k}"

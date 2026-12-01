@@ -26,32 +26,91 @@ def _spread(v: np.ndarray) -> np.ndarray:
     return v
 
 
+def _build_luts():
+    # 8-bit Morton bit-spread LUT (uint32)
+    z_lut = np.zeros(256, dtype=np.uint32)
+    for b in range(8):
+        z_lut |= ((np.arange(256, dtype=np.uint32) >> b) & 1) << (2 * b)
+
+    # 1-bit Hilbert state machine over states 0:(x,y), 1:(y,x), 2:(~x,~y), 3:(~y,~x)
+    # Indexed by (state << 2) | (bx << 1) | by
+    h1_d = np.zeros(16, dtype=np.uint8)
+    h1_s = np.zeros(16, dtype=np.uint8)
+    for st in range(4):
+        for bx in range(2):
+            for by in range(2):
+                if st == 0:
+                    rx, ry = bx, by
+                elif st == 1:
+                    rx, ry = by, bx
+                elif st == 2:
+                    rx, ry = 1 - bx, 1 - by
+                else:
+                    rx, ry = 1 - by, 1 - bx
+                q = (rx * 3) ^ ry
+                if ry == 1:
+                    ns = st
+                elif rx == 0:
+                    ns = (1, 0, 3, 2)[st]
+                else:
+                    ns = (3, 2, 1, 0)[st]
+                idx = (st << 2) | (bx << 1) | by
+                h1_d[idx] = q
+                h1_s[idx] = ns
+
+    # 4-bit-per-axis Hilbert LUT (1024 entries -> 2 KB total, fits in L1 cache)
+    # Indexed by (state << 8) | (x_nibble << 4) | y_nibble
+    idx4 = np.arange(1024, dtype=np.int32)
+    st = idx4 >> 8
+    xn = (idx4 >> 4) & 15
+    yn = idx4 & 15
+    d4 = np.zeros(1024, dtype=np.int32)
+    for bit in (3, 2, 1, 0):
+        k = (st << 2) | (((xn >> bit) & 1) << 1) | ((yn >> bit) & 1)
+        d4 = (d4 << 2) | h1_d[k]
+        st = h1_s[k]
+    return z_lut, h1_d.astype(np.int32), h1_s.astype(np.int32), d4.astype(np.uint8), st.astype(np.int32)
+
+
+_Z_LUT, _H1_D, _H1_S, _H4_D, _H4_S = _build_luts()
+
+
 def zorder(q: np.ndarray) -> np.ndarray:
     """(n, 2) int grid coords -> (n,) int64 Morton code (x on even bits)."""
-
-    return (_spread(q[:, 0]) | (_spread(q[:, 1]) << np.uint64(1))).astype(np.int64)
+    if len(q) == 0:
+        return np.zeros(0, dtype=np.int64)
+    x = np.asarray(q[:, 0], dtype=np.int64)
+    y = np.asarray(q[:, 1], dtype=np.int64)
+    if int(x.max()) < 65536 and int(y.max()) < 65536 and int(x.min()) >= 0 and int(y.min()) >= 0:
+        zx = _Z_LUT[x & 255] | (_Z_LUT[(x >> 8) & 255] << np.uint32(16))
+        zy = _Z_LUT[y & 255] | (_Z_LUT[(y >> 8) & 255] << np.uint32(16))
+        return (zx | (zy << np.uint32(1))).astype(np.int64)
+    return (_spread(x) | (_spread(y) << np.uint64(1))).astype(np.int64)
 
 
 def hilbert(q: np.ndarray, bits: int = BITS) -> np.ndarray:
-    """(n, 2) int grid coords -> (n,) int64 Hilbert index (classic xy2d, vectorized)."""
-
-    n = 1 << bits
-    x = q[:, 0].astype(np.int32, copy=True)
-    y = q[:, 1].astype(np.int32, copy=True)
-    d = np.zeros(len(q), np.int64)
-    s = n >> 1
-    nm1 = np.int32(n - 1)
-    while s > 0:
-        rx = (x & s) != 0
-        ry = (y & s) != 0
-        d += (np.int64(s) * np.int64(s)) * ((rx.astype(np.int64) * 3) ^ ry.astype(np.int64))
-        swap = ~ry
-        flip = swap & rx
-        x = np.where(flip, nm1 - x, x)
-        y = np.where(flip, nm1 - y, y)
-        x, y = np.where(swap, y, x), np.where(swap, x, y)
-        s >>= 1
-    return d
+    """(n, 2) int grid coords -> (n,) int64 Hilbert index (4-bit LUT xy2d, bit-exact for all bits=1..BITS)."""
+    n_pts = len(q)
+    if n_pts == 0:
+        return np.zeros(0, dtype=np.int64)
+    x = np.asarray(q[:, 0], dtype=np.int32)
+    y = np.asarray(q[:, 1], dtype=np.int32)
+    state = np.zeros(n_pts, dtype=np.int32)
+    d = np.zeros(n_pts, dtype=np.uint32 if bits <= 16 else np.int64)
+    shift = bits - 1
+    rem = bits & 3
+    for _ in range(rem):
+        k = (state << 2) | (((x >> shift) & 1) << 1) | ((y >> shift) & 1)
+        d = (d << 2) | _H1_D[k]
+        state = _H1_S[k]
+        shift -= 1
+    while shift >= 3:
+        s4 = shift - 3
+        idx = (state << 8) | (((x >> s4) & 15) << 4) | ((y >> s4) & 15)
+        d = (d << 8) | _H4_D[idx]
+        state = _H4_S[idx]
+        shift -= 4
+    return d.astype(np.int64)
 
 
 ORDERS = ("z", "z-trans", "hilbert", "hilbert-trans")
