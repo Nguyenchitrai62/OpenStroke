@@ -108,12 +108,24 @@ def rope_2d_qk(q_t: torch.Tensor, k_t: torch.Tensor, pos: torch.Tensor, base: fl
 
 
 def _sdpa_patched(q: torch.Tensor, k: torch.Tensor, v: torch.Tensor, ms: torch.Tensor | None,
-                  all_valid: bool, B: int, nP: int, H: int, P: int) -> torch.Tensor:
+                  all_valid: bool, B: int, nP: int, H: int, P: int, patch_info=None) -> torch.Tensor:
     """Scaled dot-product attention over (B*nP, H, P, d) with FlashAttention-2 fast paths for unmasked patches."""
     if all_valid or ms is None:
         return F.scaled_dot_product_attention(q, k, v)
     km = ms.reshape(B * nP, 1, 1, P)
     # On CUDA with padded batches (e.g. B=4, drop_tokens=0.1), 90%+ of patches are 100% valid -> FlashAttention-2!
+    if patch_info is not None:
+        full, partial, empty, has_full, has_part, has_emp = patch_info
+        if has_full and not has_part and not has_emp:
+            return F.scaled_dot_product_attention(q, k, v)
+        o = torch.empty_like(v)
+        if has_full:
+            o[full] = F.scaled_dot_product_attention(q[full], k[full], v[full])
+        if has_part:
+            o[partial] = F.scaled_dot_product_attention(q[partial], k[partial], v[partial], attn_mask=km[partial])
+        if has_emp:
+            o[empty] = v[empty, :, 0:1, :].expand_as(v[empty])
+        return o
     if q.device.type == "cuda" and B * nP >= 4 and P >= 256:
         valid_cnt = ms.reshape(B * nP, P).sum(dim=-1)
         full = valid_cnt == P
@@ -136,6 +148,74 @@ def _sdpa_patched(q: torch.Tensor, k: torch.Tensor, v: torch.Tensor, ms: torch.T
     return F.scaled_dot_product_attention(q, k, v, attn_mask=km)
 
 
+@torch.no_grad()
+def precompute_sdpa_splits(
+    b: dict,
+    levels: int,
+    enc: nn.ModuleList,
+    dec: nn.ModuleList,
+    order_fn,
+    patch: int,
+    all_valids: list[bool],
+) -> dict[tuple[int, int], tuple[torch.Tensor, torch.Tensor, torch.Tensor, bool, bool, bool]]:
+    """Precompute per-(level, order_k) full/partial/empty patch masks across all PTv3 blocks using ONE CUDA->CPU sync."""
+    if levels <= 0 or b["mask0"].device.type != "cuda":
+        return {}
+    needed: list[tuple[int, int]] = []
+    seen: set[tuple[int, int]] = set()
+    bi = 0
+    for l in range(levels):
+        for blk in enc[l]:
+            k = order_fn(b, l, bi)
+            if blk.attn is not None and (l, k) not in seen:
+                seen.add((l, k))
+                needed.append((l, k))
+            bi += 1
+    for l in range(levels - 2, -1, -1):
+        for blk in dec[l]:
+            k = order_fn(b, l, bi)
+            if blk.attn is not None and (l, k) not in seen:
+                seen.add((l, k))
+                needed.append((l, k))
+            bi += 1
+
+    entries: list[tuple[tuple[int, int], torch.Tensor, torch.Tensor, torch.Tensor]] = []
+    flags: list[torch.Tensor] = []
+    for l, k in needed:
+        mask = b[f"mask{l}"]
+        B, N = mask.shape
+        if N == 0:
+            continue
+        P = min(int(patch), N)
+        pad = (-N) % P
+        if all_valids[l] and pad == 0:
+            continue
+        nP = (N + pad) // P
+        if B * nP < 4 or P < 256:
+            continue
+        if all_valids[l]:
+            ms = torch.ones((B, N + pad), device=mask.device, dtype=torch.bool)
+            ms[:, N:] = False
+        else:
+            ms = mask if (l == 0 and k == 0) else torch.gather(mask, 1, b[f"perm{l}"][:, k])
+            if pad:
+                ms = F.pad(ms, (0, pad), value=False)
+        valid_cnt = ms.reshape(B * nP, P).sum(dim=-1)
+        full = valid_cnt == P
+        empty = valid_cnt == 0
+        partial = ~(full | empty)
+        entries.append(((l, k), full, partial, empty))
+        flags.extend((full.any(), partial.any(), empty.any()))
+
+    if not entries:
+        return {}
+    host = torch.stack(flags).tolist()
+    return {
+        key: (full, partial, empty, bool(host[3 * idx]), bool(host[3 * idx + 1]), bool(host[3 * idx + 2]))
+        for idx, (key, full, partial, empty) in enumerate(entries)
+    }
+
+
 class PatchAttention(nn.Module):
     """Multi-head attention inside patches of ``patch`` consecutive tokens of a serialization order."""
 
@@ -145,7 +225,7 @@ class PatchAttention(nn.Module):
         self.qkv = nn.Linear(dim, 3 * dim)
         self.proj = nn.Linear(dim, dim)
 
-    def forward_sorted(self, xs, ps, ms=None, all_valid: bool = False):
+    def forward_sorted(self, xs, ps, ms=None, all_valid: bool = False, patch_info=None):
         B, N, C = xs.shape
         H = self.heads
         P = min(self.patch, N)
@@ -170,6 +250,7 @@ class PatchAttention(nn.Module):
             ms,
             all_valid,
             B, nP, H, P,
+            patch_info=patch_info,
         )
         o = o.reshape(B, nP, H, P, C // H).permute(0, 1, 3, 2, 4).reshape(B, nP * P, C)[:, :N]
         return self.proj(o)
@@ -274,7 +355,7 @@ class Block(nn.Module):
         self.dp = DropPath(drop_path)
 
     def forward(self, x, pos, mask, perm, layer=None, g=None, n_groups: int | None = None,
-                *, all_valid: bool = False, id_perm: bool = False):
+                *, all_valid: bool = False, id_perm: bool = False, patch_info=None):
         if self.attn is not None:
             # Fused permutation across SerialCPE -> LayerNorm -> PatchAttention (50% fewer gather/scatter passes, bit-exact)
             if id_perm:
@@ -286,7 +367,7 @@ class Block(nn.Module):
                 ps = gather_tokens(pos, perm)
                 ms = None if all_valid else torch.gather(mask, 1, perm)
             xs = xs + self.cpe.forward_sorted(xs, ms)
-            xs = xs + self.dp(self.attn.forward_sorted(self.n1(xs), ps, ms, all_valid=all_valid))
+            xs = xs + self.dp(self.attn.forward_sorted(self.n1(xs), ps, ms, all_valid=all_valid, patch_info=patch_info))
             x = xs if id_perm else scatter_tokens(xs, perm)
         else:
             x = x + self.cpe(x, mask, perm)

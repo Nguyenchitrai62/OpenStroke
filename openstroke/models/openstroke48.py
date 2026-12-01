@@ -42,7 +42,7 @@ import torch.nn.functional as F
 
 from ..data import FILL, HAS_FILL, HAS_STROKE, LEVEL_CELLS, LOG_WIDTH, STROKE, TYPE_COLS
 from ..features import FEATURE_NAMES
-from .image_branch import FPN_DIM, ImageBranch, _proj_map, _sample_mean, render, render_multi
+from .image_branch import FPN_DIM, ImageBranch, _proj_map, _sample_ep, _sample_mean, render, render_multi
 from .openstroke2 import (
     DIR_COS_I,
     DIR_SIN_I,
@@ -56,6 +56,7 @@ from .openstroke2 import (
     flat_links,
     gather_tokens,
     link_context,
+    precompute_sdpa_splits,
     topo_mode_of,
 )
 
@@ -179,10 +180,24 @@ class BidirectionalPathEncoder(nn.Module):
             net_ratio = torch.where(tot_turn > 1e-3, net_ratio.clamp(0.0, 1.0), torch.zeros_like(net_ratio))
             g_turn = torch.stack([tot_turn.clamp(max=8.0) / 4.0, net_ratio], dim=-1).reshape(B * M, 2)
 
-        # Batched forward + reversed 1D convs in one kernel call per layer
-        seq_both = torch.cat([seq_flat, seq_flat.flip(-1)], dim=0)
-        y_fwd, y_rev = F.gelu(self.conv2(F.gelu(self.conv1(seq_both)))).chunk(2, dim=0)
-        y = 0.5 * (y_fwd + y_rev.flip(-1))  # (B*M, H, P)
+        # Exact reversal-symmetry fast-path: when seq == seq.flip(-1) (~85-95% of CAD shapes: straight lines,
+        # dots, symmetric arcs), 0.5*(f(x)+flip(f(flip(x)))) == 0.5*(f(x)+flip(f(x))) in BOTH forward & backward.
+        BM = seq_flat.shape[0]
+        with torch.no_grad():
+            seq_rev = seq_flat.flip(-1)
+            asym_idx = torch.nonzero((seq_flat - seq_rev).abs().amax(dim=(1, 2)) > 1e-5, as_tuple=False).flatten()
+            n_asym = int(asym_idx.numel())
+        if n_asym == 0:
+            y_fwd = F.gelu(self.conv2(F.gelu(self.conv1(seq_flat))))
+            y = 0.5 * (y_fwd + y_fwd.flip(-1))
+        elif n_asym < (BM * 3) // 4:
+            y_all = F.gelu(self.conv2(F.gelu(self.conv1(torch.cat([seq_flat, seq_rev[asym_idx]], dim=0)))))
+            y_fwd, y_rev_a = y_all[:BM], y_all[BM:]
+            y = 0.5 * (y_fwd + y_fwd.flip(-1))
+            y = y.index_copy(0, asym_idx, 0.5 * (y_fwd[asym_idx] + y_rev_a.flip(-1)))
+        else:
+            y_fwd, y_rev = F.gelu(self.conv2(F.gelu(self.conv1(torch.cat([seq_flat, seq_rev], dim=0))))).chunk(2, dim=0)
+            y = 0.5 * (y_fwd + y_rev.flip(-1))  # (B*M, H, P)
 
         pooled = torch.cat([y.mean(dim=-1), y.amax(dim=-1), g_turn.to(y.dtype)], dim=-1)
         return self.out(self.norm(pooled)).reshape(B, M, self.dim)
@@ -191,7 +206,7 @@ class BidirectionalPathEncoder(nn.Module):
         B, N, P, _ = pts.shape
         if N == 0 or P < 3:
             return pts.new_zeros((B, N, self.dim))
-        chunk = 4096 if (not torch.is_grad_enabled() and pts.device.type == "cpu") else 65536
+        chunk = 8192 if (not torch.is_grad_enabled() and pts.device.type == "cpu") else 65536
         if N <= chunk:
             out = self._encode_chunk(pts)
         else:
@@ -312,18 +327,7 @@ class ImageBranchV48(ImageBranch):
         if grid.shape[2] >= 2 and grid.shape[1] > 0:
             ep_map = _proj_map(p, self.proj_ep_map.weight).float()  # (B, ep_dim, H, W)
             g_ep = torch.stack([grid[:, :, 0, :], grid[:, :, -1, :]], dim=2)  # (B, N, 2, 2)
-            # Chunked bilinear sample on P=2 for bounded peak memory
-            n_tok = g_ep.shape[1]
-            chunk = 65536 if g_ep.device.type == "cuda" else 16384
-            if n_tok <= chunk:
-                ep_s = F.grid_sample(ep_map, g_ep, align_corners=False)  # (B, ep_dim, N, 2)
-            else:
-                ep_s = torch.cat(
-                    [F.grid_sample(ep_map, g_ep[:, s:s + chunk], align_corners=False) for s in range(0, n_tok, chunk)],
-                    dim=2,
-                )
-            f0 = ep_s[..., 0].transpose(1, 2)  # (B, N, ep_dim)
-            f1 = ep_s[..., 1].transpose(1, 2)
+            f0, f1 = _sample_ep(ep_map, g_ep)
             ep_feat = torch.cat([0.5 * (f0 + f1), (f0 - f1).abs()], dim=-1)
             out = out + self.proj_ep_out(ep_feat.to(self.proj_ep_out.weight.dtype)).to(out.dtype)
 
@@ -1425,6 +1429,9 @@ class OpenStroke48(OpenStroke2):
 
         skips = []
         all_valids = torch.stack([b[f"mask{l}"].all() for l in range(self.levels)]).tolist() if self.levels > 0 else []
+        sdpa_splits = precompute_sdpa_splits(
+            b, self.levels, self.enc, self.dec, self._order_idx, self.config["patch"], all_valids
+        )
         bi = 0
         for l in range(self.levels):
             mask, pos = b[f"mask{l}"], b[f"xy{l}"] / LEVEL_CELLS[l] / 8.0
@@ -1439,7 +1446,7 @@ class OpenStroke48(OpenStroke2):
                 h = blk(
                     h, pos, mask, perm,
                     grp if l == 0 else None, g if l == 0 else None, n_grp if l == 0 else None,
-                    all_valid=av, id_perm=(l == 0 and k == 0),
+                    all_valid=av, id_perm=(l == 0 and k == 0), patch_info=sdpa_splits.get((l, k)),
                 )
                 bi += 1
             skips.append(h)
@@ -1457,7 +1464,7 @@ class OpenStroke48(OpenStroke2):
                 h = blk(
                     h, pos, mask, perm,
                     grp if l == 0 else None, g if l == 0 else None, n_grp if l == 0 else None,
-                    all_valid=av, id_perm=(l == 0 and k == 0),
+                    all_valid=av, id_perm=(l == 0 and k == 0), patch_info=sdpa_splits.get((l, k)),
                 )
                 bi += 1
 

@@ -114,8 +114,14 @@ def score_items(model, page: Page, items: list, window_size: int, device, amp_dt
             else:
                 b = to_device(collate(ws, topo_mode=t_mode), device)
         dtype = _effective_dtype(model, amp_dtype)
-        with torch.autocast(device_type=device.type, dtype=dtype or torch.float32,
-                            enabled=device.type == "cuda" and dtype is not None):
+        use_cpu_bf16 = False
+        if device.type == "cpu" and dtype is None:
+            from ..gpu import cpu_bf16_ok
+
+            use_cpu_bf16 = cpu_bf16_ok()
+        ac_dtype = dtype or (torch.bfloat16 if use_cpu_bf16 else torch.float32)
+        with torch.autocast(device_type=device.type, dtype=ac_dtype,
+                            enabled=(device.type == "cuda" and dtype is not None) or use_cpu_bf16):
             raw_z = model(b).float()
         if dtype == torch.float16:
             _check_finite(model, raw_z)
@@ -1339,7 +1345,7 @@ class Trainer:
                     and getattr(model, "_openstroke_plan", None) is None
                     and not getattr(model, "_openstroke_compiled", False)
                 ):
-                    from ..gpu import plan_for
+                    from ..gpu import compile_os48_49, plan_for
                     from ..models.image_branch import set_image_channels_last
 
                     with torch.no_grad():
@@ -1348,6 +1354,7 @@ class Trainer:
                     amp = bool(amp_dtype is not None)
                     set_image_channels_last(ema.module, tr_plan.channels_last)
                     scaler = torch.amp.GradScaler("cuda", enabled=amp and amp_dtype == torch.float16)
+                    compile_os48_49(model, device, train=True)
                 opt.zero_grad(set_to_none=True)
                 with torch.autocast(device_type=device.type, dtype=amp_dtype, enabled=amp):
                     logits = model(b)

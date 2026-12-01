@@ -35,7 +35,7 @@ import torch.nn.functional as F
 
 from ..data import FILL, HAS_FILL, HAS_STROKE, LEVEL_CELLS, LOG_WIDTH, STROKE
 from ..features import FEATURE_NAMES
-from .image_branch import FPN_DIM, _proj_map, _sample_mean, _sample_mean_and_ep, render, render_multi
+from .image_branch import FPN_DIM, _proj_map, _sample_ep, _sample_mean, _sample_mean_and_ep, render, render_multi
 from .openstroke2 import (
     _init_weights,
     compute_graph_topo,
@@ -43,6 +43,7 @@ from .openstroke2 import (
     flat_links,
     gather_tokens,
     link_context,
+    precompute_sdpa_splits,
     topo_mode_of,
 )
 from .openstroke48 import (
@@ -419,16 +420,7 @@ class ImageBranchV49(ImageBranchV48):
         g_ep = torch.stack([grid[:, :, 0, :], grid[:, :, -1, :]], dim=2) if (grid.shape[2] >= 2 and n_tok > 0) else None
         if self.ep_img and g_ep is not None:
             ep_map = _proj_map(p, self.proj_ep_map.weight).float()
-            chunk = 65536 if g_ep.device.type == "cuda" else 16384
-            if n_tok <= chunk:
-                ep_s = F.grid_sample(ep_map, g_ep, align_corners=False)
-            else:
-                ep_s = torch.cat(
-                    [F.grid_sample(ep_map, g_ep[:, s:s + chunk], align_corners=False) for s in range(0, n_tok, chunk)],
-                    dim=2,
-                )
-            f0 = ep_s[..., 0].transpose(1, 2)
-            f1 = ep_s[..., 1].transpose(1, 2)
+            f0, f1 = _sample_ep(ep_map, g_ep)
             ep_feat = torch.cat([0.5 * (f0 + f1), (f0 - f1).abs()], dim=-1)
             out = out + self.proj_ep_out(ep_feat.to(self.proj_ep_out.weight.dtype)).to(out.dtype)
 
@@ -947,6 +939,9 @@ class OpenStroke49(OpenStroke48):
 
         skips = []
         all_valids = torch.stack([b[f"mask{l}"].all() for l in range(self.levels)]).tolist() if self.levels > 0 else []
+        sdpa_splits = precompute_sdpa_splits(
+            b, self.levels, self.enc, self.dec, self._order_idx, self.config["patch"], all_valids
+        )
         bi = 0
         for l in range(self.levels):
             mask, pos = b[f"mask{l}"], b[f"xy{l}"] / LEVEL_CELLS[l] / 8.0
@@ -961,7 +956,7 @@ class OpenStroke49(OpenStroke48):
                 h = blk(
                     h, pos, mask, perm,
                     grp if l == 0 else None, g if l == 0 else None, n_grp if l == 0 else None,
-                    all_valid=av, id_perm=(l == 0 and k == 0),
+                    all_valid=av, id_perm=(l == 0 and k == 0), patch_info=sdpa_splits.get((l, k)),
                 )
                 bi += 1
             skips.append(h)
@@ -979,7 +974,7 @@ class OpenStroke49(OpenStroke48):
                 h = blk(
                     h, pos, mask, perm,
                     grp if l == 0 else None, g if l == 0 else None, n_grp if l == 0 else None,
-                    all_valid=av, id_perm=(l == 0 and k == 0),
+                    all_valid=av, id_perm=(l == 0 and k == 0), patch_info=sdpa_splits.get((l, k)),
                 )
                 bi += 1
 

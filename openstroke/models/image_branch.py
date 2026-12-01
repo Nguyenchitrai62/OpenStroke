@@ -21,6 +21,7 @@ STD = (0.229, 0.224, 0.225)
 FPN_DIM = 128
 
 
+@torch.no_grad()
 def _raster_coords(xy0: torch.Tensor, pts: torch.Tensor, mask: torch.Tensor, ppt: float = 1.0, max_px: int = 1536,
                    max_samples: int = 4096, *, abs_pts: torch.Tensor | None = None):
     """Compute shared rasterized pixel indices once for one or more per-shape value channels."""
@@ -32,7 +33,15 @@ def _raster_coords(xy0: torch.Tensor, pts: torch.Tensor, mask: torch.Tensor, ppt
     S = int(min(max_px, math.ceil(float((2 * ext * scale).max()) / 32 + 1) * 32))
     px = a * scale[:, None, None, None] + S / 2  # (B, N, P, 2) pixel coords (x right, y down)
     p0, p1 = px[:, :, :-1], px[:, :, 1:]
-    seg_ok = mask[:, :, None].expand(B, N, P - 1).reshape(B, -1)
+    if P > 2:
+        # Bit-exact single-pixel deduplication: if ALL P points round to the identical pixel (dots & tiny strokes),
+        # sub-segments 1..P-2 emit the exact same (bi, u, v) pixel and channel value as sub-segment 0.
+        px_r = px.round()
+        single_px = (px_r == px_r[:, :, 0:1, :]).all(dim=-1).all(dim=-1)  # (B, N)
+        not_dup = torch.cat([mask.new_ones((B, N, 1)), ~single_px[:, :, None].expand(B, N, P - 2)], dim=2)
+        seg_ok = (mask[:, :, None] & not_dup).reshape(B, -1)
+    else:
+        seg_ok = mask[:, :, None].expand(B, N, P - 1).reshape(B, -1)
     p0, p1 = p0.reshape(B, -1, 2), p1.reshape(B, -1, 2)
     length = (p1 - p0).norm(dim=-1)
     k = (length.ceil().clamp(min=1, max=max_samples)).long() * seg_ok  # samples per segment (0 for padding)
@@ -164,8 +173,14 @@ def fuse_image_branch(model: nn.Module, channels_last: bool = False) -> nn.Modul
     return model
 
 
-def _sample_mean_cpu_eb(feat: torch.Tensor, grid: torch.Tensor) -> torch.Tensor:
-    """Exact CPU equivalent of ``F.grid_sample(feat, grid, align_corners=False, padding_mode='zeros').mean(-1).transpose(1, 2)``
+def _sample_cpu_eb(
+    feat: torch.Tensor,
+    grid: torch.Tensor,
+    *,
+    return_mean: bool = True,
+    return_ep: bool = False,
+):
+    """Exact CPU equivalent of ``F.grid_sample(feat, grid, align_corners=False, padding_mode='zeros')``
     using PyTorch's AVX2/FBGEMM ``F.embedding_bag(mode='sum')`` (~20x faster than NCHW grid_sample, max_diff ~ 2e-6)."""
     B, C, H, W = feat.shape
     N, P = grid.shape[1], grid.shape[2]
@@ -176,9 +191,12 @@ def _sample_mean_cpu_eb(feat: torch.Tensor, grid: torch.Tensor) -> torch.Tensor:
         pad_f[:, 1:H + 1, 1:W + 1, :] = nhwc
     else:
         pad_f = F.pad(feat, (1, 1, 1, 1)).permute(0, 2, 3, 1).contiguous()
-    offsets = torch.arange(0, N * 4 * P, 4 * P, dtype=torch.int32)
+    offsets_mean = torch.arange(0, N * 4 * P, 4 * P, dtype=torch.int32) if return_mean else None
+    offsets_ep = torch.arange(0, 2 * N * 4, 4, dtype=torch.int32) if return_ep else None
     inv_P = 1.0 / P
-    out = torch.empty((B, N, C), dtype=feat.dtype)
+    out_mean = torch.empty((B, N, C), dtype=feat.dtype) if return_mean else None
+    out_f0 = torch.empty((B, N, C), dtype=feat.dtype) if return_ep else None
+    out_f1 = torch.empty((B, N, C), dtype=feat.dtype) if return_ep else None
     for b in range(B):
         table = pad_f[b].view(H2 * W2, C)
         g = grid[b]
@@ -190,8 +208,7 @@ def _sample_mean_cpu_eb(feat: torch.Tensor, grid: torch.Tensor) -> torch.Tensor:
         wx1 = ix - ix0_f
         wy1 = iy - iy0_f
         wx0 = 1.0 - wx1
-        wy0 = (1.0 - wy1) * inv_P
-        wy1 = wy1 * inv_P
+        wy0 = 1.0 - wy1
         ix0 = ix0_f.to(torch.int32)
         iy0 = iy0_f.to(torch.int32)
         x0 = (ix0 + 1).clamp_(0, W + 1)
@@ -200,10 +217,28 @@ def _sample_mean_cpu_eb(feat: torch.Tensor, grid: torch.Tensor) -> torch.Tensor:
         y1 = (iy0 + 2).clamp_(0, H + 1)
         r0 = y0 * W2
         r1 = y1 * W2
-        idx = torch.stack([r0 + x0, r0 + x1, r1 + x0, r1 + x1], dim=-1).reshape(-1)
-        w = torch.stack([wy0 * wx0, wy0 * wx1, wy1 * wx0, wy1 * wx1], dim=-1).reshape(-1)
-        out[b] = F.embedding_bag(idx, table, offsets=offsets, mode="sum", per_sample_weights=w)
-    return out
+        idx_4p = torch.stack([r0 + x0, r0 + x1, r1 + x0, r1 + x1], dim=-1)       # (N, P, 4)
+        w_unit = torch.stack([wy0 * wx0, wy0 * wx1, wy1 * wx0, wy1 * wx1], dim=-1)  # (N, P, 4)
+        if return_mean:
+            out_mean[b] = F.embedding_bag(
+                idx_4p.reshape(-1), table, offsets=offsets_mean, mode="sum",
+                per_sample_weights=(w_unit * inv_P).reshape(-1),
+            )
+        if return_ep:
+            idx_ep = torch.stack([idx_4p[:, 0, :], idx_4p[:, -1, :]], dim=1).reshape(-1)
+            w_ep = torch.stack([w_unit[:, 0, :], w_unit[:, -1, :]], dim=1).reshape(-1)
+            ep = F.embedding_bag(idx_ep, table, offsets=offsets_ep, mode="sum", per_sample_weights=w_ep).view(N, 2, C)
+            out_f0[b] = ep[:, 0]
+            out_f1[b] = ep[:, 1]
+    if return_mean and return_ep:
+        return out_mean, out_f0, out_f1
+    if return_ep:
+        return out_f0, out_f1
+    return out_mean
+
+
+def _sample_mean_cpu_eb(feat: torch.Tensor, grid: torch.Tensor) -> torch.Tensor:
+    return _sample_cpu_eb(feat, grid, return_mean=True, return_ep=False)
 
 
 def _sample_mean(feat: torch.Tensor, grid: torch.Tensor, chunk: int = 16384) -> torch.Tensor:
@@ -219,7 +254,7 @@ def _sample_mean(feat: torch.Tensor, grid: torch.Tensor, chunk: int = 16384) -> 
         and n * 4 * p < (1 << 30)
         and (feat.shape[2] + 2) * (feat.shape[3] + 2) < (1 << 30)
     ):
-        return _sample_mean_cpu_eb(feat, grid)
+        return _sample_cpu_eb(feat, grid, return_mean=True, return_ep=False)
     if n <= chunk:
         return F.grid_sample(feat, grid, align_corners=False).mean(-1).transpose(1, 2)
     return torch.cat(
@@ -229,16 +264,43 @@ def _sample_mean(feat: torch.Tensor, grid: torch.Tensor, chunk: int = 16384) -> 
     )
 
 
+def _sample_ep(
+    feat: torch.Tensor,
+    g_ep: torch.Tensor,
+    chunk: int = 65536,
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """Bilinear endpoint sampling on ``g_ep`` (B, N, 2, 2) -> ``(f0, f1)`` each (B, N, C)."""
+    n, p = g_ep.shape[1], g_ep.shape[2]
+    if n == 0 or p == 0:
+        b, c = feat.shape[:2]
+        z = feat.new_zeros((b, n, c))
+        return z, z
+    if (
+        feat.device.type == "cpu"
+        and not feat.requires_grad
+        and not g_ep.requires_grad
+        and feat.dtype == torch.float32
+        and n * 4 * p < (1 << 30)
+        and (feat.shape[2] + 2) * (feat.shape[3] + 2) < (1 << 30)
+    ):
+        return _sample_cpu_eb(feat, g_ep, return_mean=False, return_ep=True)
+    eff_chunk = chunk if g_ep.device.type == "cuda" else 16384
+    if n <= eff_chunk:
+        ep_s = F.grid_sample(feat, g_ep, align_corners=False)
+    else:
+        ep_s = torch.cat(
+            [F.grid_sample(feat, g_ep[:, s:s + eff_chunk], align_corners=False) for s in range(0, n, eff_chunk)],
+            dim=2,
+        )
+    return ep_s[..., 0].transpose(1, 2), ep_s[..., -1].transpose(1, 2)
+
+
 def _sample_mean_and_ep(
     feat: torch.Tensor,
     grid: torch.Tensor,
     chunk: int = 16384,
 ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-    """Single-pass bilinear sampling returning ``(mean_feat, f0_ep, f1_ep)`` from ONE ``F.grid_sample`` pass.
-
-    Eliminates duplicate grid sampling over large stride-2 feature maps (``hi_map``), halving memory bandwidth
-    while preserving exact mathematical parity (``max_diff < 1e-5``).
-    """
+    """Single-pass bilinear sampling returning ``(mean_feat, f0_ep, f1_ep)`` from ONE pass (embedding_bag on CPU, grid_sample on CUDA)."""
     n, p = grid.shape[1], grid.shape[2]
     if n == 0 or p == 0:
         b, c = feat.shape[:2]
@@ -252,10 +314,7 @@ def _sample_mean_and_ep(
         and n * 4 * p < (1 << 30)
         and (feat.shape[2] + 2) * (feat.shape[3] + 2) < (1 << 30)
     ):
-        mean_f = _sample_mean_cpu_eb(feat, grid)
-        g_ep = torch.stack([grid[:, :, 0, :], grid[:, :, -1, :]], dim=2)
-        ep_s = F.grid_sample(feat, g_ep, align_corners=False)
-        return mean_f, ep_s[..., 0].transpose(1, 2), ep_s[..., 1].transpose(1, 2)
+        return _sample_cpu_eb(feat, grid, return_mean=True, return_ep=True)
     eff_chunk = chunk if (feat.requires_grad or grid.requires_grad) else max(chunk, 32768)
     if n <= eff_chunk:
         s = F.grid_sample(feat, grid, align_corners=False)

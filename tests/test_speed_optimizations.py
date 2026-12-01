@@ -15,14 +15,17 @@ from openstroke.engine.trainer import predict_page  # noqa: E402
 from openstroke.features import N_FEATURES  # noqa: E402
 from openstroke.models import ARCHS, from_config  # noqa: E402
 from openstroke.models.image_branch import (  # noqa: E402
+    _sample_ep,
     _sample_mean,
     _sample_mean_and_ep,
     enable_image_channels_last,
+    render_multi,
     set_image_channels_last,
 )
 from openstroke.models.openstroke2 import (  # noqa: E402
     _build_sym_csr,
     _kcore2_and_peel,
+    _sdpa_patched,
     compute_graph_topo,
     edge_geometry,
     flat_links,
@@ -374,3 +377,189 @@ def test_predict_page_tta_topo_cache_parity():
     p_small = window(p, 0, 1024)
     # Test directly via _build_eval_batch & _graph_topo_uni_features parity on real p page at N=8192
     assert fast_b["topo_feat"].shape[-1] == 18
+
+
+def test_path_encoder_symmetry_fast_path_fwd_and_bwd_parity():
+    torch.manual_seed(7)
+    enc_ref = BidirectionalPathEncoder(24, n_points=16, hidden=16).train()
+    enc_fast = BidirectionalPathEncoder(24, n_points=16, hidden=16).train()
+    enc_fast.load_state_dict(enc_ref.state_dict())
+
+    B, N, P = 2, 60, 16
+    t = torch.linspace(-1.0, 1.0, P)[None, :, None]
+    # 0..19 straight, 20..29 dots, 30..39 symmetric arcs, 40..59 asymmetric zigzags/bars
+    straight = torch.cat([t * 25.0, torch.zeros_like(t)], dim=-1).repeat(B, 20, 1, 1)
+    dots = torch.randn(B, 10, 1, 2).expand(B, 10, P, 2) + torch.randn(B, 10, P, 2) * 1e-7
+    arcs = torch.cat([t * 15.0, (1.0 - t * t) * 8.0], dim=-1).repeat(B, 10, 1, 1)
+    asym = torch.randn(B, 20, P, 2) * 12.0
+    pts = torch.cat([straight, dots, arcs, asym], dim=1)
+    mask = torch.ones(B, N, dtype=torch.bool)
+    mask[:, -3:] = False
+
+    def ref_encode(m: BidirectionalPathEncoder, pts_in: torch.Tensor, mask_in: torch.Tensor) -> torch.Tensor:
+        out_chunks = []
+        for s in range(0, pts_in.shape[1], 64):
+            pts_c = pts_in[:, s:s + 64]
+            Bm, Mm, Pm, _ = pts_c.shape
+            pf = pts_c.float()
+            rad = pf.norm(dim=-1)
+            scale = rad.amax(dim=-1, keepdim=True).clamp(min=1e-3)
+            p = pf / scale[..., None]
+            r_k = rad / scale
+            seg = p[:, :, 1:, :] - p[:, :, :-1, :]
+            ell = seg.norm(dim=-1)
+            u = seg / ell.clamp(min=1e-6)[..., None]
+            ell_pad = F.pad(ell, (1, 1), mode="replicate")
+            ell_avg = 0.5 * (ell_pad[:, :, :-1] + ell_pad[:, :, 1:])
+            u0, u1 = u[:, :, :-1, :], u[:, :, 1:, :]
+            vt = (ell[:, :, :-1] > 1e-5) & (ell[:, :, 1:] > 1e-5)
+            cos_t = (u0 * u1).sum(dim=-1).clamp(-1.0, 1.0) * vt
+            cross_t = (u0[..., 0] * u1[..., 1] - u0[..., 1] * u1[..., 0]).clamp(-1.0, 1.0) * vt
+            abs_sin_t = cross_t.abs()
+            net_turn = cross_t.sum(dim=-1, keepdim=True)
+            coh_t = cross_t * (net_turn / torch.sqrt(net_turn * net_turn + 1e-4))
+            sym_t_b = m.sym_t.view(1, 1, Pm).expand(Bm, Mm, Pm)
+            d_end = (p[:, :, -1, :] - p[:, :, 0, :]).norm(dim=-1, keepdim=True).expand(Bm, Mm, Pm)
+            lscale = (torch.log1p(scale) / 5.0).expand(Bm, Mm, Pm)
+            seq = torch.stack([
+                r_k, ell_avg, F.pad(cos_t, (1, 1)), F.pad(abs_sin_t, (1, 1)),
+                F.pad(coh_t, (1, 1)), sym_t_b, d_end, lscale,
+            ], dim=-2).reshape(Bm * Mm, 8, Pm)
+            tot_turn = abs_sin_t.sum(dim=-1)
+            net_ratio = torch.where(
+                tot_turn > 1e-3,
+                (net_turn.squeeze(-1).abs() / tot_turn.clamp(min=1e-3)).clamp(0.0, 1.0),
+                torch.zeros_like(tot_turn),
+            )
+            g_turn = torch.stack([tot_turn.clamp(max=8.0) / 4.0, net_ratio], dim=-1).reshape(Bm * Mm, 2)
+            yf = F.gelu(m.conv2(F.gelu(m.conv1(seq))))
+            yr = F.gelu(m.conv2(F.gelu(m.conv1(seq.flip(-1)))))
+            y = 0.5 * (yf + yr.flip(-1))
+            pooled = torch.cat([y.mean(dim=-1), y.amax(dim=-1), g_turn], dim=-1)
+            out_chunks.append(m.out(m.norm(pooled)).reshape(Bm, Mm, m.dim))
+        return torch.cat(out_chunks, dim=1) * mask_in[..., None]
+
+    # Case A: mixed symmetric + asymmetric
+    y_ref = ref_encode(enc_ref, pts, mask)
+    y_fast = enc_fast(pts, mask)
+    assert (y_ref - y_fast).abs().max().item() < 1e-5
+    w_loss = torch.randn_like(y_ref)
+    (y_ref * w_loss).sum().backward()
+    (y_fast * w_loss).sum().backward()
+    for pname in ("conv1.weight", "conv2.weight", "out.weight"):
+        g_r = dict(enc_ref.named_parameters())[pname].grad
+        g_f = dict(enc_fast.named_parameters())[pname].grad
+        assert (g_r - g_f).abs().max().item() < 1e-5, f"grad mismatch on {pname}"
+
+    # Case B: all-symmetric branch (n_asym == 0)
+    pts_sym = torch.cat([straight, dots, arcs], dim=1)
+    m_sym = torch.ones(B, pts_sym.shape[1], dtype=torch.bool)
+    enc_ref.zero_grad(); enc_fast.zero_grad()
+    yr2 = ref_encode(enc_ref, pts_sym, m_sym)
+    yf2 = enc_fast(pts_sym, m_sym)
+    assert (yr2 - yf2).abs().max().item() < 1e-5
+
+
+def test_raster_coords_single_px_dedup_bit_exact():
+    torch.manual_seed(11)
+    B, N, P = 2, 120, 16
+    xy0 = torch.randn(B, N, 2) * 180.0
+    # Mix dots, tiny sub-pixel strokes, long lines, curves, and masked tokens
+    pts = torch.zeros(B, N, P, 2)
+    pts[:, :40] = torch.randn(B, 40, P, 2) * 0.01       # sub-pixel dots
+    pts[:, 40:80] = torch.linspace(-1.0, 1.0, P)[None, None, :, None] * torch.randn(B, 40, 1, 2) * 45.0
+    pts[:, 80:] = torch.randn(B, 40, P, 2) * 12.0       # curves
+    mask = torch.ones(B, N, dtype=torch.bool)
+    mask[:, -7:] = False
+    v_cont = torch.rand(B, N)
+    v_bin = (torch.rand(B, N) > 0.4).float()
+
+    # Exact un-deduplicated reference
+    from openstroke.models.image_branch import _scatter_channel
+    a = (xy0[:, :, None, :] + pts).float()
+    m = mask[:, :, None].expand(B, N, P)
+    ext = torch.where(m[..., None], a.abs(), a.new_zeros(())).flatten(1).amax(1).clamp(min=1.0)
+    scale = torch.minimum(torch.full_like(ext, 1.0), (512 / 2 - 2) / ext)
+    S = int(min(512, np.ceil(float((2 * ext * scale).max()) / 32 + 1) * 32))
+    px = a * scale[:, None, None, None] + S / 2
+    p0, p1 = px[:, :, :-1].reshape(B, -1, 2), px[:, :, 1:].reshape(B, -1, 2)
+    seg_ok = mask[:, :, None].expand(B, N, P - 1).reshape(B, -1)
+    k = ((p1 - p0).norm(dim=-1).ceil().clamp(min=1, max=4096)).long() * seg_ok
+    bi = torch.arange(B)[:, None].expand_as(k)
+    k, bi, q0, q1 = k.reshape(-1), bi.reshape(-1), p0.reshape(-1, 2), p1.reshape(-1, 2)
+    keep = k > 0
+    k, bi, q0, q1 = k[keep], bi[keep], q0[keep], q1[keep]
+    seg = torch.repeat_interleave(torch.arange(len(k)), k)
+    t = (torch.arange(len(seg)) - (torch.cumsum(k, 0) - k)[seg]).float() / k[seg].clamp(min=1).float()
+    p = q0[seg] + (q1[seg] - q0[seg]) * t[:, None]
+    pix = bi[seg] * (S * S) + p[:, 1].round().long().clamp(0, S - 1) * S + p[:, 0].round().long().clamp(0, S - 1)
+    ref0 = _scatter_channel(pix, seg, keep, S, (B, N, P), pts.device, v_cont, binary=False)
+    ref1 = _scatter_channel(pix, seg, keep, S, (B, N, P), pts.device, v_bin, binary=True)
+
+    fast_maps, sc_f, S_f = render_multi(xy0, pts, mask, [(v_cont, False), (v_bin, True)], ppt=1.0, max_px=512)
+    assert S_f == S and torch.allclose(sc_f, scale)
+    assert (fast_maps[0] - ref0).abs().max().item() == 0.0
+    assert (fast_maps[1] - ref1).abs().max().item() == 0.0
+
+
+def test_precompute_sdpa_splits_and_cpu_ep_sampler_parity():
+    torch.manual_seed(19)
+    # 1. CPU _sample_ep and _sample_mean_and_ep match F.grid_sample within 1e-5 (both NCHW and channels_last)
+    for cl in (False, True):
+        feat = torch.randn(2, 16, 48, 48)
+        if cl:
+            feat = feat.to(memory_format=torch.channels_last)
+        grid = torch.rand(2, 300, 16, 2) * 2.1 - 1.05
+        g_ep = torch.stack([grid[:, :, 0, :], grid[:, :, -1, :]], dim=2)
+        ref_all = F.grid_sample(feat.contiguous(), grid, align_corners=False)
+        ref_mean = ref_all.mean(-1).transpose(1, 2)
+        ref_f0 = ref_all[..., 0].transpose(1, 2)
+        ref_f1 = ref_all[..., -1].transpose(1, 2)
+
+        m_eb, f0_eb, f1_eb = _sample_mean_and_ep(feat, grid)
+        f0_ep, f1_ep = _sample_ep(feat, g_ep)
+        assert (m_eb - ref_mean).abs().max().item() < 1e-5
+        assert (f0_eb - ref_f0).abs().max().item() < 1e-5
+        assert (f1_eb - ref_f1).abs().max().item() < 1e-5
+        assert (f0_ep - ref_f0).abs().max().item() < 1e-5
+        assert (f1_ep - ref_f1).abs().max().item() < 1e-5
+
+    # 2. _sdpa_patched with precomputed patch_info matches masked attention fallback across full/partial/empty patches
+    B, nP, H, P, d = 2, 3, 2, 16, 8  # 6 patches: mix full, partial, empty
+    q = torch.randn(B * nP, H, P, d)
+    k = torch.randn(B * nP, H, P, d)
+    v = torch.randn(B * nP, H, P, d)
+    ms = torch.ones(B, nP * P, dtype=torch.bool)
+    ms[0, P + 5:2 * P] = False  # patch 1 partial
+    ms[1, 2 * P:] = False        # patch 5 empty
+    vc = ms.reshape(B * nP, P).sum(dim=-1)
+    full, empty = vc == P, vc == 0
+    partial = ~(full | empty)
+    info = (full, partial, empty, bool(full.any()), bool(partial.any()), bool(empty.any()))
+    o_split = _sdpa_patched(q, k, v, ms, False, B, nP, H, P, patch_info=info)
+    o_ref = _sdpa_patched(q, k, v, ms, False, B, nP, H, P, patch_info=None)
+    # Only compare non-padded valid queries + empty patch canonical v[:, :, 0:1] rule
+    assert (o_split[full] - o_ref[full]).abs().max().item() < 1e-5
+    vm = ms.reshape(B * nP, P)[partial]
+    assert (o_split[partial].transpose(1, 2)[vm] - o_ref[partial].transpose(1, 2)[vm]).abs().max().item() < 1e-5
+    assert (o_split[empty] - v[empty, :, 0:1, :].expand_as(v[empty])).abs().max().item() == 0.0
+
+
+def test_cpu_bf16_and_compile_os48_49_guards(monkeypatch):
+    monkeypatch.setenv(gpu.CPU_BF16_ENV, "0")
+    assert gpu.cpu_bf16_ok() is False
+    assert "| fp32" in gpu.describe("cpu")
+    monkeypatch.setenv(gpu.CPU_BF16_ENV, "1")
+    assert gpu.cpu_bf16_ok() is True
+    assert "| bf16" in gpu.describe("cpu")
+    monkeypatch.delenv(gpu.CPU_BF16_ENV, raising=False)
+
+    cfg = {**ARCHS["openstroke49"], "arch": "openstroke49", "n_features": N_FEATURES, "n_points": 16,
+           "stroke_classes": 1, "img_pretrained": False}
+    m = from_config(cfg, weights_follow=True)
+    # Must safely decline CPU and Pascal (sm_61) without crashing or mutating _openstroke_compiled
+    assert gpu.compile_os48_49(m, "cpu", mode="default", train=True) is False
+    pas = gpu.GpuInfo(0, "NVIDIA GeForce GTX 1080 Ti", (6, 1), 11.0, False, ("sm_61",))
+    monkeypatch.setattr(gpu, "gpu_info", lambda d: pas)
+    assert gpu.compile_os48_49(m, CUDA0, mode="default", train=True) is False
+    assert not getattr(m, "_openstroke_compiled", False)

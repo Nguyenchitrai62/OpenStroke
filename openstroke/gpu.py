@@ -34,6 +34,8 @@ BENCHMARK_ENV = "OPENSTROKE_CUDNN_BENCHMARK"
 AUTOTUNE_ENV = "OPENSTROKE_AUTOTUNE"
 LAYOUT_ENV = "OPENSTROKE_CHANNELS_LAST"
 CACHE_ENV = "OPENSTROKE_CACHE"
+CPU_BF16_ENV = "OPENSTROKE_CPU_BF16"
+COMPILE_ENV = "OPENSTROKE_COMPILE"
 _OFF = ("fp32", "float32", "off", "none", "0", "false", "no")
 
 #: messages of kernels / dtypes a GPU or a PyTorch build does not support (retry in fp32, or on the CPU)
@@ -488,8 +490,73 @@ def describe(device, dtype=None) -> str:
 
     info = gpu_info(device)
     if info is None:
-        return f"cpu ({torch.get_num_threads()} threads) | fp32"
+        dt = "bf16" if (dtype == torch.bfloat16 or (dtype is None and cpu_bf16_ok())) else "fp32"
+        return f"cpu ({torch.get_num_threads()} threads) | {dt}"
     why = " (no native bf16)" if dtype == torch.float16 and not info.bf16 else ""
     return (f"cuda:{info.index} {info.name} ({info.sm}, {info.memory_gb} GB) | {dtype_name(dtype)}{why} | "
             f"tf32 {'on' if torch.backends.cuda.matmul.allow_tf32 else 'off'} | "
             f"cudnn.benchmark {'on' if torch.backends.cudnn.benchmark else 'off'}")
+
+
+def cpu_bf16_ok() -> bool:
+    """Return True on CPUs with native AVX-512 BF16 / Intel AMX hardware (or explicit OPENSTROKE_CPU_BF16 override)."""
+    v = os.environ.get(CPU_BF16_ENV, "").strip().lower()
+    if v in ("0", "false", "no", "off"):
+        return False
+    if v in ("1", "true", "yes", "on", "bf16"):
+        return True
+    try:
+        import torch
+
+        fn = getattr(getattr(torch.ops, "mkldnn", None), "_is_mkldnn_bf16_supported", None)
+        return bool(fn()) if fn is not None else False
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def compile_os48_49(model, device, mode: str | None = None, *, train: bool = False) -> bool:
+    """Selectively ``torch.compile`` hot fixed/clean-graph submodules of OpenStroke48/49 on sm_70+ GPUs."""
+    import torch
+
+    if mode is None:
+        mode = os.environ.get(COMPILE_ENV, "")
+    if isinstance(mode, bool):
+        mode_s = "default" if mode else None
+    else:
+        v = str(mode).strip().lower()
+        mode_s = None if v in ("", "0", "false", "no", "off", "none") else ("default" if v in ("1", "true", "yes", "on") else v)
+    if mode_s is None or not hasattr(torch, "compile"):
+        return False
+    dev = torch.device(device)
+    if dev.type != "cuda":
+        return False
+    info = gpu_info(dev)
+    if info is None or not info.compile_ok:
+        return False
+    cfg = getattr(model, "config", None) or {}
+    arch = str(cfg.get("arch") or "")
+    if arch not in ("openstroke48", "openstroke49"):
+        return False
+    try:
+        img = getattr(model, "img", None)
+        if img is not None:
+            for nm in ("stem", "layer2", "layer3", "layer4", "cad_stem", "cad_hi", "smooth"):
+                sub = getattr(img, nm, None)
+                if sub is not None and not hasattr(sub, "_orig_mod"):
+                    setattr(img, nm, torch.compile(sub, mode=mode_s, dynamic=True))
+        embed = getattr(model, "embed", None)
+        if embed is not None and not hasattr(embed, "_orig_mod"):
+            model.embed = torch.compile(embed, mode=mode_s, dynamic=True)
+        for attr in ("enc", "dec"):
+            stages = getattr(model, attr, None)
+            if stages is None:
+                continue
+            for stage in stages:
+                for idx, blk in enumerate(stage):
+                    if not hasattr(blk, "_orig_mod"):
+                        stage[idx] = torch.compile(blk, mode=mode_s, dynamic=True)
+        model._openstroke_compiled = True
+        return True
+    except Exception as exc:  # noqa: BLE001
+        warnings.warn(f"compile_os48_49={mode_s!r} failed ({type(exc).__name__}: {exc}); running eager", stacklevel=2)
+        return False
