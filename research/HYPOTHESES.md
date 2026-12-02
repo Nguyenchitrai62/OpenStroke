@@ -1450,14 +1450,17 @@ One factor on E128, original e12 GT19/5. Preserve the raw IoU >= .50 positive ta
 
 - Biến: `ribbon_canon=false` (không gộp dải tam giác F270 trước model) và khởi tạo từ E155 thay vì nối tiếp E163; 12 epoch, `e13_v7_clean`, `ribbon_aug=0 heavy_pen=0`.
 - Đạt: `PDF da ghep (2).pdf` `bg_FP` ≤ 1.000 pt, `0875-MVAC` miệng gió `*AG` ≤ 500 pt (`tools/eval_ood_hvac.py`, ngưỡng 0,65, TTA ×1), Val13 F2 nét ≥ 0,940.
-- Bác bỏ: `bg_FP` da ghép > 1.000 pt hoặc miệng gió > 1.500 pt. Chưa chạy GPU.
+- Bác bỏ: `bg_FP` da ghép > 1.000 pt hoặc miệng gió > 1.500 pt.
+- **Kết quả (F282): bác bỏ.** da ghép 17 pt (đạt), Val13 0,952 (đạt), nhưng miệng gió 0875 3.134 pt > 1.500.
 
 ## H183 (OpenStroke50 / E164 — học bất biến bằng augmentation, 2026-12-01, ghi trước GPU; `docs/OPENSTROKE50.md`)
 
 - Biến: E164c + `ribbon_aug=0.25` (vẽ lại 25–60 % kiểu nét thành dải tam giác thật, không nhìn nhãn) + `heavy_pen=0.15` (kiểu nét ngẫu nhiên thành bút dày nhất).
 - Mốc: stress `ribbon` E155 `duct_R` 0,000 cả 5 trang OOD (lối tắt "`fs` = không phải ống").
 - Đạt: E164 stress `ribbon` `duct_R` ≥ 0,8 × `duct_R` thường của nó; stress `heavy` `bg_FP` thấp hơn E164c; Val13 không tụt quá 0,005 so với E164c.
-- Bác bỏ: E164 không hơn E164c ở stress nào. Chưa chạy GPU.
+- Bác bỏ: E164 không hơn E164c ở stress nào.
+- **Kết quả (F282): đạt một nửa.** Ribbon đạt (E164 0,306 = 0,91 × thường, E164c 0,000). Heavy không đạt: E164 3.934 pt > E164c 2.710 pt
+  (`heavy_pen` không giúp). Val13 E164 `last` 0,946 so với E164c 0,952 (−0,006, quá 0,005). Không bác bỏ toàn bộ vì E164 hơn ở stress ribbon.
 
 ## H184 (OpenStroke50 / E165 — nguồn lỗi miệng gió 0875 là mạng / công thức v49, 2026-12-01, ghi trước GPU; `docs/OPENSTROKE50.md` §6b)
 

@@ -2226,3 +2226,10 @@ Tăng cường cắt / gộp nét (E139 / H158) đưa vào thẻ OpenStroke39 §
   - Theo tiêu chí ghi trước: Val13 đạt; ribbon đạt; da ghép ≤ 1.000, miệng gió ≤ 500, `duct_R` ≥ 0,341, heavy ≤ 2.834 không đạt. H182 chờ E164c.
   - Miệng gió 0875 không do fine-tune nối tiếp (khởi tạo lại từ E155 vẫn 3.816 pt ở ep 7); nhãn miệng gió trong `v7_clean` gần như âm (2,1 % chiều dài nét bên trong là dương) → loại giả thuyết nhãn. Nguồn còn lại: mạng / công thức v49 → E165 / H184 (`model=openstroke48`, cùng công thức F279).
   - Hậu kỳ app trên 2 trang user (object ≥ 30 % nét trên layer ống / nền): da ghép E155 880 / 95, E164 `last` 859 / 86; 04.ĐHTG E155 1.026 / 139, E164 `last` 1.119 / 135. **App chuyển sang E164 `last_deploy.pt`** (bền với ống xuất dải tam giác, ít miệng gió hơn `best`, Val13 −0,003).
+
+- **F282 — Kết quả E164c (`OpenStroke50`, đối chứng không augmentation, `F:\Downloads\e164c_os50_hvac_lossless_noaug`, từ E155, 12 ep, `e13_v7_clean`, `ribbon_canon=false`, `ribbon_aug=0 heavy_pen=0`, 1,55 h; chấm `tools/eval_ood_hvac.py` → `runs_ood/f282/`, 2026-12-02):**
+  - Val13 F2 nét 0,952 TTA ×8 (GT 0,938 / Viewer 0,963), best = last = ep 12; object model only strokes / mx / 6cls 0,886 / 0,900 / 0,888 (E164 `best` 0,880 / 0,898 / 0,875).
+  - OOD5 thường: da ghép `bg_FP` 17 pt (E164 `last` 1.442, E155 254), 0875 miệng gió `*AG` 3.134 pt (E164 `last` 1.384, E155 2), `duct_R` trung bình 0,333 (E164 0,337, E155 0,351). Stress `ribbon` `duct_R` 0,000 cả 5 trang (E164 0,306). Stress `heavy` `bg_FP` tổng 2.710 (E164 `last` 3.934, E155 4.446).
+  - H182 bác bỏ (miệng gió > 1.500 pt): bỏ F270 + khởi tạo lại từ E155 chữa ô đỗ xe nhưng không chữa miệng gió. Miệng gió không do augmentation (E164c không có vẫn 3.134) và không do fine-tune nối tiếp (F281) → còn mạng / công thức v49, E165 tách.
+  - H183 đạt một nửa: `ribbon_aug` là nguồn duy nhất của bền dải tam giác; cái giá là ~1.400 pt `ke vach` (viền ô đỗ xe là dải thật cỡ ống) và Val13 −0,006. `heavy_pen` không giúp (stress heavy E164 tệ hơn E164c) → bỏ ở bản sau, giữ trong E165 để chỉ đổi mạng.
+  - App giữ E164 `last` (E164c mù với ống xuất polyline có độ rộng).

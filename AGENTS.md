@@ -373,10 +373,13 @@ Lưu ý F45: số pipeline đã qua logic hậu kỳ của AI_Takeoff; số mặ
   checkpoint (mới mặc định tắt, OpenStroke49 cũ = bật), `ribbon_aug` + `heavy_pen` (augmentation không nhìn nhãn), khởi tạo lại từ E155 12 epoch.
   Đánh giá mù `tools/eval_ood_hvac.py` (+ `--stress ribbon|heavy`). Thẻ `docs/OPENSTROKE50.md`.
   **E164 xong (F281):** Val13 0,949; ống xuất dải tam giác giữ 91 % recall (E155 0 %); ô đỗ xe 1.442 pt (E163 224.498); miệng gió 0875 vẫn
-  1.384–3.816 pt (E155 2) → E165 / H184 (`model=openstroke48`) tách nguồn. App dùng E164 `last_deploy.pt`. Chờ E164c, E165.
+  1.384–3.816 pt (E155 2) → E165 / H184 (`model=openstroke48`) tách nguồn. App dùng E164 `last_deploy.pt`.
+  **E164c xong (F282):** Val13 0,952, ô đỗ xe 17 pt, nhưng mù dải tam giác (0 %) và miệng gió 3.134 pt → H182 bác bỏ; `ribbon_aug` giữ,
+  `heavy_pen` không giúp (bỏ ở bản sau). App giữ E164 `last`. Chờ E165.
 
 ## 9. Nhật ký
 
+- 2026-12-02: F282 E164c (đối chứng không augmentation): ô đỗ xe 17 pt, Val13 0,952 nhưng mù dải tam giác, miệng gió 3.134 pt → H182 bác bỏ, `heavy_pen` không giúp. App giữ E164 last.
 - 2026-12-01: F281 E164: hết lối tắt "`fs` = không phải ống" (stress ribbon 0 → 0,91 × recall), Val13 0,949; miệng gió 0875 còn → E165. App = E164 last.
 - 2026-12-01: F280 "Miệng gió" giả trên chữ (04.ĐHTG): mặt nạ chữ tô trắng bị bộ dò miệng gió nhận; nét vô hình không còn tạo object (206 → 1 trên trang user; Oracle GT 1.742 → 1.706, 36 cái bỏ đều là mặt nạ lọt vào nhãn). Chưa commit cùng bộ dò (thay đổi chưa commit của phiên trước).
 - 2026-12-01: F279 E163 kém trên bản vẽ lạ: F270 viết lại dải tam giác thành nét dày (ô đỗ xe = ống) và fine-tune nối tiếp học thuộc (miệng gió 0875). `ribbon_canon` theo checkpoint, `ribbon_aug`, `heavy_pen`, công cụ OOD mù + stress, thẻ OpenStroke50 (E164 / E164c), test `tests/test_f279_ribbon.py`. Tiền xử lý từ nay chỉ trích xuất + bước không mất thông tin (user).

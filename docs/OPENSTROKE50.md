@@ -142,9 +142,31 @@ Kết luận:
 - H182 chờ E164c. H183 (phần ribbon) đạt; phần heavy chưa đạt ngưỡng tuyệt đối.
 - App chuyển sang **E164 `last`** (F281): bền với dải tam giác, ít miệng gió hơn `best`, Val13 trong mức chấp nhận (−0,003).
 
+**E164c** (`F:\Downloads\e164c_os50_hvac_lossless_noaug`, đối chứng không augmentation, 12 epoch, 1,55 h, best = last = epoch 12). Log xác
+nhận `ribbon_canon=False`, `adapted: viewer_share=0.65` (không `ribbon_aug` / `heavy_pen`). OOD ở `runs_ood/f282/` (cùng công cụ, ngưỡng 0,65, TTA ×1).
+
+| | Kỳ vọng | E155 | E164 `last` | **E164c** |
+|---|---|---|---|---|
+| Val13 F2 nét (TTA ×8) | ≥ 0,940 | 0,9487 | 0,946 | **0,952** (GT 0,938 / Viewer 0,963) |
+| Object F2 model only (strokes / mx / 6cls) | | | 0,880 / 0,898 / 0,875 (`best`) | 0,886 / 0,900 / 0,888 |
+| da ghép `bg_FP` | ≤ 1.000 pt | 254 | 1.442 | **17** đạt |
+| 0875 miệng gió `*AG` | ≤ 500 pt (bác bỏ > 1.500) | 2 | 1.384 | **3.134** bác bỏ |
+| `duct_R` OOD5 trung bình | ≥ 0,341 | 0,351 | 0,337 | 0,333 |
+| stress `ribbon`: `duct_R` trung bình | | 0,000 | **0,306** | **0,000** (cả 5 trang) |
+| stress `heavy`: `bg_FP` tổng | | 4.446 | 3.934 | **2.710** |
+
+Kết luận E164c:
+- **H182 bác bỏ** (miệng gió 3.134 > 1.500 pt): bỏ F270 + khởi tạo lại từ E155 chữa hẳn ô đỗ xe (17 pt) nhưng không chữa miệng gió 0875.
+  Cùng E164 cho thấy miệng gió không đến từ augmentation và không đến từ fine-tune nối tiếp → chờ E165 (mạng v48).
+- **H183 đạt một nửa:** `ribbon_aug` là thứ duy nhất giữ được ống xuất dải tam giác (0,306 so với 0,000); cái giá là ~1.400 pt viền ô đỗ xe
+  (`ke vach`, là dải thật cỡ ống) và Val13 −0,006. `heavy_pen` **không giúp**: stress `heavy` của E164 (3.934) tệ hơn E164c không có nó (2.710)
+  → bản sau bỏ `heavy_pen` (giữ nguyên trong E165 để E165 chỉ đổi đúng một biến là mạng).
+- App giữ **E164 `last`**: E164c đẹp hơn trên Val13 và ô đỗ xe nhưng mù hoàn toàn với ống xuất polyline có độ rộng, một cách xuất AutoCAD
+  phổ biến; trên bản vẽ dạng đó nó bỏ sót 100 % ống.
+
 ## 6b. Bước tiếp (đăng ký trước, chưa chạy)
 
-- **E164c** (lệnh mục 5): tách phần của `ribbon_aug` / `heavy_pen`.
+- **E164c**: xong, xem trên.
 - **E165 / H184 — tách nguồn lỗi miệng gió:** cùng E164 nhưng mạng OpenStroke48 của E155 (`model=openstroke48`), cùng `ribbon_canon=false`,
   `ribbon_aug`, `heavy_pen`, `e13_v7_clean`, 12 epoch. Đạt (nguồn là các khối / công thức v49): miệng gió 0875 ≤ 500 pt với Val13 ≥ 0,940.
   Bác bỏ: miệng gió > 1.500 pt (nguồn là dữ liệu / công thức chung, không phải mạng v49).
