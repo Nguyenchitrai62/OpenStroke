@@ -163,7 +163,10 @@ def augment_t(w: dict, aug: Augment, rng: np.random.Generator) -> dict:
             from .data import restyle_robust
 
             xn = x.detach().cpu().numpy()
-            restyle_robust(xn, rng, flat_p=0.45 if aug.restyle_mode in ("line", "fire") else 0.05)
+            if aug.restyle_mode in ("line", "fire"):
+                restyle_robust(xn, rng, flat_p=0.45)
+            else:
+                restyle_robust(xn, rng)
             x = torch.as_tensor(xn, dtype=x.dtype, device=x.device)
         else:
             _restyle_t(x, rng)
@@ -223,7 +226,10 @@ def build_batch(windows: list[dict], device, aug: Augment | None = None, seeds=N
     out = {"x": z(B, N[0], N_FEATURES), "pts": z(B, N[0], P, 2), "layer": z(B, N[0], dt=torch.int64),
            "label": z(B, N[0]), "length": z(B, N[0]), "pos": torch.full((B, N[0]), -1, dtype=torch.int64, device=device),
            "mode": z(B, dt=torch.int64), "style": z(B, N[0], dt=torch.int64), "ylayer": z(B, N[0]),
-           "lw": torch.ones(B, N[0], device=device)}
+           "lw": torch.ones(B, N[0], device=device), "page_ctx": z(B, 6)}
+    for b, (_, w) in enumerate(per):   # OpenStroke49 whole-page context, as data.collate
+        if "page_ctx" in w:
+            out["page_ctx"][b] = w["page_ctx"].to(torch.float32).reshape(-1)[:6]
     if any("pair_teacher" in w for w in windows):
         out["pair_teacher"] = torch.full((B, N[0]), -1.0, device=device)
     loc = []

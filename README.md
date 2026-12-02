@@ -7,7 +7,7 @@ cùng một đối tượng nếu checkpoint có đầu ra đó. Train, predict 
 - Model chỉ trả kết quả raw; dựng đối tượng từ các nét (polygon, tuyến ống...) là bước hậu kỳ riêng, không chạy trong `predict`.
 - Ảnh cho nhánh ảnh do model tự vẽ lại từ vector: không cần file PDF hay ảnh trang khi suy luận.
 - Không phụ thuộc Ultralytics, package không import PyMuPDF (AGPL); chỉ dùng thành phần MIT / BSD / Apache-2.0.
-- Kiến trúc đã kiểm chứng mới nhất: **`openstroke46`** (PTv3 U-Net trên token nét + nhánh ảnh CNN + đồ thị nối giữa các nét; số lớp đầu ra tự lấy theo dữ liệu train — dùng cho cả **HVAC** nhị phân lẫn **FIRE 3 lớp** qua preset **`openstroke47`**). Kiến trúc tiếp theo **`openstroke48`** đang phát triển, chưa train GPU.
+- Kiến trúc đã kiểm chứng mới nhất: **`openstroke46`** (PTv3 U-Net trên token nét + nhánh ảnh CNN + đồ thị nối giữa các nét; số lớp đầu ra tự lấy theo dữ liệu train — dùng cho cả **HVAC** nhị phân lẫn **FIRE 3 lớp** qua preset **`openstroke47`**). Kiến trúc mới nhất **`openstroke51`** (chờ train GPU `E166`), **`openstroke49`** (`E164`, công thức `OpenStroke50`) và **`openstroke48`** (`E155`), xem bảng HVAC.
 
 ## Kết quả
 
@@ -17,7 +17,9 @@ cùng một đối tượng nếu checkpoint có đầu ra đó. Train, predict 
 
 | Model (Run) | F2 nét (raw) | OOD `VNG-2` raw ↓ | Val13 F2 object (GT5 / VW8) | Tài liệu |
 |---|---:|---:|---|---|
-| **`openstroke46` (`E151`, khuyên dùng)** | 0,943 *(last @0,70)* / 0,947 *(best)* | **505 pt** | **0,929 / 0,821** *(hậu kỳ v15, `v6_val`; v9 `v4_val`: 0,926 / 0,784)* | [OPENSTROKE46](docs/OPENSTROKE46.md) |
+| **`openstroke49` (`E164`, công thức `OpenStroke50`: đầu vào không mất thông tin + `ribbon_aug`)** | 0,949 *(best)* / 0,946 *(last)* | — | — | [OPENSTROKE49](docs/OPENSTROKE49.md), [OPENSTROKE50](docs/OPENSTROKE50.md) |
+| `openstroke48` (`E155`) | 0,9487 *(@0,65)* | — | 0,909 / 0,856 *(hậu kỳ, `v7_val`)* | [OPENSTROKE48](docs/OPENSTROKE48.md) |
+| `openstroke46` (`E151`) | 0,943 *(last @0,70)* / 0,947 *(best)* | **505 pt** | **0,929 / 0,821** *(hậu kỳ v15, `v6_val`; v9 `v4_val`: 0,926 / 0,784)* | [OPENSTROKE46](docs/OPENSTROKE46.md) |
 | `openstroke45` (`E150`) | **0,948** *(best @0,65)* | 5.575 pt *(last)* | 0,911 / 0,776 *(hậu kỳ v8, `v4_val`)* | [OPENSTROKE45](docs/OPENSTROKE45.md) |
 | `openstroke44` (`E149`) | 0,945 | 9.499 pt | 0,901 / 0,770 *(hậu kỳ v6, `v4_val`)* | [OPENSTROKE44](docs/OPENSTROKE44.md) |
 | `openstroke41` (`E145`) | 0,943 | 6.282 pt | 0,905 / 0,788 *(hậu kỳ v8, `v4_val`)* | [OPENSTROKE41](docs/OPENSTROKE41.md) |
@@ -36,7 +38,6 @@ cùng một đối tượng nếu checkpoint có đầu ra đó. Train, predict 
 
 - Bản FIRE tốt nhất hiện tại là **`E154` (`openstroke47` trên thân `openstroke46`, `best_deploy.pt` ep 18 EMA, khuyến nghị `@0,20`)**: Raw Pipe `0,929` / Main `0,852` / Branch `0,902`; qua hậu kỳ FIRE v5 (`openstroke/line_decoder.py`, 0 layer) đạt **Line All `0,947`**, **Main `0,943`**, **Branch `0,915`**, **Macro `0,929`**, **Fittings `0,852`** (`last.pt` tương đương: Line All `0,947`). Đối chiếu SQLite GT người vẽ thật trên 4 trang Val LIVE đạt **0,969**; **0** đường giả trên toàn bộ 31 trang âm khó.
 
-- **`openstroke48`** (đang phát triển): chưa chạy train GPU (`E155` HVAC / `E156` FIRE chưa có kết quả), xem [OPENSTROKE48](docs/OPENSTROKE48.md).
 
 ## Cài đặt
 
@@ -93,7 +94,7 @@ openstroke train data=datasets/my_data model=openstroke46 epochs=20 name=run1   
 
 - `data=`: thư mục dataset gồm mỗi trang một file `.npz` (shape + nhãn), `folds.json` (chia train / val theo PDF) và
   `manifest.json` (tên lớp). Số lớp đầu ra lấy từ dataset.
-- `model=<tên kiến trúc>` (`openstroke28` … `openstroke48`): khởi tạo mới theo công thức mặc định của kiến trúc đó.
+- `model=<tên kiến trúc>` (`openstroke28` … `openstroke51`): khởi tạo mới theo công thức mặc định của kiến trúc đó.
 - `model=<file.pt>`: fine-tune; kiến trúc và công thức train lấy từ checkpoint, cờ trên dòng lệnh được ưu tiên.
 - Khung train kiểu YOLO: EMA, warmup + cosine LR, AMP, resume, patience, `results.csv` / `results.png`. `best.pt` chọn theo F2 trên val.
 - Cuối train tự tạo `best_deploy.pt` / `last_deploy.pt` (chỉ trọng số EMA, fp16, ~35 MB) và in tốc độ deploy với `compile`
@@ -175,7 +176,9 @@ python tools/bench_cpu_compile.py --model best_deploy.pt --pages small.json.gz l
 
 | `model=` | Kiến trúc | Tài liệu |
 |---|---|---|
-| `openstroke48` *(đang phát triển)* | v46 + Conv1D đường cong 2 chiều + lấy mẫu ảnh 2 đầu mút + GATv2 cạnh có hướng & tiến hóa 32D + ngữ cảnh kiểu nét/toàn trang + lan truyền CC & APPNP 8 bước | [OPENSTROKE48](docs/OPENSTROKE48.md) |
+| `openstroke51` *(chờ GPU `E166`)* | Thân sạch v48 + khôi phục đầu mút thật (`L/32 → 0,014 pt`) + GAT 2 đầu mút riêng theo `layer_1` trực quan + mạng tương đồng hình thái không confirmation bias + bộ tinh chỉnh belief lặp `K=6` (`BeliefMasking`, 0 PDF layer, đầu vào không mất thông tin) | [OPENSTROKE51](docs/OPENSTROKE51.md) |
+| `openstroke49` | v48 + polyline T-junction + nhánh ảnh stride-2 + cổng kiểu nét/trang + cầu CC có cổng; công thức v50 đầu vào không mất thông tin + `ribbon_aug` | [OPENSTROKE49](docs/OPENSTROKE49.md) · [OPENSTROKE50](docs/OPENSTROKE50.md) |
+| `openstroke48` | v46 + Conv1D đường cong 2 chiều + lấy mẫu ảnh 2 đầu mút + GATv2 cạnh có hướng & tiến hóa 32D + ngữ cảnh kiểu nét/toàn trang + lan truyền CC & APPNP 8 bước | [OPENSTROKE48](docs/OPENSTROKE48.md) |
 | **`openstroke46`** *(khuyên dùng)* | Một kiến trúc cho mọi bộ dữ liệu: đồ thị nối 18 chiều, GAT theo kiểu nét, nhánh ảnh CAD 3 kênh, đầu ra `K` lớp theo dataset | [OPENSTROKE46](docs/OPENSTROKE46.md) |
 | **`openstroke47`** (`openstroke_fire3`) | Preset 3 lớp FIRE (`other` / `main` / `branch`) trên cùng mạng `openstroke46` | [OPENSTROKE47](docs/OPENSTROKE47.md) |
 | `openstroke45` | v44 + đồ thị nối lọc theo cùng độ dày / màu | [OPENSTROKE45](docs/OPENSTROKE45.md) |

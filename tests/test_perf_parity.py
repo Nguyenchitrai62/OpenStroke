@@ -315,7 +315,17 @@ def test_sync_free_losses_forward_and_backward_parity():
     mask[1, 33:] = False
     mask[3, :] = False  # completely empty row!
 
-    lv_ref = torch.stack([lovasz_sigmoid(z1[i][mask[i]], y[i][mask[i]]) for i in range(B)]).mean()
+    ref_rows = []
+    for i in range(B):
+        mi = mask[i]
+        if bool(mi.any()) and float(y[i][mi].sum()) == 0.0:
+            # F271 documented behavior: all-negative rows apply top-32 FP probability suppression
+            err_neg = (y[i][mi] - torch.sigmoid(z1[i][mi])).abs()
+            k_neg = min(32, err_neg.numel())
+            ref_rows.append(torch.sort(err_neg, descending=True).values[:k_neg].mean())
+        else:
+            ref_rows.append(lovasz_sigmoid(z1[i][mi], y[i][mi]))
+    lv_ref = torch.stack(ref_rows).mean()
     lv_opt = lovasz_sigmoid_batch(z2, y, mask)
     assert (lv_ref - lv_opt).abs().item() < 1e-6
     lv_ref.backward()

@@ -29,7 +29,8 @@ from .report import append_results, plot_results
 
 
 def param_groups(model, weight_decay, slow_image=True):
-    """AdamW groups; the pretrained image backbone (E28 ``img.``, not its new ``img.proj``) learns at 0.1 x lr."""
+    """AdamW groups; the pretrained image backbone (E28 ``img.``, not its new ``img.proj``) learns at 0.1 x lr,
+    and newly added OpenStroke51 layer_1 / belief-refiner modules learn at 2.0 x lr on warm-start."""
 
     groups = {}
     for n, p in model.named_parameters():
@@ -37,9 +38,11 @@ def param_groups(model, weight_decay, slow_image=True):
             continue
         nd = p.ndim < 2 or "norm" in n or n.endswith(".bias")
         slow = slow_image and n.startswith("img.") and not n.startswith(("img.proj", "img.stroke_context.", "img.cad_stem.", "img.cad_hi."))
-        groups.setdefault((nd, slow), []).append(p)
-    return [{"params": ps, "weight_decay": 0.0 if nd else weight_decay, "lr_scale": 0.1 if slow else 1.0}
-            for (nd, slow), ps in groups.items()]
+        fast = n.startswith(("img.proj_true_ep_", "l1_ep_blk.", "l1_aff.", "belief_refiner.")) or ".geo_l1_" in n
+        lr_scale = 0.1 if slow else (2.0 if fast else 1.0)
+        groups.setdefault((nd, lr_scale), []).append(p)
+    return [{"params": ps, "weight_decay": 0.0 if nd else weight_decay, "lr_scale": lr_scale}
+            for (nd, lr_scale), ps in groups.items()]
 
 
 def lr_factor(it: int, total: int, warmup: int, lrf: float, cos: bool) -> float:
@@ -1017,11 +1020,18 @@ class Trainer:
             if getattr(c, "edge_style", False) and not cfg.get("edge_style"):
                 extra["edge_style"] = True
             for ok48 in ("path_conv", "ep_img", "edge_geo_v2", "edge_evol", "style_global", "topo_diffuse",
-                         "poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate"):
+                         "poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate",
+                         "exact_ep_v51", "l1_ep_gat", "l1_belief_v51"):
                 if getattr(c, ok48, False) and not cfg.get(ok48):
                     extra[ok48] = True
+            if any(getattr(c, k51, False) for k51 in ("exact_ep_v51", "l1_ep_gat", "l1_belief_v51")):
+                for k49 in ("poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate"):
+                    if cfg.get(k49) and not getattr(c, k49, False):
+                        extra[k49] = False
             if getattr(c, "style_drop_p", None) is not None and float(getattr(c, "style_drop_p")) != float(cfg.get("style_drop_p", 0.30)):
                 extra["style_drop_p"] = float(getattr(c, "style_drop_p"))
+            if getattr(c, "belief_mask_p", None) is not None and float(getattr(c, "belief_mask_p")) != float(cfg.get("belief_mask_p", 0.50)):
+                extra["belief_mask_p"] = float(getattr(c, "belief_mask_p"))
             for hk in ("edge_head", "edge_pairs", "group_head", "obj_head", "piece_head", "region_head"):
                 if cfg.get(hk) and not getattr(c, hk, False):
                     extra[hk] = False
@@ -1105,7 +1115,11 @@ class Trainer:
                       style_v49=bool(getattr(c, "style_v49", False)),
                       cc_v49=bool(getattr(c, "cc_v49", False)),
                       page_gate=bool(getattr(c, "page_gate", False)),
+                      exact_ep_v51=bool(getattr(c, "exact_ep_v51", False)),
+                      l1_ep_gat=bool(getattr(c, "l1_ep_gat", False)),
+                      l1_belief_v51=bool(getattr(c, "l1_belief_v51", False)),
                       style_drop_p=float(getattr(c, "style_drop_p", 0.30) if getattr(c, "style_drop_p", None) is not None else 0.30),
+                      belief_mask_p=float(getattr(c, "belief_mask_p", 0.50) if getattr(c, "belief_mask_p", None) is not None else 0.50),
                       stroke_classes=max(int(getattr(c, "stroke_classes", 1) or 1), 1),
                       class_names=getattr(c, "class_names", None),
                       # OpenStroke38: a fresh model may read the image with OpenOBB's backbone (img_weights = its weights)
@@ -1340,10 +1354,16 @@ class Trainer:
             gcw = torch.tensor(group_class_weights(train_pages), device=device)
         page_gate_w = 0.15 if (mae_ratio <= 0 and bool(getattr(model, "page_gate", False))) else 0.0
         fg_bnd_w = 0.15 if (mae_ratio <= 0 and bool(getattr(model, "cc_v49", False))) else 0.0
+        stage1_w = 0.35 if (mae_ratio <= 0 and bool(getattr(model, "l1_belief_v51", False))) else 0.0
+        l1_aff_w = 0.15 if (mae_ratio <= 0 and bool(getattr(model, "l1_belief_v51", False))) else 0.0
         if page_gate_w > 0:
             cols = cols + ["pg"]
         if fg_bnd_w > 0:
             cols = cols + ["fgb"]
+        if stage1_w > 0:
+            cols = cols + ["s1"]
+        if l1_aff_w > 0:
+            cols = cols + ["aff"]
         if mae_ratio > 0:
             self.say(f"pretrain masked shapes: {mae_ratio:.0%} of tokens hidden, recon of their features (labels unused)")
         pr_masks = _plan_region_masks(val_pages, Path(c.data) if getattr(c, "data", None) else None) if (getattr(c, "protocol", None) or {}).get("report_cohorts") else {}
@@ -1484,6 +1504,17 @@ class Trainer:
                             lfb = fg_boundary_loss(model.last_edge_gate, b)
                             total = total + fg_bnd_w * lfb
                             parts = {**parts, "fgb": lfb}
+                    if stage1_w > 0 and getattr(model, "last_stage1_logit", None) is not None:
+                        ls1, _ = loss_fn(c.arch, model.last_stage1_logit, b, eff_pw, c.alpha, c.lovasz, float(getattr(c, "poly", 0.0) or 0.0),
+                                         class_weights=scw, label_smoothing=bin_ls)
+                        total = total + stage1_w * ls1
+                        parts = {**parts, "s1": ls1}
+                    if l1_aff_w > 0:
+                        from ..models.openstroke51 import l1_affinity_loss
+
+                        laff = l1_affinity_loss(getattr(model, "last_l1_affinity", None), b)
+                        total = total + l1_aff_w * laff
+                        parts = {**parts, "aff": laff}
                     img = getattr(model, "img", None)
                     if aux_w > 0 and img is not None and img.last_aux is not None:
                         la = aux_loss(*img.last_aux)

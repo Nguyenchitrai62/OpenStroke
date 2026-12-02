@@ -1467,3 +1467,15 @@ One factor on E128, original e12 GT19/5. Preserve the raw IoU >= .50 positive ta
 - Bằng chứng: E164 khởi tạo lại từ E155 vẫn nhặt 3.816 pt miệng gió `*AG` (epoch 7), E155 2 pt → không do fine-tune nối tiếp.
 - Biến: như E164 nhưng `model=openstroke48` (mạng + công thức của E155), giữ `ribbon_canon=false`, `ribbon_aug`, `heavy_pen`, `e13_v7_clean`, 12 epoch.
 - Đạt: miệng gió 0875 ≤ 500 pt, Val13 ≥ 0,940. Bác bỏ: > 1.500 pt. Chưa chạy GPU.
+
+## H185 (OpenStroke51 / E166 — khôi phục đầu mút thật + kênh chạm đầu mút cùng `layer_1` + bộ tinh chỉnh belief lặp không confirmation bias + Denoising Belief Masking, 2026-12-02, ghi trước GPU; `docs/OPENSTROKE51.md`)
+
+- Bằng chứng (F283): truy vết kích hoạt từng tầng `E155` & `E164` trên `VME p2–p3`, `OOD5`, `Val13` chỉ ra 5 nút thắt kiến trúc: (1) lỗi lệch đầu mút `L/32` (`6,36 pt` ở thành `203 pt` trong cả v48/v49, khiến hatch cắt ngang `0,24 pt` trông gần hơn cút cong chạm đầu mút `6,50 pt` 27×); (2) confirmation bias của `LearnedComponentBridgeV49.edge_gate` cắt 81,7% cạnh `PICKED—MISSED` cùng `layer_1`; (3) softmax GAT bị 11–23 nét nền cắt ngang pha loãng + gộp chung 2 đầu mút; (4) `StyleGlobalV49` (`style_drop_p=0,45`) chỉ nâng `MissLong +0,13` dù `layer_1` thuần 92,6% ống; (5) warm-start exposure bias khi U-Net đã đạt 97% trên Train nên các tầng đồ thị không bao giờ học cứu thành bị miss.
+- Biến so với `E155` (`openstroke48`, warm-start từ `E155/fold0/best.pt`, `e13_v7_clean`, 15 ep, `no_layers=True`, 0 PDF OCG layer, `ribbon_canon=False`, `ribbon_aug=0.25`, `heavy_pen=0.0`): bật kiến trúc `openstroke51` (`+~68K` params zero-init, exact Step-0 parity với `E155`): khôi phục đầu mút thật `1,5·p0 − 0,5·p1` cho cả `ImageBranchV51` & `directed_junction_geometry_v51` (10D `geo_l1`), khối `Layer1EndpointBlock` tách riêng 2 đầu mút cho cạnh chạm đầu mút cùng `layer_1` (và kênh ưu tiên thấp cho khác `layer_1`), `Layer1AffinityNet` dự đoán độ liên kết `a_ij` chỉ từ hình thái + `layer_1` (tuyệt đối không đọc `h_unet`/`z0`), và `Layer1BeliefRefiner` (`K=6` bước CRF lặp đọc 2-End + Cross-`layer_1` + T-junction + Unbiased EP-CC LOO + Whole-Window `layer_1` LOO) huấn luyện bằng `BeliefMasking` có cấu trúc theo `oinst`/thành thẳng + gai âm khó.
+- Đạt: trên `VME p3` bắt `≥ 15/17` thành thẳng `L≥40 pt` với `0` cặp bị đứt 1 bên trong 4 cặp mục tiêu và `bg_FP ≤ 200 pt`; trên `VME p2` bắt cả `3649` & `3650 ≥ 0,65` (`bg_FP ≤ 500 pt`); `PDF da ghep (2)` `wall_R ≥ 0,62` & `bg_FP ≤ 1.000 pt`; `0875` miệng gió `*AG ≤ 500 pt`; stress `ribbon ≥ 0,80 × duct_R` thường; và `Val13 F2 nét ≥ 0,944`.
+- Bác bỏ: `VME p3 < 14/17` hoặc `bg_FP > 1.500 pt`, HOẶC `0875 *AG > 1.500 pt`, HOẶC `Val13 F2 < 0,938`, HOẶC stress `ribbon < 0,20`. Chưa chạy GPU.
+
+## H186 (OpenStroke51 / E166b — ablation `belief_mask_p=0`, 2026-12-02, ghi trước GPU; `docs/OPENSTROKE51.md` §4)
+
+- Biến duy nhất so với `E166`: `belief_mask_p=0` (chạy sau nếu `H185` đạt, để tách riêng đóng góp của Denoising Belief Masking khỏi khối kiến trúc `OpenStroke51`).
+- Đạt: `E166` vượt `E166b` ít nhất `+2` thành ống trên `VME p3` hoặc `+0,05` `wall_R` trên `PDF da ghep (2)` mà không tăng `bg_FP` quá `200 pt`. Chưa chạy GPU.

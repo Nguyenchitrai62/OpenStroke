@@ -253,14 +253,15 @@ def test_e153_fire_equal_width_and_wide_scale_augmentation():
         "style": np.array([0] * 4 + [1] * 8, dtype=np.int64),
     }
 
-    # 1. restyle_mode="fire" flattens wM == wB far more often (~35%) than "robust" (5%) while preserving groups otherwise
+    # 1. restyle_mode="fire" flattens wM == wB far more often (flat_p 0.45 + F273 monochrome merge, ~45-65%) than "robust"
+    #    while preserving groups otherwise
     aug_fire = Augment(fliplr=0.0, rot90=False, scale=0.0, color=0.0, gray=0.0, restyle=1.0, restyle_mode="fire", drop_tokens=0.0)
     n_flat = 0
     for sd in range(100):
         out = augment({k: v.copy() for k, v in w0.items()}, aug_fire, np.random.default_rng(sd))
         if np.allclose(out["x"][:, LOG_WIDTH], out["x"][0, LOG_WIDTH], atol=1e-5):
             n_flat += 1
-    assert 20 <= n_flat <= 50, f"Expected ~35/100 flat equal-width trials for restyle_mode='fire', got {n_flat}"
+    assert 30 <= n_flat <= 75, f"Expected ~45-65/100 flat equal-width trials for restyle_mode='fire', got {n_flat}"
 
     # 2. scale=1.0 scales coordinates and log-length/width features smoothly in [0.5x, 2.0x] (covers A1->A3 shrink)
     aug_scale = Augment(fliplr=0.0, rot90=False, scale=1.0, color=0.0, gray=0.0, restyle=0.0, drop_tokens=0.0)

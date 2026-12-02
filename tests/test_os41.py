@@ -321,12 +321,12 @@ def test_supplement_fg_edges_recovers_hatch_drowned_dashes_with_exact_edge_mlp_p
         [6.9, 0.0, 11.5, 0.0],
         [13.8, 0.0, 18.4, 0.0],
     ]
-    # 16 dense diagonal hatch strokes around the gap (x=4.6..6.9) at dist ~1.2..1.7 pt -> fills K_GAP=8!
+    # 24 dense diagonal hatch strokes (>= 2.5pt) around the gap (x=4.6..6.9) at dist ~1.0..1.7 pt -> fills K_GAP=8 & K_GAP_LONG=20!
     bg = []
-    for k in range(16):
-        cx = 5.0 + 0.1 * (k % 8)
-        cy = 1.2 + 0.05 * (k // 8)
-        bg.append([cx, cy, cx + 1.0, cy + 1.0])
+    for k in range(24):
+        cx = 4.9 + 0.12 * (k % 12)
+        cy = 1.0 + 0.08 * (k // 12)
+        bg.append([cx, cy, cx + 2.2, cy + 2.2])
     seg = np.asarray(fg + bg, dtype=np.float64)
     n = len(seg)
     segs = PageSegments(seg=seg, owner=np.arange(n, dtype=np.int64), shape_offsets=np.arange(n + 1, dtype=np.int64))
