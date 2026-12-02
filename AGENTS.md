@@ -380,8 +380,17 @@ Lưu ý F45: số pipeline đã qua logic hậu kỳ của AI_Takeoff; số mặ
 - [ ] **OpenStroke51 / E166–E166b (2026-12-02, F283, H185–H186; user: sửa lỗi nhận được cút/vách nhưng sót thành ống thẳng cùng `layer_1` chạm đầu mút, tuyệt đối không dùng PDF OCG `layer`):**
   Kiểm toán nhân quả trên 4 nhóm dữ liệu (`Val13`, `OOD5`, `1. VME-HH1-TAHK.pdf` p2–p3, ảnh `2.png`/`3.png`/`4.png`) chứng minh 5 nguyên nhân gốc: (1) lệch đầu mút `L/32` (`6,36 pt` trên thành `203 pt`) trong `v48`/`v49`; (2) thiên kiến xác nhận vòng tròn của `LearnedComponentBridgeV49.edge_gate` cắt đứt 81,7% cạnh cùng `layer_1` khi U-Net sót thành (`med=0,102`) và khiến `os49` tụt VME p3 (`13/17 → 7/17`) + nổ miệng gió `0875` (`2 → 1.384–3.816 pt`); (3) pha loãng softmax GAT bởi hatch `kind=4`; (4) exposure bias khi warm-start từ `E155`; (5) thiếu lan truyền belief lặp tách 2 đầu mút cùng `layer_1`. Triển khai **`OpenStroke51`** (`openstroke/models/openstroke51.py`, `+48.667` tham số `+0,28%` trên thân sạch `OpenStroke48`, exact Step-0 parity `<1e-5` đã kiểm trực tiếp trên `E155/fold0/best.pt`, `ribbon_canon=False`, `ribbon_aug=0,25`, `heavy_pen=0,0`, 0 PDF layer): `exact_endpoints_from_pts` + `ImageBranchV51` + `directed_junction_geometry_v51`/`GraphAttentionV51` (10D `geo_l1`) + `Layer1EndpointBlock` (tách End-0/End-1) + `Layer1AffinityNet` (0 confirmation bias, `0,15×l1_affinity_loss`) + `Layer1BeliefRefiner` (`K=6`, `BeliefMasking 0,50`, `0,35×s1`). Thẻ `docs/OPENSTROKE51.md`, test `tests/test_os51.py`. Chờ user chạy Colab `E166`.
 
+- [ ] **OpenStroke52 / E167 (2026-12-03, F284, H187; user: tự đánh giá v51, sửa / nghiên cứu, chỉ đưa thẻ + code + data + lệnh):** E166 (v51) OOM ở epoch 3:
+  thân E155 đã 74,5 GB, các khối mới chạy trên liên kết thêm ~7 GB / batch. Sửa VRAM cho cả v51 / v52: tính lại khi backward (GAT ×4, `topo_diff`,
+  khối v51), 11,55 → 3,39 GiB / cửa sổ, cùng toán học (`OPENSTROKE_GRAD_CKPT=0` để tắt). Probe Val13: 10,8–12,1 % object GT thiếu cạnh; cạnh bị
+  sót 79 % ngắn, 84–87 % có đầu nét chạm thân / góc nét đã chọn; cổng v51 (cùng `layer_1` ∧ chạm đầu–đầu) chỉ chạm 16–19 %. v52 = v51 + kênh
+  cứu theo khe đầu nét mọi kiểu nét (phủ 58–71 %) + che nét ngắn khi train; cùng tham số v51, bước 0 = E155. Hoàn thiện object lý tưởng không
+  tăng POLY trên Val13 (hậu kỳ đã khép cạnh ngắn). Thẻ `docs/OPENSTROKE52.md`, test `tests/test_os52.py`. Dữ liệu dùng lại `e13_v7_clean`.
+  Chờ user chạy Colab E167 (+ E166r đối chứng).
+
 ## 9. Nhật ký
 
+- 2026-12-03: F284 E166 (v51) OOM: sửa VRAM bằng tính lại khi backward (11,55 → 3,39 GiB / cửa sổ, cùng toán học); probe object thiếu cạnh (cổng v51 chạm 16–19 % cạnh bị sót); OpenStroke52 (kênh khe đầu nét mọi kiểu nét + che nét ngắn), thẻ `docs/OPENSTROKE52.md`, H187. Chờ log GPU E167 / E166r.
 - 2026-12-02: F283 Kiểm toán lỗi đứt thành / sót nét cùng `layer_1` chạm đầu mút (`VME p2–p3`, `2.png`/`3.png`/`4.png`, `OOD5`, `Val13`) và triển khai **`OpenStroke51`** (`docs/OPENSTROKE51.md`, `H185`/`H186`, `+48.667` params trên thân `OpenStroke48`, 0 PDF layer, exact Step-0 parity trên `E155`, `heavy_pen=0,0`, `ribbon_aug=0,25`); sửa 2 test lỗi sẵn (`test_perf_parity`, `test_os41`). Chờ log GPU `E166`.
 - 2026-12-02: F282 E164c (đối chứng không augmentation): ô đỗ xe 17 pt, Val13 0,952 nhưng mù dải tam giác, miệng gió 3.134 pt → H182 bác bỏ, `heavy_pen` không giúp. App giữ E164 last.
 - 2026-12-01: F281 E164: hết lối tắt "`fs` = không phải ống" (stress ribbon 0 → 0,91 × recall), Val13 0,949; miệng gió 0875 còn → E165. App = E164 last.

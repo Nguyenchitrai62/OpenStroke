@@ -158,7 +158,21 @@ py -3.12 tools/eval_ood_hvac.py --pdf "F:\Downloads\1. VME-HH1-TAHK.pdf:2" --pdf
 
 ## 8. Kết quả thật
 
-*(Chưa chạy GPU — chờ log Colab `E166` từ user.)*
+**Lần chạy 1 `e166_os51_hvac_layer12` (user, A100 80 GB, 2026-12-02): dừng vì hết VRAM ở epoch 3 (F284).**
+
+| Epoch | GPU_mem | F2 nét Val13 (thr) | mx GT / Viewer | 6cls GT / Viewer | fitness |
+|---|---|---|---|---|---|
+| 1 | 78,6G (suýt OOM ở bước 78) | 0,945 (0,65) | 0,891 / 0,890 | 0,895 / 0,856 | 0,9046 |
+| 2 | 70,1G | 0,948 (0,95) | 0,904 / 0,887 | 0,900 / 0,856 | 0,9059 |
+| 3 | 72,2G → OOM ở bước 71 khi backward | — | — | — | — |
+
+- Model học bình thường; thời gian khoảng 460 s / epoch (E155 khoảng 210 s).
+- Nguyên nhân OOM: thân E155 vốn đã chạm 74,5 GB. Các khối mới chạy trên từng liên kết cộng thêm khoảng 7 GB mỗi batch
+  (`research/probes/os51_memory_probe.py`).
+- Đã sửa (F284): tính lại các khối chạy trên liên kết khi backward. Toán học không đổi, bộ nhớ giữ cho backward 11,55 → 3,39 GiB mỗi cửa sổ.
+- H185 chưa kết luận. Chạy lại `e166r_os51_hvac_layer1` bằng đúng lệnh ở §6, đổi `name`.
+- Đánh giá F284 (Val13): cổng `same_l1 ∧ chạm đầu–đầu` chỉ chạm 16–19 % cạnh bị sót của object thiếu cạnh. Phần lớn cạnh bị sót là nét ngắn
+  chạm chữ T hoặc chạm góc, thường khác kiểu nét. Xem OpenStroke52 (`docs/OPENSTROKE52.md`, H187).
 
 ## 9. Điểm yếu dự kiến & hướng tiếp theo
 

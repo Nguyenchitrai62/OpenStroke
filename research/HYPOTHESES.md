@@ -1479,3 +1479,10 @@ One factor on E128, original e12 GT19/5. Preserve the raw IoU >= .50 positive ta
 
 - Biến duy nhất so với `E166`: `belief_mask_p=0` (chạy sau nếu `H185` đạt, để tách riêng đóng góp của Denoising Belief Masking khỏi khối kiến trúc `OpenStroke51`).
 - Đạt: `E166` vượt `E166b` ít nhất `+2` thành ống trên `VME p3` hoặc `+0,05` `wall_R` trên `PDF da ghep (2)` mà không tăng `bg_FP` quá `200 pt`. Chưa chạy GPU.
+
+## H187 (OpenStroke52 / E167 — kênh cứu nét theo khe đầu nét mọi kiểu nét + che nét ngắn, 2026-12-03, ghi trước GPU; `docs/OPENSTROKE52.md`)
+
+- Bằng chứng (F284): cạnh bị sót của object thiếu cạnh trên Val13 79 % ngắn, 84–87 % có đầu nét chạm thân / góc nét đã chọn, cổng v51 chỉ chạm 16–19 %; kênh v52 chạm 58–71 %.
+- Biến so với E166 (v51, cùng công thức, cùng khởi tạo E155, 15 ep, `e13_v7_clean`): kênh A dùng khe đầu nét mọi kiểu nét + che shape ngắn của object GT khi train. Ablation E167b: `belief_mask_p=0`.
+- Đạt: object thiếu cạnh Val13 ≤ 0,090 và thấp hơn E166 ≥ 0,010; Val13 F2 nét ≥ 0,944; POLY ALL13 ≥ 0,887; VME p3 ≥ 14 / 17; 0875 `*AG` ≤ 1.500 pt.
+- Bác bỏ: object thiếu cạnh ≥ min(E166; 0,105), HOẶC Val13 F2 nét < 0,938, HOẶC POLY ALL13 < 0,880, HOẶC 0875 `*AG` > 1.500 pt. Chưa chạy GPU.

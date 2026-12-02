@@ -33,10 +33,12 @@ ARCHS["openstroke47"] = dict(image_branch=True, img_lum=True, img_fpn=True, img_
 from .openstroke48 import OPENSTROKE48_ARCH, OS48_OPTIONAL_PREFIXES  # noqa: E402
 from .openstroke49 import OPENSTROKE49_ARCH, OS49_OPTIONAL_PREFIXES  # noqa: E402
 from .openstroke51 import OPENSTROKE51_ARCH, OS51_OPTIONAL_PREFIXES  # noqa: E402
+from .openstroke52 import OPENSTROKE52_ARCH  # noqa: E402
 
 ARCHS["openstroke48"] = dict(OPENSTROKE48_ARCH)
 ARCHS["openstroke49"] = dict(OPENSTROKE49_ARCH)
 ARCHS["openstroke51"] = dict(OPENSTROKE51_ARCH)
+ARCHS["openstroke52"] = dict(OPENSTROKE52_ARCH)
 MODELS = ("openstroke1", "openstroke2", "openstroke3", "openstroke4", *ARCHS)
 
 
@@ -102,6 +104,21 @@ def build(name: str, n_features: int, **cfg) -> nn.Module:
         _OS48_FLAGS = ("path_conv", "ep_img", "edge_geo_v2", "edge_evol", "style_global", "topo_diffuse")
         _OS49_FLAGS = ("poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate")
         _OS51_FLAGS = ("exact_ep_v51", "l1_ep_gat", "l1_belief_v51")
+        if name == "openstroke52" or cfg.get("contact_v52"):
+            from .openstroke52 import OpenStroke52
+
+            os52_keep = {
+                **keep,
+                **{
+                    k: cfg[k]
+                    for k in (*_OS48_FLAGS, *_OS51_FLAGS, "contact_v52", "edge_dim", "diff_steps", "style_drop_p", "belief_mask_p",
+                              "belief_steps")
+                    if k in cfg
+                },
+            }
+            m = OpenStroke52(n_features, **os52_keep)
+            m.config = {"arch": "openstroke52" if name == "openstroke52" else name, **m.config}
+            return m
         if name == "openstroke51" or any(cfg.get(k) for k in _OS51_FLAGS):
             from .openstroke51 import OpenStroke51
 

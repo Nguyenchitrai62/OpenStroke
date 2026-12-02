@@ -1,0 +1,177 @@
+# OpenStroke52: OpenStroke51 + kênh cứu nét theo điểm chạm đầu nét (mọi kiểu nét) + che nét ngắn khi train
+
+Sổ cái: F283 (thiết kế v51), **F284** (đánh giá v51, đo nhóm cạnh bị sót, đo VRAM, thiết kế v52). Giả thuyết: **H187** (E167). E166 (v51,
+H185) chạy lại được nhờ phần sửa VRAM của F284.
+Code: `openstroke/models/openstroke52.py` (`end_contacts`, `directed_junction_geometry_v52`, `Layer1BeliefRefinerV52`, `OpenStroke52`),
+`openstroke/models/openstroke51.py` (`grad_ckpt_on`, `maybe_checkpoint`, kênh `chan_a/chan_b/chan_t`, khe đầu nét `a_*_end*`).
+Test: `tests/test_os52.py`. Probe: `research/probes/object_completeness_probe.py`, `research/probes/os51_memory_probe.py`.
+Model: `model=openstroke52`.
+
+Ký hiệu: **Val13** = 13 trang val `e13_v7_clean` (GT5 + VW8). **Object thiếu cạnh** = object GT (`oinst`) có ít nhất một shape được
+chọn và ít nhất một shape không được chọn ở ngưỡng của checkpoint. **POLY** = F2 polygon (IoU ≥ 0,5, đúng lớp) sau hậu kỳ sản phẩm
+`hvac_faces.faces_first_hybrid`, như `tools/eval_full_postproc.py`.
+
+## 1. Bằng chứng
+
+Mọi số dưới đây đo trên file điểm val đã có (`val_scores.npz` của E155 / E164) và trên CPU, 0 GPU.
+
+| Đo | Số | Nguồn |
+|---|---|---|
+| Object GT bị thiếu cạnh trên Val13 (E155 @0,65 / E164 @0,75) | **10,8 % / 12,1 %** (3.260 object). Object 3 shape: 40,6 % / 45,1 % | F284 probe A |
+| Cạnh bị sót là nét ngắn (< 0,35 × shape dài nhất của object) | **79 %**, trung vị 5–9 % chiều dài object | F284 probe A |
+| Cạnh bị sót có đầu nét nằm trên thân / góc / đầu nét đã chọn (≤ 2,5 pt) | **84–87 %** | F284 probe A |
+| … chạm đầu nét với đầu nét | 35–41 % | F284 probe A |
+| … cùng kiểu nét (màu, độ dày, kiểu tô) với nét đã chọn | 38–44 % | F284 probe A |
+| Cổng của v51 (cùng `layer_1` **và** chạm đầu–đầu) chạm tới cạnh bị sót | **16–19 %** | F284 |
+| Có liên kết đồ thị g3 tới nét đã chọn của cùng object | 58 % (E155) / 71 % (E164) | F284 |
+| Hoàn thiện object lý tưởng (oracle, gán nhãn) rồi chạy hậu kỳ sản phẩm: POLY ALL13 | E155 0,9016 → 0,9046; E164 0,9063 → 0,8990 | F284 probe B |
+| VRAM đỉnh mỗi epoch (`max_mem_gb`) | E155 61,6–74,5 GB; E164 64,1–74,9 GB; E166 78,6 GB rồi OOM epoch 3 | `results.csv`, log E166 |
+| Bộ nhớ giữ cho backward, 1 cửa sổ 65.536 nét dày nhất (`vw_2f3d p4`, 474k liên kết) | E155 9,67 GiB; v51 11,55 GiB (GAT 4,14, `topo_diff` 2,32, khối mới v51 1,81); v51 / v52 có tính lại khi backward 3,39 GiB | F284 memory probe |
+| Thời gian 1 epoch | E155 ~210 s; E166 ~460 s (2,2×) | log |
+
+Đọc bảng: E166 không hỏng vì kiến trúc học sai. Nó hết bộ nhớ: thân E155 đã sát 75/80 GB, v51 cộng thêm khoảng 7 GB mỗi batch chạy trên
+từng liên kết. Hai epoch đã chạy cho thấy v51 học bình thường (F2 nét 0,945 → 0,948; fitness 0,9046 → 0,9059).
+
+Về lỗi "object 4 cạnh chỉ bắt 1–3 cạnh": trên Val13 phần lớn cạnh bị sót là **nét ngắn chạm chữ T hoặc chạm góc vào vách đã bắt**, khác kiểu
+nét với vách. Cổng của v51 đóng với nhóm này. Trên Val13 hậu kỳ mặt kín đã tự khép các cạnh ngắn, nên POLY gần như không tăng khi hoàn thiện
+object lý tưởng. Lỗi vì vậy hiện ra ở mức nét (viewer tô object thiếu cạnh) và ở bản vẽ lạ khi sót cả vách dài (VME p2–p3, F283). Ở trường
+hợp sau, hậu kỳ không bù được.
+
+## 2. Bài học → cơ chế → kỳ vọng → điều chứng minh sai
+
+| Bài học | Cơ chế | Kỳ vọng | Chứng minh sai |
+|---|---|---|---|
+| VRAM: các khối chạy trên từng liên kết giữ activation lớn cho backward | `grad_ckpt_on` + `maybe_checkpoint`: tính lại khi backward cho 4 lớp GAT, `topo_diff`, `l1_ep_blk`, `l1_aff`, `belief_refiner` (non-reentrant, giữ autocast và trạng thái RNG). Cùng kết quả toán học (test logit / gradient). Áp dụng cho cả v51 lẫn v52 | Bộ nhớ giữ cho backward 11,55 → 3,39 GiB / cửa sổ; `max_mem_gb` ≤ 65 GB | `max_mem_gb` > 72 GB hoặc OOM |
+| Cổng v51 chỉ phủ 16–19 % cạnh bị sót | Kênh A (`Layer1EndpointBlock`, belief 2 đầu của `Layer1BeliefRefiner`) đọc **khe đầu nét**: đầu `e` của nét `i` nằm trên polyline của `j` (≤ 2,5 pt, đầu nét thật) hoặc đã có khe đầu–đầu / khe nét đứt của v51. **Mọi kiểu nét**: kiểu nét là đặc trưng học (`geo_l1`, `a_ij`), không còn là cổng. Tin nhắn chỉ đi tới đầu nét đang chạm: nắp nghe vách, vách không nghe nắp hay hatch tận cùng trên nó | Phủ 58–71 % cạnh bị sót (tất cả cạnh có liên kết g3 tới nét đã chọn). Object thiếu cạnh giảm | Tỉ lệ object thiếu cạnh không thấp hơn E166 |
+| Che belief của v51 chỉ mô phỏng sót vách / sót cả object | Thêm: ở 35 % cửa sổ, che 60 % shape ngắn (< 0,35 × shape dài nhất) của object GT có ≥ 2 shape về `Uniform(−4,5; −0,5)` | Refiner học cứu nắp / vách ngăn ngắn | (gộp với dòng trên, xem ablation) |
+
+Đây là thay đổi gộp hai phần cùng phục vụ một giả thuyết: kênh mới (mạng) và che nét ngắn (dữ liệu train của refiner). Ablation tách:
+E167b = v52 với `belief_mask_p=0` (bỏ cả che của v51 lẫn che nét ngắn); so E166 / E167 tách phần kênh.
+
+EP-CC leave-one-out của v51 giữ nguyên luật cùng `layer_1` + chạm đầu–đầu (không cho belief tràn qua chỗ chạm khác kiểu nét).
+
+## 3. Chi tiết
+
+- Tham số: bằng đúng v51 (17.563.229; +48.667 so với E155). Tên tham số giống hệt v51, checkpoint v51 nạp thẳng vào v52.
+- Khởi tạo từ E155 (`openstroke48`): mọi phép chiếu mới zero-init, bước 0 bằng E155 (`test_v52_step0_parity_from_os48_and_loads_v51_verbatim`).
+- `end_contacts` chạy `no_grad`, theo khúc 131.072 liên kết trên GPU, khoảng cách điểm–polyline 15 đoạn. Không thêm activation cho backward.
+- Hình đóng kín (`closed_ends`) không có đầu nét tự do nên không có khe.
+- Kênh B (khác `layer_1` chạm đầu nét) của v51 gộp vào kênh A. Kênh chữ T của refiner giữ các liên kết không có khe đầu nét (giao cắt, chạm thân).
+- Tắt recompute: `OPENSTROKE_GRAD_CKPT=0` (chỉ dùng để đo; mặc định bật khi train).
+- Chi phí dự kiến: recompute thêm khoảng 15–25 % thời gian bước. E166 vốn đã 2,2× E155, nên dự kiến 520–600 s / epoch. Đây là dự kiến,
+  chưa đo trên GPU.
+- Giới hạn đã biết: 29–42 % cạnh bị sót không có liên kết g3 tới nét đã chọn (đồ thị g3 dùng dung sai 0,5 pt, trong khi chỗ chạm thật lệch
+  tới 2,5 pt, hoặc bị loại vì nằm ở nút hub). v52 không chạm tới nhóm này. Hướng sau: tập liên kết chạm 2,5 pt riêng cho kênh A, dựng lúc
+  build dữ liệu.
+
+## 4. Chỉ số kỳ vọng (ghi TRƯỚC khi train)
+
+Khởi tạo `E155/fold0/best.pt`, 15 epoch, `e13_v7_clean` (188 train / 13 val, split giữ nguyên), công thức preset `openstroke52` (giống hệt
+`openstroke51`). Chấm:
+
+- (a) log train: Val13 TTA ×8, ngưỡng checkpoint.
+- (b) `research/probes/object_completeness_probe.py <run>/fold0/val_scores.npz --thr <ngưỡng>` cho object thiếu cạnh và POLY.
+- (c) `tools/eval_ood_hvac.py` cho OOD và VME p2–p3, như H185.
+
+| | E155 | E164 | E166 (v51) | **Kỳ vọng E167 (v52)** |
+|---|---|---|---|---|
+| Val13 F2 nét | 0,9471 | 0,9502 | chưa có | ≥ 0,946 |
+| Object thiếu cạnh, Val13 (b) | 0,108 | 0,121 | chưa có | **≤ 0,080** |
+| Số cạnh bị sót của object thiếu cạnh (b) | 859 | 876 | chưa có | ≤ 650 |
+| POLY ALL13 (b) | 0,9016 | 0,9063 | chưa có | 0,895–0,915 (trần oracle +0,003: không kỳ vọng tăng) |
+| VME p3: thành thẳng L ≥ 40 pt (c) | 13 / 17 | 7 / 17 | chưa có | ≥ 15 / 17 |
+| 0875 miệng gió `*AG` (c) | 2 pt | 1.384 pt | chưa có | ≤ 500 pt |
+| `max_mem_gb` | 74,5 | 74,9 | 78,6 rồi OOM | ≤ 65 |
+
+**Đạt H187:**
+
+- Object thiếu cạnh ≤ 0,090 và thấp hơn E166 ít nhất 0,010.
+- Val13 F2 nét ≥ 0,944.
+- POLY ALL13 ≥ 0,887.
+- VME p3 ≥ 14 / 17, 0875 `*AG` ≤ 1.500 pt.
+
+**Bác bỏ:**
+
+- Object thiếu cạnh ≥ min(E166; 0,105), HOẶC
+- Val13 F2 nét < 0,938, HOẶC
+- POLY ALL13 < 0,880, HOẶC
+- 0875 `*AG` > 1.500 pt.
+
+Ở giữa hai mức là vùng xám. Không nới tiêu chí sau khi có số.
+
+Ghi chú: POLY đo với `models/hvac_faces.joblib` hiện có. Probe B cho thấy thêm nét đúng vào đầu vào hậu kỳ có thể làm P polygon giảm (E164
+oracle: P GT 0,871 → 0,790), vì bộ phân loại khối học trên phân bố nét của model cũ. Nếu E167 đạt về nét mà POLY tụt, bước kế là fit lại bộ
+phân loại khối theo nét của E167 (`openstroke calibrate`), không phải sửa model.
+
+## 5. Lệnh
+
+Dữ liệu dùng lại `e13_v7_clean` đã có trên Colab (`/content/hvac_v7/e13_v7_clean`). Không cần dữ liệu mới. Colab cài code từ GitHub `main`.
+
+E167 (v52, H187):
+
+```bash
+!openstroke train \
+  data=/content/hvac_v7/e13_v7_clean \
+  model=openstroke52 \
+  weights=/content/drive/MyDrive/Train/OpenStroke48/e155_os48_hvac_v6/fold0/best.pt \
+  epochs=15 \
+  project=/content/drive/MyDrive/Train/OpenStroke52_HVAC \
+  name=e167_os52_hvac_contact
+```
+
+E166 chạy lại (v51 đúng như H185 đăng ký, chỉ thêm recompute không đổi toán học), làm đối chứng cùng công thức:
+
+```bash
+!openstroke train \
+  data=/content/hvac_v7/e13_v7_clean \
+  model=openstroke51 \
+  weights=/content/drive/MyDrive/Train/OpenStroke48/e155_os48_hvac_v6/fold0/best.pt \
+  epochs=15 \
+  project=/content/drive/MyDrive/Train/OpenStroke51_HVAC \
+  name=e166r_os51_hvac_layer1
+```
+
+Cần thấy trong log:
+
+- Dòng `start`: `trains openstroke52 ... (new: exact_ep_v51, l1_ep_gat, l1_belief_v51, contact_v52)`.
+- Cột `s1_loss`, `aff_loss`.
+- `GPU_mem` của epoch 1 dưới khoảng 65G.
+
+Nếu chỉ chạy được một run, ưu tiên E167.
+
+## 6. Kết quả thật
+
+Chưa chạy.
+
+| | Kỳ vọng | Kết quả |
+|---|---|---|
+| Object thiếu cạnh Val13 | ≤ 0,080 | |
+| Val13 F2 nét | ≥ 0,946 | |
+| POLY ALL13 | 0,895–0,915 | |
+| VME p3 | ≥ 15 / 17 | |
+| 0875 `*AG` | ≤ 500 pt | |
+| `max_mem_gb` | ≤ 65 | |
+
+## 7. Phụ lục: kiến trúc
+
+Thân, nhánh ảnh, GAT, `topo_diff`, `Layer1AffinityNet`: như OpenStroke51 (`docs/OPENSTROKE51.md` §3). Khác biệt:
+
+```mermaid
+flowchart LR
+  L[/"liên kết g3 (i, j, kind)"/] --> G51["directed_junction_geometry_v51<br/>geo6, geo_ext6, geo_dir4, geo_l1 (không đổi)"]
+  L --> EC["end_contacts (mới, no_grad)<br/>đầu nét thật của i trên polyline j ≤ 2,5 pt, và ngược lại"]
+  G51 --> M["ep_meta v52<br/>a_i_end0/1, a_j_end0/1 = khe chạm ∪ khe đầu–đầu v51<br/>chan_a = có khe; chan_t = không khe; chan_b = rỗng"]
+  EC --> M
+  M --> EPB["Layer1EndpointBlock (tham số v51)<br/>kênh A: mọi kiểu nét, tách End-0 / End-1"]
+  M --> REF["Layer1BeliefRefinerV52 (tham số v51)<br/>belief 2 đầu trên chan_a, EP-CC giữ luật cùng layer_1<br/>+ che nét ngắn khi train"]
+  style EC fill:#f9d29d
+  style M fill:#f9d29d
+  style REF fill:#f9d29d
+```
+
+| Khối | Thay đổi so với v51 | Tham số thêm |
+|---|---|---|
+| `end_contacts` | mới, `no_grad` | 0 |
+| `Layer1EndpointBlock` | đọc `chan_a`, `chan_b`, khe `a_*_end*` từ `ep_meta` (mặc định = v51) | 0 |
+| `Layer1BeliefRefinerV52` | kênh như trên + `_apply_belief_masking` che nét ngắn | 0 |
+| recompute khi backward | GAT ×4, `topo_diff`, `l1_ep_blk`, `l1_aff`, `belief_refiner` (cả v51) | 0 |

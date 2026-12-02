@@ -42,10 +42,12 @@ output projections zero-initialized for exact Step-0 warm-start parity ``atol <=
 from __future__ import annotations
 
 import math
+import os
 
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
+from torch.utils.checkpoint import checkpoint as _checkpoint
 
 from ..data import FILL, HAS_FILL, HAS_STROKE, LEVEL_CELLS, LOG_WIDTH, STROKE, TYPE_COLS
 from ..features import FEATURE_NAMES
@@ -108,6 +110,25 @@ OS51_OPTIONAL_PREFIXES = (
     "l1_aff.",
     "belief_refiner.",
 )
+
+#: F284: environment switch for activation recompute of the per-link blocks during training ("0" turns it off).
+GRAD_CKPT_ENV = "OPENSTROKE_GRAD_CKPT"
+
+
+def grad_ckpt_on(module: nn.Module) -> bool:
+    """F284: recompute the per-link blocks in backward instead of keeping their activations (same math, less VRAM). E166 ran out of
+    80 GB: on one dense 65536-shape window GraphAttention keeps 4.1 GiB and EdgeGatedDiffusion 2.3 GiB for backward
+    (research/probes/os51_memory_probe.py), scaled by the batch of 4 and by the link count of the page."""
+    return module.training and torch.is_grad_enabled() and os.environ.get(GRAD_CKPT_ENV, "1") != "0"
+
+
+def maybe_checkpoint(on: bool, fn, *args, **kwargs):
+    """``fn(*args, **kwargs)``, recomputed in backward when ``on`` (non-reentrant: keeps autocast and the RNG state, so a block that
+    draws random numbers replays the same ones)."""
+    if on:
+        return _checkpoint(fn, *args, use_reentrant=False, **kwargs)
+    return fn(*args, **kwargs)
+
 
 #: Parameter name prefixes that receive faster lr_scale (2.0x) on warm-start from OpenStroke48/49.
 OS51_NEW_PARAM_PREFIXES = (
@@ -765,14 +786,19 @@ class Layer1EndpointBlock(nn.Module):
         i0, j0, _ = links
         same_l1 = ep_meta["same_l1"]
         is_ep = ep_meta["is_ep_touch"]
-        i_end0, i_end1 = ep_meta["i_end0"], ep_meta["i_end1"]
-        j_end0, j_end1 = ep_meta["j_end0"], ep_meta["j_end1"]
+        # Channel masks / end slots: OpenStroke51 = same visual layer_1 AND endpoint touch; OpenStroke52 passes its own (F284)
+        chan_a = ep_meta.get("chan_a")
+        chan_a = (same_l1 & is_ep) if chan_a is None else chan_a
+        chan_b = ep_meta.get("chan_b")
+        chan_b = ((~same_l1) & is_ep) if chan_b is None else chan_b
+        i_end0, i_end1 = ep_meta.get("a_i_end0", ep_meta["i_end0"]), ep_meta.get("a_i_end1", ep_meta["i_end1"])
+        j_end0, j_end1 = ep_meta.get("a_j_end0", ep_meta["j_end0"]), ep_meta.get("a_j_end1", ep_meta["j_end1"])
 
         hn = self.norm(h).reshape(BN, C)
         inv_sq = 1.0 / math.sqrt(self.qk_dim)
 
         # --- Channel A: same_l1 & is_ep_touch, strictly separated by End-0 vs End-1 ---
-        same_ep_idx = torch.nonzero(same_l1 & is_ep, as_tuple=False).flatten()
+        same_ep_idx = torch.nonzero(chan_a, as_tuple=False).flatten()
         if same_ep_idx.numel() > 0:
             is_e, js_e = i0[same_ep_idx], j0[same_ep_idx]
             gl_s = geo_l1[same_ep_idx].to(self.geo_enc.weight.dtype)
@@ -816,7 +842,7 @@ class Layer1EndpointBlock(nn.Module):
         end_both = (he0 * he1)[:, None]       # 1.0 iff BOTH ends connect to same-layer_1
 
         # --- Channel B: (~same_l1) & is_ep_touch (lower-priority cross-layer_1 endpoint contact) ---
-        cross_ep_idx = torch.nonzero((~same_l1) & is_ep, as_tuple=False).flatten()
+        cross_ep_idx = torch.nonzero(chan_b, as_tuple=False).flatten()
         if cross_ep_idx.numel() > 0:
             ic_e, jc_e = i0[cross_ep_idx], j0[cross_ep_idx]
             gl_c = geo_l1[cross_ep_idx].to(self.geo_enc.weight.dtype)
@@ -1203,8 +1229,15 @@ class Layer1BeliefRefiner(nn.Module):
             i0, j0, _ = links
             same_l1 = ep_meta["same_l1"]
             is_ep = ep_meta["is_ep_touch"]
-            i_end0, i_end1 = ep_meta["i_end0"], ep_meta["i_end1"]
-            j_end0, j_end1 = ep_meta["j_end0"], ep_meta["j_end1"]
+            # OpenStroke51 channels unless OpenStroke52 passes its own (F284); the EP-CC keeps the same-layer_1 rule in both
+            chan_a = ep_meta.get("chan_a")
+            chan_a = (same_l1 & is_ep) if chan_a is None else chan_a
+            chan_b = ep_meta.get("chan_b")
+            chan_b = ((~same_l1) & is_ep) if chan_b is None else chan_b
+            chan_t = ep_meta.get("chan_t")
+            chan_t = (~is_ep) if chan_t is None else chan_t
+            i_end0, i_end1 = ep_meta.get("a_i_end0", ep_meta["i_end0"]), ep_meta.get("a_i_end1", ep_meta["i_end1"])
+            j_end0, j_end1 = ep_meta.get("a_j_end0", ep_meta["j_end0"]), ep_meta.get("a_j_end1", ep_meta["j_end1"])
             ep_deg_max = ep_meta["ep_same_deg_max"]
             deg_node = ep_meta["ep_same_deg_node"]
 
@@ -1213,9 +1246,9 @@ class Layer1BeliefRefiner(nn.Module):
                 cc_root = shiloach_vishkin_cc(BN, i0[cc_ok], j0[cc_ok], iters=self.sv_iters)
 
             # Pre-index compact edge subsets for the 3 scalar belief channels (avoids full-E scatter every step!)
-            same_ep_mask = same_l1 & is_ep & mask_f[i0] & mask_f[j0]
-            cross_ep_mask = (~same_l1) & is_ep & mask_f[i0] & mask_f[j0]
-            tee_mask = (~is_ep) & mask_f[i0] & mask_f[j0]
+            same_ep_mask = chan_a & mask_f[i0] & mask_f[j0]
+            cross_ep_mask = chan_b & mask_f[i0] & mask_f[j0]
+            tee_mask = chan_t & mask_f[i0] & mask_f[j0]
 
             se_idx = torch.nonzero(same_ep_mask, as_tuple=False).flatten()
             ce_idx = torch.nonzero(cross_ep_mask, as_tuple=False).flatten()
@@ -1508,6 +1541,10 @@ class OpenStroke51(OpenStroke48):
             belief_steps=self.belief_steps,
         )
 
+    def _junction_geometry(self, b: dict, links):
+        """Link geometry + endpoint metadata of the batch's links (OpenStroke52 adds its end-contact channels, F284)."""
+        return directed_junction_geometry_v51(b, links[0], links[1], links[2], b["x"], style=self.edge_style)
+
     def forward(self, b: dict) -> torch.Tensor:
         self._shift = int(torch.randint(0, 4, (1,))) if self.training and self.shuffle_orders else 0
         x = ((b["x"] - self.feat_mean) / self.feat_std).clamp(-10, 10) * self.feat_keep
@@ -1603,11 +1640,10 @@ class OpenStroke51(OpenStroke48):
         )
         links = flat_links(b) if need_links else None
         link_geo = link_ext = link_dir = geo_l1 = ep_meta = e_state = None
+        ck = grad_ckpt_on(self)
         if links is not None:
             if self.exact_ep_v51 or self.l1_ep_blk is not None or self.l1_aff is not None:
-                link_geo, link_ext, link_dir, geo_l1, ep_meta = directed_junction_geometry_v51(
-                    b, links[0], links[1], links[2], b["x"], style=self.edge_style
-                )
+                link_geo, link_ext, link_dir, geo_l1, ep_meta = self._junction_geometry(b, links)
                 if not self.edge_geo_v2:
                     link_ext = link_dir = None
             elif self.edge_geo_v2:
@@ -1628,14 +1664,14 @@ class OpenStroke51(OpenStroke48):
         mid = len(self.gat) // 2
         for idx_g, ga in enumerate(self.gat):
             if isinstance(ga, GraphAttentionV51):
-                h, e_state = ga(
-                    h, b, b["x"], links,
+                h, e_state = maybe_checkpoint(
+                    ck, ga, h, b, b["x"], links,
                     geo=link_geo, geo_ext=link_ext, geo_dir=link_dir, geo_l1=geo_l1,
                     e_state=e_state, i_both=i_both, kind0_c=kind0_c,
                 )
             else:
-                h, e_state = ga(
-                    h, b, b["x"], links,
+                h, e_state = maybe_checkpoint(
+                    ck, ga, h, b, b["x"], links,
                     geo=link_geo, geo_ext=link_ext, geo_dir=link_dir,
                     e_state=e_state, i_both=i_both, kind0_c=kind0_c,
                 )
@@ -1651,11 +1687,11 @@ class OpenStroke51(OpenStroke48):
                 h = self.comp_ctx(h, b, links)
 
         if self.topo_diff is not None:
-            h = self.topo_diff(h, b, links, geo6=link_geo, geo_dir=link_dir, e_state=e_state)
+            h = maybe_checkpoint(ck, self.topo_diff, h, b, links, geo6=link_geo, geo_dir=link_dir, e_state=e_state)
 
         # Dedicated Two-End Same-Layer-1 Endpoint Aggregation (zero-init -> exact Step-0 parity)
         if self.l1_ep_blk is not None:
-            h = self.l1_ep_blk(h, b, links, geo_l1, ep_meta)
+            h = maybe_checkpoint(ck, self.l1_ep_blk, h, b, links, geo_l1, ep_meta)
 
         if self.gc_layer is not None:
             m0, xy0 = b["mask0"], b["xy0"]
@@ -1690,14 +1726,14 @@ class OpenStroke51(OpenStroke48):
                 l1_ltot = torch.zeros(B_cur * S, device=h.device, dtype=torch.float32).index_add_(0, l1_k, L_f.reshape(-1))
                 w_ltot = L_f.sum(dim=1, keepdim=True).clamp(min=1e-3)
                 l1_share = (l1_ltot[l1_k].reshape(B_cur, N_cur) / w_ltot).clamp(0.0, 1.0)
-            morph, aff_logit, a_ij = self.l1_aff(
-                b, links, l1_share, link_geo, link_ext, geo_l1,
+            morph, aff_logit, a_ij = maybe_checkpoint(
+                ck, self.l1_aff, b, links, l1_share, link_geo, link_ext, geo_l1,
                 path_out=path_out, topo_feat=t_feat,
             )
             if links is not None and len(links[0]) > 0 and ep_meta is not None:
                 self.last_l1_affinity = (aff_logit, links[0], links[1], ep_meta["same_l1"], ep_meta["is_ep_touch"])
-            logit, h_delta = self.belief_refiner(
-                z0, b, links, a_ij, ep_meta, morph, sid, S, stroke_classes=self.stroke_classes
+            logit, h_delta = maybe_checkpoint(
+                ck, self.belief_refiner, z0, b, links, a_ij, ep_meta, morph, sid, S, stroke_classes=self.stroke_classes
             )
             h = h + h_delta.to(h.dtype) * b["mask0"][..., None].to(h.dtype)
         else:
