@@ -607,6 +607,51 @@ def evaluate(model, pages, cfg, device, amp_dtype, tta=1, layer_out: list | None
     return scores, best_row, at05
 
 
+#: F288: ``OPENSTROKE_SAVE_EPOCHS=0`` turns the per-epoch artifacts off (on by default for ``select_by=object`` runs).
+SAVE_EPOCHS_ENV = "OPENSTROKE_SAVE_EPOCHS"
+
+
+def save_epochs_on(c) -> bool:
+    """F288: keep every validated epoch (deploy weights + compact val scores) so the epoch and the threshold can be chosen by the
+    product metric (objects after the HVAC post-processing, ``tools/select_by_product.py``) instead of the training fitness: E166's
+    fitness picked the stroke-optimal threshold 0.95 while the post-processed polygon F2 peaks near 0.7."""
+    env = os.environ.get(SAVE_EPOCHS_ENV)
+    if env is not None:
+        return env != "0"
+    return str(getattr(c, "select_by", "stroke")) == "object"
+
+
+def save_epoch_artifacts(out: Path, epoch: int, model, val_pages, scores, gdec, bst: dict, fitness: float, c, log=print) -> None:
+    """``<fold>/epochs/ep<NN>_deploy.pt`` (float16 deploy checkpoint, ~34 MB) and ``<fold>/epochs/val_ep<NN>.npz`` (TTA x1 stroke
+    probabilities as float16 + the group decode the post-processing reads; the page index is in ``val_scores.npz``)."""
+    import torch
+
+    from ..strip import strip
+
+    d = Path(out) / "epochs"
+    d.mkdir(parents=True, exist_ok=True)
+    tag = f"ep{epoch + 1:02d}"
+    tmp = d / f"{tag}.tmp.pt"
+    try:
+        torch.save({"model": model.state_dict(), "config": model.config, "epoch": epoch, "threshold": bst["threshold"],
+                    "val_f2": bst["f2"], "fitness": fitness, "feature_names": FEATURE_NAMES, "args": vars(c)}, tmp)
+        strip(tmp, d / f"{tag}_deploy.pt", half=True)
+    finally:
+        tmp.unlink(missing_ok=True)
+    arrs = {}
+    for i, (p, s) in enumerate(zip(val_pages, scores)):
+        arrs[p.stem] = np.asarray(s, np.float16)
+        arrs[f"{p.stem}__index"] = p.index.astype(np.int32)
+        if gdec is not None:
+            inst, cids, cprobs = gdec[i]
+            arrs[f"{p.stem}__ginst"] = np.asarray(inst, np.int32)
+            arrs[f"{p.stem}__gcids"] = np.asarray(cids, np.int32)
+            arrs[f"{p.stem}__gcprobs"] = np.asarray(cprobs, np.float16)
+    np.savez_compressed(d / f"val_{tag}.npz", **arrs, __meta=np.array(json.dumps(
+        {"epoch": epoch + 1, "threshold": float(bst["threshold"]), "val_f2": float(bst["f2"]), "fitness": float(fitness)})))
+    log(f"epochs/{tag}: deploy weights + val scores saved")
+
+
 def compute_object_fitness(bst: dict, rec: dict) -> float:
     """F245 / F249: Precision- & object-aware composite fitness for ``select_by=object`` (fixes E150/E151 early-epoch freeze).
 
@@ -1630,6 +1675,9 @@ class Trainer:
                     fitness = compute_object_fitness(bst, rec)
                     rec["fitness"] = round(float(fitness), 4)
                     print(f"     fitness  {fitness:.4f} (0.25*F1 {f1_v:.4f} + 0.15*F2 {bst['f2']:.4f} + 0.25*mx + 0.35*6cls)", flush=True)
+                if save_epochs_on(c):
+                    save_epoch_artifacts(out, epoch, ema.module, val_pages, vscores, getattr(self, "_last_gdec", None),
+                                         bst, fitness, c, self.log)
                 if pv is not None and "obj_pieces_all" in rec:
                     # OpenStroke34: best.pt must not keep an untrained piece head (E127 kept epoch 1 on a stroke F2 tie): F2 x piece object F2
                     fitness = bst["f2"] * rec["obj_pieces_all"]
@@ -1960,8 +2008,10 @@ class Trainer:
                 ("mx", {p.stem: oe.stroke_counts(p, s, thr, escores[i], signed=True)
                         for i, (p, s) in enumerate(zip(val_pages, scores))})
             )
+        self._last_gdec = None
         if gscores is not None and gmodel is not None and getattr(gmodel, "group_head", None) is not None:
             dec = self._decode_groups(gmodel, val_pages, scores, thr, escores, gscores, device)
+            self._last_gdec = dec   # F288: reused by save_epoch_artifacts (post-processing needs the group decode)
             suites.append(
                 ("6cls", {p.stem: oe.group_counts_6class(p, scores[i], thr, *dec[i])
                           for i, p in enumerate(val_pages)})

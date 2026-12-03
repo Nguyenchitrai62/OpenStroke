@@ -103,6 +103,20 @@ Ghi chú: POLY đo với `models/hvac_faces.joblib` hiện có. Probe B cho th�
 oracle: P GT 0,871 → 0,790), vì bộ phân loại khối học trên phân bố nét của model cũ. Nếu E167 đạt về nét mà POLY tụt, bước kế là fit lại bộ
 phân loại khối theo nét của E167 (`openstroke calibrate`), không phải sửa model.
 
+### 4b. Giao thức chọn và so sánh theo F2 sau hậu kỳ (F288, áp dụng từ E167)
+
+Fitness trong log chỉ dùng để theo dõi. Chọn epoch, chọn ngưỡng và so sánh giữa các bản đều theo **F2 polygon sau hậu kỳ** (`POLY`,
+`faces_first_hybrid` + `models/hvac_faces.joblib`, đúng thứ app trả ra):
+
+1. Trainer bản ≥ 0.52.3 lưu mỗi epoch `fold0/epochs/epNN_deploy.pt` + `val_epNN.npz` (TTA ×1, khoảng 45 MB / epoch). Tắt bằng
+   `OPENSTROKE_SAVE_EPOCHS=0`.
+2. Sau khi train, ở máy: `py -3.12 tools/select_by_product.py <run> --data datasets/e13_v7_clean`. Công cụ chấm mọi epoch ở các ngưỡng
+   0,5–0,95, chọn cặp (epoch, ngưỡng) có POLY 13 trang cao nhất, ghi `fold0/product.json` và `fold0/product_deploy.pt` (đã đặt
+   ngưỡng). App dùng `product_deploy.pt`.
+3. Báo cho mỗi bản: đường POLY theo ngưỡng (cao và phẳng là tốt); POLY tại lựa chọn; recall polygon; tỉ lệ object thiếu cạnh
+   (`research/probes/object_completeness_probe.py`); OOD mù ở ngưỡng đã chọn. Run cũ không có `epochs/` thì chấm `best` / `last`.
+4. Val13 chỉ phân biệt được khoảng 0,01 POLY giữa các bản. So kiến trúc cần thêm bộ OOD có nhãn thật, đóng băng (chưa có).
+
 ## 5. Lệnh
 
 Dữ liệu dùng lại `e13_v7_clean` đã có trên Colab (`/content/hvac_v7/e13_v7_clean`). Không cần dữ liệu mới. Colab cài code từ GitHub `main`.
