@@ -174,6 +174,47 @@ py -3.12 tools/eval_ood_hvac.py --pdf "F:\Downloads\1. VME-HH1-TAHK.pdf:2" --pdf
 - Đánh giá F284 (Val13): cổng `same_l1 ∧ chạm đầu–đầu` chỉ chạm 16–19 % cạnh bị sót của object thiếu cạnh. Phần lớn cạnh bị sót là nét ngắn
   chạm chữ T hoặc chạm góc, thường khác kiểu nét. Xem OpenStroke52 (`docs/OPENSTROKE52.md`, H187).
 
+**Lần chạy 2 `e166_os51_hvac_layer16` (user, A100, 2026-12-03, có tính lại khi backward; 15 epoch, 2,40 h, F287):**
+
+- VRAM 36,8–51,4G, 2,4–2,7 s / bước (~8 phút / epoch).
+- best.pt = epoch 14, last.pt = epoch 15. Cả hai giống nhau trong mọi số dưới đây.
+
+| Val13 (TTA ×8) | E155 | E164 | E166 |
+|---|---|---|---|
+| F2 nét ở ngưỡng tốt nhất của từng model (dò lại tới 0,995) | 0,9491 @0,45 | 0,9508 @0,35 | **0,9543** @0,85–0,90 |
+| F2 nét theo log (GT5 / Viewer8) | 0,949 (0,935 / 0,960) | 0,949 (0,932 / 0,962) | **0,952 (0,940 / 0,963)** |
+| Object strokes / mx / 6cls (cả 13 trang) | 0,841 / 0,868 / 0,830 | 0,880 / 0,898 / 0,875 | 0,874 / 0,893 / **0,882** |
+| 6cls GT5 / Viewer8 | 0,812 / 0,842 | 0,891 / 0,862 | **0,897 / 0,871** |
+| Object thiếu cạnh @ngưỡng checkpoint | 0,108 | 0,121 | **0,105** |
+| POLY sau hậu kỳ (13 trang) | 0,9016 | 0,9063 | **0,9070** |
+
+OOD mù (`tools/eval_ood_hvac.py`, ngưỡng checkpoint, proxy theo layer):
+
+| | E155 | E164 | E166 |
+|---|---|---|---|
+| PDF ghép: `duct_R` / `bg_FP` | 0,448 / 270 pt | 0,388 / 1.426 pt | 0,425 / **2.066 pt** (2.064 pt là vạch kẻ ô đỗ xe) |
+| 0875: `duct_R` / `bg_FP` | 0,663 / 285 pt | 0,644 / 800 pt | 0,649 / 283 pt (miệng gió `*AG` 0 pt; last: `EAG` 27 pt) |
+| 9062: `duct_R` / `bg_FP` | 0,219 / 0 | 0,198 / 0 | 0,201 / 0 |
+
+Công cụ OOD dừng ở trang thứ 4 (`2D.pdf`, exit 127), nên 2D, MB TH4 và M-MH chưa có số.
+
+User dùng thực tế (checkpoint epoch 7): tổng quát và bắt đủ nét tốt hơn các bản trước; bắt được 3 bản hình học giống nhau chỉ khác
+màu chút.
+
+**Kết luận H185 theo tiêu chí ghi trước:**
+
+| Tiêu chí | Kết quả |
+|---|---|
+| Val13 ≥ 0,944 | đạt |
+| 0875 `*AG` ≤ 500 pt | đạt |
+| PDF ghép `bg_FP` ≤ 1.000 pt | không đạt (2.066 pt) |
+| PDF ghép: tiêu chí bác bỏ `bg_FP` > 2.000 pt | chạm, sát ngưỡng; nguồn là vạch kẻ ô đỗ xe |
+| VME p3 thành thẳng, stress ribbon | chưa đo (cần công cụ đo thành theo id của thẻ, chưa có trong repo) |
+
+H185 vì vậy là **bác bỏ theo đúng một tiêu chí OOD**, dù mọi số trên Val13 và nhận xét thực tế của user đều tốt hơn E155 / E164. Không nới
+tiêu chí sau khi có số. Điểm yếu cần xử lý ở bản sau: vạch kẻ ô đỗ xe trên PDF ghép (cùng loại lỗi F279). App có thể dùng E166 cho bản vẽ
+không có bãi xe.
+
 ## 9. Điểm yếu dự kiến & hướng tiếp theo
 
 - Nếu `VME p3` vẫn còn sót ống dài cô lập không chạm cút cong (ví dụ 1 đoạn nối thẳng giữa 2 hộp quạt không có cút cong): hướng kế là thêm **cạnh đối diện song song cùng `layer_1` có khoảng cách kênh 3–40 pt** (chỉ cho cặp nét dài song song, không áp cho hộp kín/nan chớp để tránh lỗi `facing_edges` của E147).

@@ -75,12 +75,12 @@ Khởi tạo `E155/fold0/best.pt`, 15 epoch, `e13_v7_clean` (188 train / 13 val,
 
 | | E155 | E164 | E166 (v51) | **Kỳ vọng E167 (v52)** |
 |---|---|---|---|---|
-| Val13 F2 nét | 0,9471 | 0,9502 | chưa có | ≥ 0,946 |
-| Object thiếu cạnh, Val13 (b) | 0,108 | 0,121 | chưa có | **≤ 0,080** |
-| Số cạnh bị sót của object thiếu cạnh (b) | 859 | 876 | chưa có | ≤ 650 |
-| POLY ALL13 (b) | 0,9016 | 0,9063 | chưa có | 0,895–0,915 (trần oracle +0,003: không kỳ vọng tăng) |
-| VME p3: thành thẳng L ≥ 40 pt (c) | 13 / 17 | 7 / 17 | chưa có | ≥ 15 / 17 |
-| 0875 miệng gió `*AG` (c) | 2 pt | 1.384 pt | chưa có | ≤ 500 pt |
+| Val13 F2 nét | 0,9471 | 0,9502 | 0,952 (log, ngưỡng 0,95) | ≥ 0,946 |
+| Object thiếu cạnh, Val13 (b) | 0,108 | 0,121 | 0,105 | **≤ 0,080** |
+| Số cạnh bị sót của object thiếu cạnh (b) | 859 | 876 | 785 | ≤ 650 |
+| POLY ALL13 (b) | 0,9016 | 0,9063 | 0,9070 | 0,895–0,915 (trần oracle +0,003: không kỳ vọng tăng) |
+| VME p3: thành thẳng L ≥ 40 pt (c) | 13 / 17 | 7 / 17 | chưa đo | ≥ 15 / 17 |
+| 0875 miệng gió `*AG` (c) | 2 pt | 1.384 pt | 0 pt (best) / 27 pt (last) | ≤ 500 pt |
 | `max_mem_gb` | 74,5 | 74,9 | 78,6 rồi OOM | ≤ 65 |
 
 **Đạt H187:**
