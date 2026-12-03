@@ -92,7 +92,23 @@ def directed_junction_geometry_v52(b: dict, i: torch.Tensor, j: torch.Tensor, ki
         e = torch.zeros(0, device=i.device, dtype=torch.bool)
         ep_meta.update(chan_a=e, chan_b=e, chan_t=e, a_i_end0=e, a_i_end1=e, a_j_end0=e, a_j_end1=e)
         return geo6, geo_ext6, geo_dir4, geo_l1, ep_meta
-    ci0, ci1, cj0, cj1 = end_contacts(b, i, j, x_raw)
+    # only links whose nearest endpoint-to-polyline distance (geo_l1[:, 4] = log1p(d_poly_true) / 4) is within the contact distance
+    # can have an end slot: the rest are skipped (same result, F289 speed)
+    if "d_i0" in ep_meta:   # per-end endpoint-to-polyline distances already measured by the v51 geometry (same polylines)
+        B, N = b["mask0"].shape
+        free = x_raw.reshape(B * N, -1)[:, _CLOSED_ENDS_I].float() <= 0.5
+        ci0 = (ep_meta["d_i0"] <= CONTACT_TOL) & free[i]
+        ci1 = (ep_meta["d_i1"] <= CONTACT_TOL) & free[i]
+        cj0 = (ep_meta["d_j0"] <= CONTACT_TOL) & free[j]
+        cj1 = (ep_meta["d_j1"] <= CONTACT_TOL) & free[j]
+    else:
+        cand = torch.expm1(4.0 * geo_l1[:, 4].float()) <= CONTACT_TOL + 0.01
+        ci0 = torch.zeros_like(cand)
+        ci1, cj0, cj1 = ci0.clone(), ci0.clone(), ci0.clone()
+        ci = torch.nonzero(cand, as_tuple=False).flatten()
+        if ci.numel():
+            r = end_contacts(b, i[ci], j[ci], x_raw)
+            ci0[ci], ci1[ci], cj0[ci], cj1[ci] = r
     is_ep = ep_meta["is_ep_touch"]
     # OpenStroke51's end slots of its endpoint / dash-gap links stay (a dash gap is longer than the contact distance)
     a_i0 = ci0 | (is_ep & ep_meta["i_end0"])

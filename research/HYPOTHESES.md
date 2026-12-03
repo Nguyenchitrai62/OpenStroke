@@ -1486,3 +1486,10 @@ One factor on E128, original e12 GT19/5. Preserve the raw IoU >= .50 positive ta
 - Biến so với E166 (v51, cùng công thức, cùng khởi tạo E155, 15 ep, `e13_v7_clean`): kênh A dùng khe đầu nét mọi kiểu nét + che shape ngắn của object GT khi train. Ablation E167b: `belief_mask_p=0`.
 - Đạt: object thiếu cạnh Val13 ≤ 0,090 và thấp hơn E166 ≥ 0,010; Val13 F2 nét ≥ 0,944; POLY ALL13 ≥ 0,887; VME p3 ≥ 14 / 17; 0875 `*AG` ≤ 1.500 pt.
 - Bác bỏ: object thiếu cạnh ≥ min(E166; 0,105), HOẶC Val13 F2 nét < 0,938, HOẶC POLY ALL13 < 0,880, HOẶC 0875 `*AG` > 1.500 pt. Chưa chạy GPU.
+
+## H188 (OpenStroke53 / E168 — khối cứu nét đọc thêm liên kết chạm 2,5 pt + thứ tự vẽ, thân giữ đồ thị g3, 2026-12-03, ghi trước GPU; `docs/OPENSTROKE53.md`)
+
+- Bằng chứng (F289): cạnh bị sót của object thiếu cạnh (E166) nối tới cạnh đã chọn cùng object: g3 63 %, chạm 2,5 pt 72 %, thứ tự vẽ 34 %, gộp 81 %. Thêm liên kết vào thân từng bị bác (E146 / E147).
+- Biến so với E166 / E167 (cùng công thức, khởi tạo E155, 15 ep, `e13_v7_clean`): khối cứu nét v51 / v52 đọc đồ thị đầy đủ (bit 16 chạm, bit 32 thứ tự vẽ), mạng liên kết biết 64 loại liên kết; thân chỉ thấy kind g3. Ablation sau: chỉ liên kết chạm.
+- Đạt: object thiếu cạnh ≤ 0,090 và thấp hơn E166 ≥ 0,010; POLY (chọn theo hậu kỳ) ≥ 0,908; F2 nét ≥ 0,947; `bg_FP` PDF ghép ≤ 2.500 pt.
+- Bác bỏ: object thiếu cạnh ≥ E166, HOẶC POLY < 0,903, HOẶC F2 nét < 0,940, HOẶC `bg_FP` PDF ghép > 4.000 pt. Chưa chạy GPU.

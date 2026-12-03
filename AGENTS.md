@@ -388,8 +388,13 @@ Lưu ý F45: số pipeline đã qua logic hậu kỳ của AI_Takeoff; số mặ
   tăng POLY trên Val13 (hậu kỳ đã khép cạnh ngắn). Thẻ `docs/OPENSTROKE52.md`, test `tests/test_os52.py`. Dữ liệu dùng lại `e13_v7_clean`.
   Chờ user chạy Colab E167 (+ E166r đối chứng).
 
+- [ ] **OpenStroke53 / E168 (2026-12-03, F289, H188; user: version khai thác triệt để data vector):** khối cứu nét v51 / v52 đọc thêm liên kết
+  chạm 2,5 pt (bit 16) và thứ tự vẽ ±2 (bit 32); thân giữ đồ thị g3 (`trunk_emask`). Probe: cạnh bị sót nối được tới cạnh đã chọn 63 % (g3) → 81 %
+  (gộp). Đồ thị `contact` cache `*.graph.g5c1.npz`. Thẻ `docs/OPENSTROKE53.md`, test `tests/test_os53.py`. Chờ E167 xong rồi user chạy E168 (15 epoch).
+
 ## 9. Nhật ký
 
+- 2026-12-03: F288 chọn epoch / ngưỡng theo F2 sau hậu kỳ (`tools/select_by_product.py`, trainer lưu mọi epoch; E166 best @0,70 POLY 0,9133). F289 OpenStroke53 (liên kết chạm 2,5 pt + thứ tự vẽ cho khối cứu nét), H188. Chờ E167 / E168.
 - 2026-12-03: F285–F287 probe hướng vector (trần thấp), chế độ recompute nhẹ, lưới ngưỡng tới 0,99, OOD theo ngưỡng checkpoint; E166 xong: Val13 / object tốt nhất, PDF ghép nhặt vạch kẻ ô đỗ xe (H185 bác bỏ theo một tiêu chí OOD). E167 đang train.
 - 2026-12-03: F284 E166 (v51) OOM: sửa VRAM bằng tính lại khi backward (11,55 → 3,39 GiB / cửa sổ, cùng toán học); probe object thiếu cạnh (cổng v51 chạm 16–19 % cạnh bị sót); OpenStroke52 (kênh khe đầu nét mọi kiểu nét + che nét ngắn), thẻ `docs/OPENSTROKE52.md`, H187. Chờ log GPU E167 / E166r.
 - 2026-12-02: F283 Kiểm toán lỗi đứt thành / sót nét cùng `layer_1` chạm đầu mút (`VME p2–p3`, `2.png`/`3.png`/`4.png`, `OOD5`, `Val13`) và triển khai **`OpenStroke51`** (`docs/OPENSTROKE51.md`, `H185`/`H186`, `+48.667` params trên thân `OpenStroke48`, 0 PDF layer, exact Step-0 parity trên `E155`, `heavy_pen=0,0`, `ribbon_aug=0,25`); sửa 2 test lỗi sẵn (`test_perf_parity`, `test_os41`). Chờ log GPU `E166`.

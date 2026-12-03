@@ -190,12 +190,13 @@ def viewer_isolated_weights(page: Page, max_duct_diag: float = 30.0, pad: float 
     return w
 
 
-def attach_graph(page: Page, npz: Path, n_shapes: int, cache: Path | None = None, *, facing: bool = False) -> Page:
+def attach_graph(page: Page, npz: Path, n_shapes: int, cache: Path | None = None, *, facing: bool = False,
+                 contact: bool = False) -> Page:
     """Link graph of the page (built once by ``openstroke build-graph``, or now) as token positions."""
 
     from .graph import load_or_build, to_positions
 
-    e, k = load_or_build(npz, cache, facing=facing)
+    e, k = load_or_build(npz, cache, facing=facing, contact=contact)
     page.edges, page.ekind = to_positions(e, k, page.index, n_shapes)
     return page
 
@@ -347,7 +348,7 @@ def page_from_arrays(raw, stem: str, mode: str | None = None, graph: bool | str 
             if graph:
                 from .graph import shape_graph_from_arrays
 
-                f_grp = ex.submit(shape_graph_from_arrays, canon, facing=facing)
+                f_grp = ex.submit(shape_graph_from_arrays, canon, facing=facing, contact=graph == "contact")
             t = f_tok.result()
             pts = f_pts.result()
             eg = f_grp.result() if f_grp is not None else None
@@ -358,7 +359,7 @@ def page_from_arrays(raw, stem: str, mode: str | None = None, graph: bool | str 
         if graph:
             from .graph import shape_graph_from_arrays
 
-            eg = shape_graph_from_arrays(canon, facing=facing)
+            eg = shape_graph_from_arrays(canon, facing=facing, contact=graph == "contact")
     idx = np.flatnonzero(t.keep)
     if len(idx):
         idx = idx[np.argsort(zorder(quantize(t.xy[idx].astype(np.float64))), kind="stable")]
@@ -389,7 +390,8 @@ def page_from_npz(npz: Path, stem: str, mode: str, graph: bool | str = False, gr
                     orig_length[idx], idx, layer_table(np.array([""]) if no_layers else raw["layer_names"]))
         attach_objects(page, raw, pieces=pieces)
         n_shapes = len(canon["shape_offsets"]) - 1
-    return attach_graph(page, npz, n_shapes, graph_cache, facing=graph in ("continuation", "facing")) if graph else page
+    return attach_graph(page, npz, n_shapes, graph_cache, facing=graph in ("continuation", "facing"),
+                        contact=graph == "contact") if graph else page
 
 
 def page_cache_name(stem: str, no_layers: bool = False) -> str:
@@ -410,7 +412,8 @@ def load_page(data: Path, stem: str, mode: str, cache: Path, graph: bool | str =
         page = Page(stem, mode, z["x"], z["xy"], z["pts"], z["layer"], z["label"], z["length"], z["index"],
                     layer_table(np.array([""]) if no_layers else raw["layer_names"]))
         attach_objects(page, raw, pieces=pieces)
-        return attach_graph(page, npz, len(raw["shape_offsets"]) - 1, cache, facing=graph in ("continuation", "facing")) if graph else page
+        return attach_graph(page, npz, len(raw["shape_offsets"]) - 1, cache, facing=graph in ("continuation", "facing"),
+                            contact=graph == "contact") if graph else page
     page = page_from_npz(npz, stem, mode, graph=graph, graph_cache=cache, no_layers=no_layers, pieces=pieces)
     Path(cache).mkdir(parents=True, exist_ok=True)
     tmp = f.with_name(f.name + f".{os.getpid()}.tmp.npz")  # atomic: runs sharing a cache must not read a half file

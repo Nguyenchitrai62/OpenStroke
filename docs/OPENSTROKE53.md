@@ -1,0 +1,137 @@
+# OpenStroke53: OpenStroke52 + khối cứu nét đọc mọi quan hệ vector của trang (chạm 2,5 pt + thứ tự vẽ)
+
+Sổ cái: F284–F288 (bằng chứng), **F289** (thiết kế + probe). Giả thuyết: **H188** (E168).
+Code:
+- `openstroke/graph.py`: `contact_edges`, `draw_order_edges`, `merge_link_bits`, `contact_links`; biến thể đồ thị `contact`, cache
+  `*.graph.g5c1.npz`.
+- `openstroke/models/openstroke2.py`: `TRUNK_KIND_MASK`, `trunk_emask`, `flat_links(full=)`.
+- `openstroke/models/openstroke51.py`: `_rescue_inputs`.
+- `openstroke/models/openstroke53.py`: `OpenStroke53`.
+
+Test: `tests/test_os53.py`. Model: `model=openstroke53`. User 2026-12-03: "tạo một version kiến trúc khai thác triệt để data vector".
+
+Ký hiệu như `docs/OPENSTROKE52.md`: Val13, object thiếu cạnh, POLY (F2 polygon sau `faces_first_hybrid`).
+
+## 1. Bằng chứng
+
+| Đo | Số | Nguồn |
+|---|---|---|
+| E166 (v51) Val13: F2 nét ở ngưỡng tốt nhất / object thiếu cạnh / POLY tại lựa chọn theo hậu kỳ | 0,9543 / 0,105 / 0,9133 (best @0,70) | F287, F288 |
+| Cạnh bị sót của object thiếu cạnh (E166 @0,95, 785 cạnh) có liên kết tới cạnh đã chọn cùng object | g3 63 %, **chạm 2,5 pt 72 %, thứ tự vẽ 34 %, gộp 81 %** | F289 probe |
+| … có đầu nét chạm thân / góc / đầu nét đã chọn ≤ 2,5 pt | 84–87 % (g3 dùng 0,5 pt) | F284 |
+| Cặp nét liền nhau của cùng object vẽ ngay sau nhau theo `seqno` | 70 % (≤ 3: 81 %) | F285 |
+| Liên kết mỗi nét: g3 / chạm 2,5 pt / thứ tự vẽ / dòng mới không có kind g3 | 4,64 / 8,53 / 2,00 / 7,28 | F289 probe |
+| Thêm liên kết mới vào GAT của thân (facing, E146 / E147) | tụt gom cụm Viewer8, tăng hộp cô lập 0875 → bác bỏ | F236–F237 |
+| Hình học đủ đỉnh thay 16 điểm | 0,0 % chiều dài ống ở shape > 16 đoạn: trần ~0 | F285 |
+| Luật thứ tự vẽ không học (cứu / bỏ nét) | +0,001–0,002 F2 nét | F285 |
+| Hoàn thiện object lý tưởng rồi chạy hậu kỳ (Val13) | POLY +0,003 | F284 |
+
+Đọc bảng:
+- Mọi thông tin vector đã có (màu, độ dày, kiểu vẽ, hình học, đầu nét thật) đã vào model từ v51.
+- Hai quan hệ còn bỏ phí là **chạm 0,5–2,5 pt** và **thứ tự vẽ**. Gộp lại, chúng nối được 81 % cạnh bị sót tới một cạnh đã chọn, so với
+  63 % của g3.
+- Đưa liên kết mới vào thân từng làm hỏng model (E146 / E147). Vì vậy v53 chỉ cấp chúng cho các khối cứu nét.
+- Trên Val13, trần POLY từ việc bắt đủ nét rất thấp (+0,003). Lợi ích kỳ vọng nằm ở mức nét (object đủ cạnh) và ở bản vẽ lạ, không phải
+  POLY Val13.
+
+## 2. Bài học → cơ chế → kỳ vọng → điều chứng minh sai
+
+| Bài học | Cơ chế v53 | Kỳ vọng | Chứng minh sai |
+|---|---|---|---|
+| Chạm thật lệch 0,5–2,5 pt, g3 bỏ sót | Liên kết **chạm** (bit 16): đầu nét trong 2,5 pt của đầu nét hoặc thân nét khác (luật `endpoint_edges` / `tee_edges`, bỏ nút hub > 32 đoạn). Khe đầu nét của v52 đưa chúng vào kênh hai đầu | Object thiếu cạnh giảm thêm | Không thấp hơn E166 |
+| CAD vẽ một object liền một mạch | Liên kết **thứ tự vẽ** (bit 32): mỗi nét nối với 2 nét vẽ ngay sau nó | Cùng giả thuyết | (gộp) |
+| Liên kết mới làm hỏng thân (E146 / E147) | Thân (GAT, `topo_diff`, đặc trưng topo, đầu cạnh) chỉ thấy kind g3 (`trunk_emask`, `flat_links` mặc định). Chỉ endpoint block, mạng liên kết và refiner đọc `flat_links(full=True)` | Bước 0 = E155; gom cụm không tụt | POLY < E166 − 0,01, hoặc FP OOD tăng rõ |
+| Mạng liên kết cần biết loại liên kết | Embedding loại liên kết của `l1_aff` lên 64 tổ hợp bit (mới, khởi tạo nhỏ) | Học được loại nào mang tính liên tục | (gộp) |
+
+Đây là thay đổi gộp hai loại liên kết cùng phục vụ một giả thuyết. Ablation sau nếu E168 đạt: E168b chỉ liên kết chạm (bỏ bit 32 khi dựng
+đồ thị).
+
+## 3. Chi tiết
+
+- Tham số: bằng v52 cộng 448 (`l1_aff.kind_emb` 8×8 → 64×8). Khởi tạo từ E155, mọi phép chiếu mới zero-init, bước 0 = E155 (test).
+- Dữ liệu: dùng lại `e13_v7_clean`. Đồ thị `contact` được dựng một lần ở bước đặc trưng trên Colab và cache riêng (`.graph.g5c1.npz`),
+  không đụng cache g3 cũ.
+- Suy luận: `Predictor` và `openstroke scores` tự dựng đồ thị `contact` khi checkpoint có `contact_links`.
+- Chi phí (CPU, cửa sổ dày nhất 65.536 nét):
+  - Liên kết của khối cứu nét 474k → 592k (+25 % ở cửa sổ này; trung bình trang +7,3 liên kết mỗi nét).
+  - Forward suy luận v51 5,3 s → v53 5,7 s (+7 %). Khe đầu nét giờ đọc lại khoảng cách đầu nét–polyline mà hình học v51 đã tính
+    (`d_i0` … `d_j1`), không tính lại (test cho kết quả trùng `end_contacts`); v52 cũng được lợi.
+  - Bộ nhớ giữ cho backward: có tính lại 3,4 GiB mỗi cửa sổ như v51; không tính lại 11,86 GiB (v51 11,55).
+  - Chưa có số GPU.
+- Không đổi: thân, nhánh ảnh, công thức train, augmentation, nhãn, split.
+
+## 4. Chỉ số kỳ vọng (ghi TRƯỚC khi train)
+
+Khởi tạo `E155/fold0/best.pt`, **15 epoch** (cùng E166), `e13_v7_clean`, preset `openstroke53`. Chọn epoch và ngưỡng theo giao thức F288
+(`tools/select_by_product.py`, mục 4b của `docs/OPENSTROKE52.md`).
+
+| | E166 (v51) | E167 (v52) | **Kỳ vọng E168 (v53)** |
+|---|---|---|---|
+| POLY Val13 tại lựa chọn theo hậu kỳ | 0,9133 | chờ | ≥ 0,910 |
+| Object thiếu cạnh (ngưỡng đã chọn) | 0,105 (@0,95) | chờ | ≤ 0,085 |
+| F2 nét Val13 ở ngưỡng tốt nhất (TTA ×8) | 0,9543 | chờ | ≥ 0,950 |
+| OOD PDF ghép `bg_FP` | 2.066 pt | chờ | ≤ 2.066 pt |
+| OOD 0875 `*AG` | 0 pt | chờ | ≤ 500 pt |
+| `max_mem_gb` / phút mỗi epoch | 51,4 / ~8,3 | chờ | ≤ 65 / ≤ 11 |
+
+**Đạt H188:**
+- Object thiếu cạnh ≤ 0,090 và thấp hơn E166 ít nhất 0,010.
+- POLY ≥ E166 − 0,005 (≥ 0,908).
+- F2 nét ≥ 0,947.
+- `bg_FP` PDF ghép ≤ 2.500 pt.
+
+**Bác bỏ:**
+- Object thiếu cạnh ≥ E166, HOẶC
+- POLY < 0,903, HOẶC
+- F2 nét < 0,940, HOẶC
+- `bg_FP` PDF ghép > 4.000 pt.
+
+Ở giữa hai mức là vùng xám. Không nới tiêu chí sau khi có số.
+
+## 5. Lệnh
+
+Chạy sau khi E167 xong. Cài lại gói từ `main` (bản ≥ 0.53.0):
+
+```bash
+!pip install -U --force-reinstall --no-deps git+https://github.com/Nguyenchitrai62/OpenStroke.git@main
+```
+
+```bash
+!openstroke train \
+  data=/content/hvac_v7/e13_v7_clean \
+  model=openstroke53 \
+  weights=/content/drive/MyDrive/Train/OpenStroke48/e155_os48_hvac_v6/fold0/best.pt \
+  epochs=15 \
+  project=/content/drive/MyDrive/Train/OpenStroke53_HVAC \
+  name=e168_os53_hvac_vecrel
+```
+
+Cần thấy trong log:
+- Dòng `start`: `trains openstroke53 ... (new: ..., contact_v52, contact_links)`.
+- Bước đặc trưng dựng lại đồ thị (cache `g5c1` mới).
+- `GPU_mem` epoch 1 dưới khoảng 65G.
+- Thư mục `fold0/epochs/` có `ep01_deploy.pt`, `val_ep01.npz`…
+
+Sau khi train, ở máy: `py -3.12 tools/select_by_product.py <run> --data datasets/e13_v7_clean`, probe object thiếu cạnh và OOD mù ở
+ngưỡng đã chọn.
+
+## 6. Kết quả thật
+
+Chưa chạy.
+
+## 7. Phụ lục: kiến trúc
+
+```mermaid
+flowchart LR
+  P[/"trang vector (shape, seqno)"/] --> G3["đồ thị g3 (0,5 pt): bit 1 / 2 / 4"]
+  P --> C["chạm 2,5 pt: bit 16"]
+  P --> D["thứ tự vẽ ±2: bit 32"]
+  G3 --> T["thân: GAT ×4, topo_diff, đặc trưng topo, đầu cạnh (trunk_emask: chỉ bit g3)"]
+  G3 --> R
+  C --> R["khối cứu nét v51 / v52: endpoint block, mạng liên kết (64 loại), refiner (flat_links full)"]
+  D --> R
+  T --> Z0["z0"] --> R --> OUT[/"logit cuối"/]
+  style C fill:#f9d29d
+  style D fill:#f9d29d
+  style R fill:#f9d29d
+```

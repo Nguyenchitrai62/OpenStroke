@@ -443,10 +443,12 @@ def directed_junction_geometry_v51(
         d0_p, _, _ = _ep_to_segment(ep0_t[i], ep0_t[j], ch[j], ch2[j], ch_c2[j], ch_s2[j])
         d1_p, _, _ = _ep_to_segment(ep1_t[i], ep0_t[j], ch[j], ch2[j], ch_c2[j], ch_s2[j])
         d_ij = torch.minimum(d0_p, d1_p)
+        d_i0, d_i1 = d0_p.clone(), d1_p.clone()   # F289: per-end distances, kept for the OpenStroke52/53 end slots
 
         d2_p, _, _ = _ep_to_segment(ep0_t[j], ep0_t[i], ch[i], ch2[i], ch_c2[i], ch_s2[i])
         d3_p, _, _ = _ep_to_segment(ep1_t[j], ep0_t[i], ch[i], ch2[i], ch_c2[i], ch_s2[i])
         d_ji = torch.minimum(d2_p, d3_p)
+        d_j0, d_j1 = d2_p.clone(), d3_p.clone()
 
         # Refine curved targets using augmented polyline [ep0_t, pts[1:-1], ep1_t]
         curve_ij = torch.nonzero(~is_straight[j], as_tuple=False).flatten()
@@ -459,6 +461,7 @@ def directed_junction_geometry_v51(
                 da, _, _ = _ep_to_polyline_min(ep0_t[ii], pj)
                 db, _, _ = _ep_to_polyline_min(ep1_t[ii], pj)
                 d_ij[idx] = torch.minimum(da, db)
+                d_i0[idx], d_i1[idx] = da, db
 
         curve_ji = torch.nonzero(~is_straight[i], as_tuple=False).flatten()
         if curve_ji.numel():
@@ -470,10 +473,12 @@ def directed_junction_geometry_v51(
                 dc_p, _, _ = _ep_to_polyline_min(ep0_t[jj], pi)
                 dd_p, _, _ = _ep_to_polyline_min(ep1_t[jj], pi)
                 d_ji[idx] = torch.minimum(dc_p, dd_p)
+                d_j0[idx], d_j1[idx] = dc_p, dd_p
 
         d_poly_true = torch.minimum(torch.minimum(d_ij, d_ji), d_ep_true)
     else:
         d_poly_true = d_ep_true
+        d_i0 = d_i1 = d_j0 = d_j1 = None
 
     # Per-endpoint same-layer_1 degree (reversal-invariant hub detector)
     same_ep = same_l1 & is_ep_touch
@@ -522,6 +527,7 @@ def directed_junction_geometry_v51(
         "ep_same_deg_max": ep_same_deg_max,
         "ep_same_deg_node": deg_node,
         "d_ep_true": d_ep_true,
+        **({"d_i0": d_i0, "d_i1": d_i1, "d_j0": d_j0, "d_j1": d_j1} if d_i0 is not None else {}),
     }
     return geo6, geo_ext6, geo_dir4, geo_l1, ep_meta
 
@@ -1547,6 +1553,10 @@ class OpenStroke51(OpenStroke48):
             belief_steps=self.belief_steps,
         )
 
+    def _rescue_inputs(self, b: dict, links, link_geo, link_ext, geo_l1, ep_meta):
+        """(links, geo6, geo_ext, geo_l1, ep_meta) of the rescue blocks: the shared graph's (OpenStroke51 / 52)."""
+        return links, link_geo, link_ext, geo_l1, ep_meta
+
     def _junction_geometry(self, b: dict, links):
         """Link geometry + endpoint metadata of the batch's links (OpenStroke52 adds its end-contact channels, F284)."""
         return directed_junction_geometry_v51(b, links[0], links[1], links[2], b["x"], style=self.edge_style)
@@ -1661,6 +1671,8 @@ class OpenStroke51(OpenStroke48):
             if self.edge_init is not None:
                 geo_sym = torch.cat([link_geo, link_ext], dim=-1) if link_ext is not None else link_geo
                 e_state = self.edge_init(links[2], geo_sym)
+        # rescue blocks (endpoint block, affinity, belief refiner): the same links unless OpenStroke53 widens them (F289)
+        r_links, r_geo, r_ext, r_geo_l1, r_meta = self._rescue_inputs(b, links, link_geo, link_ext, geo_l1, ep_meta)
 
         i_both = kind0_c = None
         if links is not None and len(links[0]) > 0 and len(self.gat) > 0:
@@ -1698,7 +1710,7 @@ class OpenStroke51(OpenStroke48):
 
         # Dedicated Two-End Same-Layer-1 Endpoint Aggregation (zero-init -> exact Step-0 parity)
         if self.l1_ep_blk is not None:
-            h = maybe_checkpoint(ck, self.l1_ep_blk, h, b, links, geo_l1, ep_meta)
+            h = maybe_checkpoint(ck, self.l1_ep_blk, h, b, r_links, r_geo_l1, r_meta)
 
         if self.gc_layer is not None:
             m0, xy0 = b["mask0"], b["xy0"]
@@ -1734,13 +1746,13 @@ class OpenStroke51(OpenStroke48):
                 w_ltot = L_f.sum(dim=1, keepdim=True).clamp(min=1e-3)
                 l1_share = (l1_ltot[l1_k].reshape(B_cur, N_cur) / w_ltot).clamp(0.0, 1.0)
             morph, aff_logit, a_ij = maybe_checkpoint(
-                ck, self.l1_aff, b, links, l1_share, link_geo, link_ext, geo_l1,
+                ck, self.l1_aff, b, r_links, l1_share, r_geo, r_ext, r_geo_l1,
                 path_out=path_out, topo_feat=t_feat,
             )
-            if links is not None and len(links[0]) > 0 and ep_meta is not None:
-                self.last_l1_affinity = (aff_logit, links[0], links[1], ep_meta["same_l1"], ep_meta["is_ep_touch"])
+            if r_links is not None and len(r_links[0]) > 0 and r_meta is not None:
+                self.last_l1_affinity = (aff_logit, r_links[0], r_links[1], r_meta["same_l1"], r_meta["is_ep_touch"])
             logit, h_delta = maybe_checkpoint(
-                ck, self.belief_refiner, z0, b, links, a_ij, ep_meta, morph, sid, S, stroke_classes=self.stroke_classes
+                ck, self.belief_refiner, z0, b, r_links, a_ij, r_meta, morph, sid, S, stroke_classes=self.stroke_classes
             )
             h = h + h_delta.to(h.dtype) * b["mask0"][..., None].to(h.dtype)
         else:

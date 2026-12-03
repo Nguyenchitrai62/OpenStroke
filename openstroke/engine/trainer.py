@@ -329,7 +329,7 @@ def _build_eval_batch(
             from ..models.openstroke2 import compute_graph_topo
 
             if topo_ex is not None and B_cur > 1:
-                _KEYS = ("mask0", "xy0", "length", "x", "edges", "emask")
+                _KEYS = ("mask0", "xy0", "length", "x", "edges", "emask", "ekind")
                 avail = [kk for kk in _KEYS if kk in b_cpu]
 
                 def _one_topo(bi: int):
@@ -1066,10 +1066,10 @@ class Trainer:
                 extra["edge_style"] = True
             for ok48 in ("path_conv", "ep_img", "edge_geo_v2", "edge_evol", "style_global", "topo_diffuse",
                          "poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate",
-                         "exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52"):
+                         "exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links"):
                 if getattr(c, ok48, False) and not cfg.get(ok48):
                     extra[ok48] = True
-            if any(getattr(c, k51, False) for k51 in ("exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52")):
+            if any(getattr(c, k51, False) for k51 in ("exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links")):
                 for k49 in ("poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate"):
                     if cfg.get(k49) and not getattr(c, k49, False):
                         extra[k49] = False
@@ -1164,6 +1164,7 @@ class Trainer:
                       l1_ep_gat=bool(getattr(c, "l1_ep_gat", False)),
                       l1_belief_v51=bool(getattr(c, "l1_belief_v51", False)),
                       contact_v52=bool(getattr(c, "contact_v52", False)),
+                      contact_links=bool(getattr(c, "contact_links", False)),
                       style_drop_p=float(getattr(c, "style_drop_p", 0.30) if getattr(c, "style_drop_p", None) is not None else 0.30),
                       belief_mask_p=float(getattr(c, "belief_mask_p", 0.50) if getattr(c, "belief_mask_p", None) is not None else 0.50),
                       stroke_classes=max(int(getattr(c, "stroke_classes", 1) or 1), 1),

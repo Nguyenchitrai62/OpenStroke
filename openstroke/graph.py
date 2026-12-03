@@ -398,6 +398,63 @@ def all_edges(seg: np.ndarray, owner: np.ndarray, *, long_gap: bool = True) -> t
 
 GRAPH_VERSION = "g5"  # g5: g4 + universal AutoCAD triangulated thin-ribbon (tc=2) centerline canonicalization (F270)
 
+#: OpenStroke53 (F289): extra link kinds read only by the rescue blocks. 16 = contact: an endpoint within CONTACT_TOL of another
+#: shape's endpoint or segment body (g3 links use 0.5 pt; 29-42 % of the missed sides of partial objects touch a picked side only
+#: between 0.5 and 2.5 pt, F284). 32 = draw order: the DRAW_K previous / next shapes in the page's drawing order (seqno; 70 % of
+#: the consecutive members of a GT object are drawn one right after the other, F285).
+CONTACT_TOL = 2.5
+CONTACT_BIT = 16
+DRAW_BIT = 32
+DRAW_K = 2
+
+
+def contact_edges(seg: np.ndarray, owner: np.ndarray, tol: float = CONTACT_TOL, hub: int = HUB) -> np.ndarray:
+    """Endpoint-endpoint and endpoint-on-body links within ``tol`` (same rules as ``endpoint_edges`` / ``tee_edges``)."""
+    parts = [endpoint_edges(seg, owner, tol=tol, hub=hub), tee_edges(seg, owner, tol=tol, hub=hub)]
+    parts = [p for p in parts if len(p)]
+    if not parts:
+        return np.zeros((0, 2), np.int64)
+    e = np.concatenate(parts)
+    return _unique_pairs(e[:, 0], e[:, 1], int(owner.max()) + 1)
+
+
+def draw_order_edges(seqno: np.ndarray, k: int = DRAW_K) -> np.ndarray:
+    """Each shape linked to the ``k`` shapes drawn right after it (``seqno`` order; ties keep the payload order)."""
+    n = len(seqno)
+    if n < 2:
+        return np.zeros((0, 2), np.int64)
+    order = np.argsort(np.asarray(seqno), kind="stable")
+    a = np.concatenate([order[:-d] for d in range(1, min(k, n - 1) + 1)])
+    b = np.concatenate([order[d:] for d in range(1, min(k, n - 1) + 1)])
+    return _unique_pairs(a, b, n)
+
+
+def merge_link_bits(e: np.ndarray, k: np.ndarray, extra: list, n: int) -> tuple[np.ndarray, np.ndarray]:
+    """Union of ``(e, k)`` with ``[(bit, pairs), ...]``: one row per undirected pair (i < j), kind bits OR-ed."""
+    rows = [(np.asarray(e, np.int64).reshape(-1, 2), np.asarray(k, np.int64))]
+    rows += [(np.asarray(p, np.int64).reshape(-1, 2), np.full(len(p), b, np.int64)) for b, p in extra if len(p)]
+    allp = np.concatenate([r[0] for r in rows])
+    bits = np.concatenate([r[1] for r in rows])
+    if not len(allp):
+        return np.zeros((0, 2), np.int64), np.zeros(0, np.int64)
+    lo, hi = np.minimum(allp[:, 0], allp[:, 1]), np.maximum(allp[:, 0], allp[:, 1])
+    stride = max(int(n), int(hi.max()) + 1, 1)
+    key = lo * stride + hi
+    order = np.argsort(key, kind="stable")
+    sk = key[order]
+    starts = np.flatnonzero(np.r_[True, sk[1:] != sk[:-1]])
+    return np.column_stack(np.divmod(sk[starts], stride)), np.bitwise_or.reduceat(bits[order], starts)
+
+
+def contact_links(canon) -> list:
+    """``[(CONTACT_BIT, pairs), (DRAW_BIT, pairs)]`` of a canonicalized page (``segments``, ``shape_offsets``, ``seqno``)."""
+    off = canon["shape_offsets"]
+    owner = np.repeat(np.arange(len(off) - 1), np.diff(off))
+    out = [(CONTACT_BIT, contact_edges(canon["segments"], owner))]
+    if "seqno" in canon:
+        out.append((DRAW_BIT, draw_order_edges(canon["seqno"])))
+    return out
+
 
 def shape_graph(raw_npz, *, long_gap: bool = True) -> tuple[np.ndarray, np.ndarray]:
     """(E, 2) payload-shape pairs and (E,) kind bits of one page npz (``segments`` + ``shape_offsets``)."""
@@ -409,12 +466,14 @@ def shape_graph(raw_npz, *, long_gap: bool = True) -> tuple[np.ndarray, np.ndarr
     return all_edges(canon["segments"], owner, long_gap=long_gap)
 
 
-def shape_graph_from_arrays(raw, *, facing: bool = False, long_gap: bool = True) -> tuple[np.ndarray, np.ndarray]:
+def shape_graph_from_arrays(raw, *, facing: bool = False, long_gap: bool = True, contact: bool = False) -> tuple[np.ndarray, np.ndarray]:
     """In-memory equivalent of ``load_or_build`` without touching disk (for inference)."""
     from .ribbon import canonicalize_triangulated_ribbons
 
     canon, _ = canonicalize_triangulated_ribbons(raw)
     e, k = shape_graph(canon, long_gap=long_gap)
+    if contact:   # OpenStroke53 (F289): contact 2.5 pt + draw-order links for the rescue blocks
+        e, k = merge_link_bits(e, k, contact_links(canon), len(canon["shape_offsets"]) - 1)
     if not facing:
         return e, k
     peer = facing_shape_edges(canon)
@@ -481,19 +540,27 @@ def facing_shape_edges(raw) -> np.ndarray:
     return _unique_pairs(np.concatenate(pairs_a), np.concatenate(pairs_b), len(offsets) - 1)
 
 
-def load_or_build(npz_path, cache_dir=None, *, facing: bool = False, long_gap: bool = True) -> tuple[np.ndarray, np.ndarray]:
+def load_or_build(npz_path, cache_dir=None, *, facing: bool = False, long_gap: bool = True,
+                  contact: bool = False) -> tuple[np.ndarray, np.ndarray]:
     """``<stem>.graph.npz`` next to the page (``openstroke build-graph``) or in ``cache_dir``; built and saved if missing."""
 
     npz_path = Path(npz_path)
     from .ribbon import cache_tag
 
-    version = (GRAPH_VERSION if long_gap else "g3") + cache_tag() + ("f1" if facing else "")
+    version = (GRAPH_VERSION if long_gap else "g3") + cache_tag() + ("f1" if facing else "") + ("c1" if contact else "")
     name = npz_path.name.replace(".npz", f".graph.{version}.npz")
     for d in (npz_path.parent, Path(cache_dir) if cache_dir else None):
         if d is not None and (d / name).exists():
             g = np.load(d / name)
             return g["edges"].astype(np.int64), g["kind"].astype(np.int64)
-    if facing:
+    if contact:   # OpenStroke53 (F289): the shared graph + contact / draw-order links, cached under its own name
+        from .ribbon import canonicalize_triangulated_ribbons
+
+        e, k = load_or_build(npz_path, cache_dir, facing=facing, long_gap=long_gap)
+        with np.load(npz_path) as raw:
+            canon, _ = canonicalize_triangulated_ribbons(raw)
+            e, k = merge_link_bits(e, k, contact_links(canon), len(canon["shape_offsets"]) - 1)
+    elif facing:
         e, k = load_or_build(npz_path, cache_dir, long_gap=long_gap)
         with np.load(npz_path) as raw:
             peer = facing_shape_edges(raw)

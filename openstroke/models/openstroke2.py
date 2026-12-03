@@ -315,13 +315,26 @@ class GraphMixer(nn.Module):
         return self.out(agg / g["deg"][:, None].to(agg.dtype)).reshape(B, N, C).to(x.dtype)
 
 
+#: F289: link kinds of the shared graph (1 endpoint, 2 gap, 4 tee, 8 facing). Higher bits (16 contact, 32 draw order, OpenStroke53)
+#: are read only by the rescue blocks; every other reader sees exactly the old graph.
+TRUNK_KIND_MASK = 15
+
+
+def trunk_emask(b):
+    """``emask`` restricted to links carrying at least one shared-graph kind (identical to ``emask`` on graphs without bits >= 16)."""
+    em = b["emask"]
+    if "ekind" in b:
+        em = em & ((b["ekind"] & TRUNK_KIND_MASK) != 0)
+    return em
+
+
 def link_context(b):
     """Flat link indices, degree and geometry of a batch (``edges`` / ``emask`` of ``collate``), or None."""
 
     if "edges" not in b or not b["emask"].any():
         return None
     B, N = b["mask0"].shape
-    em = b["emask"]
+    em = trunk_emask(b)
     off = (torch.arange(B, device=em.device) * N)[:, None]
     i = (b["edges"][..., 0] + off)[em]
     j = (b["edges"][..., 1] + off)[em]
@@ -332,7 +345,7 @@ def link_context(b):
                        (xr[i, LOG_LEN_I] - xr[j, LOG_LEN_I]).abs() / 5.0], -1)
     deg = torch.zeros(B * N, device=em.device).index_add_(0, i, torch.ones_like(i, dtype=torch.float32))
     deg.index_add_(0, j, torch.ones_like(j, dtype=torch.float32))
-    return {"i": i, "j": j, "kind": b["ekind"][em].clamp(0, 7), "geo": geo, "deg": deg.clamp(min=1)}
+    return {"i": i, "j": j, "kind": (b["ekind"][em] & TRUNK_KIND_MASK).clamp(0, 7), "geo": geo, "deg": deg.clamp(min=1)}
 
 
 class Block(nn.Module):
@@ -396,7 +409,7 @@ class RelationBlock(nn.Module):
 
     def forward(self, h, b, x_raw):
         B, N, C = h.shape
-        e, em = b["edges"], b["emask"]
+        e, em = b["edges"], trunk_emask(b)
         if not em.any():
             return h
         off = (torch.arange(B, device=h.device) * N)[:, None]
@@ -409,7 +422,7 @@ class RelationBlock(nn.Module):
         geo = torch.stack([ci * cj + si * sj, (ci * sj - si * cj).abs(),
                            torch.log1p((xy[i] - xy[j]).norm(dim=-1)) / 5.0,
                            (xr[i, LOG_LEN_I] - xr[j, LOG_LEN_I]).abs() / 5.0], -1)
-        ef = (self.kind(b["ekind"][em].clamp(0, self.kind.num_embeddings - 1)) + self.geo(geo)).to(flat.dtype)
+        ef = (self.kind((b["ekind"][em] & TRUNK_KIND_MASK).clamp(0, self.kind.num_embeddings - 1)) + self.geo(geo)).to(flat.dtype)
         mij = self.msg(torch.cat([flat[i], flat[j], ef], -1))  # to i from j
         mji = self.msg(torch.cat([flat[j], flat[i], ef], -1))  # to j from i
         agg = torch.zeros(B * N, C, device=h.device, dtype=mij.dtype)
@@ -445,15 +458,18 @@ def edge_geometry(b, i, j, x_raw, style: bool = False):
     return torch.stack(parts, -1)
 
 
-def flat_links(b):
-    """Valid links of the batch as flat token indices (i, j) into B * N, their kind bits, or None."""
+def flat_links(b, full: bool = False):
+    """Valid links of the batch as flat token indices (i, j) into B * N, their kind bits, or None. Default: the shared graph
+    (kinds masked to ``TRUNK_KIND_MASK``); ``full=True``: every link with all its bits (OpenStroke53 rescue blocks)."""
 
     if "edges" not in b or not bool(b["emask"].any()):
         return None
     B, N = b["mask0"].shape
-    e, em = b["edges"], b["emask"]
+    e = b["edges"]
+    em = b["emask"] if full else trunk_emask(b)
     off = (torch.arange(B, device=e.device) * N)[:, None]
-    return (e[..., 0] + off)[em], (e[..., 1] + off)[em], b["ekind"][em]
+    kind = b["ekind"][em]
+    return (e[..., 0] + off)[em], (e[..., 1] + off)[em], (kind if full else kind & TRUNK_KIND_MASK)
 
 
 class GraphAttention(nn.Module):
@@ -1455,6 +1471,8 @@ def topo_mode_of(model) -> str | None:
 
 def compute_graph_topo(b: dict, mode: str) -> torch.Tensor:
     """Single source of truth for dynamic graph topology features (shared by DataLoader workers and forward fallback)."""
+    if "edges" in b and "emask" in b and "ekind" in b:
+        b = {**b, "emask": trunk_emask(b)}   # F289: topology of the shared graph only
     if mode == "uni":
         return _graph_topo_uni_features(b)
     if mode == "fire":

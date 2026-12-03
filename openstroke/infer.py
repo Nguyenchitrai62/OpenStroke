@@ -603,6 +603,8 @@ class OpenStroke:
             graph = "continuation"
         elif self.config.get("facing_edges"):
             graph = "facing"
+        elif self.config.get("contact_links"):   # OpenStroke53 (F289): contact / draw-order links for the rescue blocks
+            graph = "contact"
         from .ribbon import enabled as _ribbon_enabled
 
         with _ribbon_enabled(bool(getattr(self, "ribbon_canon", True))):

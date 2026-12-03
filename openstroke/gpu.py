@@ -542,7 +542,7 @@ def compile_os48_49(model, device, mode: str | None = None, *, train: bool = Fal
         return False
     cfg = getattr(model, "config", None) or {}
     arch = str(cfg.get("arch") or "")
-    if arch not in ("openstroke48", "openstroke49", "openstroke51", "openstroke52"):
+    if arch not in ("openstroke48", "openstroke49", "openstroke51", "openstroke52", "openstroke53"):
         return False
     try:
         img = getattr(model, "img", None)
