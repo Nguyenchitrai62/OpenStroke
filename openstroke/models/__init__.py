@@ -36,6 +36,7 @@ from .openstroke51 import OPENSTROKE51_ARCH, OS51_OPTIONAL_PREFIXES  # noqa: E40
 from .openstroke52 import OPENSTROKE52_ARCH  # noqa: E402
 from .openstroke53 import OPENSTROKE53_ARCH  # noqa: E402
 from .openstroke54 import OPENSTROKE54_ARCH  # noqa: E402
+from .openstroke55 import OPENSTROKE55_ARCH  # noqa: E402
 
 ARCHS["openstroke48"] = dict(OPENSTROKE48_ARCH)
 ARCHS["openstroke49"] = dict(OPENSTROKE49_ARCH)
@@ -43,6 +44,7 @@ ARCHS["openstroke51"] = dict(OPENSTROKE51_ARCH)
 ARCHS["openstroke52"] = dict(OPENSTROKE52_ARCH)
 ARCHS["openstroke53"] = dict(OPENSTROKE53_ARCH)
 ARCHS["openstroke54"] = dict(OPENSTROKE54_ARCH)
+ARCHS["openstroke55"] = dict(OPENSTROKE55_ARCH)
 MODELS = ("openstroke1", "openstroke2", "openstroke3", "openstroke4", *ARCHS)
 
 
@@ -108,6 +110,21 @@ def build(name: str, n_features: int, **cfg) -> nn.Module:
         _OS48_FLAGS = ("path_conv", "ep_img", "edge_geo_v2", "edge_evol", "style_global", "topo_diffuse")
         _OS49_FLAGS = ("poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate")
         _OS51_FLAGS = ("exact_ep_v51", "l1_ep_gat", "l1_belief_v51")
+        if name == "openstroke55" or cfg.get("draw_order"):
+            from .openstroke55 import OpenStroke55
+
+            os55_keep = {
+                **keep,
+                **{
+                    k: cfg[k]
+                    for k in (*_OS48_FLAGS, *_OS51_FLAGS, "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "draw_patch",
+                              "edge_dim", "diff_steps", "style_drop_p", "belief_mask_p", "belief_steps")
+                    if k in cfg
+                },
+            }
+            m = OpenStroke55(n_features, **os55_keep)
+            m.config = {"arch": "openstroke55" if name == "openstroke55" else name, **m.config}
+            return m
         if name == "openstroke54" or cfg.get("aff_bg_pairs"):
             from .openstroke54 import OpenStroke54
 
@@ -205,10 +222,10 @@ def from_config(config: dict, weights_follow: bool = False) -> nn.Module:
 #: Optional task-specific heads that may be added or dropped during cross-system / dynamic-class transfer learning
 _OPTIONAL_HEAD_PREFIXES = ("layer_mlp.", "lh_name", "img.", "mode_embed.", "obj_mlp.", "gat.", "edge_mlp.",
                            "piece.", "continuation.", "group_head.", "topo_mlp.", "head.3.", "mask_token", "recon.",
-                           *OS49_OPTIONAL_PREFIXES, *OS51_OPTIONAL_PREFIXES)
+                           *OS49_OPTIONAL_PREFIXES, *OS51_OPTIONAL_PREFIXES, "draw_ctx.")
 _DROPPABLE_SRC_PREFIXES = ("layer_mlp.", "lh_name", "mode_embed.", "obj_mlp.", "edge_mlp.",
                            "piece.", "continuation.", "group_head.", "mask_token", "recon.",
-                           "img.cad_stem.", "topo_mlp.", *OS49_OPTIONAL_PREFIXES, *OS51_OPTIONAL_PREFIXES)
+                           "img.cad_stem.", "topo_mlp.", *OS49_OPTIONAL_PREFIXES, *OS51_OPTIONAL_PREFIXES, "draw_ctx.")
 _RESIZE_HEAD_PREFIXES = ("head.3.", "topo_mlp.", "img.cad_stem.", "style_ctx.", "comp_ctx.")
 
 

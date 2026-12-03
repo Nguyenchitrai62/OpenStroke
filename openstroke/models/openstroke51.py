@@ -1564,6 +1564,10 @@ class OpenStroke51(OpenStroke48):
         """(links, geo6, geo_ext, geo_l1, ep_meta) of the rescue blocks: the shared graph's (OpenStroke51 / 52)."""
         return links, link_geo, link_ext, geo_l1, ep_meta
 
+    def _after_trunk(self, h: torch.Tensor, b: dict) -> torch.Tensor:
+        """Hook between the U-Net decoder and the graph blocks (OpenStroke55 adds drawing-order context here)."""
+        return h
+
     def _junction_geometry(self, b: dict, links):
         """Link geometry + endpoint metadata of the batch's links (OpenStroke52 adds its end-contact channels, F284)."""
         return directed_junction_geometry_v51(b, links[0], links[1], links[2], b["x"], style=self.edge_style)
@@ -1647,6 +1651,8 @@ class OpenStroke51(OpenStroke48):
                     all_valid=av, id_perm=(l == 0 and k == 0), patch_info=sdpa_splits.get((l, k)),
                 )
                 bi += 1
+
+        h = self._after_trunk(h, b)   # OpenStroke55 (F293): drawing-order context on the level-0 tokens; identity before v55
 
         for rb in self.rel:
             if "edges" in b:

@@ -1500,3 +1500,10 @@ One factor on E128, original e12 GT19/5. Preserve the raw IoU >= .50 positive ta
 - Biến so với E168 (v53, cùng công thức): `aff_bg_pairs` (liên kết nền–nền có điểm stage-1 ≥ 0,5 ở một đầu, đích 0) + `neg_parking` 0,35 (dãy ô đỗ xe tổng hợp cùng kiểu nét ống). Ablation sau: chỉ `aff_bg_pairs`.
 - Đạt: nét thừa OOD (PDF ghép + 0875) ở ngưỡng chọn giảm ≥ 50 % so với E168; POLY ≥ E168 − 0,005; object thiếu cạnh ≤ E168 + 0,005; `duct_R` giảm ≤ 0,02.
 - Bác bỏ: nét thừa OOD giảm < 20 %, HOẶC POLY < E168 − 0,010, HOẶC `duct_R` giảm > 0,04. Chưa chạy GPU.
+
+## H190 (OpenStroke55 / E170 — ngữ cảnh thứ tự vẽ trong thân: attention theo `seqno` + gộp chuỗi vẽ cùng kiểu nét, 2026-12-03, ghi trước GPU; `docs/OPENSTROKE55.md`)
+
+- Bằng chứng (F293): 81 % object Val13 nằm trọn trong một chuỗi vẽ cùng kiểu nét; trần F2 nét từ tín hiệu chuỗi +0,009 (nhỏ); luật không học không tăng.
+- Biến so với E169 (v54, cùng công thức): khối `DrawOrderContext` khởi tạo 0 giữa U-Net và khối đồ thị.
+- Đạt: F2 nét ≥ E169 + 0,002 và object thiếu cạnh ≤ E169 − 0,005; POLY ≥ E169; nét thừa OOD ≤ E169 × 1,2.
+- Bác bỏ: F2 nét < E169 − 0,002, HOẶC object thiếu cạnh > E169 + 0,005, HOẶC POLY < E169 − 0,005. Vùng xám = không tác dụng, dừng hướng. Chưa chạy GPU.
