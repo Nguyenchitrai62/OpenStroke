@@ -139,6 +139,13 @@ Cần thấy trong log:
 
 Nếu chỉ chạy được một run, ưu tiên E167.
 
+Tốc độ (F285): mặc định tính lại toàn bộ khối trên liên kết (E166r epoch 1 51,4G ở bước 4). Nếu `GPU_mem` cuối epoch 1 của E166r ≤ 58G,
+chạy E167 với chế độ nhẹ (giữ activation GAT, khoảng +16 GiB, nhanh hơn vì không tính lại GAT; toán học không đổi) bằng một dòng trước lệnh:
+
+```bash
+%env OPENSTROKE_GRAD_CKPT=light
+```
+
 ## 6. Kết quả thật
 
 Chưa chạy.

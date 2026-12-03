@@ -112,7 +112,7 @@ def test_grad_checkpoint_same_logits_and_gradients(arch, monkeypatch):
     b = collate([window(p, 0, 40)], n_levels=3, topo_mode="uni")
     m.train()
     out = {}
-    for flag in ("1", "0"):
+    for flag in ("1", "light", "0"):
         monkeypatch.setenv(GRAD_CKPT_ENV, flag)
         m.zero_grad(set_to_none=True)
         torch.manual_seed(77)
@@ -121,12 +121,13 @@ def test_grad_checkpoint_same_logits_and_gradients(arch, monkeypatch):
             + 0.5 * edge_loss(m.last_edge, b, pairs=True)
         loss.backward()
         out[flag] = (z.detach().clone(), {n: q.grad.clone() for n, q in m.named_parameters() if q.grad is not None})
-    z1, g1 = out["1"]
     z0, g0 = out["0"]
-    assert float((z1 - z0).abs().max()) < 1e-5
-    assert g1.keys() == g0.keys()
-    for n in g1:
-        assert torch.allclose(g1[n], g0[n], atol=1e-5, rtol=1e-4), n
+    for flag in ("1", "light"):
+        z1, g1 = out[flag]
+        assert float((z1 - z0).abs().max()) < 1e-5
+        assert g1.keys() == g0.keys()
+        for n in g1:
+            assert torch.allclose(g1[n], g0[n], atol=1e-5, rtol=1e-4), (flag, n)
 
 
 def test_v52_step0_parity_from_os48_and_loads_v51_verbatim():

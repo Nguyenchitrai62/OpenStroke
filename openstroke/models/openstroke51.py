@@ -122,6 +122,12 @@ def grad_ckpt_on(module: nn.Module) -> bool:
     return module.training and torch.is_grad_enabled() and os.environ.get(GRAD_CKPT_ENV, "1") != "0"
 
 
+def grad_ckpt_gat_on(module: nn.Module) -> bool:
+    """``OPENSTROKE_GRAD_CKPT=light``: keep the GraphAttention activations (the dearest block to recompute, 4.1 GiB / dense window)
+    and recompute only EdgeGatedDiffusion and the OpenStroke51/52 blocks; trades ~16 GiB per batch of 4 for speed."""
+    return grad_ckpt_on(module) and os.environ.get(GRAD_CKPT_ENV, "1") != "light"
+
+
 def maybe_checkpoint(on: bool, fn, *args, **kwargs):
     """``fn(*args, **kwargs)``, recomputed in backward when ``on`` (non-reentrant: keeps autocast and the RNG state, so a block that
     draws random numbers replays the same ones)."""
@@ -1662,16 +1668,17 @@ class OpenStroke51(OpenStroke48):
             kind0_c = links[2].clamp(0, self.gat[0].kind_b.num_embeddings - 1)
 
         mid = len(self.gat) // 2
+        ck_gat = grad_ckpt_gat_on(self)
         for idx_g, ga in enumerate(self.gat):
             if isinstance(ga, GraphAttentionV51):
                 h, e_state = maybe_checkpoint(
-                    ck, ga, h, b, b["x"], links,
+                    ck_gat, ga, h, b, b["x"], links,
                     geo=link_geo, geo_ext=link_ext, geo_dir=link_dir, geo_l1=geo_l1,
                     e_state=e_state, i_both=i_both, kind0_c=kind0_c,
                 )
             else:
                 h, e_state = maybe_checkpoint(
-                    ck, ga, h, b, b["x"], links,
+                    ck_gat, ga, h, b, b["x"], links,
                     geo=link_geo, geo_ext=link_ext, geo_dir=link_dir,
                     e_state=e_state, i_both=i_both, kind0_c=kind0_c,
                 )
