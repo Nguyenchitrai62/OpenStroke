@@ -405,6 +405,7 @@ Lưu ý F45: số pipeline đã qua logic hậu kỳ của AI_Takeoff; số mặ
 
 ## 9. Nhật ký
 
+- 2026-12-04: F300 user chấm A/B mù E169 @0,5 vs E166 @0,7 (87 câu): 32 / 40 / 15, không bên nào thắng chung; 0875 E166 thắng rõ (E169 dựng object trên hộp lưới ở cửa quạt), MB TH4 E169 thắng.
 - 2026-12-03: F299 bộ đánh giá sản phẩm (`tools/eval_product.py`: POLY50/75, FULL, bootstrap theo trang) + A/B trên bản vẽ lạ có người chấm (`tools/ood_ab_review.py`); quy trình `docs/PRODUCT_EVALUATION.md`. Val13 không tách được E166–E170 (trong nhiễu); FULL chỉ 0,68–0,71.
 - 2026-12-03: F298 E170 (v55, thứ tự vẽ trong thân): H190 bác bỏ (F2 nét 0,953, POLY và OOD object ngang hoặc kém E169); dừng hướng, E171 (v56) dựng trên v54.
 - 2026-12-03: F297 OOD mức object sau hậu kỳ của app (`tools/eval_ood_objects.py`): hậu kỳ lọc ~90 % nét thừa mà thước đo nét đếm; E169 ≈ E166 trên bản vẽ lạ (khớp nhận xét user). Sửa lỗi sập cKDTree trên điểm trùng (trang ô tô dày đặc).

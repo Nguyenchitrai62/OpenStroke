@@ -2406,4 +2406,11 @@ Tăng cường cắt / gộp nét (E139 / H158) đưa vào thẻ OpenStroke39 §
   - `tools/ood_ab_review.py`: chạy hai bản như app trên trang OOD, ảnh từng object chỉ một bản có, user chấm A đúng / B đúng / cả hai sai, `score` ra số. E169 best @0,5 vs E166 @0,7 trên 7 trang: 174 chỗ khác, đều < 300 pt²; 0875 E166 thêm 105 object (xem ảnh: mảnh `Chân rẽ` vài pt², hộp ký hiệu van), E169 thêm 17. `runs_ood/ab_e169_e166/review.html` chờ user chấm.
   - Thử đếm object vụn (< 50 pt² hoặc hẹp < 1,5 pt) làm chỉ số không cần nhãn: bỏ, vì GT Val13 có 98 object như vậy mỗi trang (phụ kiện nhỏ ở tỷ lệ mặt bằng).
   - Quy trình: `docs/PRODUCT_EVALUATION.md`.
+- **F300 — Kết quả A/B mù do user chấm: E169 best @0,5 (A) vs E166 best @0,7 (B), 87 câu / 7 trang OOD (`runs_ood/ab2_e169_e166/decisions.json`, 2026-12-04):**
+  - Tổng: A tốt hơn 32, B tốt hơn 40, như nhau 15 → **không bên nào thắng chung** (A 44 % câu có quyết định, sign test p = 0,41).
+  - Theo trang: 0875 A 4 / B 18 (p = 0,004, E166 tốt hơn rõ); 9062 2 / 6; MB TH4 5 / 0 (p = 0,06); VME p2 6 / 2; VME p3 1 / 1; M-MH 5 / 3; PDF ghép 9 / 10.
+  - Xem ảnh các câu 0875 B thắng: E169 dựng thành object các hộp lưới / nối mềm có gạch ở cửa quạt (layer `EAG`, cùng lỗi thước đo nét F290 / F296 đã đếm:
+    E169 @0,5 4,7k pt `EAG`); E166 @0,7 không. Thước đo object theo layer (F297) đếm được ít (19 so với 9 object) vì nhiều hộp nằm sát ống.
+  - Kết luận: cảm nhận "E169 @0,5 tốt hơn" đúng trên một số bản vẽ (MB TH4, VME) nhưng không phải mọi bản; lỗi lưới / nối mềm ở thiết bị là điểm yếu cụ thể
+    của v53–v54 ở ngưỡng thấp. Điểm yếu này cần vào tiêu chí của bản sau (đếm object trên hộp lưới cạnh thiết bị).
 

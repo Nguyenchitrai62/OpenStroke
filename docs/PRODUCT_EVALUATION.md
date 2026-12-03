@@ -55,4 +55,6 @@ Val13, mỗi bản ở ngưỡng tốt nhất (điểm TTA ×8 của best / last
 - Chỉ khoảng 68–70 % object nhiều nét được dựng đủ trong một object sau hậu kỳ: đây là lỗi lớn nhất còn lại, đúng lỗi user thấy.
 - E169 @0,5 có `FULL` cao nhất (0,705) nhưng khoảng tin cậy rộng (±0,04): 13 trang không đủ để khẳng định.
 - A/B E169 best @0,5 với E166 @0,7 trên 7 trang OOD: 174 chỗ khác nhau, đều là object nhỏ. Ví dụ trên 0875, E166 vẽ thêm 105 object,
-  phần lớn là mảnh `Chân rẽ` vài pt² và hộp ký hiệu van; E169 vẽ thêm 17. `runs_ood/ab_e169_e166/review.html` chờ user chấm.
+  phần lớn là mảnh `Chân rẽ` vài pt² và hộp ký hiệu van; E169 vẽ thêm 17.
+- **User chấm A/B mù (F300, 87 câu):** E169 @0,5 tốt hơn 32, E166 @0,7 tốt hơn 40, như nhau 15 (p = 0,41, không bên nào thắng chung). 0875: E166
+  thắng 18 / 4 (p = 0,004) vì E169 dựng object trên hộp lưới / nối mềm ở cửa quạt; MB TH4: E169 thắng 5 / 0. Hai model mạnh ở bản vẽ khác nhau.
