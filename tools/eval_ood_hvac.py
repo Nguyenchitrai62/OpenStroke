@@ -4,7 +4,7 @@ The model never reads PDF layers (``no_layers``); the layers are used here only 
 a JSON map ``{"<pdf stem>": {"duct": [regex, ...], "ignore": [regex, ...]}}`` (``--layer-map``) says which layers hold
 ducts / fittings. Every other layer is background. Reported per page and model setting:
 
-  - ``picked``      share of the page's ink length the model selects (threshold ``--thr``)
+  - ``picked``      share of the page's ink length the model selects (threshold ``--thr``, default each checkpoint's own)
   - ``duct_R``      share of duct-layer length selected (proxy recall)
   - ``bg_FP``       background length selected, in pt and as a share of all selected length (proxy false positives)
   - top background layers by selected length (where the false positives come from)
@@ -124,7 +124,8 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--model", action="append", required=True, help="name=path[.pt][:ribbon=0|1] (repeat)")
     ap.add_argument("--pdf", action="append", default=None, help="path.pdf[:page] (repeat; default = built-in blind set)")
-    ap.add_argument("--thr", type=float, default=0.65)
+    ap.add_argument("--thr", default="ckpt", help="selection threshold: 'ckpt' = each checkpoint's own val-selected threshold "
+                    "(F286: a fixed 0.65 over-counts the false positives of a confident model such as E166, threshold 0.95), or a number")
     ap.add_argument("--layer-map", type=Path, default=ROOT / "tools" / "ood_hvac_layers.json")
     ap.add_argument("--cache", type=Path, default=ROOT / "datasets" / "ood_hvac_payloads")
     ap.add_argument("--out", type=Path, default=ROOT / "runs_ood" / time.strftime("%Y%m%d_%H%M"))
@@ -154,6 +155,8 @@ def main() -> int:
         pred = Predictor(path, threads=a.threads, workers=1)
         if ribbon is not None:
             pred.ribbon_canon = ribbon
+        thr = float(pred.threshold) if str(a.thr) == "ckpt" else float(a.thr)
+        print(f"{name}: threshold {thr:.2f} ({'checkpoint' if str(a.thr) == 'ckpt' else 'fixed'})", flush=True)
         for stem, pfile in payloads.items():
             payload = load_payload(pfile)
             duct_re, ign_re = layer_rules(layer_map, stem)
@@ -168,8 +171,8 @@ def main() -> int:
             shapes = canonicalize_shapes(payload["shapes"])
             layers = np.array([str(s.get("layer") or "") for s in shapes])
             np.savez_compressed(a.out / f"{stem}__{name}{'' if a.stress == 'none' else '__' + a.stress}.npz", prob=p, length=L)
-            sel = p >= a.thr
-            r = {"page": stem, "model": name, "ribbon": pred.ribbon_canon, "stress": a.stress, "sec": round(time.time() - t, 1),
+            sel = p >= thr
+            r = {"page": stem, "model": name, "thr": thr, "ribbon": pred.ribbon_canon, "stress": a.stress, "sec": round(time.time() - t, 1),
                  "picked": float(L[sel].sum() / max(L.sum(), 1e-9)), "picked_pt": float(L[sel].sum())}
             if duct_re is not None:
                 uniq, inv = np.unique(layers, return_inverse=True)

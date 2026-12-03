@@ -25,7 +25,9 @@ def sweep(scores: list[np.ndarray], labels: list[np.ndarray], lengths: list[np.n
     """Length-weighted metrics and one common threshold, selected by micro F2 or mean page F2."""
 
     if thresholds is None:
-        thresholds = np.round(np.arange(0.05, 0.96, 0.05), 2)
+        # F286: E166 (OpenStroke51) picked 0.95, the top of the old grid, from epoch 2 on: a confident model's operating point lies
+        # above it and the selection / fitness were clipped. The old points stay, so earlier runs select the same threshold.
+        thresholds = np.r_[np.round(np.arange(0.05, 0.96, 0.05), 2), 0.97, 0.98, 0.99]
     rows = []
     for t in thresholds:
         tp = fp = fn = 0.0
