@@ -10,7 +10,8 @@ run at several thresholds with ``hvac_faces.faces_first_hybrid`` and the GT poly
 
 Candidates: ``<fold>/epochs/val_epNN.npz`` + ``epNN_deploy.pt`` (saved by the trainer from 0.52.3, TTA x1), or for older runs
 ``val_scores.npz`` + ``best_deploy.pt`` and ``val_scores_last.npz`` + ``last_deploy.pt`` (TTA x8). The choice maximises POLY over all
-val pages; ties go to the GT pages, then to the higher threshold. Report the same table for every model you compare.
+val pages within a plateau of ``--tol`` (0.003, the noise of 13 pages), and inside it the higher polygon recall (post-processing
+cannot add missed strokes), then the better worst page, then the lower threshold. Report the same table for every model you compare.
 
     py -3.12 tools/select_by_product.py F:/Downloads/e166_os51_hvac_layer16 --data datasets/e13_v7_clean
     py -3.12 tools/select_by_product.py <run> --data <dataset> --thr 0.5,0.6,0.7,0.8,0.9 --epochs 8-15
@@ -131,6 +132,7 @@ def main() -> int:
     ap.add_argument("--epochs", default=None, help="epoch range of saved epochs, e.g. 8-15 (default: all saved)")
     ap.add_argument("--workers", type=int, default=6)
     ap.add_argument("--no-write", action="store_true", help="print the table only")
+    ap.add_argument("--tol", type=float, default=0.003, help="POLY plateau width (13 val pages: noise level)")
     a = ap.parse_args()
 
     fold = a.run / "fold0" if (a.run / "fold0").is_dir() else a.run
@@ -147,8 +149,10 @@ def main() -> int:
             for st in stems:
                 jobs.append((name, str(spath), t, st, str(a.data / f"{st}.npz"), str(a.data / "gt" / f"{st}.json")))
     agg: dict = {}
+    page_f2: dict = {}
     with ProcessPoolExecutor(a.workers, initializer=_init, initargs=(str(a.clf),)) as ex:
         for name, t, st, seg, poly in ex.map(_page, jobs, chunksize=1):
+            page_f2.setdefault((name, t), {})[st] = f2(poly)[0] if poly[2] > 0 else None
             grp = "VW" if st.startswith("vw_") else "GT"
             for g in (grp, "ALL"):
                 k = (name, t, g)
@@ -160,12 +164,21 @@ def main() -> int:
     for name, _, _ in cands:
         for t in thrs:
             pa, pg, pv, sa = (f2(agg[(name, t, g)][i]) for g, i in (("ALL", 1), ("GT", 1), ("VW", 1), ("ALL", 0)))
+            pages = [v for v in page_f2[(name, t)].values() if v is not None]
+            worst = min(pages) if pages else 0.0
             rows.append({"candidate": name, "threshold": t, "poly_all": pa[0], "poly_p": pa[1], "poly_r": pa[2],
-                         "poly_gt": pg[0], "poly_vw": pv[0], "seg_all": sa[0]})
-            print(f"{name:10s} {t:5.2f} | {pa[0]:8.4f} {pa[1]:6.3f} {pa[2]:6.3f} | {pg[0]:8.4f} {pv[0]:8.4f} | {sa[0]:8.4f}")
-    best = max(rows, key=lambda r: (round(r["poly_all"], 4), round(r["poly_gt"], 4), r["threshold"]))
-    print(f"\nchoice: {best['candidate']} @ {best['threshold']:.2f}  POLY all {best['poly_all']:.4f} (GT {best['poly_gt']:.4f}, "
-          f"VW {best['poly_vw']:.4f})")
+                         "poly_gt": pg[0], "poly_vw": pv[0], "seg_all": sa[0], "worst_page": worst, "pages": page_f2[(name, t)]})
+            print(f"{name:10s} {t:5.2f} | {pa[0]:8.4f} {pa[1]:6.3f} {pa[2]:6.3f} | {pg[0]:8.4f} {pv[0]:8.4f} | {sa[0]:8.4f}"
+                  f" | worst page {worst:.3f}")
+    # F288 rule: a few thousandths on 13 pages are noise. Keep every (epoch, threshold) within --tol of the best POLY (the plateau),
+    # then prefer polygon recall (post-processing removes stray strokes but cannot add missed ones), then the worst page (no page
+    # collapse), then the lower threshold.
+    top = max(r["poly_all"] for r in rows)
+    plateau = [r for r in rows if r["poly_all"] >= top - a.tol]
+    best = max(plateau, key=lambda r: (round(r["poly_r"], 3), round(r["worst_page"], 3), -r["threshold"]))
+    print(f"\nplateau (POLY >= {top:.4f} - {a.tol}): " + ", ".join(f"{r['candidate']}@{r['threshold']:.2f}" for r in plateau))
+    print(f"choice: {best['candidate']} @ {best['threshold']:.2f}  POLY all {best['poly_all']:.4f} (R {best['poly_r']:.3f}, "
+          f"GT {best['poly_gt']:.4f}, VW {best['poly_vw']:.4f}, worst page {best['worst_page']:.3f})")
     if a.no_write:
         return 0
     deploy = dict((n, w) for n, _, w in cands)[best["candidate"]]
@@ -174,8 +187,9 @@ def main() -> int:
     ck = torch.load(deploy, map_location="cpu", weights_only=False)
     ck["threshold_fitness"] = ck.get("threshold")
     ck["threshold"] = float(best["threshold"])
-    ck["product_select"] = {"candidate": best["candidate"], "poly_all": best["poly_all"], "poly_gt": best["poly_gt"],
-                            "poly_vw": best["poly_vw"], "clf": a.clf.name}
+    ck["product_select"] = {"candidate": best["candidate"], "poly_all": best["poly_all"], "poly_r": best["poly_r"],
+                            "poly_gt": best["poly_gt"], "poly_vw": best["poly_vw"], "worst_page": best["worst_page"],
+                            "rule": f"plateau {a.tol} -> recall -> worst page -> lower threshold", "clf": a.clf.name}
     torch.save(ck, fold / "product_deploy.pt")
     (fold / "product.json").write_text(json.dumps({"choice": best, "rows": rows, "clf": str(a.clf), "data": str(a.data)},
                                                   indent=1), encoding="utf-8")
