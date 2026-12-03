@@ -405,6 +405,7 @@ Lưu ý F45: số pipeline đã qua logic hậu kỳ của AI_Takeoff; số mặ
 
 ## 9. Nhật ký
 
+- 2026-12-03: F299 bộ đánh giá sản phẩm (`tools/eval_product.py`: POLY50/75, FULL, bootstrap theo trang) + A/B trên bản vẽ lạ có người chấm (`tools/ood_ab_review.py`); quy trình `docs/PRODUCT_EVALUATION.md`. Val13 không tách được E166–E170 (trong nhiễu); FULL chỉ 0,68–0,71.
 - 2026-12-03: F298 E170 (v55, thứ tự vẽ trong thân): H190 bác bỏ (F2 nét 0,953, POLY và OOD object ngang hoặc kém E169); dừng hướng, E171 (v56) dựng trên v54.
 - 2026-12-03: F297 OOD mức object sau hậu kỳ của app (`tools/eval_ood_objects.py`): hậu kỳ lọc ~90 % nét thừa mà thước đo nét đếm; E169 ≈ E166 trên bản vẽ lạ (khớp nhận xét user). Sửa lỗi sập cKDTree trên điểm trùng (trang ô tô dày đặc).
 - 2026-12-03: F296 E169 (v54): F2 nét 0,957 cao nhất, POLY 0,9097, H189 bác bỏ (nét thừa OOD +17 %); probe cạnh ngắn → OpenStroke56 (H191) train sau E170.

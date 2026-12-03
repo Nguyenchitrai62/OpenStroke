@@ -2400,4 +2400,10 @@ Tăng cường cắt / gộp nét (E139 / H158) đưa vào thẻ OpenStroke39 §
   - POLY TTA ×1 (`epochs/` 8–15): đỉnh 0,9093, TB 0,9065, chọn ep12 @0,50 0,9081 (E169 đỉnh 0,9119, TB 0,9076, chọn ep13 @0,60 0,9089).
   - OOD mức object (checkpoint đã chọn): PDF ghép 7 object thừa / 4.683 pt (E169 3 / 1.375), 0875 14 / 637 (19 / 774), các trang khác 0; recall object như nhau.
   - **H190 bác bỏ** (F2 nét < E169 − 0,002). Thứ tự vẽ trong thân không có tác dụng đo được (khớp trần probe F293). Dừng hướng; v56 dựng trên v54.
+- **F299 — Bộ đánh giá sản phẩm và A/B trên bản vẽ lạ (user 2026-12-03: bản số ngang / thấp hơn như E169 best @0,5 dùng tốt rõ; thiết kế cách đánh giá phù hợp):**
+  - `tools/eval_product.py` (Val13, hậu kỳ như app): POLY50, POLY75, FULL (object GT ≥ 2 nét có ≥ 95 % nét trong một object dự đoán đúng lớp), FPobj, trang tệ nhất, bootstrap ghép cặp theo trang. E166 @0,7 POLY50 0,9133 / FULL 0,679; E169 best @0,7 0,9102 / 0,693, @0,5 0,9071 / **0,705**; E169 last @0,5 0,9097 / 0,687; E170 @0,7 0,9099 / 0,690; E168 @0,5 0,9075 / 0,680; E167 last @0,7 0,9127 / 0,683. So với E166: mọi chênh POLY50 trong −0,006…−0,001, FULL +0,002…+0,015 với P(tốt hơn) 0,54–0,71 → 13 trang không tách được các bản. POLY75 song song POLY50.
+  - FULL chỉ 0,68–0,71: khoảng 30 % object nhiều nét không được dựng đủ trong một object sau hậu kỳ (thiếu cạnh / bị chia mảnh). Đây là lỗi lớn nhất còn lại.
+  - `tools/ood_ab_review.py`: chạy hai bản như app trên trang OOD, ảnh từng object chỉ một bản có, user chấm A đúng / B đúng / cả hai sai, `score` ra số. E169 best @0,5 vs E166 @0,7 trên 7 trang: 174 chỗ khác, đều < 300 pt²; 0875 E166 thêm 105 object (xem ảnh: mảnh `Chân rẽ` vài pt², hộp ký hiệu van), E169 thêm 17. `runs_ood/ab_e169_e166/review.html` chờ user chấm.
+  - Thử đếm object vụn (< 50 pt² hoặc hẹp < 1,5 pt) làm chỉ số không cần nhãn: bỏ, vì GT Val13 có 98 object như vậy mỗi trang (phụ kiện nhỏ ở tỷ lệ mặt bằng).
+  - Quy trình: `docs/PRODUCT_EVALUATION.md`.
 
