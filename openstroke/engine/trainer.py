@@ -612,7 +612,7 @@ SAVE_EPOCHS_ENV = "OPENSTROKE_SAVE_EPOCHS"
 
 
 def save_epochs_on(c) -> bool:
-    """F288: keep every validated epoch (deploy weights + compact val scores) so the epoch and the threshold can be chosen by the
+    """F288: keep the validated epochs of the second half of the run (deploy weights + compact val scores) so the epoch and the threshold can be chosen by the
     product metric (objects after the HVAC post-processing, ``tools/select_by_product.py``) instead of the training fitness: E166's
     fitness picked the stroke-optimal threshold 0.95 while the post-processed polygon F2 peaks near 0.7."""
     env = os.environ.get(SAVE_EPOCHS_ENV)
@@ -1679,7 +1679,9 @@ class Trainer:
                     fitness = compute_object_fitness(bst, rec)
                     rec["fitness"] = round(float(fitness), 4)
                     print(f"     fitness  {fitness:.4f} (0.25*F1 {f1_v:.4f} + 0.15*F2 {bst['f2']:.4f} + 0.25*mx + 0.35*6cls)", flush=True)
-                if save_epochs_on(c):
+                # F292 (user: keep training fast): only the second half of the run, where best.pt can be chosen at all
+                # (the fine-tune warm-up guard below keeps best.pt out of the first half)
+                if save_epochs_on(c) and (epoch + 1) > int(c.epochs) // 2:
                     save_epoch_artifacts(out, epoch, ema.module, val_pages, vscores, getattr(self, "_last_gdec", None),
                                          bst, fitness, c, self.log)
                 if pv is not None and "obj_pieces_all" in rec:
