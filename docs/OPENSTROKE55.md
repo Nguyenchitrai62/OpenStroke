@@ -91,4 +91,22 @@ Cần thấy trong log:
 
 ## 6. Kết quả thật
 
-Chưa chạy.
+**E170 (`F:/Downloads/e170_os55_hvac_draworder`, 15 epoch, 1,41 h; best = epoch 8, last = epoch 15; H190).** Đối chứng E169 (v54). Chấm như app
+(F297): POLY trên điểm TTA ×1 của `epochs/`, OOD ở mức object sau hậu kỳ (`tools/eval_ood_objects.py`, 7 trang).
+
+| | E169 (v54) | **E170 (v55)** |
+|---|---|---|
+| F2 nét Val13 (TTA ×8, best) | 0,957 @0,85 | 0,953 @0,95 (GT5 0,941, VW8 0,963); last 0,9488 |
+| Object model strokes / mx / 6cls | 0,863 / 0,892 / 0,880 | 0,861 / 0,890 / 0,880 |
+| Object thiếu cạnh @0,95 | 0,104 | 0,106 |
+| Recall cạnh ngắn @0,5 (last) | 0,690 | 0,722 |
+| POLY TTA ×1: đỉnh / chọn | 0,9119 / 0,9089 (ep13 @0,60) | 0,9093 / 0,9081 (ep12 @0,50) |
+| OOD object thừa 0875 (số / pt) | 19 / 774 | 14 / 637 |
+| OOD object thừa PDF ghép (vạch ô đỗ xe) | 3 / 1.375 | **7 / 4.683** |
+| OOD 9062, M-MH, MB TH4, VME | 0 | 0 |
+| Recall object thay thế 0875 / PDF ghép | 0,650 / 0,427 | 0,650 / 0,431 |
+| Thời gian | 1,37 h | 1,41 h (+3 %) |
+
+- **H190 theo tiêu chí ghi trước: bác bỏ** (F2 nét 0,953 < E169 − 0,002). Object thiếu cạnh và POLY không chạm mức bác bỏ, nhưng cũng không tốt hơn.
+- Thứ tự vẽ trong thân không cho tác dụng đo được, đúng như trần probe nhỏ (F293). Cạnh ngắn được bắt nhiều hơn một chút (+0,032) nhưng object đủ
+  cạnh không tăng, và vạch ô đỗ xe thành object thừa nhiều hơn. Dừng hướng thứ tự vẽ trong thân theo luật vùng xám / bác bỏ đã ghi; giữ v54 làm gốc (v56).

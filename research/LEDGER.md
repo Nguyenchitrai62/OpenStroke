@@ -2395,4 +2395,9 @@ Tăng cường cắt / gộp nét (E139 / H158) đưa vào thẻ OpenStroke39 §
   - Chọn epoch / ngưỡng E169 trên điểm TTA ×1 (như app): đỉnh POLY 0,9119, vùng phẳng chọn ep13 @0,60 (0,9089, GT5 0,9367, VW8 0,8884), ghi `product_deploy.pt`; TTA ×1 và TTA ×8 lệch ≤ 0,001 POLY ở run này.
   - Sửa lỗi sập: `_near_pts_exp` dựng cKDTree trên điểm trùng (trang `2D.pdf` OOD, 2.019.686 shape, 1 triệu ô tô) → tràn stack Windows, tiến trình chết im lặng (nguyên nhân `eval_ood_hvac.py` dừng ở trang thứ 4 từ F286). Dựng trên điểm không trùng, cùng kết quả (test os46 / os53 / parity / speed pass). Trang đó model chọn ~0 nét (bản vẽ gần như toàn ô tô), không dùng để so.
   - Từ nay so version / chọn bản cho app bằng: POLY Val13 (TTA ×1 từ `epochs/`) + object thừa và recall object trên OOD (`eval_ood_objects.py`); `eval_ood_hvac.py` chỉ làm chẩn đoán mức nét.
+- **F298 — Kết quả E170 (OpenStroke55, `F:/Downloads/e170_os55_hvac_draworder`, 15 ep, 1,41 h, best = ep8; H190), chấm như app (F297):**
+  - Val13: F2 nét TTA ×8 0,953 @0,95 (E169 0,957), last 0,9488; object model 0,861 / 0,890 / 0,880; object thiếu cạnh @0,95 0,106 (E169 0,104); recall cạnh ngắn @0,5 0,722 (E169 0,690).
+  - POLY TTA ×1 (`epochs/` 8–15): đỉnh 0,9093, TB 0,9065, chọn ep12 @0,50 0,9081 (E169 đỉnh 0,9119, TB 0,9076, chọn ep13 @0,60 0,9089).
+  - OOD mức object (checkpoint đã chọn): PDF ghép 7 object thừa / 4.683 pt (E169 3 / 1.375), 0875 14 / 637 (19 / 774), các trang khác 0; recall object như nhau.
+  - **H190 bác bỏ** (F2 nét < E169 − 0,002). Thứ tự vẽ trong thân không có tác dụng đo được (khớp trần probe F293). Dừng hướng; v56 dựng trên v54.
 

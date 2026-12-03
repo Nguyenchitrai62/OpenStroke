@@ -193,7 +193,7 @@ openstroke train \
 | `model=` | Ý chính | Tài liệu |
 |---|---|---|
 | **`openstroke56`** *(chờ GPU `E171`)* | `openstroke54` + loss đủ cạnh object | [OPENSTROKE56](docs/OPENSTROKE56.md) |
-| **`openstroke55`** *(chờ GPU `E170`)* | `openstroke54` + attention theo thứ tự vẽ và gộp chuỗi vẽ cùng kiểu nét trong thân | [OPENSTROKE55](docs/OPENSTROKE55.md) |
+| **`openstroke55`** *(`E170`: H190 bác bỏ)* | `openstroke54` + attention theo thứ tự vẽ và gộp chuỗi vẽ cùng kiểu nét trong thân | [OPENSTROKE55](docs/OPENSTROKE55.md) |
 | **`openstroke54`** *(chờ GPU `E169`)* | `openstroke53` + loss liên kết có cặp nền–nền + mẫu âm dãy ô đỗ xe khi train | [OPENSTROKE54](docs/OPENSTROKE54.md) |
 | **`openstroke53`** *(chờ GPU `E168`)* | `openstroke52` với khối cứu nét đọc thêm liên kết chạm 2,5 pt và thứ tự vẽ; thân giữ đồ thị liên kết cũ | [OPENSTROKE53](docs/OPENSTROKE53.md) |
 | **`openstroke52`** *(chờ GPU `E167`)* | `openstroke51` với kênh cứu nét theo khe đầu nét (đầu nét nằm trên nét kia, mọi kiểu nét) + che nét ngắn của object khi train; tính lại khi backward cho các khối trên liên kết | [OPENSTROKE52](docs/OPENSTROKE52.md) |

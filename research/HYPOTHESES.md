@@ -1508,7 +1508,8 @@ One factor on E128, original e12 GT19/5. Preserve the raw IoU >= .50 positive ta
 - Bằng chứng (F293): 81 % object Val13 nằm trọn trong một chuỗi vẽ cùng kiểu nét; trần F2 nét từ tín hiệu chuỗi +0,009 (nhỏ); luật không học không tăng.
 - Biến so với E169 (v54, cùng công thức): khối `DrawOrderContext` khởi tạo 0 giữa U-Net và khối đồ thị.
 - Đạt: F2 nét ≥ E169 + 0,002 và object thiếu cạnh ≤ E169 − 0,005; POLY ≥ E169; nét thừa OOD ≤ E169 × 1,2.
-- Bác bỏ: F2 nét < E169 − 0,002, HOẶC object thiếu cạnh > E169 + 0,005, HOẶC POLY < E169 − 0,005. Vùng xám = không tác dụng, dừng hướng. Chưa chạy GPU.
+- Bác bỏ: F2 nét < E169 − 0,002, HOẶC object thiếu cạnh > E169 + 0,005, HOẶC POLY < E169 − 0,005. Vùng xám = không tác dụng, dừng hướng.
+- **Kết quả E170 (F298): bác bỏ.** F2 nét 0,953 (E169 0,957); object thiếu cạnh 0,106; POLY TTA ×1 chọn 0,9081 (E169 0,9089); OOD object thừa PDF ghép 7 / 4.683 pt (E169 3 / 1.375), 0875 14 / 637 (19 / 774). Dừng hướng thứ tự vẽ trong thân.
 
 ## H191 (OpenStroke56 / E171 — loss đủ cạnh object, 2026-12-03, ghi trước GPU; `docs/OPENSTROKE56.md`)
 

@@ -177,7 +177,7 @@ python tools/bench_cpu_compile.py --model best_deploy.pt --pages small.json.gz l
 | `model=` | Kiến trúc | Tài liệu |
 |---|---|---|
 | `openstroke56` *(chờ GPU `E171`)* | `openstroke54` + loss đủ cạnh object (soft-min logit các nét của mỗi object GT; nhắm cạnh ngắn bị sót) | [OPENSTROKE56](docs/OPENSTROKE56.md) |
-| `openstroke55` *(chờ GPU `E170`)* | `openstroke54` + attention theo thứ tự vẽ (`seqno`) và gộp chuỗi vẽ cùng kiểu nét trong thân (khởi tạo 0) | [OPENSTROKE55](docs/OPENSTROKE55.md) |
+| `openstroke55` *(`E170`: H190 bác bỏ)* | `openstroke54` + attention theo thứ tự vẽ (`seqno`) và gộp chuỗi vẽ cùng kiểu nét trong thân (khởi tạo 0) | [OPENSTROKE55](docs/OPENSTROKE55.md) |
 | `openstroke54` *(`E169`: F2 nét 0,957, H189 bác bỏ)* | `openstroke53` + loss liên kết có cặp nền–nền + mẫu âm dãy ô đỗ xe khi train (chặn nét thừa lan trên nền) | [OPENSTROKE54](docs/OPENSTROKE54.md) |
 | `openstroke53` *(chờ GPU `E168`)* | `openstroke52` với khối cứu nét đọc thêm liên kết chạm 2,5 pt và thứ tự vẽ; thân giữ đồ thị liên kết cũ | [OPENSTROKE53](docs/OPENSTROKE53.md) |
 | `openstroke52` *(chờ GPU `E167`)* | `openstroke51` với kênh cứu nét theo khe đầu nét (đầu nét nằm trên nét kia, mọi kiểu nét) thay cho cổng cùng `layer_1` + chạm đầu–đầu, che nét ngắn của object khi train; tính lại khi backward cho các khối trên liên kết (VRAM) | [OPENSTROKE52](docs/OPENSTROKE52.md) |
