@@ -400,8 +400,12 @@ Lưu ý F45: số pipeline đã qua logic hậu kỳ của AI_Takeoff; số mặ
   khởi tạo 0. Probe: 81 % object nằm trọn trong một chuỗi nhưng trần F2 nét chỉ +0,009. Phát hiện: refiner v51–v54 tách gradient loss chính
   khỏi thân khi train (`@torch.no_grad()` ở `_apply_belief_masking`), chưa sửa. Thẻ `docs/OPENSTROKE55.md`, test `tests/test_os55.py`. Train sau E169.
 
+- [ ] **OpenStroke56 / E171 (2026-12-03, F296, H191):** v54 + loss đủ cạnh object (soft-min logit các nét của mỗi object GT), nhắm cạnh ngắn
+  (recall 0,690 so với cạnh dài 0,957). Thẻ `docs/OPENSTROKE56.md`, test `tests/test_os56.py`. Train sau E170.
+
 ## 9. Nhật ký
 
+- 2026-12-03: F296 E169 (v54): F2 nét 0,957 cao nhất, POLY 0,9097, H189 bác bỏ (nét thừa OOD +17 %); probe cạnh ngắn → OpenStroke56 (H191) train sau E170.
 - 2026-12-03: F295 E168 (v53) xong: H188 vùng xám (object thiếu cạnh 0,104, POLY 0,9075 thấp nhất; vạch ô đỗ xe hết @0,95 nhưng nan miệng gió 0875 tăng ở ngưỡng thấp). Giữ E166 dùng thực tế; E168 làm đối chứng E169.
 - 2026-12-03: F293 probe chuỗi vẽ (trần +0,009 F2 nét), OpenStroke55 (H190) để train sau E169; phát hiện refiner v51–v54 không truyền gradient loss chính về thân khi train.
 - 2026-12-03: F290 E167 vùng xám (thiếu cạnh 0,098; vạch ô đỗ xe @0,95 hết; ngưỡng thấp tăng nét thừa OOD); tắt đo compile cuối run. F291 OpenStroke54 (H189) để train sau E168.

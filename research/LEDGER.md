@@ -2378,4 +2378,10 @@ Tăng cường cắt / gộp nét (E139 / H158) đưa vào thẻ OpenStroke39 §
   - POLY chọn theo hậu kỳ (TTA ×8): best @0,50 0,9075 (GT5 0,9379, VW8 0,8851) — thấp nhất trong ba bản (E166 0,9133, E167 0,9103). Theo `epochs/` (TTA ×1): đỉnh 0,9065, phẳng từ epoch 2.
   - OOD mù: PDF ghép `bg_FP` 17 pt @0,95 / 17 @0,90 / 1.402 @0,50 (vạch kẻ ô đỗ xe giảm mạnh so với E166 2.066 / E167 3.716); 0875 `EAG` 273 @0,95 / 1.226 @0,90 / 4.484 @0,50 (tăng); 9062 sạch.
   - H188: vùng xám (không đạt, không chạm bác bỏ). Bản dùng thực tế giữ E166. E168 là đối chứng của E169 (mức đạt H189 tương ứng ghi trong `docs/OPENSTROKE54.md`). Thời gian train nhanh nhất (1,38 h / 15 ep).
+- **F296 — Kết quả E169 (OpenStroke54, `F:/Downloads/e169_os54_hvac_bgguard`, 15 ep, 1,37 h, best = ep8, last = ep15; H189) và hướng OpenStroke56 (2026-12-03):**
+  - Val13: F2 nét TTA ×8 **0,957** best @0,85 (GT5 0,950, VW8 0,964; cao nhất từ trước), last 0,9543; P @0,5 0,877 (E168 0,858). Object model strokes / mx / 6cls 0,863 / 0,892 / 0,880.
+  - Object thiếu cạnh @0,95: 0,104 (best) / 0,108 (last). POLY chọn theo hậu kỳ last @0,50 0,9097 (E168 0,9075, E166 0,9133).
+  - OOD @ ngưỡng chọn (last @0,5): PDF ghép 2.149 pt, 0875 `EAG` 4.744 pt (E168 1.402 / 4.484); best @0,5 3.824 / 4.882; @0,95 last 2 / 628, best 0 / 1.035. **H189 bác bỏ** (nét thừa OOD +17 %). Hai checkpoint cùng run lệch 1,8 lần trên PDF ghép @0,5: tiêu chí OOD theo một checkpoint nhiễu.
+  - **Probe cạnh ngắn** (`research/probes/short_member_probe.py`): nét ống trong object ≥ 2 nét, nét ngắn (< 0,35 × nét dài nhất của object) = 34,3 % số nét train, 24,5 % trọng số BCE √(L+1), 12,5 % chiều dài. Val13 E169 last @0,5: recall nét ngắn 0,690 (1.831 nét), nét dài 0,957 (2.784). Đây là phần còn lại của object thiếu cạnh mà bốn bản cứu nét theo liên kết (v51–v54) không đổi được.
+  - **OpenStroke56** = v54 + `obj_complete` (soft-min logit các nét của mỗi object GT về "ống", mỗi object cùng trọng số; áp vào logit stage-1 — đường duy nhất vào thân, F293 — và logit cuối). Không thêm tham số. Thẻ `docs/OPENSTROKE56.md`, H191, test `tests/test_os56.py` 3 test, chạy thử vòng train trên dữ liệu tổng hợp.
 

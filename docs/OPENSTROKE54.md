@@ -97,4 +97,24 @@ Cần thấy trong log:
 
 ## 6. Kết quả thật
 
-Chưa chạy.
+**E169 (`F:/Downloads/e169_os54_hvac_bgguard`, 15 epoch, 1,37 h; best = epoch 8, last = epoch 15; H189).** Đối chứng E168 (v53). Val13; POLY chọn
+theo luật vùng phẳng F288 trên điểm TTA ×8; OOD mù (`tools/eval_ood_hvac.py`).
+
+| | E166 | E168 (v53) | **E169 (v54)** |
+|---|---|---|---|
+| F2 nét Val13 (TTA ×8) | 0,9543 | 0,953 | **0,957** best @0,85 (GT5 0,950, VW8 0,964); last 0,9543 |
+| P @0,5 | — | 0,858 | 0,877 |
+| Object model strokes / mx / 6cls | 0,874 / 0,893 / 0,882 | 0,852 / 0,888 / 0,875 | 0,863 / 0,892 / 0,880 |
+| Object thiếu cạnh @0,95 | 0,105 | 0,104 | 0,104 (best) / 0,108 (last) |
+| POLY (chọn theo hậu kỳ) | 0,9133 | 0,9075 | 0,9097 (last @0,50; đỉnh vùng phẳng 0,9105) |
+| PDF ghép `bg_FP` @ ngưỡng chọn | 2.122 | 1.402 | **2.149** (best @0,5: 3.824) |
+| 0875 `EAG` @ ngưỡng chọn | 2.073 | 4.484 | **4.744** (best @0,5: 4.882) |
+| PDF ghép / 0875 `bg_FP` @0,95 | 2.066 / 0 | 17 / 273 | 2 / 628 (best 0 / 1.035) |
+| `duct_R` PDF ghép / 0875 @ ngưỡng chọn | 0,446 / 0,661 | 0,462 / 0,655 | 0,463 / 0,661 |
+
+- **H189 theo tiêu chí ghi trước: bác bỏ.** Nét thừa OOD ở ngưỡng chọn (PDF ghép + nan miệng gió 0875) 6.893 pt so với 5.886 pt của E168, tăng 17 % (cần giảm ≥ 50 %;
+  bác bỏ khi giảm < 20 %). POLY, object thiếu cạnh và `duct_R` trong ngưỡng cho phép.
+- Mẫu âm ô đỗ xe tổng hợp và cặp nền–nền không chuyển được sang vạch kẻ ô đỗ xe / nan miệng gió thật ở ngưỡng thấp. Ở 0,95 vạch ô đỗ xe vẫn sạch (0–2 pt) như E168.
+- Hai checkpoint của cùng run lệch nhau 1,8 lần về nét thừa PDF ghép ở 0,5 (best 3.824 so với last 2.149): một con số OOD trên một trang dao động mạnh giữa
+  các epoch, nên tiêu chí OOD theo một checkpoint là thước đo nhiễu.
+- Điểm cộng: F2 nét cao nhất từ trước (0,957), P ở ngưỡng 0,5 tăng 0,019 so với E168. Bản dùng thực tế vẫn giữ E166 (POLY cao nhất).

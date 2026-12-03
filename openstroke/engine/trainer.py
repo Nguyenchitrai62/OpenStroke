@@ -1066,10 +1066,10 @@ class Trainer:
                 extra["edge_style"] = True
             for ok48 in ("path_conv", "ep_img", "edge_geo_v2", "edge_evol", "style_global", "topo_diffuse",
                          "poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate",
-                         "exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order"):
+                         "exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete"):
                 if getattr(c, ok48, False) and not cfg.get(ok48):
                     extra[ok48] = True
-            if any(getattr(c, k51, False) for k51 in ("exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order")):
+            if any(getattr(c, k51, False) for k51 in ("exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete")):
                 for k49 in ("poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate"):
                     if cfg.get(k49) and not getattr(c, k49, False):
                         extra[k49] = False
@@ -1167,6 +1167,7 @@ class Trainer:
                       contact_links=bool(getattr(c, "contact_links", False)),
                       aff_bg_pairs=bool(getattr(c, "aff_bg_pairs", False)),
                       draw_order=bool(getattr(c, "draw_order", False)),
+                      obj_complete=bool(getattr(c, "obj_complete", False)),
                       style_drop_p=float(getattr(c, "style_drop_p", 0.30) if getattr(c, "style_drop_p", None) is not None else 0.30),
                       belief_mask_p=float(getattr(c, "belief_mask_p", 0.50) if getattr(c, "belief_mask_p", None) is not None else 0.50),
                       stroke_classes=max(int(getattr(c, "stroke_classes", 1) or 1), 1),
@@ -1414,6 +1415,11 @@ class Trainer:
             cols = cols + ["s1"]
         if l1_aff_w > 0:
             cols = cols + ["aff"]
+        oc_w = 0.0
+        if mae_ratio <= 0 and bool(getattr(model, "obj_complete", False)):   # OpenStroke56 (F296 / H191)
+            from ..models.openstroke56 import OBJ_COMPLETE_W, object_completeness_loss
+            oc_w = OBJ_COMPLETE_W
+            cols = cols + ["oc"]
         if mae_ratio > 0:
             self.say(f"pretrain masked shapes: {mae_ratio:.0%} of tokens hidden, recon of their features (labels unused)")
         pr_masks = _plan_region_masks(val_pages, Path(c.data) if getattr(c, "data", None) else None) if (getattr(c, "protocol", None) or {}).get("report_cohorts") else {}
@@ -1566,6 +1572,13 @@ class Trainer:
                                                 z0=model.last_stage1_logit if getattr(model, "aff_bg_pairs", False) else None)
                         total = total + l1_aff_w * laff
                         parts = {**parts, "aff": laff}
+                    if oc_w > 0:   # OpenStroke56: final logit + stage-1 logit (the trunk's only path, F293)
+                        loc = object_completeness_loss(logits, b)
+                        z0s = getattr(model, "last_stage1_logit", None)
+                        if z0s is not None:
+                            loc = loc + object_completeness_loss(z0s, b)
+                        total = total + oc_w * loc
+                        parts = {**parts, "oc": loc}
                     img = getattr(model, "img", None)
                     if aux_w > 0 and img is not None and img.last_aux is not None:
                         la = aux_loss(*img.last_aux)

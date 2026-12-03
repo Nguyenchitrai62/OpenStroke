@@ -1500,7 +1500,8 @@ One factor on E128, original e12 GT19/5. Preserve the raw IoU >= .50 positive ta
 - Bằng chứng (F290): ở ngưỡng chọn theo hậu kỳ, E166 / E167 nhặt 2,1–3,7k pt vạch kẻ ô đỗ xe (PDF ghép) và 2,1–3,7k pt nan miệng gió (0875); ở 0,95 chỉ 0–280 pt. Loss liên kết v51–v53 chưa từng có đích cho liên kết nền–nền.
 - Biến so với E168 (v53, cùng công thức): `aff_bg_pairs` (liên kết nền–nền có điểm stage-1 ≥ 0,5 ở một đầu, đích 0) + `neg_parking` 0,35 (dãy ô đỗ xe tổng hợp cùng kiểu nét ống). Ablation sau: chỉ `aff_bg_pairs`.
 - Đạt: nét thừa OOD (PDF ghép + 0875) ở ngưỡng chọn giảm ≥ 50 % so với E168; POLY ≥ E168 − 0,005; object thiếu cạnh ≤ E168 + 0,005; `duct_R` giảm ≤ 0,02.
-- Bác bỏ: nét thừa OOD giảm < 20 %, HOẶC POLY < E168 − 0,010, HOẶC `duct_R` giảm > 0,04. Chưa chạy GPU.
+- Bác bỏ: nét thừa OOD giảm < 20 %, HOẶC POLY < E168 − 0,010, HOẶC `duct_R` giảm > 0,04.
+- **Kết quả E169 (F296): bác bỏ.** Nét thừa OOD ở ngưỡng chọn 6.893 pt so với 5.886 pt của E168 (+17 %); POLY 0,9097 (E168 0,9075), object thiếu cạnh 0,104, F2 nét 0,957 (cao nhất), `duct_R` giữ.
 
 ## H190 (OpenStroke55 / E170 — ngữ cảnh thứ tự vẽ trong thân: attention theo `seqno` + gộp chuỗi vẽ cùng kiểu nét, 2026-12-03, ghi trước GPU; `docs/OPENSTROKE55.md`)
 
@@ -1508,3 +1509,11 @@ One factor on E128, original e12 GT19/5. Preserve the raw IoU >= .50 positive ta
 - Biến so với E169 (v54, cùng công thức): khối `DrawOrderContext` khởi tạo 0 giữa U-Net và khối đồ thị.
 - Đạt: F2 nét ≥ E169 + 0,002 và object thiếu cạnh ≤ E169 − 0,005; POLY ≥ E169; nét thừa OOD ≤ E169 × 1,2.
 - Bác bỏ: F2 nét < E169 − 0,002, HOẶC object thiếu cạnh > E169 + 0,005, HOẶC POLY < E169 − 0,005. Vùng xám = không tác dụng, dừng hướng. Chưa chạy GPU.
+
+## H191 (OpenStroke56 / E171 — loss đủ cạnh object, 2026-12-03, ghi trước GPU; `docs/OPENSTROKE56.md`)
+
+- Bằng chứng (F296): object thiếu cạnh 0,098–0,108 ở mọi bản v51–v54; cạnh ngắn (< 0,35 × cạnh dài nhất của object) chỉ được bắt 0,690 so với cạnh dài 0,957 (E169 last @0,5, theo số nét); cạnh ngắn chiếm 34 % số nét ống trong object nhiều cạnh nhưng 12,5 % chiều dài, loss theo chiều dài gần như không thấy chúng.
+- Biến so với E169 (v54, cùng mạng và công thức): `obj_complete` — mỗi object GT ≥ 2 nét trong cửa sổ, soft-min logit các nét (tau 0,5) đẩy về "ống", mỗi object cùng trọng số, hệ số 0,25, áp vào logit stage-1 và logit cuối.
+- Đạt: recall cạnh ngắn @0,5 ≥ 0,75 và object thiếu cạnh @0,95 ≤ 0,094; POLY ≥ E169 − 0,003; F2 nét ≥ 0,954; nét thừa OOD ở ngưỡng chọn ≤ 1,3 × E169.
+- Bác bỏ: recall cạnh ngắn < 0,72, HOẶC object thiếu cạnh > 0,104, HOẶC POLY < E169 − 0,005. Chưa chạy GPU.
+
