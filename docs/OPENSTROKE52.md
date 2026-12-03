@@ -108,8 +108,8 @@ phân loại khối theo nét của E167 (`openstroke calibrate`), không phải
 Fitness trong log chỉ dùng để theo dõi. Chọn epoch, chọn ngưỡng và so sánh giữa các bản đều theo **F2 polygon sau hậu kỳ** (`POLY`,
 `faces_first_hybrid` + `models/hvac_faces.joblib`, đúng thứ app trả ra):
 
-1. Trainer bản ≥ 0.52.3 lưu mỗi epoch `fold0/epochs/epNN_deploy.pt` + `val_epNN.npz` (TTA ×1, khoảng 45 MB / epoch). Tắt bằng
-   `OPENSTROKE_SAVE_EPOCHS=0`.
+1. Trainer bản ≥ 0.52.3 lưu `fold0/epochs/epNN_deploy.pt` + `val_epNN.npz` (TTA ×1, khoảng 45 MB / epoch). Từ F292 chỉ lưu ở nửa sau
+   của run (nửa đầu không được chọn best do cơ chế bảo vệ warm-up). Tắt bằng `OPENSTROKE_SAVE_EPOCHS=0`.
 2. Sau khi train, ở máy: `py -3.12 tools/select_by_product.py <run> --data datasets/e13_v7_clean`. Công cụ chấm mọi epoch ở các ngưỡng
    0,5–0,95, chọn cặp (epoch, ngưỡng) có POLY 13 trang cao nhất, ghi `fold0/product.json` và `fold0/product_deploy.pt` (đã đặt
    ngưỡng). App dùng `product_deploy.pt`.
