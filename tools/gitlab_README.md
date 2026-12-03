@@ -5,7 +5,7 @@ Thư viện phân loại nét vector từ lệnh vẽ PDF bản vẽ CAD. Đầu
 **Thiết kế tách biệt cho triển khai dịch vụ (giống OpenOBB):**
 - **Không cần truyền hệ (`mode`) khi suy luận:** model đọc thuần lệnh vẽ vector; loại nét cần bóc hoàn toàn do dữ liệu huấn luyện quyết định (HVAC, FIRE, PLUMBING hay bộ dữ liệu tuỳ biến đều dùng chung một API).
 - **Trả kết quả raw, hậu kỳ tách thành module riêng:** `OpenStroke.predict(...)` chỉ nạp model, suy luận và trả kết quả raw (không import hay chạy bất kỳ logic hậu kỳ nào), thuận tiện host độc lập từng model thành microservice.
-- Không dùng Ultralytics; không import PyMuPDF (AGPL). Kiến trúc mới nhất: **`openstroke53`** (`openstroke52` với khối cứu nét đọc thêm liên kết chạm 2,5 pt và thứ tự vẽ, chờ train GPU), **`openstroke52`** (`openstroke51` với kênh cứu nét theo khe đầu nét mọi kiểu nét + che nét ngắn khi train, chờ train GPU), **`openstroke51`** (thân sạch `openstroke48` + khôi phục đầu mút thật + GAT 2 đầu mút theo `layer_1` trực quan + tương đồng hình thái không confirmation bias + tinh chỉnh belief lặp `K=6`, 0 PDF layer, chờ train GPU) và **`openstroke49`** (công thức `OpenStroke50`: đầu vào không mất thông tin + `ribbon_aug`). Kiến trúc nền: **`openstroke46`** — **một kiến trúc vector+ảnh phổ quát duy nhất** (`PTv3 U-Net + CADStemV2 2048px + 4-layer edge_style GAT + 18D graph_topo_uni`) với **đầu ra động theo dữ liệu huấn luyện** (tự nhận nhị phân hoặc `K` lớp bất kỳ + `class_names` từ `manifest.json`, hỗ trợ chuyển giao trọng số xuyên hệ; preset FIRE 3 lớp là **`openstroke47`**). Checkpoint `openstroke48` / `openstroke49` / `openstroke51` / `openstroke52` / `openstroke53` nạp trực tiếp (`model=<.pt>`).
+- Không dùng Ultralytics; không import PyMuPDF (AGPL). Kiến trúc mới nhất: **`openstroke54`** (`openstroke53` + loss liên kết có cặp nền–nền + mẫu âm dãy ô đỗ xe, chờ train GPU), **`openstroke53`** (`openstroke52` với khối cứu nét đọc thêm liên kết chạm 2,5 pt và thứ tự vẽ, chờ train GPU), **`openstroke52`** (`openstroke51` với kênh cứu nét theo khe đầu nét mọi kiểu nét + che nét ngắn khi train, chờ train GPU), **`openstroke51`** (thân sạch `openstroke48` + khôi phục đầu mút thật + GAT 2 đầu mút theo `layer_1` trực quan + tương đồng hình thái không confirmation bias + tinh chỉnh belief lặp `K=6`, 0 PDF layer, chờ train GPU) và **`openstroke49`** (công thức `OpenStroke50`: đầu vào không mất thông tin + `ribbon_aug`). Kiến trúc nền: **`openstroke46`** — **một kiến trúc vector+ảnh phổ quát duy nhất** (`PTv3 U-Net + CADStemV2 2048px + 4-layer edge_style GAT + 18D graph_topo_uni`) với **đầu ra động theo dữ liệu huấn luyện** (tự nhận nhị phân hoặc `K` lớp bất kỳ + `class_names` từ `manifest.json`, hỗ trợ chuyển giao trọng số xuyên hệ; preset FIRE 3 lớp là **`openstroke47`**). Checkpoint `openstroke48` / `openstroke49` / `openstroke51` / `openstroke52` / `openstroke53` / `openstroke54` nạp trực tiếp (`model=<.pt>`).
 
 ---
 
@@ -166,7 +166,7 @@ Train trên GPU, cú pháp `key=value` (hoặc `OpenStroke("openstroke46").train
 
 | `model=` | Nghĩa |
 |---|---|
-| `openstroke53` / `openstroke52` / `openstroke51` / `openstroke49` / `openstroke48` / `openstroke46` / `openstroke47` (hoặc `openstroke28`…`openstroke45`) | Kiến trúc theo version, kèm công thức train mặc định, khởi tạo mới |
+| `openstroke54` / `openstroke53` / `openstroke52` / `openstroke51` / `openstroke49` / `openstroke48` / `openstroke46` / `openstroke47` (hoặc `openstroke28`…`openstroke45`) | Kiến trúc theo version, kèm công thức train mặc định, khởi tạo mới |
 | `<file>.pt` | Fine-tune: kế thừa kiến trúc & công thức từ checkpoint, cờ dòng lệnh thắng |
 
 ```bash
@@ -192,6 +192,7 @@ openstroke train \
 
 | `model=` | Ý chính | Tài liệu |
 |---|---|---|
+| **`openstroke54`** *(chờ GPU `E169`)* | `openstroke53` + loss liên kết có cặp nền–nền + mẫu âm dãy ô đỗ xe khi train | [OPENSTROKE54](docs/OPENSTROKE54.md) |
 | **`openstroke53`** *(chờ GPU `E168`)* | `openstroke52` với khối cứu nét đọc thêm liên kết chạm 2,5 pt và thứ tự vẽ; thân giữ đồ thị liên kết cũ | [OPENSTROKE53](docs/OPENSTROKE53.md) |
 | **`openstroke52`** *(chờ GPU `E167`)* | `openstroke51` với kênh cứu nét theo khe đầu nét (đầu nét nằm trên nét kia, mọi kiểu nét) + che nét ngắn của object khi train; tính lại khi backward cho các khối trên liên kết | [OPENSTROKE52](docs/OPENSTROKE52.md) |
 | **`openstroke51`** *(chờ GPU `E166`)* | Thân sạch `openstroke48` + khôi phục đầu mút thật + GAT 2 đầu mút riêng theo `layer_1` trực quan (màu + độ dày + kiểu vẽ, 0 PDF layer) + `Layer1AffinityNet` không confirmation bias + bộ tinh chỉnh belief lặp `K=6` (`BeliefMasking`) | [OPENSTROKE51](docs/OPENSTROKE51.md) |

@@ -1493,3 +1493,10 @@ One factor on E128, original e12 GT19/5. Preserve the raw IoU >= .50 positive ta
 - Biến so với E166 / E167 (cùng công thức, khởi tạo E155, 15 ep, `e13_v7_clean`): khối cứu nét v51 / v52 đọc đồ thị đầy đủ (bit 16 chạm, bit 32 thứ tự vẽ), mạng liên kết biết 64 loại liên kết; thân chỉ thấy kind g3. Ablation sau: chỉ liên kết chạm.
 - Đạt: object thiếu cạnh ≤ 0,090 và thấp hơn E166 ≥ 0,010; POLY (chọn theo hậu kỳ) ≥ 0,908; F2 nét ≥ 0,947; `bg_FP` PDF ghép ≤ 2.500 pt.
 - Bác bỏ: object thiếu cạnh ≥ E166, HOẶC POLY < 0,903, HOẶC F2 nét < 0,940, HOẶC `bg_FP` PDF ghép > 4.000 pt. Chưa chạy GPU.
+
+## H189 (OpenStroke54 / E169 — chặn độ tin cậy lan trên nền: cặp nền–nền trong loss liên kết + mẫu âm dãy ô đỗ xe, 2026-12-03, ghi trước GPU; `docs/OPENSTROKE54.md`)
+
+- Bằng chứng (F290): ở ngưỡng chọn theo hậu kỳ, E166 / E167 nhặt 2,1–3,7k pt vạch kẻ ô đỗ xe (PDF ghép) và 2,1–3,7k pt nan miệng gió (0875); ở 0,95 chỉ 0–280 pt. Loss liên kết v51–v53 chưa từng có đích cho liên kết nền–nền.
+- Biến so với E168 (v53, cùng công thức): `aff_bg_pairs` (liên kết nền–nền có điểm stage-1 ≥ 0,5 ở một đầu, đích 0) + `neg_parking` 0,35 (dãy ô đỗ xe tổng hợp cùng kiểu nét ống). Ablation sau: chỉ `aff_bg_pairs`.
+- Đạt: nét thừa OOD (PDF ghép + 0875) ở ngưỡng chọn giảm ≥ 50 % so với E168; POLY ≥ E168 − 0,005; object thiếu cạnh ≤ E168 + 0,005; `duct_R` giảm ≤ 0,02.
+- Bác bỏ: nét thừa OOD giảm < 20 %, HOẶC POLY < E168 − 0,010, HOẶC `duct_R` giảm > 0,04. Chưa chạy GPU.

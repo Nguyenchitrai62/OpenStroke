@@ -392,8 +392,13 @@ Lưu ý F45: số pipeline đã qua logic hậu kỳ của AI_Takeoff; số mặ
   chạm 2,5 pt (bit 16) và thứ tự vẽ ±2 (bit 32); thân giữ đồ thị g3 (`trunk_emask`). Probe: cạnh bị sót nối được tới cạnh đã chọn 63 % (g3) → 81 %
   (gộp). Đồ thị `contact` cache `*.graph.g5c1.npz`. Thẻ `docs/OPENSTROKE53.md`, test `tests/test_os53.py`. Chờ E167 xong rồi user chạy E168 (15 epoch).
 
+- [ ] **OpenStroke54 / E169 (2026-12-03, F291, H189):** v53 + cặp nền–nền trong loss liên kết (`aff_bg_pairs`) + mẫu âm dãy ô đỗ xe
+  (`neg_parking` 0,35), nhắm nét thừa lan trên nền ở bản vẽ lạ khi chạy ngưỡng thấp. Thẻ `docs/OPENSTROKE54.md`, test `tests/test_os54.py`.
+  User train ngay sau E168 trong cùng phiên Colab.
+
 ## 9. Nhật ký
 
+- 2026-12-03: F290 E167 vùng xám (thiếu cạnh 0,098; vạch ô đỗ xe @0,95 hết; ngưỡng thấp tăng nét thừa OOD); tắt đo compile cuối run. F291 OpenStroke54 (H189) để train sau E168.
 - 2026-12-03: F288 chọn epoch / ngưỡng theo F2 sau hậu kỳ (`tools/select_by_product.py`, trainer lưu mọi epoch; E166 best @0,70 POLY 0,9133). F289 OpenStroke53 (liên kết chạm 2,5 pt + thứ tự vẽ cho khối cứu nét), H188. Chờ E167 / E168.
 - 2026-12-03: F285–F287 probe hướng vector (trần thấp), chế độ recompute nhẹ, lưới ngưỡng tới 0,99, OOD theo ngưỡng checkpoint; E166 xong: Val13 / object tốt nhất, PDF ghép nhặt vạch kẻ ô đỗ xe (H185 bác bỏ theo một tiêu chí OOD). E167 đang train.
 - 2026-12-03: F284 E166 (v51) OOM: sửa VRAM bằng tính lại khi backward (11,55 → 3,39 GiB / cửa sổ, cùng toán học); probe object thiếu cạnh (cổng v51 chạm 16–19 % cạnh bị sót); OpenStroke52 (kênh khe đầu nét mọi kiểu nét + che nét ngắn), thẻ `docs/OPENSTROKE52.md`, H187. Chờ log GPU E167 / E166r.

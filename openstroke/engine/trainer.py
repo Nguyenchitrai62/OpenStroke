@@ -1066,10 +1066,10 @@ class Trainer:
                 extra["edge_style"] = True
             for ok48 in ("path_conv", "ep_img", "edge_geo_v2", "edge_evol", "style_global", "topo_diffuse",
                          "poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate",
-                         "exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links"):
+                         "exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs"):
                 if getattr(c, ok48, False) and not cfg.get(ok48):
                     extra[ok48] = True
-            if any(getattr(c, k51, False) for k51 in ("exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links")):
+            if any(getattr(c, k51, False) for k51 in ("exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs")):
                 for k49 in ("poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate"):
                     if cfg.get(k49) and not getattr(c, k49, False):
                         extra[k49] = False
@@ -1165,6 +1165,7 @@ class Trainer:
                       l1_belief_v51=bool(getattr(c, "l1_belief_v51", False)),
                       contact_v52=bool(getattr(c, "contact_v52", False)),
                       contact_links=bool(getattr(c, "contact_links", False)),
+                      aff_bg_pairs=bool(getattr(c, "aff_bg_pairs", False)),
                       style_drop_p=float(getattr(c, "style_drop_p", 0.30) if getattr(c, "style_drop_p", None) is not None else 0.30),
                       belief_mask_p=float(getattr(c, "belief_mask_p", 0.50) if getattr(c, "belief_mask_p", None) is not None else 0.50),
                       stroke_classes=max(int(getattr(c, "stroke_classes", 1) or 1), 1),
@@ -1297,11 +1298,12 @@ class Trainer:
                       paste_mode=str(getattr(c, "paste_mode", "region") or "region"),
                       sparse_bg=float(getattr(c, "sparse_bg", 0.0) or 0.0),
                       neg_boxes=float(getattr(c, "neg_boxes", 0.0) or 0.0),
+                      neg_parking=float(getattr(c, "neg_parking", 0.0) or 0.0),
                       rot_free=float(getattr(c, "rot_free", 0.0) or 0.0),
                       ribbon_aug=float(getattr(c, "ribbon_aug", 0.0) or 0.0),
                       heavy_pen=float(getattr(c, "heavy_pen", 0.0) or 0.0))
         gpu_batch = (use_gpu_batch(c, device) and getattr(model, "piece", None) is None
-                     and aug.sparse_bg <= 0 and aug.neg_boxes <= 0 and aug.rot_free <= 0
+                     and aug.sparse_bg <= 0 and aug.neg_boxes <= 0 and aug.neg_parking <= 0 and aug.rot_free <= 0
                      and aug.ribbon_aug <= 0 and aug.heavy_pen <= 0)   # pieces / sparse_bg / neg_boxes / rot_free run in numpy (data.augment)
         co = float(getattr(c, "coincide", 0) or 0)
         clean_iso = bool(getattr(c, "viewer_clean_iso", False))
@@ -1559,7 +1561,8 @@ class Trainer:
                     if l1_aff_w > 0:
                         from ..models.openstroke51 import l1_affinity_loss
 
-                        laff = l1_affinity_loss(getattr(model, "last_l1_affinity", None), b)
+                        laff = l1_affinity_loss(getattr(model, "last_l1_affinity", None), b,
+                                                z0=model.last_stage1_logit if getattr(model, "aff_bg_pairs", False) else None)
                         total = total + l1_aff_w * laff
                         parts = {**parts, "aff": laff}
                     img = getattr(model, "img", None)

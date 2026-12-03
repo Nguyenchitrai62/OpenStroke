@@ -1041,6 +1041,8 @@ class Layer1AffinityNet(nn.Module):
 def l1_affinity_loss(
     last_l1_affinity: tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor] | None,
     b: dict,
+    z0: torch.Tensor | None = None,
+    bg_hard_thr: float = 0.5,
 ) -> torch.Tensor:
     """Automatic foreground-boundary affinity loss with 2x focus on same-``layer_1`` edges (0 extra labels!).
 
@@ -1061,6 +1063,11 @@ def l1_affinity_loss(
         m = m & (b["lw"].reshape(B * N) > 0)
     yi, yj = y[i0], y[j0]
     active = m[i0] & m[j0] & (yi | yj)
+    if z0 is not None and z0.ndim == 2:
+        # OpenStroke54 (F291): background-background links where the stage-1 score of either end is already high get target 0, so
+        # belief does not spread along runs of background lines (parking stripes, grille slats) that the model starts to pick
+        hi = torch.sigmoid(z0.detach().float()).reshape(B * N) >= bg_hard_thr
+        active = active | (m[i0] & m[j0] & ~yi & ~yj & (hi[i0] | hi[j0]))
     gl = aff_logit[active].float()
     tgt = (yi[active] & yj[active]).float()
     w_e = torch.where(same_l1[active], torch.full_like(tgt, 2.0), torch.ones_like(tgt))
