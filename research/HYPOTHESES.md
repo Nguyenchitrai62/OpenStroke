@@ -1492,7 +1492,8 @@ One factor on E128, original e12 GT19/5. Preserve the raw IoU >= .50 positive ta
 - Bằng chứng (F289): cạnh bị sót của object thiếu cạnh (E166) nối tới cạnh đã chọn cùng object: g3 63 %, chạm 2,5 pt 72 %, thứ tự vẽ 34 %, gộp 81 %. Thêm liên kết vào thân từng bị bác (E146 / E147).
 - Biến so với E166 / E167 (cùng công thức, khởi tạo E155, 15 ep, `e13_v7_clean`): khối cứu nét v51 / v52 đọc đồ thị đầy đủ (bit 16 chạm, bit 32 thứ tự vẽ), mạng liên kết biết 64 loại liên kết; thân chỉ thấy kind g3. Ablation sau: chỉ liên kết chạm.
 - Đạt: object thiếu cạnh ≤ 0,090 và thấp hơn E166 ≥ 0,010; POLY (chọn theo hậu kỳ) ≥ 0,908; F2 nét ≥ 0,947; `bg_FP` PDF ghép ≤ 2.500 pt.
-- Bác bỏ: object thiếu cạnh ≥ E166, HOẶC POLY < 0,903, HOẶC F2 nét < 0,940, HOẶC `bg_FP` PDF ghép > 4.000 pt. Chưa chạy GPU.
+- Bác bỏ: object thiếu cạnh ≥ E166, HOẶC POLY < 0,903, HOẶC F2 nét < 0,940, HOẶC `bg_FP` PDF ghép > 4.000 pt.
+- **Kết quả E168 (F295): vùng xám.** Object thiếu cạnh 0,104 (E166 0,105), POLY 0,9075, F2 nét 0,953, `bg_FP` PDF ghép 1.402 pt @0,50 (17 pt @0,95); nan miệng gió 0875 4.484 pt @0,50. Không đạt, không chạm bác bỏ. Giữ E166.
 
 ## H189 (OpenStroke54 / E169 — chặn độ tin cậy lan trên nền: cặp nền–nền trong loss liên kết + mẫu âm dãy ô đỗ xe, 2026-12-03, ghi trước GPU; `docs/OPENSTROKE54.md`)
 

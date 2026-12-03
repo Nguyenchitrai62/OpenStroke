@@ -117,6 +117,29 @@ ngưỡng đã chọn.
 
 ## 6. Kết quả thật
 
+**Kết quả cuối E168 (`F:/Downloads/e168_os53_hvac_vecrel`, 15 epoch, 1,38 h; best = last = epoch 15; H188).** So với E166 (v51, 15 epoch, 2,40 h)
+và E167 (v52, 10 epoch). Val13; POLY = F2 polygon sau hậu kỳ (`faces_first_hybrid`), chọn theo luật vùng phẳng F288 trên điểm TTA ×8.
+
+| | E166 | E167 | **E168** |
+|---|---|---|---|
+| F2 nét (TTA ×8, ngưỡng tốt nhất) | 0,9543 | 0,9513 | 0,953 (@0,90) |
+| F2 nét GT5 / VW8 | 0,940 / 0,963 | 0,942 / 0,959 | 0,945 / 0,959 |
+| Object chỉ model strokes / mx / 6cls | 0,874 / 0,893 / 0,882 | 0,859 / 0,884 / 0,879 | 0,852 / 0,888 / 0,875 |
+| 6cls GT5 / VW8 | 0,897 / 0,871 | 0,904 / 0,861 | 0,894 / 0,861 |
+| **Object thiếu cạnh @0,95** | 0,105 | 0,098 | **0,104** |
+| **POLY (chọn theo hậu kỳ)** | 0,9133 (best @0,70) | 0,9103 (last @0,50) | **0,9075** (best @0,50; GT5 0,9379, VW8 0,8851) |
+| PDF ghép `bg_FP` @0,95 / @ ngưỡng chọn | 2.066 / 2.122 | 280 / 3.716 | **17 / 1.402** |
+| 0875 `EAG` @0,95 / @ ngưỡng chọn | 0 / 2.073 | 190 / 3.691 | 273 / **4.484** |
+| `duct_R` PDF ghép / 0875 @ ngưỡng chọn | 0,446 / 0,661 | 0,464 / 0,662 | 0,462 / 0,655 |
+| Thời gian | 2,40 h | 1,61 h (10 ep) | **1,38 h** |
+
+- Chọn epoch từ `epochs/` (TTA ×1): đỉnh POLY 0,9065 (ep15 @0,70), luật vùng phẳng chọn ep08 @0,50 (0,9058); đường POLY phẳng từ epoch 2 tới 15 (0,903–0,9065).
+- Cạnh bị sót của object thiếu cạnh (793): 83 % ngắn, 84 % có đầu nét chạm thân / đầu cạnh đã chọn, 33 % có điểm < 0,03 (model chắc chắn sai), 38 % ≥ 0,3.
+  Liên kết chạm / thứ tự vẽ đã đưa tới gần hết các cạnh này (F289: 81 %), nhưng khối cứu nét không tận dụng được.
+- **H188 theo tiêu chí ghi trước: vùng xám.** Không đạt (object thiếu cạnh 0,104 > 0,090; POLY 0,9075 < 0,908), không chạm bác bỏ (0,104 < 0,105; POLY ≥ 0,903;
+  F2 nét 0,953; `bg_FP` 1.402 pt). Vạch kẻ ô đỗ xe giảm rõ ở mọi ngưỡng, nhưng nan miệng gió 0875 tăng ở ngưỡng thấp và POLY thấp nhất trong ba bản.
+  Bản dùng thực tế giữ E166.
+
 **Log tạm E168 (`e168_os53_hvac_vecrel`, epoch 1–8 / 15, user gửi 2026-12-03).** So cùng epoch với E166 (v51, cũng 15 epoch) và E167
 (v52, 10 epoch nên lịch LR giảm nhanh hơn). Val13, TTA ×1, ngưỡng chọn theo F2 nét.
 

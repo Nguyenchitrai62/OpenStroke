@@ -402,6 +402,7 @@ Lưu ý F45: số pipeline đã qua logic hậu kỳ của AI_Takeoff; số mặ
 
 ## 9. Nhật ký
 
+- 2026-12-03: F295 E168 (v53) xong: H188 vùng xám (object thiếu cạnh 0,104, POLY 0,9075 thấp nhất; vạch ô đỗ xe hết @0,95 nhưng nan miệng gió 0875 tăng ở ngưỡng thấp). Giữ E166 dùng thực tế; E168 làm đối chứng E169.
 - 2026-12-03: F293 probe chuỗi vẽ (trần +0,009 F2 nét), OpenStroke55 (H190) để train sau E169; phát hiện refiner v51–v54 không truyền gradient loss chính về thân khi train.
 - 2026-12-03: F290 E167 vùng xám (thiếu cạnh 0,098; vạch ô đỗ xe @0,95 hết; ngưỡng thấp tăng nét thừa OOD); tắt đo compile cuối run. F291 OpenStroke54 (H189) để train sau E168.
 - 2026-12-03: F288 chọn epoch / ngưỡng theo F2 sau hậu kỳ (`tools/select_by_product.py`, trainer lưu mọi epoch; E166 best @0,70 POLY 0,9133). F289 OpenStroke53 (liên kết chạm 2,5 pt + thứ tự vẽ cho khối cứu nét), H188. Chờ E167 / E168.

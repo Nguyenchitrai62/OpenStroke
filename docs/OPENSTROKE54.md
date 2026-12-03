@@ -49,12 +49,12 @@ trên). Chọn epoch / ngưỡng theo F288. OOD đo ở **ngưỡng đã chọn 
 
 | | E166 | E167 | E168 (v53) | **Kỳ vọng E169 (v54)** |
 |---|---|---|---|---|
-| PDF ghép `bg_FP` @ ngưỡng chọn | 2.122 (@0,70) | 3.716 (@0,50) | chờ | ≤ 50 % của E168, và ≤ 1.500 pt |
-| 0875 `EAG` @ ngưỡng chọn | 2.073 | 3.691 | chờ | ≤ 50 % của E168 |
-| PDF ghép `bg_FP` @0,95 | 2.066 | 280 | chờ | ≤ 500 pt |
-| POLY Val13 (chọn theo hậu kỳ) | 0,9133 | 0,9103 | chờ | ≥ E168 − 0,005 |
-| Object thiếu cạnh | 0,105 | 0,098 | chờ | ≤ E168 + 0,005 |
-| `duct_R` PDF ghép / 0875 @ ngưỡng chọn | 0,446 / 0,661 | 0,464 / 0,662 | chờ | ≥ E168 − 0,02 |
+| PDF ghép `bg_FP` @ ngưỡng chọn | 2.122 (@0,70) | 3.716 (@0,50) | 1.402 (@0,50) | ≤ 50 % của E168, và ≤ 1.500 pt |
+| 0875 `EAG` @ ngưỡng chọn | 2.073 | 3.691 | 4.484 | ≤ 50 % của E168 |
+| PDF ghép `bg_FP` @0,95 | 2.066 | 280 | 17 | ≤ 500 pt |
+| POLY Val13 (chọn theo hậu kỳ) | 0,9133 | 0,9103 | 0,9075 | ≥ E168 − 0,005 |
+| Object thiếu cạnh | 0,105 | 0,098 | 0,104 | ≤ E168 + 0,005 |
+| `duct_R` PDF ghép / 0875 @ ngưỡng chọn | 0,446 / 0,661 | 0,464 / 0,662 | 0,462 / 0,655 | ≥ E168 − 0,02 |
 
 **Đạt H189:**
 - Nét thừa OOD (PDF ghép + 0875) ở ngưỡng chọn giảm ≥ 50 % so với E168.
@@ -66,6 +66,9 @@ trên). Chọn epoch / ngưỡng theo F288. OOD đo ở **ngưỡng đã chọn 
 - Nét thừa OOD giảm < 20 %, HOẶC
 - POLY < E168 − 0,010, HOẶC
 - `duct_R` giảm > 0,04.
+
+Số E168 điền 2026-12-03 (F295). Với E168, mức đạt tương ứng: PDF ghép `bg_FP` @ ngưỡng chọn ≤ 701 pt, 0875 `EAG` ≤ 2.242 pt,
+POLY ≥ 0,9025, object thiếu cạnh ≤ 0,109.
 
 Không nới tiêu chí sau khi có số.
 
