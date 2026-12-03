@@ -837,7 +837,9 @@ def _near_pts_exp(pts_src, xy_m, radius: float = 40.0, tau: float = 8.0):
     in_b = (xy_m[:, 0] >= lo[0]) & (xy_m[:, 0] <= hi[0]) & (xy_m[:, 1] >= lo[1]) & (xy_m[:, 1] <= hi[1])
     if not in_b.any():
         return out
-    tree = cKDTree(pts_src)
+    # F297: pages with thousands of coincident small fills (2D.pdf) made the tree build recurse until a Windows stack overflow;
+    # duplicates do not change any nearest distance, so build on the unique points (balanced_tree=False: sliding midpoint, no median sort)
+    tree = cKDTree(np.unique(np.asarray(pts_src, np.float64), axis=0), balanced_tree=False)
     q_pts = xy_m[in_b]
     workers = -1 if (get_worker_info() is None and len(q_pts) >= 4096) else 1
     d, _ = tree.query(q_pts, distance_upper_bound=radius, workers=workers)

@@ -118,3 +118,8 @@ theo luật vùng phẳng F288 trên điểm TTA ×8; OOD mù (`tools/eval_ood_h
 - Hai checkpoint của cùng run lệch nhau 1,8 lần về nét thừa PDF ghép ở 0,5 (best 3.824 so với last 2.149): một con số OOD trên một trang dao động mạnh giữa
   các epoch, nên tiêu chí OOD theo một checkpoint là thước đo nhiễu.
 - Điểm cộng: F2 nét cao nhất từ trước (0,957), P ở ngưỡng 0,5 tăng 0,019 so với E168. Bản dùng thực tế vẫn giữ E166 (POLY cao nhất).
+
+**Bổ sung F297 (OOD ở mức object sau hậu kỳ của app, `tools/eval_ood_objects.py`):** user dùng thực tế E169 @0,5 thấy tốt. Ở mức object, hậu kỳ
+lọc khoảng 90 % nét thừa mà tiêu chí H189 đếm: 0875 object thừa E169 last @0,5 19 / 774 pt (E166 @0,7 9 / 446, E166 @0,5 17 / 719); PDF ghép 3 / 2.005 pt
+(2 / 1.336; 3 / 1.658); MB TH4 0 (E166 1); các trang khác 0. Recall object ngang nhau. H189 vẫn bác bỏ theo tiêu chí ghi trước (mức nét), nhưng ở mức
+sản phẩm E169 ≈ E166 trên bản vẽ lạ. Chọn theo TTA ×1 như app: ep13 @0,60, POLY 0,9089 (`product_deploy.pt`).

@@ -405,6 +405,7 @@ Lưu ý F45: số pipeline đã qua logic hậu kỳ của AI_Takeoff; số mặ
 
 ## 9. Nhật ký
 
+- 2026-12-03: F297 OOD mức object sau hậu kỳ của app (`tools/eval_ood_objects.py`): hậu kỳ lọc ~90 % nét thừa mà thước đo nét đếm; E169 ≈ E166 trên bản vẽ lạ (khớp nhận xét user). Sửa lỗi sập cKDTree trên điểm trùng (trang ô tô dày đặc).
 - 2026-12-03: F296 E169 (v54): F2 nét 0,957 cao nhất, POLY 0,9097, H189 bác bỏ (nét thừa OOD +17 %); probe cạnh ngắn → OpenStroke56 (H191) train sau E170.
 - 2026-12-03: F295 E168 (v53) xong: H188 vùng xám (object thiếu cạnh 0,104, POLY 0,9075 thấp nhất; vạch ô đỗ xe hết @0,95 nhưng nan miệng gió 0875 tăng ở ngưỡng thấp). Giữ E166 dùng thực tế; E168 làm đối chứng E169.
 - 2026-12-03: F293 probe chuỗi vẽ (trần +0,009 F2 nét), OpenStroke55 (H190) để train sau E169; phát hiện refiner v51–v54 không truyền gradient loss chính về thân khi train.
