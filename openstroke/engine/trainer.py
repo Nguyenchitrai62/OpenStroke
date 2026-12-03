@@ -1956,7 +1956,10 @@ class Trainer:
         # Deploy speed of best_deploy.pt with torch.compile off vs compile=True (GPU only: CPU compile needs a C++
         # compiler and CPU runs are not trained here). Measured here (val pages loaded), printed as the last lines of
         # the run log by openstroke.train; kept in result.json["deploy_speed"] ("log" = the printed lines).
-        if torch.device(device).type == "cuda" and (out / "best_deploy.pt").exists():
+        # F290 (user 2026-12-03): off by default. compile=True gave 1.00-1.03x on E166 / E167 and the two extra passes over the val
+        # pages slow the end of every run; OPENSTROKE_SPEED_REPORT=1 turns it back on.
+        if (os.environ.get("OPENSTROKE_SPEED_REPORT", "0") == "1" and torch.device(device).type == "cuda"
+                and (out / "best_deploy.pt").exists()):
             from ..speed_report import compile_speed_report
 
             lines: list[str] = []
