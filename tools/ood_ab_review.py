@@ -2,14 +2,10 @@
 
 There is no ground truth on unseen drawings, and the user's verdict ("E169 @0.5 is clearly better in use") comes from looking at them.
 This turns that look into numbers. Both models run exactly as in the app (TTA x1, ``faces_first_hybrid``); objects of A and B are matched
-(same merged class, polygon IoU >= 0.5); every unmatched object is a *disagreement*. ``review`` writes one HTML page with a crop per
-disagreement (A red, B blue, the drawing in grey) and four buttons per crop:
-
-  A đúng (A's object is a real duct object B misses) / B đúng / cả hai sai / không rõ
-
-The page saves the choices as JSON (button "Tải kết quả"). ``score`` reads that JSON and prints, per page and in total: objects only A has
-that are right (A's gains) and wrong (A's false objects), the same for B, and the net preference. Disagreements are usually a few dozen per
-page, so judging a page takes minutes.
+(same merged class, polygon IoU >= 0.5); unmatched objects are disagreements, grouped by place into questions (at most 25 per page). Each
+question shows the same spot twice, side by side (the two models in random order, unnamed; objects green, the differing area in an
+orange dashed box) with three buttons: left better / right better / same. The page saves the answers as JSON ("Tải kết quả"); ``score``
+prints how often each model was judged better (user 2026-12-04: the first per-object layout was too hard to read).
 
     py -3.12 tools/ood_ab_review.py review --a e169=F:/.../best_deploy.pt@0.5 --b e166=F:/.../best_deploy.pt@0.7 --out runs_ood/ab_e169_e166
     py -3.12 tools/ood_ab_review.py score runs_ood/ab_e169_e166/decisions.json
@@ -100,7 +96,8 @@ def disagreements(objs_a, objs_b, iou=0.5):
     return only_a, only_b
 
 
-def _crop_png(segs, box, polys_a, polys_b, focus) -> str:
+def _panel_png(segs, box, polys, own) -> str:
+    """One model's result in ``box``: the drawing in grey, its objects green, the objects only this model draws orange (``own``)."""
     import matplotlib
 
     matplotlib.use("Agg")
@@ -111,16 +108,17 @@ def _crop_png(segs, box, polys_a, polys_b, focus) -> str:
     s = segs.seg
     m = ~((np.maximum(s[:, 0], s[:, 2]) < x0) | (np.minimum(s[:, 0], s[:, 2]) > x1) |
           (np.maximum(s[:, 1], s[:, 3]) < y0) | (np.minimum(s[:, 1], s[:, 3]) > y1))
-    w = max(x1 - x0, 1.0)
-    h = max(y1 - y0, 1.0)
-    fig = plt.figure(figsize=(4.2, 4.2 * h / w if h < 2 * w else 8.4), dpi=110)
+    fig = plt.figure(figsize=(4.0, 4.0), dpi=110)
     ax = fig.add_axes([0, 0, 1, 1])
-    ax.add_collection(LineCollection(s[m].reshape(-1, 2, 2), colors="#9a9a9a", linewidths=0.5))
-    for pg, col, lw in [(p, "#d62728", 1.4) for p in polys_a] + [(p, "#1f77b4", 1.4) for p in polys_b]:
+    ax.add_collection(LineCollection(s[m].reshape(-1, 2, 2), colors="#8c8c8c", linewidths=0.5))
+    for pg in polys:
         xs, ys = pg.exterior.xy
-        ax.plot(xs, ys, color=col, lw=lw, alpha=0.85)
-    xs, ys = focus.exterior.xy
-    ax.fill(xs, ys, color="#ffd400", alpha=0.25)
+        ax.fill(xs, ys, color="#2ca02c", alpha=0.25, lw=0)
+        ax.plot(xs, ys, color="#1b6e1b", lw=1.0)
+    for pg in own:
+        xs, ys = pg.exterior.xy
+        ax.fill(xs, ys, color="#ff7f0e", alpha=0.55, lw=0)
+        ax.plot(xs, ys, color="#c45500", lw=1.6)
     ax.set_xlim(x0, x1)
     ax.set_ylim(y1, y0)
     ax.set_aspect("equal")
@@ -131,24 +129,47 @@ def _crop_png(segs, box, polys_a, polys_b, focus) -> str:
     return base64.b64encode(buf.getvalue()).decode()
 
 
-HTML_HEAD = """<!doctype html><html><head><meta charset="utf-8"><title>A/B review</title><style>
-body{font-family:sans-serif;margin:16px} .card{display:inline-block;vertical-align:top;margin:6px;padding:6px;border:1px solid #ccc;width:470px}
-.card img{width:460px} .b{margin:3px 4px 0 0} .sel{background:#222;color:#fff} h2{margin-top:28px}
+HTML_HEAD = """<!doctype html><html><head><meta charset="utf-8"><title>So sánh hai model</title><style>
+body{font-family:sans-serif;margin:16px;max-width:1000px} .card{margin:14px 0;padding:10px;border:1px solid #ccc}
+.card img{width:440px;border:1px solid #ddd;margin-right:10px} .b{margin:8px 8px 0 0;padding:8px 14px;font-size:15px}
+.sel{background:#222;color:#fff} .n{color:#666}
 </style></head><body>
-<h1>So sánh A (đỏ) với B (xanh)</h1><p>Mỗi ô là một object chỉ một bản vẽ ra (vùng vàng). Chọn: A đúng = object đỏ là ống thật mà B bỏ sót;
-B đúng = object xanh là ống thật mà A bỏ sót; cả hai sai = object vàng không phải ống; không rõ.</p>
-<button onclick="dl()">Tải kết quả (decisions.json)</button> <span id="cnt"></span>
+<h1>Bản nào vẽ đúng hơn?</h1>
+<p>Mỗi câu có <b>hai ảnh của cùng một chỗ</b> trên bản vẽ: ảnh trái và ảnh phải là kết quả của hai model khác nhau
+(đã xáo ngẫu nhiên, không cho biết model nào). <b style="color:#1b6e1b">Xanh lá</b> = object cả hai model đều vẽ.
+<b style="color:#e06a00">Cam</b> = object chỉ model của ảnh đó vẽ ra. Câu hỏi: phần màu cam có đúng là ống / phụ kiện thật không?
+Nếu cam ở ảnh trái là ống thật (ảnh phải bỏ sót) → bấm "Ảnh trái đúng hơn". Nếu cam là rác (mảnh vụn, ký hiệu, vạch kẻ) → bấm ảnh bên kia.</p>
+<button onclick="dl()">Tải kết quả</button> <span id="cnt"></span>
 """
 HTML_TAIL = """<script>
 const D={};function pick(id,v,el){D[id]=v;for(const b of el.parentNode.querySelectorAll('button'))b.classList.remove('sel');el.classList.add('sel');
-document.getElementById('cnt').textContent=Object.keys(D).length+' / '+document.querySelectorAll('.card').length+' đã chọn';}
+document.getElementById('cnt').textContent=Object.keys(D).length+' / '+document.querySelectorAll('.card').length+' câu đã chọn';}
 function dl(){const meta=JSON.parse(document.getElementById('meta').textContent);meta.decisions=D;
 const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(meta,null,1)],{type:'application/json'}));
 a.download='decisions.json';a.click();}
 </script></body></html>"""
 
 
+def _clusters(polys, pad=12.0, cap=25):
+    """Group nearby disagreement polygons into regions (one question each), largest first."""
+    from shapely.ops import unary_union
+
+    if not polys:
+        return []
+    u = unary_union([p.buffer(pad) for p in polys])
+    geoms = list(u.geoms) if hasattr(u, "geoms") else [u]
+    out = []
+    for g in geoms:
+        inside = [p for p in polys if p.intersects(g)]
+        out.append((sum(p.area for p in inside), g.bounds))
+    out.sort(key=lambda t: -t[0])
+    return [b for _, b in out[:cap]]
+
+
 def review(a) -> int:
+    import shapely
+    from shapely.geometry import box as sbox
+
     from openstroke.hvac_faces import load_classifier
     from openstroke.infer import Predictor
     from openstroke.sources import load_payload
@@ -162,8 +183,10 @@ def review(a) -> int:
         files = [f for f in files if f.stem in want]
     preds = {na: Predictor(pa_path, threads=a.threads, workers=1), nb: Predictor(pb_path, threads=a.threads, workers=1)}
     a.out.mkdir(parents=True, exist_ok=True)
+    rng = np.random.default_rng(0)
     html = [HTML_HEAD]
     meta = {"a": a.a, "b": a.b, "items": {}}
+    q = 0
     for f in files:
         t0 = time.time()
         payload = load_payload(f)
@@ -172,38 +195,39 @@ def review(a) -> int:
         only_a, only_b = disagreements(oa, ob)
         pa_all = [p[2] for p in _polys(oa)]
         pb_all = [p[2] for p in _polys(ob)]
-        items = [("A", pg, nm) for pg, nm in only_a] + [("B", pg, nm) for pg, nm in only_b]
-        items.sort(key=lambda it: -it[1].area)
-        print(f"{f.stem[:46]:46s} A {len(oa)} / B {len(ob)} objects, only A {len(only_a)}, only B {len(only_b)}  [{time.time() - t0:.0f}s]", flush=True)
-        if not items:
-            continue
-        html.append(f"<h2>{f.stem} — chỉ A: {len(only_a)}, chỉ B: {len(only_b)}</h2>")
-        import shapely
-        tra, trb = shapely.STRtree(pa_all) if pa_all else None, shapely.STRtree(pb_all) if pb_all else None
-        for k, (side, pg, nm) in enumerate(items[:MAX_PER_PAGE]):
-            x0, y0, x1, y1 = pg.bounds
-            side_len = max(x1 - x0, y1 - y0) + 2 * PAD
+        regions = _clusters([pg for pg, _ in only_a] + [pg for pg, _ in only_b])
+        print(f"{f.stem[:46]:46s} A {len(oa)} / B {len(ob)} objects, only A {len(only_a)}, only B {len(only_b)}, "
+              f"{len(regions)} questions  [{time.time() - t0:.0f}s]", flush=True)
+        tra = shapely.STRtree(pa_all) if pa_all else None
+        trb = shapely.STRtree(pb_all) if pb_all else None
+        oa_only = [pg for pg, _ in only_a]
+        ob_only = [pg for pg, _ in only_b]
+        for k, (x0, y0, x1, y1) in enumerate(regions):
+            side = max(x1 - x0, y1 - y0, 60.0) * 1.6
             cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
-            box = (cx - side_len / 2, cy - side_len / 2, cx + side_len / 2, cy + side_len / 2)
-            from shapely.geometry import box as sbox
+            box = (cx - side / 2, cy - side / 2, cx + side / 2, cy + side / 2)
             win = sbox(*box)
             near_a = [pa_all[i] for i in tra.query(win, predicate="intersects")] if tra is not None else []
             near_b = [pb_all[i] for i in trb.query(win, predicate="intersects")] if trb is not None else []
-            png = _crop_png(segs, box, near_a, near_b, pg)
-            (a.out / "crops").mkdir(exist_ok=True)
-            (a.out / "crops" / f"{f.stem}_{k:02d}_{side}.png").write_bytes(base64.b64decode(png))
+            own_a = [pg for pg in oa_only if pg.intersects(win)]
+            own_b = [pg for pg in ob_only if pg.intersects(win)]
+            img_a = _panel_png(segs, box, near_a, own_a)
+            img_b = _panel_png(segs, box, near_b, own_b)
+            left = "A" if rng.random() < 0.5 else "B"
+            l_img, r_img = (img_a, img_b) if left == "A" else (img_b, img_a)
+            q += 1
             iid = f"{f.stem}#{k}"
-            meta["items"][iid] = {"page": f.stem, "side": side, "class": nm, "area": float(pg.area)}
-            owner = f"chỉ {na} (A)" if side == "A" else f"chỉ {nb} (B)"
-            html.append(f'<div class="card"><img src="data:image/png;base64,{png}"><div>{owner}: {nm}</div><div>'
+            meta["items"][iid] = {"page": f.stem, "left": left}
+            html.append(f'<div class="card"><div class="n">Câu {q} — {f.stem}</div>'
+                        f'<img src="data:image/png;base64,{l_img}"><img src="data:image/png;base64,{r_img}"><div>'
                         + "".join(f'<button class="b" onclick="pick(\'{iid}\',\'{v}\',this)">{lab}</button>'
-                                  for v, lab in (("A", "A đúng"), ("B", "B đúng"), ("none", "cả hai sai"), ("unsure", "không rõ")))
+                                  for v, lab in (("left", "Ảnh trái đúng hơn"), ("right", "Ảnh phải đúng hơn"), ("same", "Như nhau / không rõ")))
                         + "</div></div>")
     html.append(f'<script id="meta" type="application/json">{json.dumps(meta, ensure_ascii=False)}</script>')
     html.append(HTML_TAIL)
     out = a.out / "review.html"
     out.write_text("\n".join(html), encoding="utf-8")
-    print(f"review -> {out} ({len(meta['items'])} disagreements)")
+    print(f"review -> {out} ({q} questions)")
     return 0
 
 
@@ -215,20 +239,19 @@ def score(a) -> int:
         v = dec.get(iid)
         if v is None:
             continue
-        t = tally.setdefault(it["page"], {"A_gain": 0, "A_false": 0, "B_gain": 0, "B_false": 0, "unsure": 0})
-        if v == "unsure":
-            t["unsure"] += 1
-        elif it["side"] == "A":
-            t["A_gain" if v == "A" else "A_false"] += 1
+        t = tally.setdefault(it["page"], {"A": 0, "B": 0, "same": 0})
+        if v == "same":
+            t["same"] += 1
         else:
-            t["B_gain" if v == "B" else "B_false"] += 1
-    tot = {k: sum(t[k] for t in tally.values()) for k in ("A_gain", "A_false", "B_gain", "B_false", "unsure")}
-    print(f"A = {d['a']}\nB = {d['b']}\njudged {sum(tot.values())} / {len(items)}")
+            win = it["left"] if v == "left" else ("B" if it["left"] == "A" else "A")
+            t[win] += 1
+    tot = {k: sum(t[k] for t in tally.values()) for k in ("A", "B", "same")}
+    print(f"A = {d['a']}\nB = {d['b']}\nanswered {sum(tot.values())} / {len(items)}")
     for pg, t in tally.items():
-        print(f"  {pg[:46]:46s} A +{t['A_gain']} / -{t['A_false']}   B +{t['B_gain']} / -{t['B_false']}   unsure {t['unsure']}")
-    net = (tot["A_gain"] - tot["A_false"]) - (tot["B_gain"] - tot["B_false"])
-    print(f"total: A right {tot['A_gain']} wrong {tot['A_false']} | B right {tot['B_gain']} wrong {tot['B_false']} | "
-          f"net (A - B) {net:+d} objects")
+        print(f"  {pg[:46]:46s} A better {t['A']:3d} | B better {t['B']:3d} | same {t['same']:3d}")
+    n = tot["A"] + tot["B"]
+    print(f"total: A better {tot['A']} | B better {tot['B']} | same {tot['same']}"
+          + (f" | A wins {tot['A'] / n:.0%} of the decided questions" if n else ""))
     return 0
 
 
