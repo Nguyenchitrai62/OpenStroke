@@ -117,7 +117,20 @@ ngưỡng đã chọn.
 
 ## 6. Kết quả thật
 
-Chưa chạy.
+**Log tạm E168 (`e168_os53_hvac_vecrel`, epoch 1–8 / 15, user gửi 2026-12-03).** So cùng epoch với E166 (v51, cũng 15 epoch) và E167
+(v52, 10 epoch nên lịch LR giảm nhanh hơn). Val13, TTA ×1, ngưỡng chọn theo F2 nét.
+
+| Epoch | F2 nét E168 / E166 / E167 | mx GT E168 / E166 | mx Viewer E168 / E166 | 6cls Viewer E168 / E166 |
+|---|---|---|---|---|
+| 2 | 0,951 / 0,951 / 0,943 | 0,895 / 0,901 | 0,884 / 0,891 | 0,859 / 0,861 |
+| 3 | 0,949 / 0,952 / 0,951 | 0,884 / 0,898 | 0,878 / 0,903 | 0,852 / 0,860 |
+| 6 | 0,953 / 0,952 / 0,949 | 0,871 / 0,870 | 0,880 / 0,910 | 0,856 / 0,872 |
+| 8 | 0,949 / 0,946 / 0,948 | 0,872 / 0,866 | 0,885 / 0,909 | 0,859 / 0,873 |
+
+- F2 nét ngang E166 (trung bình epoch 2–8: 0,9494 so với 0,9487; E167 0,9467). Ngưỡng chọn lên 0,95–0,98 từ epoch 3 (lưới mới tới 0,99).
+- Object Viewer thấp hơn E166 0,02–0,03 (mx) và 0,01–0,02 (6cls), ngang E167: phần thay đổi chung của v52 / v53 (kênh khe đầu nét, che nét ngắn) có thể làm giảm P object trên trang Viewer. Chưa kết luận khi chưa có số cuối run.
+- Tốc độ 1,5–1,6 s / bước, khoảng 5,2 phút / epoch (E166 2,5 s / bước, 8,5 phút), bộ nhớ 39–55 GB.
+- Tiêu chí H188 (object thiếu cạnh, POLY chọn theo hậu kỳ, nét thừa OOD) chỉ đo được khi có thư mục run: `tools/select_by_product.py`, probe object thiếu cạnh, `tools/eval_ood_hvac.py`.
 
 ## 7. Phụ lục: kiến trúc
 
