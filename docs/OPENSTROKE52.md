@@ -162,7 +162,23 @@ chạy E167 với chế độ nhẹ (giữ activation GAT, khoảng +16 GiB, nha
 
 ## 6. Kết quả thật
 
-Chưa chạy.
+E167 `e167_os52_hvac_contact2` (user, A100, **10 epoch** thay vì 15, 1,61 h, best = epoch 8; F290):
+
+| | Kỳ vọng | E166 | E167 |
+|---|---|---|---|
+| Object thiếu cạnh Val13 (@0,95) | ≤ 0,080 | 0,105 | **0,098** |
+| Val13 F2 nét (TTA ×8, best / last) | ≥ 0,946 | 0,952 / 0,9535 | 0,951 / 0,9513 |
+| POLY (chọn theo hậu kỳ) | 0,895–0,915 | 0,9133 (best @0,70) | 0,9103 (last @0,50; đỉnh vùng phẳng 0,9127) |
+| 6cls GT5 / VW8 (model) | – | 0,897 / 0,871 | 0,904 / 0,861 |
+| PDF ghép `bg_FP` @0,95 | – | 2.066 pt | **280 pt** |
+| 0875 miệng gió `EAG` @0,95 | ≤ 500 pt | 0 pt | 190 pt |
+| `max_mem_gb` | ≤ 65 | 51,4 | 41,1 |
+
+Kết luận H187 theo tiêu chí ghi trước: **vùng xám**. Object thiếu cạnh giảm 0,007 (cần ≥ 0,010 và ≤ 0,090); không chạm tiêu chí bác
+bỏ nào. Trên bản vẽ lạ, E167 ở ngưỡng 0,95 gần như hết nhặt vạch kẻ ô đỗ xe, là lỗi khiến H185 bị bác.
+
+Điểm yếu: ở ngưỡng thấp mà hậu kỳ trên Val13 ưa (0,5–0,7), nét thừa trên bản vẽ lạ tăng mạnh ở cả E166 lẫn E167 (miệng gió 0875,
+vạch ô đỗ xe). Cần đo ở mức object sau hậu kỳ trên bộ OOD có nhãn trước khi chốt ngưỡng sản phẩm. Bản sau: OpenStroke53 (E168).
 
 | | Kỳ vọng | Kết quả |
 |---|---|---|
