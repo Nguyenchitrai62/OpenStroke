@@ -3,7 +3,7 @@
 Sổ cái: F293 (tách gradient thân), F296 (cạnh ngắn), F299 (`FULL`), F300 (A/B mù 0875 `EAG`), **F301** (probe giải phẫu lỗi + mẫu CAD lặp + thiết kế). Giả thuyết: **H192** (`E172`).
 Code:
 - `openstroke/models/openstroke57.py`: `ImageBranchV57`, `live_congruent_template_ids`, `CongruentTemplateContext`, `directed_junction_geometry_v57`, `Layer1BeliefRefinerV57`, `OpenStroke57`.
-- `openstroke/models/__init__.py`, `openstroke/train.py`, `openstroke/engine/trainer.py`, `openstroke/gpu.py`, `openstroke/__init__.py` (`0.57.0`).
+- `openstroke/models/__init__.py`, `openstroke/train.py`, `openstroke/engine/trainer.py`, `openstroke/gpu.py`, `openstroke/__init__.py` (`0.57.1`).
 
 Test: `tests/test_os57.py` (7 test). Model: `model=openstroke57`.
 Ký hiệu: Val13 (5 GT + 8 Viewer), `POLY50`, `FULL` theo `docs/PRODUCT_EVALUATION.md` (F299); OOD mức object theo `tools/eval_ood_objects.py` (F297).
@@ -27,7 +27,7 @@ Thay đổi gộp 4 cơ chế bổ trợ trực tiếp cho hai điểm nghẽn c
 
 | Bài học | Cơ chế v57 | Kỳ vọng | Chứng minh sai |
 |---|---|---|---|
-| Loss chính và `closure` trên `logits` bị cắt gradient khỏi thân 17,5M (F293); v56 cộng chồng `closure` + `oc` | **`Layer1BeliefRefinerV57`** (`grad_belief_v57`): sinh mask che/gai giả trong `with torch.no_grad():`, nhưng ghép `b_in = where(masked, fake, b0)` **giữ nguyên gradient** trên mọi token không bị che (0 rò gradient từ logit giả). Preset đặt `closure=0,0` + `obj_complete=True` (`0,25` cuối + `0,25` stage-1 ở `tau=0,5`) | Thân + refiner học đồng bộ; `oc_loss` và `lovasz` giảm sâu hơn E169/E171; recall cạnh ngắn và `FULL` tăng rõ | `FULL` không vượt E169 (`0,705`) hoặc recall cạnh ngắn `< 0,74` |
+| Loss chính và `closure` trên `logits` bị cắt gradient khỏi thân 17,5M (F293); E171 ep 1–5 (`0,5*close + 0,25*oc(z) + 0,25*oc(z0)` ở `tau=0,5`) kéo dương quá mạnh làm `s1_loss` tăng `+29%` (`0,145 → 0,187`), tụt `P` xuống `0,787` và tụt `F2` (`0,933` vs E169 `0,954`) | **`Layer1BeliefRefinerV57`** (`grad_belief_v57`): sinh mask che/gai giả trong `with torch.no_grad():`, nhưng ghép `b_in = where(masked, fake, b0)` **giữ nguyên gradient** trên mọi token không bị che (0 rò gradient từ logit giả). Preset đặt `closure=0,0` + `obj_complete=True` với trọng số an toàn **`0,10` cuối + `0,05` stage-1 ở `tau=1,0`** (tỉ lệ `0,15 / 1,35 = 11%` so với `71%` của E171) | Thân + refiner học đồng bộ không tụt Precision; recall cạnh ngắn và `FULL` tăng rõ | `FULL` không vượt E169 (`0,705`) hoặc recall cạnh ngắn `< 0,74` |
 | 86,2 % cạnh sót dài trung vị `3,8 pt` (< 1 ô FPN `/4`), nan lưới `0875 EAG` dày `0,20 pt` | **`ImageBranchV57`** (`img_hi_v57`, kế thừa `ImageBranchV51`): thêm nhánh ảnh nhẹ stride-2 `cad_hi` (`[ink, w, f, c]` → `/2`, `+8.216` tham số, `proj_hi_out` + `proj_hi_ep` khởi tạo 0) lấy mẫu dọc polyline và tại **đầu mút thật `exact_endpoints_from_pts`** | Phân giải nét ngắn `2–5 pt` và nan lưới mảnh rõ gấp 2× tuyến tính (4× diện tích); tăng recall cạnh ngắn và phân biệt hộp nan lưới | Recall cạnh ngắn không hơn E171 hoặc giảm trên nét ngắn |
 | 32,7 % nét sót là hình kín (`88,3 %` có cạnh chạm nét đã chọn) bị khóa 0 tin nhắn ở v52–v56 | **`directed_junction_geometry_v57`** (`closed_contact_v57`): mở hình kín có tiếp xúc vật lý (`kind & 19` hoặc `≤ 2,5 pt`) vào `chan_a` qua khe hai nửa chu vi đối xứng (`pts[:P//2]` ↔ `pts[P//2:]`, bất biến đảo chiều và 8 phép đối xứng) | Cứu bích/cổ ống hình kín nối với thành ống đã chọn (hỗ trợ `FULL` tăng) mà không lan qua cạnh cắt chéo (`kind=4`) hay thứ tự vẽ (`kind=32`) | Object thiếu cạnh kín không giảm hoặc FP hình kín tăng |
 | 100 % `0875 EAG` và 93,8 % `ke vach` nằm trong mẫu CAD đồng dạng thuần nền; thân không thấy nhóm lặp đồng dạng | **`CongruentTemplateContext`** (`tpl_ctx_v57`, khởi tạo 0 ở `_after_trunk`, `+21.632` tham số): nhóm đồng bộ trên GPU bằng `live_congruent_template_ids` (0 layer PDF, 0 sync), gộp **Leave-One-Out mean** + max + 6D hình học bất biến đối xứng/SO(2) (`log_cnt`, `cnt_share`, `len_share`, `log_span_max/min`, `log_rms_radius`), cổng theo ngữ cảnh từng nét, dropout `tpl_drop_p=0,25` khi train | Hộp lưới `EAG` đặt cạnh ống nghe ngữ cảnh của 40+ bản sao `EAG` nền ở chỗ khác trên trang → dập mạnh FP `0875 EAG` và `ke vach` ở ngưỡng `0,50` mà không giảm recall ống thật | Object thừa OOD trên `0875` (`> 12` object hoặc `≥ E169`) hoặc `PDF da ghep` không giảm rõ |
@@ -66,7 +66,7 @@ Không nới tiêu chí sau khi có số. Nếu đạt H192, bước tiếp theo
 
 ## 5. Lệnh
 
-Cài lại gói từ `main` để nhận `openstroke57` (`0.57.0`):
+Cài lại gói từ `main` để nhận `openstroke57` (`0.57.1`):
 
 ```bash
 !pip install -U --force-reinstall --no-deps git+https://github.com/Nguyenchitrai62/OpenStroke.git@main
@@ -104,11 +104,11 @@ flowchart TD
     GAT1 --> CTX["StyleAndGlobalVirtualContext + ComponentVirtualBridge"]
     CTX --> GAT2["GraphAttentionV51 x2 + EdgeGatedDiffusion (8 bước)"]
     GAT2 --> EP["Layer1EndpointBlock (g5c1 + closed_contact_v57, MỚI)"]
-    EP --> HEAD["Stage-1 head -> z0 (neo 0,35*main + 0,25*oc)"]
+    EP --> HEAD["Stage-1 head -> z0 (neo 0,35*main + 0,05*oc)"]
     IN --> AFF["Layer1AffinityNet (0 confirmation bias, 64 kinds + aff_bg_pairs)"]
     HEAD --> REF["Layer1BeliefRefinerV57 (K=6, unblocked grad trên token không che, MỚI)"]
     AFF --> REF
-    REF --> OUT["z_final (1,0*main + 0,25*oc) + h_delta -> edge_mlp + group_head"]
+    REF --> OUT["z_final (1,0*main + 0,10*oc) + h_delta -> edge_mlp + group_head"]
 
     classDef borrowed fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
     classDef custom fill:#dcfce7,stroke:#16a34a,color:#14532d

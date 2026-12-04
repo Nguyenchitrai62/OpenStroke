@@ -40,6 +40,9 @@ from openstroke.models.openstroke2 import flat_links, loss_v2
 from openstroke.models.openstroke52 import directed_junction_geometry_v52
 from openstroke.models.openstroke56 import object_completeness_loss
 from openstroke.models.openstroke57 import (
+    OBJ_COMPLETE_V57_FINAL_W,
+    OBJ_COMPLETE_V57_S1_W,
+    OBJ_COMPLETE_V57_TAU,
     CongruentTemplateContext,
     ImageBranchV57,
     Layer1BeliefRefinerV57,
@@ -432,6 +435,7 @@ def test_production_param_budget_lr_scale_and_cli_build_from_e155(tmp_path):
     assert ns.grad_belief_v57 and ns.img_hi_v57 and ns.closed_contact_v57 and ns.tpl_ctx_v57
     assert ns.obj_complete and ns.aff_bg_pairs and ns.contact_links and ns.neg_parking == 0.35
     assert ns.closure == 0.0 and ns.lr0 == 0.0005 and ns.ribbon_canon is False and ns.ribbon_aug == 0.25 and ns.heavy_pen == 0.0
+    assert OBJ_COMPLETE_V57_FINAL_W == 0.10 and OBJ_COMPLETE_V57_S1_W == 0.05 and OBJ_COMPLETE_V57_TAU == 1.0
     p_gt = _make_hvac_page("doc001_p001", n=32, pos=True, seed=3)
     p_vw = _make_hvac_page("vw_001_p001", n=32, pos=True, seed=4)
     adapt_dataset_heads(

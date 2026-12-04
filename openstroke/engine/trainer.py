@@ -1423,10 +1423,21 @@ class Trainer:
             cols = cols + ["s1"]
         if l1_aff_w > 0:
             cols = cols + ["aff"]
-        oc_w = 0.0
-        if mae_ratio <= 0 and bool(getattr(model, "obj_complete", False)):   # OpenStroke56 (F296 / H191)
-            from ..models.openstroke56 import OBJ_COMPLETE_W, object_completeness_loss
-            oc_w = OBJ_COMPLETE_W
+        oc_final_w = oc_s1_w = 0.0
+        oc_tau = 0.5
+        if mae_ratio <= 0 and bool(getattr(model, "obj_complete", False)):   # OpenStroke56 (F296) / OpenStroke57 (F301)
+            from ..models.openstroke56 import OBJ_COMPLETE_TAU, OBJ_COMPLETE_W, object_completeness_loss
+
+            if bool(getattr(model, "grad_belief_v57", False)):
+                from ..models.openstroke57 import (
+                    OBJ_COMPLETE_V57_FINAL_W,
+                    OBJ_COMPLETE_V57_S1_W,
+                    OBJ_COMPLETE_V57_TAU,
+                )
+                oc_final_w, oc_s1_w, oc_tau = OBJ_COMPLETE_V57_FINAL_W, OBJ_COMPLETE_V57_S1_W, OBJ_COMPLETE_V57_TAU
+            else:
+                oc_final_w = oc_s1_w = OBJ_COMPLETE_W
+                oc_tau = OBJ_COMPLETE_TAU
             cols = cols + ["oc"]
         if mae_ratio > 0:
             self.say(f"pretrain masked shapes: {mae_ratio:.0%} of tokens hidden, recon of their features (labels unused)")
@@ -1580,13 +1591,16 @@ class Trainer:
                                                 z0=model.last_stage1_logit if getattr(model, "aff_bg_pairs", False) else None)
                         total = total + l1_aff_w * laff
                         parts = {**parts, "aff": laff}
-                    if oc_w > 0:   # OpenStroke56: final logit + stage-1 logit (the trunk's only path, F293)
-                        loc = object_completeness_loss(logits, b)
+                    if oc_final_w > 0 or oc_s1_w > 0:   # OpenStroke56 (0.25+0.25 @0.5) / OpenStroke57 (0.10+0.05 @1.0)
+                        loc_f = object_completeness_loss(logits, b, tau=oc_tau)
+                        loc_disp = loc_f
+                        total = total + oc_final_w * loc_f
                         z0s = getattr(model, "last_stage1_logit", None)
-                        if z0s is not None:
-                            loc = loc + object_completeness_loss(z0s, b)
-                        total = total + oc_w * loc
-                        parts = {**parts, "oc": loc}
+                        if z0s is not None and oc_s1_w > 0:
+                            loc_s1 = object_completeness_loss(z0s, b, tau=oc_tau)
+                            total = total + oc_s1_w * loc_s1
+                            loc_disp = loc_disp + loc_s1
+                        parts = {**parts, "oc": loc_disp}
                     img = getattr(model, "img", None)
                     if aux_w > 0 and img is not None and img.last_aux is not None:
                         la = aux_loss(*img.last_aux)

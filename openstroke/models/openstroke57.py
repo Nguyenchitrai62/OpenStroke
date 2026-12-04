@@ -10,8 +10,9 @@ Four verified 0-GPU diagnostic findings on Val13 (1,280 multi-stroke GT objects)
      As a result, ``main_loss(logits)`` and ``closure_loss(logits)`` sent zero gradient to the 17.5M trunk
      in v51-v56. ``Layer1BeliefRefinerV57`` computes random masks under ``torch.no_grad()`` but preserves
      gradients through ``b_in = where(masked, fake, b0)`` on all unmasked tokens (zero leak from fake values).
-     Preset ``openstroke57`` sets ``closure=0.0`` with ``obj_complete=True`` so final and stage-1 soft-min
-     completeness (``tau=0.5``, weight ``0.25`` each) are clean and never double-counted.
+     Preset ``openstroke57`` sets ``closure=0.0`` with ``obj_complete=True`` using calibrated precision-safe
+     weights (``0.10`` final + ``0.05`` stage-1 at ``tau=1.0``, guided by E171 ep 1-5 where ``0.25+0.25`` at
+     ``tau=0.5`` degraded ``s1_loss`` +29 % and precision to 0.787).
   2. **Stride-2 High-Res CAD Detail at Exact True Endpoints (``ImageBranchV57``)**: 86.2 % of Val13 missed
      partial-object strokes are short (median ``3.8 pt``; open caps ``2.86 pt``, closed flanges ``5.28 pt``)
      — smaller than FPN ``/4`` stride (``~4.7-6.6 pt/cell``) — while ``0875 EAG`` slats are ``6.74 x 0.20 pt``.
@@ -70,6 +71,12 @@ _LOG_LEN_I = FEATURE_NAMES.index("log_len")
 _LOG_BW_I = FEATURE_NAMES.index("log_bbox_w")
 _LOG_BH_I = FEATURE_NAMES.index("log_bbox_h")
 _LOG_NSEG_I = FEATURE_NAMES.index("log_nseg")
+
+#: Calibrated OpenStroke57 object-completeness loss weights (F301b from E171 ep 1-5: 0.25+0.25 @ tau=0.5 over-pushed
+#: positive logits and dropped precision to 0.787; 0.10 final + 0.05 stage-1 @ tau=1.0 keeps a 11% ratio vs 1.35 main+s1).
+OBJ_COMPLETE_V57_FINAL_W = 0.10
+OBJ_COMPLETE_V57_S1_W = 0.05
+OBJ_COMPLETE_V57_TAU = 1.0
 
 #: Architecture switches defining OpenStroke57 in ``openstroke.models.ARCHS``.
 OPENSTROKE57_ARCH = {
