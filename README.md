@@ -7,7 +7,7 @@ cùng một đối tượng nếu checkpoint có đầu ra đó. Train, predict 
 - Model chỉ trả kết quả raw; dựng đối tượng từ các nét (polygon, tuyến ống...) là bước hậu kỳ riêng, không chạy trong `predict`.
 - Ảnh cho nhánh ảnh do model tự vẽ lại từ vector: không cần file PDF hay ảnh trang khi suy luận.
 - Không phụ thuộc Ultralytics, package không import PyMuPDF (AGPL); chỉ dùng thành phần MIT / BSD / Apache-2.0.
-- Kiến trúc đã kiểm chứng mới nhất: **`openstroke46`** (PTv3 U-Net trên token nét + nhánh ảnh CNN + đồ thị nối giữa các nét; số lớp đầu ra tự lấy theo dữ liệu train — dùng cho cả **HVAC** nhị phân lẫn **FIRE 3 lớp** qua preset **`openstroke47`**). Kiến trúc mới nhất **`openstroke56`** (chờ train GPU `E171`), **`openstroke55`** (chờ train GPU `E170`), **`openstroke54`** (chờ train GPU `E169`), **`openstroke53`** (đang train `E168`), **`openstroke52`** (đang train `E167`), **`openstroke51`** (chờ train lại `E166r`), **`openstroke49`** (`E164`, công thức `OpenStroke50`) và **`openstroke48`** (`E155`), xem bảng HVAC.
+- Kiến trúc đã kiểm chứng mới nhất: **`openstroke46`** (PTv3 U-Net trên token nét + nhánh ảnh CNN + đồ thị nối giữa các nét; số lớp đầu ra tự lấy theo dữ liệu train — dùng cho cả **HVAC** nhị phân lẫn **FIRE 3 lớp** qua preset **`openstroke47`**). Kiến trúc mới nhất **`openstroke57`** (chờ train GPU `E172`), **`openstroke56`** (chờ train GPU `E171`), **`openstroke55`** (`E170`), **`openstroke54`** (`E169`), **`openstroke53`** (`E168`), **`openstroke52`** (`E167`), **`openstroke51`** (`E166`), **`openstroke49`** (`E164`, công thức `OpenStroke50`) và **`openstroke48`** (`E155`), xem bảng HVAC.
 
 ## Kết quả
 
@@ -94,7 +94,7 @@ openstroke train data=datasets/my_data model=openstroke46 epochs=20 name=run1   
 
 - `data=`: thư mục dataset gồm mỗi trang một file `.npz` (shape + nhãn), `folds.json` (chia train / val theo PDF) và
   `manifest.json` (tên lớp). Số lớp đầu ra lấy từ dataset.
-- `model=<tên kiến trúc>` (`openstroke28` … `openstroke56`): khởi tạo mới theo công thức mặc định của kiến trúc đó.
+- `model=<tên kiến trúc>` (`openstroke28` … `openstroke57`): khởi tạo mới theo công thức mặc định của kiến trúc đó.
 - `model=<file.pt>`: fine-tune; kiến trúc và công thức train lấy từ checkpoint, cờ trên dòng lệnh được ưu tiên.
 - Khung train kiểu YOLO: EMA, warmup + cosine LR, AMP, resume, patience, `results.csv` / `results.png`. `best.pt` chọn theo F2 trên val.
 - Cuối train tự tạo `best_deploy.pt` / `last_deploy.pt` (chỉ trọng số EMA, fp16, ~35 MB) và in tốc độ deploy với `compile`
@@ -176,6 +176,7 @@ python tools/bench_cpu_compile.py --model best_deploy.pt --pages small.json.gz l
 
 | `model=` | Kiến trúc | Tài liệu |
 |---|---|---|
+| **`openstroke57`** *(chờ GPU `E172`)* | `openstroke56` + nối lại gradient thân qua belief refiner + nhánh ảnh stride-2 tại đầu mút thật + mở kênh chạm hình kín + ngữ cảnh mẫu CAD lặp đồng dạng (`CongruentTemplateContext`) | [OPENSTROKE57](docs/OPENSTROKE57.md) |
 | `openstroke56` *(chờ GPU `E171`)* | `openstroke54` + loss đủ cạnh object (soft-min logit các nét của mỗi object GT; nhắm cạnh ngắn bị sót) | [OPENSTROKE56](docs/OPENSTROKE56.md) |
 | `openstroke55` *(`E170`: H190 bác bỏ)* | `openstroke54` + attention theo thứ tự vẽ (`seqno`) và gộp chuỗi vẽ cùng kiểu nét trong thân (khởi tạo 0) | [OPENSTROKE55](docs/OPENSTROKE55.md) |
 | `openstroke54` *(`E169`: F2 nét 0,957, H189 bác bỏ)* | `openstroke53` + loss liên kết có cặp nền–nền + mẫu âm dãy ô đỗ xe khi train (chặn nét thừa lan trên nền) | [OPENSTROKE54](docs/OPENSTROKE54.md) |

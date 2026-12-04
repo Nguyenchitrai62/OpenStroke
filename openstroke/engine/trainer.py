@@ -38,7 +38,7 @@ def param_groups(model, weight_decay, slow_image=True):
             continue
         nd = p.ndim < 2 or "norm" in n or n.endswith(".bias")
         slow = slow_image and n.startswith("img.") and not n.startswith(("img.proj", "img.stroke_context.", "img.cad_stem.", "img.cad_hi."))
-        fast = n.startswith(("img.proj_true_ep_", "l1_ep_blk.", "l1_aff.", "belief_refiner.", "draw_ctx.")) or ".geo_l1_" in n   # OpenStroke51/52
+        fast = n.startswith(("img.proj_true_ep_", "img.cad_hi.", "img.proj_hi_", "l1_ep_blk.", "l1_aff.", "belief_refiner.", "draw_ctx.", "tpl_ctx.")) or ".geo_l1_" in n   # OpenStroke51/52/55/57
         lr_scale = 0.1 if slow else (2.0 if fast else 1.0)
         groups.setdefault((nd, lr_scale), []).append(p)
     return [{"params": ps, "weight_decay": 0.0 if nd else weight_decay, "lr_scale": lr_scale}
@@ -1066,10 +1066,11 @@ class Trainer:
                 extra["edge_style"] = True
             for ok48 in ("path_conv", "ep_img", "edge_geo_v2", "edge_evol", "style_global", "topo_diffuse",
                          "poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate",
-                         "exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete"):
+                         "exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete",
+                         "grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57"):
                 if getattr(c, ok48, False) and not cfg.get(ok48):
                     extra[ok48] = True
-            if any(getattr(c, k51, False) for k51 in ("exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete")):
+            if any(getattr(c, k51, False) for k51 in ("exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete", "grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57")):
                 for k49 in ("poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate"):
                     if cfg.get(k49) and not getattr(c, k49, False):
                         extra[k49] = False
@@ -1077,6 +1078,8 @@ class Trainer:
                 extra["style_drop_p"] = float(getattr(c, "style_drop_p"))
             if getattr(c, "belief_mask_p", None) is not None and float(getattr(c, "belief_mask_p")) != float(cfg.get("belief_mask_p", 0.50)):
                 extra["belief_mask_p"] = float(getattr(c, "belief_mask_p"))
+            if getattr(c, "tpl_drop_p", None) is not None and float(getattr(c, "tpl_drop_p")) != float(cfg.get("tpl_drop_p", 0.25)):
+                extra["tpl_drop_p"] = float(getattr(c, "tpl_drop_p"))
             for hk in ("edge_head", "edge_pairs", "group_head", "obj_head", "piece_head", "region_head"):
                 if cfg.get(hk) and not getattr(c, hk, False):
                     extra[hk] = False
@@ -1168,6 +1171,11 @@ class Trainer:
                       aff_bg_pairs=bool(getattr(c, "aff_bg_pairs", False)),
                       draw_order=bool(getattr(c, "draw_order", False)),
                       obj_complete=bool(getattr(c, "obj_complete", False)),
+                      grad_belief_v57=bool(getattr(c, "grad_belief_v57", False)),
+                      img_hi_v57=bool(getattr(c, "img_hi_v57", False)),
+                      closed_contact_v57=bool(getattr(c, "closed_contact_v57", False)),
+                      tpl_ctx_v57=bool(getattr(c, "tpl_ctx_v57", False)),
+                      tpl_drop_p=float(getattr(c, "tpl_drop_p", 0.25) if getattr(c, "tpl_drop_p", None) is not None else 0.25),
                       style_drop_p=float(getattr(c, "style_drop_p", 0.30) if getattr(c, "style_drop_p", None) is not None else 0.30),
                       belief_mask_p=float(getattr(c, "belief_mask_p", 0.50) if getattr(c, "belief_mask_p", None) is not None else 0.50),
                       stroke_classes=max(int(getattr(c, "stroke_classes", 1) or 1), 1),

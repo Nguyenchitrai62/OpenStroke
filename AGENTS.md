@@ -401,10 +401,13 @@ Lưu ý F45: số pipeline đã qua logic hậu kỳ của AI_Takeoff; số mặ
   khỏi thân khi train (`@torch.no_grad()` ở `_apply_belief_masking`), chưa sửa. Thẻ `docs/OPENSTROKE55.md`, test `tests/test_os55.py`. Train sau E169.
 
 - [ ] **OpenStroke56 / E171 (2026-12-03, F296, H191):** v54 + loss đủ cạnh object (soft-min logit các nét của mỗi object GT), nhắm cạnh ngắn
-  (recall 0,690 so với cạnh dài 0,957). Thẻ `docs/OPENSTROKE56.md`, test `tests/test_os56.py`. Train sau E170.
+  (recall 0,690 so với cạnh dài 0,957). Thẻ `docs/OPENSTROKE56.md`, test `tests/test_os56.py`. Chưa chạy GPU.
+
+- [ ] **OpenStroke57 / E172 (2026-12-04, F301, H192):** v56 + nối lại gradient thân qua belief refiner (sửa F293, `closure=0,0` + `obj_complete=True` không tính trùng) + nhánh ảnh stride-2 `cad_hi` tại đầu mút thật (`+8.216`) + mở kênh chạm hình kín vào `chan_a` qua khe 2 nửa chu vi đối xứng (174/197 hình kín sót có cạnh chạm nét đã chọn) + ngữ cảnh mẫu CAD lặp đồng dạng `CongruentTemplateContext` (`+21.632`, LOO mean/max + 6D bất biến đối xứng/SO(2), 100 % `0875 EAG` và 93,8 % `ke vach` thuộc mẫu thuần nền). Tổng `+29.848` tham số (`+0,17 %`), CPU `+4,2 %`, bước 0 = E155 `< 1e-5`. Thẻ `docs/OPENSTROKE57.md`, test `tests/test_os57.py`. Chờ user chạy Colab `E172`.
 
 ## 9. Nhật ký
 
+- 2026-12-04: F301 probe giải phẫu `FULL` / `603` nét sót / `OOD` (`0875 EAG` 100 % và `ke vach` 93,8 % trong mẫu CAD đồng dạng thuần nền; 174/197 hình kín sót bị khóa 0 tin nhắn; hậu kỳ không phải nút thắt) → triển khai **`OpenStroke57`** (`v0.57.0`, `H192`, `docs/OPENSTROKE57.md`, `+29.848` tham số, exact Step-0 parity `< 1e-5` từ `E155`, `tests/test_os57.py` 7/7 pass). Chờ user chạy Colab `E172`.
 - 2026-12-04: F300 user chấm A/B mù E169 @0,5 vs E166 @0,7 (87 câu): 32 / 40 / 15, không bên nào thắng chung; 0875 E166 thắng rõ (E169 dựng object trên hộp lưới ở cửa quạt), MB TH4 E169 thắng.
 - 2026-12-03: F299 bộ đánh giá sản phẩm (`tools/eval_product.py`: POLY50/75, FULL, bootstrap theo trang) + A/B trên bản vẽ lạ có người chấm (`tools/ood_ab_review.py`); quy trình `docs/PRODUCT_EVALUATION.md`. Val13 không tách được E166–E170 (trong nhiễu); FULL chỉ 0,68–0,71.
 - 2026-12-03: F298 E170 (v55, thứ tự vẽ trong thân): H190 bác bỏ (F2 nét 0,953, POLY và OOD object ngang hoặc kém E169); dừng hướng, E171 (v56) dựng trên v54.
