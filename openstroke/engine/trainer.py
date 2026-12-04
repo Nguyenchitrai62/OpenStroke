@@ -1067,10 +1067,11 @@ class Trainer:
             for ok48 in ("path_conv", "ep_img", "edge_geo_v2", "edge_evol", "style_global", "topo_diffuse",
                          "poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate",
                          "exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete",
-                         "grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57"):
+                         "grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57",
+                         "bal_grad_v58", "split_chan_v58", "tpl_belief_v58"):
                 if getattr(c, ok48, False) and not cfg.get(ok48):
                     extra[ok48] = True
-            if any(getattr(c, k51, False) for k51 in ("exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete", "grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57")):
+            if any(getattr(c, k51, False) for k51 in ("exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete", "grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57", "bal_grad_v58", "split_chan_v58", "tpl_belief_v58")):
                 for k49 in ("poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate"):
                     if cfg.get(k49) and not getattr(c, k49, False):
                         extra[k49] = False
@@ -1175,6 +1176,9 @@ class Trainer:
                       img_hi_v57=bool(getattr(c, "img_hi_v57", False)),
                       closed_contact_v57=bool(getattr(c, "closed_contact_v57", False)),
                       tpl_ctx_v57=bool(getattr(c, "tpl_ctx_v57", False)),
+                      bal_grad_v58=bool(getattr(c, "bal_grad_v58", False)),
+                      split_chan_v58=bool(getattr(c, "split_chan_v58", False)),
+                      tpl_belief_v58=bool(getattr(c, "tpl_belief_v58", False)),
                       tpl_drop_p=float(getattr(c, "tpl_drop_p", 0.25) if getattr(c, "tpl_drop_p", None) is not None else 0.25),
                       style_drop_p=float(getattr(c, "style_drop_p", 0.30) if getattr(c, "style_drop_p", None) is not None else 0.30),
                       belief_mask_p=float(getattr(c, "belief_mask_p", 0.50) if getattr(c, "belief_mask_p", None) is not None else 0.50),
@@ -1425,10 +1429,19 @@ class Trainer:
             cols = cols + ["aff"]
         oc_final_w = oc_s1_w = 0.0
         oc_tau = 0.5
-        if mae_ratio <= 0 and bool(getattr(model, "obj_complete", False)):   # OpenStroke56 (F296) / OpenStroke57 (F301)
+        s1_cal_w = 0.0
+        s1_cal_margin = 5.0
+        if mae_ratio <= 0 and bool(getattr(model, "obj_complete", False)):   # OpenStroke56 (F296) / OpenStroke57 (F301) / OpenStroke58 (F302)
             from ..models.openstroke56 import OBJ_COMPLETE_TAU, OBJ_COMPLETE_W, object_completeness_loss
 
-            if bool(getattr(model, "grad_belief_v57", False)):
+            if bool(getattr(model, "bal_grad_v58", False)):
+                from ..models.openstroke58 import (
+                    OBJ_COMPLETE_V58_FINAL_W,
+                    OBJ_COMPLETE_V58_S1_W,
+                    OBJ_COMPLETE_V58_TAU,
+                )
+                oc_final_w, oc_s1_w, oc_tau = OBJ_COMPLETE_V58_FINAL_W, OBJ_COMPLETE_V58_S1_W, OBJ_COMPLETE_V58_TAU
+            elif bool(getattr(model, "grad_belief_v57", False)):
                 from ..models.openstroke57 import (
                     OBJ_COMPLETE_V57_FINAL_W,
                     OBJ_COMPLETE_V57_S1_W,
@@ -1439,6 +1452,10 @@ class Trainer:
                 oc_final_w = oc_s1_w = OBJ_COMPLETE_W
                 oc_tau = OBJ_COMPLETE_TAU
             cols = cols + ["oc"]
+        if mae_ratio <= 0 and bool(getattr(model, "bal_grad_v58", False)):   # OpenStroke58 (F302): soft-ceiling calibration on z0
+            from ..models.openstroke58 import STAGE1_LOGIT_CAL_MARGIN, STAGE1_LOGIT_CAL_W, stage1_logit_cal_loss
+
+            s1_cal_w, s1_cal_margin = STAGE1_LOGIT_CAL_W, STAGE1_LOGIT_CAL_MARGIN
         if mae_ratio > 0:
             self.say(f"pretrain masked shapes: {mae_ratio:.0%} of tokens hidden, recon of their features (labels unused)")
         pr_masks = _plan_region_masks(val_pages, Path(c.data) if getattr(c, "data", None) else None) if (getattr(c, "protocol", None) or {}).get("report_cohorts") else {}
@@ -1583,6 +1600,8 @@ class Trainer:
                         ls1, _ = loss_fn(c.arch, model.last_stage1_logit, b, eff_pw, c.alpha, c.lovasz, float(getattr(c, "poly", 0.0) or 0.0),
                                          class_weights=scw, label_smoothing=bin_ls)
                         total = total + stage1_w * ls1
+                        if s1_cal_w > 0:
+                            total = total + s1_cal_w * stage1_logit_cal_loss(model.last_stage1_logit, b, margin=s1_cal_margin)
                         parts = {**parts, "s1": ls1}
                     if l1_aff_w > 0:
                         from ..models.openstroke51 import l1_affinity_loss
