@@ -36,13 +36,80 @@ def pdf_text(pdf: str, page_number: int) -> dict | None:
     return {"rec_texts": texts, "rec_boxes": boxes, "textline_orientation_angles": [0] * len(texts), "list_seqno": []} if texts else None
 
 
-def main(payload_file, choice_file, pdf, page, out_file):
+def _run_enrich(payload_file, objects_file, pdf, page, out_file):
+    root = str(Path(__file__).resolve().parents[1])
+    if root not in sys.path:
+        sys.path.insert(0, root)
+    from openstroke.hvac_enrich import enrich_hvac_with_extract_hvac
+
+    raw = Path(payload_file).read_bytes()
+    if raw[:2] == b"\x1f\x8b":
+        raw = gzip.decompress(raw)
+    try:
+        import orjson
+
+        pay = orjson.loads(raw)
+    except ImportError:
+        pay = json.loads(raw)
+    spec = json.loads(Path(objects_file).read_text(encoding="utf-8"))
+    objs = spec["objects"] if isinstance(spec, dict) else list(spec)
+    meta = pay.get("document_metadata") or {}
+    text = pdf_text(pdf, int(page))
+    ocr = spec.get("ocr") if isinstance(spec, dict) else None
+    symbols = spec.get("symbol_detections") if isinstance(spec, dict) else None
+    overrides = spec.get("config_overrides") if isinstance(spec, dict) else None
+    res = enrich_hvac_with_extract_hvac(
+        objs,
+        list(pay["shapes"]),
+        ocr=ocr,
+        vector_text=text,
+        symbol_detections=symbols,
+        page_width=meta.get("page_width"),
+        page_height=meta.get("page_height"),
+        page_number=int(page),
+        config_overrides=overrides,
+    )
+    out_objs = []
+    for o in res.get("detected_shapes") or []:
+        rec = {
+            "shape_name": o.get("shape_name"),
+            "vertices": o.get("vertices"),
+            "pipe_id": o.get("pipe_id"),
+            "connectors": o.get("connectors") or [],
+            "DN": o.get("DN") or [],
+            "EI": o.get("EI") or [],
+        }
+        if o.get("refined"):
+            rec["refined"] = o["refined"]
+        if o.get("score") is not None:
+            rec["score"] = o["score"]
+        if o.get("quantity") is not None:
+            rec["quantity"] = o["quantity"]
+        if o.get("text_fitting") is not None:
+            rec["text_fitting"] = o["text_fitting"]
+        out_objs.append(rec)
+    Path(out_file).write_text(
+        json.dumps({
+            "objects": out_objs,
+            "scale_k": res.get("scale_k"),
+            "texts": len(text["rec_texts"]) if text else 0,
+            "text_result": res.get("text_result"),
+        }, ensure_ascii=False),
+        encoding="utf-8",
+    )
+    print(json.dumps({"objects": len(out_objs), "scale_k": res.get("scale_k"), "texts": len(text["rec_texts"]) if text else 0}))
+
+
+def main(*argv):
     try:
         from extract_payload import _disable_ecoqos
 
         _disable_ecoqos()
     except Exception:
         pass
+    if argv and argv[0] == "enrich":
+        return _run_enrich(*argv[1:6])
+    payload_file, choice_file, pdf, page, out_file = argv[:5]
     from extract_hvac.detection import run_detection
 
     raw = Path(payload_file).read_bytes()
@@ -82,4 +149,4 @@ def main(payload_file, choice_file, pdf, page, out_file):
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:6])
+    main(*sys.argv[1:])

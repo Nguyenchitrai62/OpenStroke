@@ -271,7 +271,7 @@ def _eval_fire_page(args: tuple[str, str, float]) -> dict[str, Any]:
 
 def run_hvac(pack_dir: Path, clf_path: Path, scores_path: Path | None, thr: float, workers: int) -> None:
     """Evaluate HVAC post-processing on ALL pages in ``pack_dir`` (separated by Train/Val & GT/VW)."""
-    from openstroke.objects import HVAC_CLASSES
+    from openstroke.objects import HVAC_CLASSES, N_CLASSES
 
     rows = json.loads((pack_dir / "pages.json").read_text(encoding="utf-8"))
     if scores_path is not None and scores_path.exists():
@@ -298,8 +298,8 @@ def run_hvac(pack_dir: Path, clf_path: Path, scores_path: Path | None, thr: floa
     grp_poly: dict[str, np.ndarray] = {}
     with ProcessPoolExecutor(max_workers=workers, initializer=_init_hvac_worker, initargs=(str(clf_path), str(scores_path) if scores_path else None)) as ex:
         for _, grp, _, mat, mat_e, mat_seg, pc in ex.map(_eval_hvac_page, jobs, chunksize=1):
-            grp_mat[grp] = grp_mat.get(grp, np.zeros((10, 3), dtype=np.int64)) + mat
-            grp_mate[grp] = grp_mate.get(grp, np.zeros((10, 3), dtype=np.int64)) + mat_e
+            grp_mat[grp] = grp_mat.get(grp, np.zeros((N_CLASSES, 3), dtype=np.int64)) + mat
+            grp_mate[grp] = grp_mate.get(grp, np.zeros((N_CLASSES, 3), dtype=np.int64)) + mat_e
             grp_seg[grp] = grp_seg.get(grp, np.zeros(3, dtype=np.int64)) + mat_seg
             grp_poly[grp] = grp_poly.get(grp, np.zeros(3, dtype=np.int64)) + pc
 

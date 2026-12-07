@@ -1,7 +1,10 @@
 @echo off
 REM Mo app test model OpenStroke HVAC (http://127.0.0.1:8765).
 REM ===== Doi model o day (dan duong dan file .pt, hoac keo tha .pt vao run_app.bat) =====
-set "MODEL=F:\Downloads\OpenStroke40\e141_e122_ft_e13v2\fold0\best.pt"
+REM F281 (2026-12-01): E164 last thay E155 - ben hon tren ban ve la (ong xuat dai tam giac, nen net day)
+@REM set "MODEL=F:\Downloads\hvac.pt"
+@REM set "MODEL=F:\Downloads\e169_os54_hvac_bgguard\fold0\best_deploy.pt"
+set "MODEL=F:\Downloads\e173_os58_hvac_bal_split_tpl\fold0\epochs\ep14_deploy.pt"
 REM ======================================================================================
 if not "%~1"=="" set "MODEL=%~f1"
 set "MODEL=%MODEL:"=%"
@@ -24,5 +27,5 @@ if not exist "%OPENSTROKE_EXTRACTOR_PYTHON%" (
   exit /b 1
 )
 echo Model : %MODEL%
-%PY% app\hvac_app.py --model "%MODEL%" --port 8765
+%PY% app\hvac_app.py --model "%MODEL%" --port 8000
 pause

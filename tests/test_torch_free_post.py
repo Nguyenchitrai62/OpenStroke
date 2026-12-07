@@ -33,7 +33,7 @@ SCRIPT = textwrap.dedent('''
               "cluster_probs": np.array([[0.02, 0.9, 0.02, 0.02, 0.01, 0.01, 0.01, 0.01]])}
     objects, cls, inst = hvac_faces.hybrid_group_objects(segs, prob, segs.shape_length(), groups, thr=0.5)
     sobj = hvac_faces.segment_objects(objects, segs, prob >= 0.5)
-    assert len(OBJ8_CLASSES) == 8 and len(HVAC_TO_OBJ8) == 10
+    assert len(OBJ8_CLASSES) == 8 and len(HVAC_TO_OBJ8) == 11
     assert "torch" not in sys.modules
     print("objects", [o["shape_name"] for o in objects])
 ''')

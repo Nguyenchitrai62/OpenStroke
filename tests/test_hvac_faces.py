@@ -692,13 +692,12 @@ def test_f241_v6_mep_connectivity_mitered_elbow_sq_tee_and_cad_guardrails():
     names_out = sorted(o["shape_name"] for o in objs)
     assert names_out == ["Chân rẽ", "Chân rẽ", "Duct", "Duct"], f"Expected 2 connected Duct+Chân rẽ pairs, got {names_out}"
 
-    # 3. Sidewall grille filter (F259 v14: strict 0875 *G bounds 10.5 <= area < 20, 1.55 <= ss < 1.80):
-    #    7x1.7 pt (area=11.9, ss=1.7) + unpicked zigzag + filled triangle arrowhead -> DROPPED,
-    #    while smaller real trunk collar 6x1.4 pt (area=8.4, ss=1.40) stays PRESERVED!
+    # 3. Sidewall Chân rẽ collars attached to a duct with airflow arrows (e.g. 0875):
+    #    MUST BE PRESERVED (user confirmed 2026-12-04 that model-picked 0875 takeoff collars are valid Chân rẽ).
     grille_shapes = (
         _duct(0, 0, w=80, h=10)
-        + _duct(30, 10, w=7, h=1.7)  # 0875 *G sidewall grille (area=11.9, ss=1.70)
-        + _duct(55, 10, w=6, h=1.4)  # smaller real trunk Chân rẽ collar (area=8.4, ss=1.40)
+        + _duct(30, 10, w=7, h=1.7)
+        + _duct(55, 10, w=6, h=1.4)
         + [{"items": [["l", [33.5, 13.0], [33.5, 14.0]], ["l", [33.5, 14.0], [32.5, 14.5]],
                       ["l", [32.5, 14.5], [34.5, 15.0]], ["l", [34.5, 15.0], [33.5, 15.5]],
                       ["l", [33.5, 15.5], [33.5, 16.5]]], "type": "s", "color": [0, 0, 0], "width": 0.5, "layer": "0", "rect": [32.5, 13.0, 34.5, 16.5]}]
@@ -721,8 +720,7 @@ def test_f241_v6_mep_connectivity_mitered_elbow_sq_tee_and_cad_guardrails():
         {"shape_name": "Chân rẽ", "vertices": [[55, 10], [61, 10], [61, 11.4], [55, 11.4]], "score": 0.90},
     ]
     cleaned_g = _apply_cad_noise_guardrails(objs_g, segs_g, prob_g, Lg, attrs_g, None, thr=0.5)
-    assert [o["shape_name"] for o in cleaned_g] == ["Duct", "Chân rẽ"]
-    assert abs(cleaned_g[1]["vertices"][0][0] - 55.0) < 0.1
+    assert [o["shape_name"] for o in cleaned_g] == ["Duct", "Chân rẽ", "Chân rẽ"]
 
 
 def test_f245_v7_vuong_tron_trapezoid_merge_eccentric_tag_miter_none_tee_and_compat(tmp_path):
@@ -1846,3 +1844,270 @@ def test_f264_v18_unified_anti_shatter_cross_symbol_and_overlap():
     )
     nm_g9 = sorted(o["shape_name"] for o in objs_g9)
     assert nm_g9 == ["Chân rẽ", "Duct"], f"cid_cr/cid_rd geometric guard failed: {[(o['shape_name'], o.get('refined')) for o in objs_g9]}"
+
+
+def test_v19_despike_caps_threeways_taper_and_topo63(tmp_path):
+    """F272 (v19): Regression suite for all v19 HVAC postproc upgrades:
+      1. Scale-guarded _despike_polygon strips a 13 pt hairpin spike off a 290 pt^2 Elbow while leaving a 1.2x30 narrow duct untouched.
+      2. _caps really_curved sagitta + _is_empty_collar_gap rejects hanging straight-Bezier flex stems while preserving flange-less open ducts.
+      3. _concave_bays_and_ports + three_ways T1b (A8: Elbow-only, never Duct) and T4 (nb=1 intrinsic 3-bay Y-Tee).
+      4. do_taper A6 flat-collar bypass allows wide-duct short coaxial inline reducers while still protecting Chân rẽ.
+      5. FEATURES_63 / _V19Topo63Clf roundtrip + exact crossing-safe picked vs unpicked interior ink separation (Bug 4.1)."""
+    from shapely.geometry import Polygon
+
+    import openstroke.hvac_faces as hf
+
+    assert len(hf.FEATURES) == 45
+    assert len(hf.FEATURES_51) == 51
+    assert len(hf.FEATURES_63) == 63
+
+    # 1. Scale-guarded _despike_polygon
+    elbow_spiky = Polygon([
+        (0, 0), (20, 0), (20, 15), (15.5, 15), (15.2, 28.4), (14.4, 28.4), (14.5, 15), (0, 15),
+    ]).buffer(0)
+    cleaned = hf._despike_polygon(elbow_spiky)
+    assert cleaned.bounds[3] <= 15.2, f"Hairpin spike not stripped: y1={cleaned.bounds[3]:.2f}"
+    assert abs(cleaned.area - 300.0) < 10.0
+    narrow_duct = Polygon([(0, 0), (30, 0), (30, 1.2), (0, 1.2)]).buffer(0)
+    assert abs(hf._despike_polygon(narrow_duct).area - narrow_duct.area) < 1e-6, "Narrow valid duct must not be chopped!"
+
+    # 2. _caps sagitta + _is_empty_collar_gap: hanging flex stems under collars must NOT spawn a fake Duct
+    sh_flex = [
+        # Trunk duct y=0..10, x=0..60
+        shape(line(0, 0, 60, 0), line(60, 0, 60, 10), line(60, 10, 0, 10), line(0, 10, 0, 0)),
+        # Two small collar trapezoids hanging off y=10 (x=10..15 and x=25..30, y=10..13)
+        shape(line(10, 10, 11, 13), line(11, 13, 14, 13), line(14, 13, 15, 10)),
+        shape(line(25, 10, 26, 13), line(26, 13, 29, 13), line(29, 13, 30, 10)),
+        # Straight hanging flex stems (flagged curved=True like PDF straight Beziers, zero sagitta!)
+        shape(line(12.5, 13, 12.5, 28)),
+        shape(line(27.5, 13, 27.5, 28)),
+    ]
+    segs_fl = page_segments(sh_flex)
+    cur_fl = np.array([False, False, False, True, True], dtype=bool)
+    f_fl, _, _ = hf.priority_candidates(segs_fl, np.ones(len(sh_flex), bool), curved=cur_fl)
+    fake_between = [f for f in f_fl if f.bounds[3] > 20.0]
+    assert not fake_between, f"Hanging flex-duct stems spawned fake polygon(s): {[f.bounds for f in fake_between]}"
+
+    # Open flange-less coaxial duct with collinear wall continuations MUST still close cleanly!
+    sh_open = [
+        shape(line(0, 0, 20, 0)), shape(line(0, 10, 20, 10)), shape(line(0, 0, 0, 10)),
+        shape(line(20, 0, 45, 0)), shape(line(20, 10, 45, 10)), shape(line(45, 0, 45, 10)),
+    ]
+    segs_op = page_segments(sh_open)
+    f_op, _, _ = hf.priority_candidates(segs_op, np.ones(len(sh_open), bool), curved=np.zeros(len(sh_open), bool))
+    assert any(abs(f.area - 450.0) < 25.0 or abs(f.area - 200.0) < 25.0 for f in f_op)
+
+    # 3. _concave_bays_and_ports + three_ways T1b (A8: Elbow-only, never Duct) & T4 (nb=1 intrinsic 3-bay Y-Tee)
+    col = {nm: i for i, nm in enumerate(hf.FEATURES)}
+    def _arc(cx, cy, r, a0, a1, n=8):
+        return [(cx + r * np.cos(t), cy + r * np.sin(t)) for t in np.linspace(np.radians(a0), np.radians(a1), n)]
+
+    # Compact high-fill square-back curved-neck 3-port Tee (hf ~0.95, 2 concave bays, sharp shoulder cusp, 3 flat ports)
+    tee_sq = Polygon(
+        [(0, 0), (40, 0), (40, 18), (34, 18), (34, 30), (16, 30), (16, 24)]
+        + _arc(10, 24, 6, 0, -90) + [(0, 18)]
+    ).buffer(0)
+    assert hf.cusps(tee_sq) >= 1
+    b_sq, _, gp_sq = hf._concave_bays_and_ports(tee_sq, tol=0.35, min_bay_deg=45.0, short_w=18.0)
+    assert b_sq >= 2 and gp_sq >= 3
+    arms_sq = [
+        Polygon([(-20, 0), (0, 0), (0, 18), (-20, 18)]),
+        Polygon([(40, 0), (60, 0), (60, 18), (40, 18)]),
+        Polygon([(16, 30), (34, 30), (34, 50), (16, 50)]),
+    ]
+    X_sq = np.zeros((4, len(hf.FEATURES)))
+    X_sq[0, col["log_short"]] = np.log1p(18.0); X_sq[0, col["corners"]] = 12; X_sq[0, col["arc_share"]] = 0.14
+    X_sq[0, col["hull_fill"]] = 0.950; X_sq[0, col["rect_fill"]] = 0.880; X_sq[0, col["cusp_cnt"]] = 2
+    class _ArrClf:
+        def __init__(self, arr):
+            self._arr = arr
+            self.classes_ = np.arange(arr.shape[1], dtype=np.int64)
+        def predict_proba(self, X):
+            return self._arr
+    pr_el = np.zeros((4, len(hf.CLASSES))); pr_el[0, 2] = 0.75; pr_el[1:, 1] = 0.95
+    nm_el, _, why_el, _, _ = hf._name_faces([tee_sq] + arms_sq, X_sq, _ArrClf(pr_el), hf.CLASSES)
+    assert nm_el[0] == "Tee" and why_el[0] == "three_ways", f"T1b A8 failed on Elbow: {nm_el[0]}/{why_el[0]}"
+    # A8 guard: classifier-Duct face must NOT be promoted by T1b!
+    pr_du = np.zeros((4, len(hf.CLASSES))); pr_du[0, 1] = 0.85; pr_du[1:, 1] = 0.95
+    nm_du, _, _, _, _ = hf._name_faces([tee_sq] + arms_sq, X_sq, _ArrClf(pr_du), hf.CLASSES)
+    assert nm_du[0] == "Duct", f"A8 guard violated: Duct promoted to {nm_du[0]}"
+
+    # T4: intrinsic 3-bay trouser/Y-Tee with ONLY 1 touching duct neighbor (nb=1)
+    y_tee = Polygon(
+        [(0, 12), (10, 12)] + _arc(10, 22, 10, 270, 360) + [(20, 32), (34, 32), (34, 18), (22, 18)]
+        + [(22, 12), (34, 12), (34, -2), (20, -2)] + _arc(10, 8, 10, 0, 90) + [(0, -2)]
+    ).buffer(0)
+    # Build clean 3-bay trouser shape: left stem + top-right & bottom-right diverging branches with sharp crotch cusp
+    y_tee = Polygon(
+        [(0, 10), (14, 10)] + _arc(14, 0, 10, 90, 0) + [(24, 0), (36, 0), (36, 12), (26, 12), (22, 17), (26, 22),
+         (36, 22), (36, 34), (24, 34)] + _arc(14, 34, 10, 0, -90) + [(14, 24), (0, 24)]
+    ).buffer(0)
+    b_t4, sh_t4, gp_t4 = hf._concave_bays_and_ports(y_tee, tol=0.35, min_bay_deg=45.0, short_w=14.0)
+    assert b_t4 >= 3 and sh_t4 >= 1 and gp_t4 >= 3, f"T4 bays/sharp/gports unexpected: {(b_t4, sh_t4, gp_t4)}"
+    arm_l = Polygon([(-25, 10), (0, 10), (0, 24), (-25, 24)])
+    X_t4 = np.zeros((2, len(hf.FEATURES)))
+    X_t4[0, col["log_short"]] = np.log1p(14.0); X_t4[0, col["corners"]] = 16; X_t4[0, col["arc_share"]] = 0.28
+    X_t4[0, col["hull_fill"]] = y_tee.area / y_tee.convex_hull.area
+    X_t4[0, col["rect_fill"]] = y_tee.area / y_tee.minimum_rotated_rectangle.area
+    pr_t4 = np.zeros((2, len(hf.CLASSES))); pr_t4[0, 2] = 0.72; pr_t4[1, 1] = 0.95
+    nm_t4, _, why_t4, _, _ = hf._name_faces([y_tee, arm_l], X_t4, _ArrClf(pr_t4), hf.CLASSES)
+    assert nm_t4[0] == "Tee" and why_t4[0] == "three_ways", f"T4 nb=1 Y-Tee failed: {nm_t4[0]}/{why_t4[0]}"
+
+    # 4. A6: Wide-duct short coaxial inline reducer (lp_avg / lo_avg > 4.2) bypasses flat-collar guard
+    red_flat = Polygon([(20, 0), (24, 2), (24, 22), (20, 24)]).buffer(0)  # lp_avg=22, lo_avg=4.47 -> ratio 4.92 > 4.2
+    nb_l = Polygon([(0, 0), (20, 0), (20, 24), (0, 24)])
+    nb_r = Polygon([(24, 2), (44, 2), (44, 22), (24, 22)])
+    X_rf = np.zeros((3, len(hf.FEATURES)))
+    X_rf[0, col["corners"]] = 4; X_rf[0, col["side_ratio"]] = 20.0 / 24.0; X_rf[0, col["skew_deg"]] = 53.0
+    X_rf[0, col["hull_fill"]] = 1.0; X_rf[0, col["rect_fill"]] = 0.92; X_rf[0, col["log_short"]] = np.log1p(4.0)
+    X_rf[0, col["coaxial_ends"]] = 1.0; X_rf[0, col["wide_end_overhang"]] = 1.0
+    pr_rf = np.zeros((3, len(hf.CLASSES))); pr_rf[0, 1] = 0.70; pr_rf[1:, 1] = 0.95
+    nm_rf, _, why_rf, _, _ = hf._name_faces([red_flat, nb_l, nb_r], X_rf, _ArrClf(pr_rf), hf.CLASSES)
+    assert nm_rf[0] == "Concentric Reducer" and why_rf[0] == "taper", f"A6 coaxial flat reducer failed: {nm_rf[0]}/{why_rf[0]}"
+
+    # 5. FEATURES_63 / _V19Topo63Clf save/load roundtrip + Bug 4.1 crossing-safe picked vs unpicked ink separation
+    sh_ink = [
+        # Duct 0 (x=0..40, y=0..16): crossed by picked pass-through line x=20, y=-10..26 (should give picked=0, unpicked=0!)
+        shape(line(0, 0, 40, 0), line(40, 0, 40, 16), line(40, 16, 0, 16), line(0, 16, 0, 0)),
+        shape(line(20, -10, 20, 26)),
+        # Duct 1 (x=60..100, y=0..16): contains internal unpicked hatch strokes (should give picked=0, unpicked>0!)
+        shape(line(60, 0, 100, 0), line(100, 0, 100, 16), line(100, 16, 60, 16), line(60, 16, 60, 0)),
+        shape(line(65, 4, 95, 4)),
+        shape(line(65, 12, 95, 12)),
+    ]
+    segs_ink = page_segments(sh_ink)
+    picked_ink = np.array([True, True, True, False, False], dtype=bool)
+    f_ink = [Polygon([(0, 0), (40, 0), (40, 16), (0, 16)]), Polygon([(60, 0), (100, 0), (100, 16), (60, 16)])]
+    X45_ink = hf.face_features(f_ink, segs_ink, picked_ink, np.zeros(len(sh_ink), bool))
+    X63_ink = hf._add_v19_topo_12(f_ink, X45_ink, segs=segs_ink, picked=picked_ink)
+    col63 = {nm: idx for idx, nm in enumerate(hf.FEATURES_63)}
+    assert X63_ink.shape == (2, 63)
+    assert X63_ink[0, col63["picked_ink_in_ratio"]] < 1e-6, "Pass-through picked crossing must subtract cleanly"
+    assert X63_ink[0, col63["unpicked_ink_in_ratio"]] < 1e-6, "Pass-through picked crossing must NOT leak into unpicked_ink!"
+    assert X63_ink[1, col63["picked_ink_in_ratio"]] < 1e-6
+    assert X63_ink[1, col63["unpicked_ink_in_ratio"]] > 0.35, "Internal unpicked hatch must register in unpicked_ink_in_ratio!"
+
+    from sklearn.dummy import DummyClassifier
+    dc = DummyClassifier(strategy="uniform", random_state=0).fit(np.zeros((8, 63)), np.arange(8))
+    p_mod = tmp_path / "m63.joblib"
+    hf.save_classifier(p_mod, dc, hf.CLASSES, features=hf.FEATURES_63)
+    clf63, cls63 = hf.load_classifier(p_mod)
+    assert isinstance(clf63, hf._V19Topo63Clf) and cls63 == hf.CLASSES
+    pr63 = hf._predict_proba(clf63, X45_ink, faces=f_ink, segs=segs_ink, picked=picked_ink)
+    assert pr63.shape == (2, 8)
+
+
+def test_multipolygon_bowtie_never_crashes_postproc():
+    """Self-intersecting bowtie vertices (whose .buffer(0) is a MultiPolygon) must not raise AttributeError."""
+    from shapely.geometry import Polygon
+
+    from openstroke import hvac_faces as hf
+
+    bowtie = [[0.0, 0.0], [10.0, 0.0], [10.0, 10.0], [20.0, 10.0], [20.0, 20.0], [10.0, 20.0], [10.0, 10.0], [0.0, 10.0]]
+    mp = Polygon(bowtie).buffer(0)
+    assert mp.geom_type == "MultiPolygon"
+    assert hf._corners(mp) in (3, 4)
+
+    objs = [
+        {"shape_name": "Duct", "vertices": bowtie, "score": 0.9},
+        {"shape_name": "Eccentric Reducer", "vertices": [[30.0, 0.0], [50.0, 0.0], [50.0, 20.0]], "score": 0.9},
+        {"shape_name": "Eccentric Reducer", "vertices": [[30.0, 0.0], [50.0, 20.0], [30.0, 20.0]], "score": 0.9},
+    ]
+    merged = hf._merge_mitered_square_elbows(objs)
+    assert len(merged) == 3
+
+    segs = page_segments([shape(line(30, 0, 50, 0), line(50, 0, 50, 20))])
+    owner = hf.segment_objects(objs, segs, np.ones(1, dtype=bool))
+    assert owner.shape == (2,)
+
+
+def test_postproc_five_bug_regressions():
+    """Verify general fixes for:
+    (1) lateral trapezoid on side wall of a Duct -> Chân rẽ (not Reducer), preserving terminal end-flange Reducers;
+    (2) square-to-round ('vuông tròn') 3-triangle trapezoid stays 1 intact polygon (never split/overlapping 2/3-slices);
+    (3) large high-confidence curved Elbow/Tee is not dropped by isolated-fitting FCU-collar pruning."""
+    from shapely.geometry import Polygon
+
+    from openstroke import hvac_faces as hf
+
+    # 1. Lateral trapezoid on side wall of Duct -> Chân rẽ, while end-mounted Reducer stays Concentric Reducer
+    objs = [
+        {"shape_name": "Duct", "vertices": [[0, 0], [100, 0], [100, 20], [0, 20]], "score": 0.99},
+        # Lateral trapezoid sitting on top side wall y=20 (wide base length 12 << duct wall 100)
+        {"shape_name": "Concentric Reducer", "vertices": [[40, 20], [52, 20], [49, 26], [43, 26]], "score": 0.90},
+        # Terminal reducer flush on right end flange x=100 (wide base length 20 == duct end 20)
+        {"shape_name": "Concentric Reducer", "vertices": [[100, 0], [100, 20], [112, 16], [112, 4]], "score": 0.95},
+    ]
+    hf._fix_lateral_reducers_to_chan_re(objs)
+    assert objs[1]["shape_name"] == "Chân rẽ", f"Lateral trapezoid stayed {objs[1]['shape_name']}"
+    assert objs[2]["shape_name"] == "Concentric Reducer", f"Terminal end-flange reducer wrongly changed to {objs[2]['shape_name']}"
+
+    # 2. Square-to-round ('vuông tròn') drawn as separate edges + inscribed V-lines -> 1 intact polygon, 0 overlapping 2/3-slices
+    # Trapezoid: wide base (20,20)-(32,20) on duct wall, narrow base (23,26)-(29,26), V-apex at (26,26)
+    vt_shapes = (
+        _duct(0, 0, w=80, h=20)
+        + [
+            shape(line(20, 20, 23, 26)),
+            shape(line(23, 26, 26, 26)),
+            shape(line(26, 26, 29, 26)),
+            shape(line(29, 26, 32, 20)),
+            shape(line(20, 20, 26, 26)),
+            shape(line(32, 20, 26, 26)),
+        ]
+    )
+    segs_vt = page_segments(vt_shapes)
+    faces_vt, _, _ = hf.priority_candidates(segs_vt, np.ones(len(vt_shapes), bool), np.zeros(len(vt_shapes), bool))
+    small_vt = [f for f in faces_vt if f.area < 200.0]
+    assert len(small_vt) == 1, f"Expected 1 intact vuông tròn trapezoid, got {len(small_vt)} ({[round(f.area, 1) for f in small_vt]})"
+    assert abs(small_vt[0].area - 54.0) < 2.0, f"Expected full trapezoid area ~54, got {small_vt[0].area:.2f}"
+
+    # 3. Phantom _caps guard: two unequal-length dead-end flex stubs hanging off separate collars across a crossing duct
+    #    (one curved, one straight) must NEVER be bridged by a slanted phantom roof across empty air!
+    sh_ph = [
+        shape(line(0, 0, 100, 0)), shape(line(100, 0, 100, 10)), shape(line(100, 10, 0, 10)), shape(line(0, 10, 0, 0)),
+        shape(line(25, -20, 38, -20)), shape(line(38, -20, 38, 40)), shape(line(38, 40, 25, 40)), shape(line(25, 40, 25, -20)),
+        shape(line(12, 10, 13.5, 13)), shape(line(13.5, 13, 16.5, 13)), shape(line(16.5, 13, 18, 10)),
+        shape(line(12, 10, 15, 13)), shape(line(18, 10, 15, 13)),
+        shape(["c", [15, 13], [15.5, 14.5], [15.5, 16], [15, 17.5]]),
+        shape(line(44, 10, 45.5, 13)), shape(line(45.5, 13, 48.5, 13)), shape(line(48.5, 13, 50, 10)),
+        shape(line(44, 10, 47, 13)), shape(line(50, 10, 47, 13)),
+        shape(line(47, 13, 47, 21)),
+    ]
+    sg_ph = page_segments(sh_ph)
+    cur_ph = np.zeros(len(sh_ph), bool)
+    cur_ph[13] = True
+    ch_ph = hf._chains(sg_ph.seg, sg_ph.owner)
+    brk_ph = np.r_[True, (sg_ph.owner[1:] != sg_ph.owner[:-1]) | (np.abs(sg_ph.seg[1:, :2] - sg_ph.seg[:-1, 2:]).max(1) > 1e-6)]
+    assert hf._caps(ch_ph, cur_ph[sg_ph.owner[np.flatnonzero(brk_ph)]]) == []
+
+    # 4. Split half-elbow strictly inside a surviving square Elbow vuông (with corner notch, crn=5, touching duct):
+    #    must be deduplicated so only the intact square Elbow vuông survives!
+    sh_ev = (
+        _duct(0, 0, w=40, h=20)
+        + _duct(40, 20, w=20, h=40)
+        + [
+            shape(line(40, 0, 60, 0), line(60, 0, 60, 20), line(60, 20, 40, 20), line(40, 20, 40, 0)),  # full square Elbow vuông
+            shape(line(40, 0, 60, 0), line(60, 0, 42, 18), line(42, 18, 42, 20), line(42, 20, 40, 20), line(40, 20, 40, 0)),  # notched 5-crn half
+        ]
+    )
+    sg_ev = page_segments(sh_ev)
+    L_ev = np.bincount(sg_ev.owner, weights=np.hypot(sg_ev.seg[:, 2] - sg_ev.seg[:, 0], sg_ev.seg[:, 3] - sg_ev.seg[:, 1]), minlength=len(sh_ev))
+
+    class _EvClf:
+        classes_ = np.arange(len(hf.CLASSES))
+        def predict_proba(self, X):
+            out = np.zeros((len(X), len(hf.CLASSES)))
+            for idx_x, a in enumerate(np.expm1(X[:, 0])):
+                if a > 600:
+                    out[idx_x, hf.CLASSES.index("Duct")] = 0.99
+                elif a > 300:
+                    out[idx_x, hf.CLASSES.index("Elbow vuông")] = 0.95
+                else:
+                    out[idx_x, hf.CLASSES.index("Eccentric Reducer")] = 0.90
+            return out
+
+    ev_objs, _, _ = hf.faces_first_hybrid(sg_ev, np.ones(len(sh_ev)), np.zeros(len(sh_ev), bool), L_ev, _EvClf(), hf.CLASSES, None, thr=0.5)
+    ev_names = sorted(o["shape_name"] for o in ev_objs)
+    assert ev_names == ["Duct", "Duct", "Elbow vuông"], f"Split half-elbow survived inside Elbow vuông: {ev_names}"
+
+

@@ -26,12 +26,13 @@ PKG = ROOT / "openstroke"
 
 #: source module -> exported module name
 MODULES = {"geometry": "_geometry", "labels": "_labels", "build": "_attributes", "objects": "_objects",
-           "hvac_faces": "_faces"}
+           "hvac_cycles": "_cycles", "hvac_faces": "_faces"}
 #: what the module calls
 ENTRY = {
     "geometry": ["page_segments", "PageSegments"],
     "build": ["shape_attributes"],
-    "hvac_faces": ["faces_first_hybrid", "hybrid_group_objects", "segment_objects", "load_classifier"],
+    "hvac_faces": ["detect_inner_mieng_gio", "faces_first_hybrid", "hybrid_group_objects", "segment_objects",
+                   "load_classifier"],
 }
 FORBIDDEN = re.compile(r"openstroke|hicasstroke|openobb|hicasobb|ai_takeoff|github|anybim", re.IGNORECASE)
 HEADER = ('"""Generated: HVAC duct post-processing ({name}). Do not edit by hand; regenerate it from the model team."""\n'
@@ -151,12 +152,19 @@ def export(out: Path) -> dict[str, str]:
     init = out / "__init__.py"
     init.write_text('"""Generated HVAC duct post-processing (see the module README). Do not edit by hand."""\n\n'
                     "from ._attributes import shape_attributes\n"
-                    "from ._faces import faces_first_hybrid, hybrid_group_objects, load_classifier, segment_objects\n"
+                    "from ._faces import (detect_inner_mieng_gio, faces_first_hybrid, hybrid_group_objects, "
+                    "load_classifier, segment_objects)\n"
                     "from ._geometry import PageSegments, page_segments\n\n"
-                    '__all__ = ["PageSegments", "faces_first_hybrid", "hybrid_group_objects", "load_classifier", '
-                    '"page_segments", "segment_objects", "shape_attributes"]\n', encoding="utf-8")
+                    '__all__ = ["PageSegments", "detect_inner_mieng_gio", "faces_first_hybrid", "hybrid_group_objects", '
+                    '"load_classifier", "page_segments", "segment_objects", "shape_attributes"]\n', encoding="utf-8")
     from openstroke import __version__
 
+    faces = ROOT / "models" / "hvac_faces.joblib"   # face classifier shipped with the module (sklearn only, no package classes)
+    if faces.exists():
+        import shutil
+
+        shutil.copyfile(faces, out / "hvac_faces.joblib")
+        files["hvac_faces.joblib"] = hashlib.sha256(faces.read_bytes()).hexdigest()
     (out / "SOURCE.json").write_text(json.dumps({"version": __version__, "files": files}, indent=2) + "\n", encoding="utf-8")
     return files
 

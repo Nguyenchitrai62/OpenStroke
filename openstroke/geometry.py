@@ -20,6 +20,121 @@ BEZIER_STEPS = 8
 SAMPLE_STEP = 1.0
 MAX_SAMPLES_PER_SEGMENT = 64
 
+#: Endpoint continuity tolerance (pt) for splitting compound stroked PDF paths (F273).
+COMPOUND_SPLIT_TOL = 0.35
+
+
+def _item_endpoints(item: Sequence[Any]) -> tuple[Sequence[float] | None, Sequence[float] | None, bool]:
+    """Return ``(start_pt, end_pt, is_closed_atomic)`` for one payload drawing op."""
+    if not item:
+        return None, None, False
+    op = item[0]
+    if op == "l":
+        return item[1], item[2], False
+    if op == "c":
+        return item[1], item[4], False
+    if op in ("re", "qu"):
+        return None, None, True
+    return None, None, False
+
+
+def canonicalize_shapes(
+    shapes: Sequence[dict],
+    *,
+    tol: float = COMPOUND_SPLIT_TOL,
+    return_parents: bool = False,
+) -> list[dict] | tuple[list[dict], np.ndarray]:
+    """Split multi-item compound stroked paths (``type == 's'``) into canonical geometric sub-shapes (F273).
+
+    Monochrome CAD PDF exporters frequently merge adjacent same-style stroked paths into one compound shape
+    (e.g. a 4-item closed trapezoid collar followed by its 2-item inner V-crease, or disconnected same-pen
+    segments across a drawing), shifting token statistics out-of-distribution relative to color-plotted PDFs
+    where those parts carry distinct colors and stay separate shapes.
+
+    Purely geometric (0 layer/discipline assumptions), preserves total segment count and total stroke length
+    exactly, never splits filled paths (``'f'`` / ``'fs'``), and is strictly idempotent.
+    """
+    out: list[dict] = []
+    parents: list[int] = []
+    tol2 = float(tol) * float(tol)
+    hypot_sq = lambda a, b: (a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1])
+
+    for orig_i, s in enumerate(shapes):
+        items = s.get("items")
+        if s.get("type") != "s" or not items or len(items) < 2:
+            out.append(s)
+            parents.append(orig_i)
+            continue
+
+        n_it = len(items)
+        groups: list[tuple[list[Any], bool]] = []
+        cur: list[Any] = []
+        cur_start: Sequence[float] | None = None
+        prev_end: Sequence[float] | None = None
+
+        for idx, it in enumerate(items):
+            p0, p1, is_closed_atomic = _item_endpoints(it)
+            if is_closed_atomic:
+                if cur:
+                    is_cl = bool(
+                        len(cur) >= 3 and cur_start is not None and prev_end is not None
+                        and hypot_sq(prev_end, cur_start) <= tol2
+                    )
+                    groups.append((cur, is_cl))
+                    cur, cur_start, prev_end = [], None, None
+                groups.append(([it], True))
+                continue
+
+            if p0 is not None and p1 is not None:
+                if cur and prev_end is not None and hypot_sq(p0, prev_end) > tol2:
+                    is_cl = bool(
+                        len(cur) >= 3 and cur_start is not None
+                        and hypot_sq(prev_end, cur_start) <= tol2
+                    )
+                    groups.append((cur, is_cl))
+                    cur = [it]
+                    cur_start = p0
+                    prev_end = p1
+                else:
+                    if not cur:
+                        cur_start = p0
+                    cur.append(it)
+                    prev_end = p1
+                # Flush completed closed polygon loop (>= 3 ops) when additional ops follow (e.g. collar + inner V-crease)
+                if len(cur) >= 3 and cur_start is not None and idx + 1 < n_it and hypot_sq(prev_end, cur_start) <= tol2:
+                    groups.append((cur, True))
+                    cur, cur_start, prev_end = [], None, None
+            else:
+                cur.append(it)
+
+        if cur:
+            geom_cl = bool(
+                len(cur) >= 3 and cur_start is not None and prev_end is not None and hypot_sq(prev_end, cur_start) <= tol2
+            )
+            # Only inherit original shape's closePath when the shape was NOT split into multiple sub-paths
+            is_cl = bool(s.get("closePath") or geom_cl) if not groups else geom_cl
+            groups.append((cur, is_cl))
+
+        if len(groups) <= 1:
+            out.append(s)
+            parents.append(orig_i)
+        else:
+            orig_cl = bool(s.get("closePath"))
+            for sub_items, is_cl in groups:
+                ns = dict(s)
+                ns["items"] = sub_items
+                # Never fabricate PDF closePath=True on AutoCAD strokes that had closePath=False
+                # (AutoCAD draws 4-line ducts/collars with closePath=False; flipping to True shifts
+                # the close_path token feature into the symbol/box subspace!).
+                ns["closePath"] = bool(orig_cl and is_cl)
+                ns.pop("rect", None)
+                out.append(ns)
+                parents.append(orig_i)
+
+    if return_parents:
+        return out, np.asarray(parents, dtype=np.int64)
+    return out
+
 
 _BEZIER_T = np.linspace(0.0, 1.0, BEZIER_STEPS + 1)[:, None]
 _BEZIER_U = 1.0 - _BEZIER_T

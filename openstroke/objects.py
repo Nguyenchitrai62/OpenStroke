@@ -26,15 +26,16 @@ from scipy.spatial import cKDTree
 from .geometry import IDENTITY, PageSegments, transform_points
 
 HVAC_CLASSES = ("other", "Duct", "Elbow", "Elbow vuông", "Concentric Reducer", "Eccentric Reducer", "Reducer vuông tròn",
-                "Chân rẽ", "Chân rẽ vuông tròn", "Tee")
+                "Chân rẽ", "Chân rẽ vuông tròn", "Tee", "Miệng gió")
 # Product scope (user 2026-11-12): the model finds Duct, Elbow, Elbow vuông, Concentric / Eccentric Reducer and Chân rẽ; the
-# square-to-round variants are decided by post-processing logic and Tee is out of scope. name -> merged name (None = dropped).
-HVAC6_MERGE = {"Reducer vuông tròn": "Concentric Reducer", "Chân rẽ vuông tròn": "Chân rẽ", "Tee": None}
+# square-to-round variants are decided by post-processing logic; Tee and Miệng gió stay out of 6-class model head benchmarks.
+HVAC6_MERGE = {"Reducer vuông tròn": "Concentric Reducer", "Chân rẽ vuông tròn": "Chân rẽ", "Tee": None, "Miệng gió": None}
 HVAC6_MERGE_IDX = {HVAC_CLASSES.index(a): (HVAC_CLASSES.index(b) if b else None) for a, b in HVAC6_MERGE.items()}
 
 
 REDUCER_BASES = (HVAC_CLASSES.index("Concentric Reducer"), HVAC_CLASSES.index("Eccentric Reducer"))
 ANY_REDUCER = HVAC_CLASSES.index("Reducer vuông tròn")   # square-round is an attribute; the GT does not record its base
+MIENG_GIO_CLS = HVAC_CLASSES.index("Miệng gió")
 
 
 def resolve_any_reducer(pred, pred_cls, gt, gt_cls_of, length, any_ids):
@@ -86,6 +87,7 @@ CLASS_RULES = (
     (re.compile(r"^Chân rẽ vuông tròn"), 8),
     (re.compile(r"^Chân rẽ"), 7),
     (re.compile(r"^Tee"), 9),
+    (re.compile(r"^(Miệng gió|Volume Control Damper)", re.IGNORECASE), 10),
 )
 N_CLASSES = len(HVAC_CLASSES)
 OFFSET_SCALE = 100.0  # pt: the model predicts offset / this
@@ -108,7 +110,7 @@ OBJ8_CLASSES = (
 )
 N_OBJ8 = len(OBJ8_CLASSES)
 
-#: Map openstroke.objects.HVAC_CLASSES (0..9) -> OBJ8_CLASSES (0..7)
+#: Map openstroke.objects.HVAC_CLASSES (0..10) -> OBJ8_CLASSES (0..7)
 HVAC_TO_OBJ8 = np.array([
     0,  # 0: other -> none
     1,  # 1: Duct -> Duct
@@ -120,6 +122,7 @@ HVAC_TO_OBJ8 = np.array([
     6,  # 7: Chân rẽ -> Chân rẽ
     6,  # 8: Chân rẽ vuông tròn -> Chân rẽ
     7,  # 9: Tee -> Tee
+    0,  # 10: Miệng gió -> none (detected post-hoc inside ducts via geometry, excluded from 8-class stroke head)
 ], dtype=np.int64)
 
 def class_of(name: str | None) -> int:

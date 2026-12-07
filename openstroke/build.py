@@ -16,7 +16,7 @@ import shapely
 from shapely import STRtree
 
 from . import __version__
-from .geometry import IDENTITY, PageSegments, calibrate, page_segments, transform_points
+from .geometry import IDENTITY, PageSegments, calibrate, canonicalize_shapes, page_segments, transform_points
 from .labels import (HVAC_RULE, HVAC_TRUE_RE, LABEL_SCHEMA, refine_hvac, PLUMBING_TRUE_RE, TOL, TRUE_FRACTION, FIRE_TRUE_NAMES, gt_coverage, gt_outline_length,
                      gt_geometry, is_true_object, segment_lines, label_shapes)
 from .sources import (GT_GROUPS, GTPage, file_sha256, group_by_page, latest_payload_path, load_gt_pages,
@@ -314,7 +314,14 @@ def find_payload(gt_page: GTPage, drawings_dir: Path, extra_dirs=()) -> tuple[Pa
     return None, ""
 
 
-def build_gt_page(gt_page: GTPage, drawings_dir: Path, out_dir: Path, extra_dirs=()) -> dict[str, Any]:
+def build_gt_page(
+    gt_page: GTPage,
+    drawings_dir: Path,
+    out_dir: Path,
+    extra_dirs=(),
+    *,
+    canonicalize: bool = True,
+) -> dict[str, Any]:
     """Label one GT page, write its npz and return its manifest record."""
 
     t0 = time.time()
@@ -331,7 +338,8 @@ def build_gt_page(gt_page: GTPage, drawings_dir: Path, out_dir: Path, extra_dirs
         return rec
     rec["payload"] = {"path": str(path), "version": payload_version(path), "sha256": file_sha256(path), "origin": origin}
     payload = load_payload(path)
-    shapes = payload.get("shapes") or []
+    raw_shapes = payload.get("shapes") or []
+    shapes = canonicalize_shapes(raw_shapes) if canonicalize else raw_shapes
     meta = payload.get("document_metadata") or {}
     width = float(meta.get("page_width") or gt_page.page_width or 0)
     height = float(meta.get("page_height") or gt_page.page_height or 0)

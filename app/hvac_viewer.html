@@ -128,7 +128,9 @@ const $ = id => document.getElementById(id);
 const cv = $('cv'), ctx = cv.getContext('2d'), main = $('main');
 const SEL = '#e0103a', REST = '#aab2bb', PICK = '#1f6fd6';
 const HVAC_COL = {Duct: '#e6194b', Elbow: '#2e9e44', 'Elbow vuông': '#008080', 'Concentric Reducer': '#4363d8', 'Eccentric Reducer': '#911eb4',
-                  'Reducer vuông tròn': '#1fa8c9', 'Chân rẽ': '#f58231', 'Chân rẽ vuông tròn': '#9a6324', Tee: '#f032e6', 'khác': '#666'};
+                  'Reducer vuông tròn': '#1fa8c9', 'Chân rẽ': '#f58231', 'Chân rẽ vuông tròn': '#9a6324', Tee: '#f032e6',
+                  'Miệng gió': '#06b6d4', VCD: '#eab308', MD: '#ca8a04', MFD: '#d97706', FD: '#ea580c', FSD: '#c2410c',
+                  OBD: '#84cc16', NRD: '#14b8a6', PRD: '#6366f1', PBD: '#a855f7', VAV: '#ec4899', CSD: '#0ea5e9', 'C/W VD': '#65a30d', 'khác': '#666'};
 const FIT_COL = {Elbow: '#16a34a', Tee: '#9333ea', Cross: '#ea580c'};
 const PALETTE = ['#e11d48', '#2563eb', '#16a34a', '#d97706', '#7c3aed', '#0891b2', '#db2777', '#65a30d', '#ea580c', '#4f46e5', '#0d9488', '#b91c1c'];
 const SYS_NAME = {hvac: 'HVAC', fire: 'FIRE', plumbing: 'PLUMBING', none: 'Không'};
@@ -237,7 +239,7 @@ async function openFile(f) {
   if (!f) return; if (!/\.pdf$/i.test(f.name)) { alert('Chỉ nhận file PDF'); return; }
   $('fname').textContent = f.name + ' · đang đọc…'; $('empty').style.display = 'none';
   try {
-    const d = await api('/api/pdf?name=' + encodeURIComponent(f.name) + '&system=' + encodeURIComponent(S.postSys), {method: 'POST', body: await f.arrayBuffer()});
+    const d = await api('/api/pdf?name=' + encodeURIComponent(f.name) + '&system=' + encodeURIComponent(S.postSys) + '&thr=' + S.thr.toFixed(2), {method: 'POST', body: await f.arrayBuffer()});
     doc = d; $('fname').textContent = `${d.name} · ${d.pages} trang`; $('pagerow').hidden = false; $('npages').textContent = `/ ${d.pages}`; $('page').max = d.pages;
     pollDoc(); if (d.pages === 1) runPage(1); else showGrid();
   } catch (e) { $('fname').innerHTML = `<span class="err">${esc(e.message)}</span>`; }
@@ -274,7 +276,7 @@ async function runPage(p) {
   const token = ++runToken;
   $('prog').style.display = 'block'; $('progt').textContent = `${doc.name} · trang ${p}`; $('steps').textContent = 'Đang gửi…';
   try {
-    const {job} = await api('/api/run', {method: 'POST', body: JSON.stringify({doc: doc.doc, page: p, system: S.postSys})});
+    const {job} = await api('/api/run', {method: 'POST', body: JSON.stringify({doc: doc.doc, page: p, system: S.postSys, thr: S.thr})});
     let shown = false;
     for (;;) {
       const j = await api('/api/job?id=' + job); if (token !== runToken) return; drawSteps(j);
@@ -304,7 +306,7 @@ async function runPage(p) {
       logicObj = r.logic;
       load(r);
     }
-    if (logicObj && !logicObj.error && logicObj.system !== S.postSys) {
+    if (logicObj && !logicObj.error && (logicObj.system !== S.postSys || (S.postSys !== 'none' && Math.abs((logicObj.thr ?? S.thr) - S.thr) > 1e-6))) {
       await runLogic(false);
     }
     syncUI();
@@ -1526,7 +1528,10 @@ function showObject(i) {
   schedule();
   let pm = 0, lm = 0; for (const s of o.strokes) { pm += prob[s] / 255 * len[s]; lm += len[s]; }
   const scoreRow = o.score != null ? `<div>Độ tin cậy</div><div><b>${(+o.score).toFixed(2)}</b></div>` : '';
-  $('info').innerHTML = `<div class="kv"><div>Object</div><div><b style="color:${HVAC_COL[o.c] || '#555'}">${esc(o.c)}</b> #${i}</div>${scoreRow}
+  const dnRow = Array.isArray(o.dn) && o.dn.length ? `<div>Kích thước (DN)</div><div><b>${esc(o.dn.join(', '))}</b></div>` : '';
+  const pipeRow = o.pipe_id != null ? `<div>Tuyến (pipe_id)</div><div>#${esc(String(o.pipe_id))}</div>` : '';
+  const nameRow = o.name && o.name !== o.c ? `<div>Tên chi tiết</div><div>${esc(o.name)}</div>` : '';
+  $('info').innerHTML = `<div class="kv"><div>Object</div><div><b style="color:${HVAC_COL[o.c] || '#555'}">${esc(o.name || o.c)}</b> #${i}</div>${nameRow}${dnRow}${pipeRow}${scoreRow}
     <div>Khung bao</div><div>${w.toFixed(0)} × ${h.toFixed(0)} pt</div><div>Số nét</div><div>${o.strokes.length}</div>
     <div>Xác suất nét TB</div><div>${lm ? (pm / lm).toFixed(3) : '–'}</div></div>`;
   $('info').style.display = 'block';

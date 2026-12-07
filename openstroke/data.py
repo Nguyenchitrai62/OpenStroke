@@ -889,10 +889,11 @@ def restyle(x: np.ndarray, rng: np.random.Generator) -> None:
     x[:, LOG_WIDTH] = np.log1p(w * f[inv.reshape(-1)]).astype(x.dtype)
 
 
-def restyle_robust(x: np.ndarray, rng: np.random.Generator, *, flat_p: float = 0.05) -> None:
-    """In place (F228 / F241 / F250): OOD-robust style augmentation breaking hairline (0.00pt) and all-black shortcuts while
-    preserving relative CAD line-weight hierarchy (``flat_p=0.05`` for HVAC) or enforcing frequent equal-width invariance
-    (``flat_p=0.35`` via ``restyle_mode='fire'`` for FIRE main/branch separation without width shortcuts)."""
+def restyle_robust(x: np.ndarray, rng: np.random.Generator, *, flat_p: float = 0.12) -> None:
+    """In place (F228 / F241 / F250 / F273): OOD-robust style augmentation breaking hairline (0.00pt), all-black,
+    and monochrome equal-width shortcuts while preserving relative CAD line-weight hierarchy (``flat_p=0.12`` +
+    monotonic dominant-style merge for 2D ``region`` / HVAC, never inverting thick < thin) or enforcing frequent
+    equal-width invariance (``flat_p=0.45`` via ``restyle_mode='line'/'fire'`` for 1D pipe networks)."""
 
     if not len(x):
         return
@@ -900,10 +901,10 @@ def restyle_robust(x: np.ndarray, rng: np.random.Generator, *, flat_p: float = 0
     collapsed_w = False
     collapsed_c = False
     used_flat_w = False
-    is_pipe_mode = flat_p > 0.05 + 1e-9
+    is_pipe_mode = flat_p > 0.20 + 1e-9
     # 1) Width branch first (groups by ORIGINAL (stroke_rgb, log_width) before colour changes)
     if hs.any():
-        hairline_p = 0.20 if not is_pipe_mode else 0.15
+        hairline_p = 0.18 if not is_pipe_mode else 0.15
         order_cut = max(0.0, 1.0 - hairline_p - flat_p)
         uw = float(rng.random())
         w_span = np.log(2.5) if is_pipe_mode else np.log(2.0)
@@ -911,10 +912,11 @@ def restyle_robust(x: np.ndarray, rng: np.random.Generator, *, flat_p: float = 0
             # Order-preserving global width scale (strong duct > furniture / thick > thin relative weight hierarchy)
             f = float(np.exp(rng.uniform(-w_span, w_span)))
             x[hs, LOG_WIDTH] = np.log1p(np.expm1(x[hs, LOG_WIDTH]) * f).astype(x.dtype)
-            # In 1D line mode, occasionally merge width (and half the time joint colour+width) groups onto the
-            # dominant background style (p=0.35) so StyleAndGlobalVirtualContext handles impure single-pen monochrome CAD
-            # drawings where pipes share exact width+colour with 90% of walls (e.g. Whitex, F270/F271).
-            if is_pipe_mode and rng.random() < 0.35:
+            # Dominant-style width/colour merge: simulates impure single-pen monochrome CAD drawings where ducts/pipes
+            # share exact width+colour with the dominant background pen (e.g. NOCOLOR HVAC / Whitex, F270/F271/F273).
+            # In 2D region mode, strictly monotonic (only snaps thicker groups DOWN to dom_lw, never inverting thick < thin!).
+            dom_merge_p = 0.35 if is_pipe_mode else 0.12
+            if rng.random() < dom_merge_p:
                 idx = np.flatnonzero(hs)
                 wq = np.rint(np.clip(x[idx, LOG_WIDTH], 0.0, 10.0) * 100.0).astype(np.int64)
                 uw_v, inv_w, cnt_w = np.unique(wq, return_inverse=True, return_counts=True)
@@ -923,16 +925,20 @@ def restyle_robust(x: np.ndarray, rng: np.random.Generator, *, flat_p: float = 0
                     dom_mask = inv_w == dom_i
                     dom_idx0 = int(idx[dom_mask][0])
                     dom_lw = float(x[dom_idx0, LOG_WIDTH])
-                    others = np.array([g for g in range(len(uw_v)) if g != dom_i], dtype=np.int64)
-                    k_m = max(1, int(round(len(others) * float(rng.uniform(0.35, 0.80)))))
-                    picked = rng.choice(others, size=min(k_m, len(others)), replace=False)
-                    snap = np.isin(inv_w, picked)
-                    if snap.any():
-                        x[idx[snap], LOG_WIDTH] = np.float32(dom_lw)
-                        if rng.random() < 0.55:
-                            x[idx[snap], _STROKE_SL] = x[dom_idx0, _STROKE_SL]
-                            collapsed_c = True
-                        collapsed_w = True
+                    if is_pipe_mode:
+                        others = np.array([g for g in range(len(uw_v)) if g != dom_i], dtype=np.int64)
+                    else:
+                        others = np.array([g for g in range(len(uw_v)) if g != dom_i and uw_v[g] > uw_v[dom_i]], dtype=np.int64)
+                    if len(others):
+                        k_m = max(1, int(round(len(others) * float(rng.uniform(0.35, 0.80)))))
+                        picked = rng.choice(others, size=min(k_m, len(others)), replace=False)
+                        snap = np.isin(inv_w, picked)
+                        if snap.any():
+                            x[idx[snap], LOG_WIDTH] = np.float32(dom_lw)
+                            if rng.random() < 0.55:
+                                x[idx[snap], _STROKE_SL] = x[dom_idx0, _STROKE_SL]
+                                collapsed_c = True
+                            collapsed_w = True
         elif uw < order_cut + hairline_p:
             # Hairline (0.00pt) invariance on random (colour, width) groups, while remaining groups keep relative order
             idx = np.flatnonzero(hs)
@@ -952,15 +958,19 @@ def restyle_robust(x: np.ndarray, rng: np.random.Generator, *, flat_p: float = 0
             if is_pipe_mode:
                 flat_w = 0.0 if rng.random() < 0.35 else float(np.exp(rng.uniform(np.log(0.12), np.log(2.20))))
             else:
-                flat_w = 0.0 if rng.random() < 0.5 else float(np.exp(rng.uniform(np.log(0.12), np.log(0.96))))
+                flat_w = 0.0 if rng.random() < 0.45 else float(np.exp(rng.uniform(np.log(0.12), np.log(0.96))))
             x[hs, LOG_WIDTH] = np.float32(np.log1p(flat_w * 10.0))
             collapsed_w = True
             used_flat_w = True
 
-    # 2) Colour / lightness branch (in 1D pipe mode + flat_w, stress joint monochrome equal-width at 65%)
+    # 2) Colour / lightness branch (stress joint monochrome equal-width on flat_w: 65% in 1D line mode, 55% in 2D region mode)
     uc = float(rng.random())
-    c_ord_cut = 0.175 if (is_pipe_mode and used_flat_w) else 0.40
-    c_rnd_cut = 0.35 if (is_pipe_mode and used_flat_w) else 0.75
+    if is_pipe_mode and used_flat_w:
+        c_ord_cut, c_rnd_cut = 0.175, 0.35
+    elif used_flat_w:
+        c_ord_cut, c_rnd_cut = 0.225, 0.45
+    else:
+        c_ord_cut, c_rnd_cut = 0.40, 0.75
     cols = [(_STROKE_SL, hs), (_FILL_SL, x[:, HAS_FILL] > 0.5)]
     if uc < c_ord_cut:
         # Order-preserving lightness tints
@@ -1050,7 +1060,7 @@ def restyle_robust(x: np.ndarray, rng: np.random.Generator, *, flat_p: float = 0
         x[:, _I["style_len_share"]] = (slen[sid] / max(float(L_w.sum()), 1e-6)).astype(x.dtype)
         if hs.any() and len(np.unique(sid[hs])) == 1:
             x[hs, _I["nb50_same_style"]] = np.maximum(x[hs, _I["nb50_same_style"]], np.float32(0.85))
-    if flat_p > 0.05:
+    if is_pipe_mode:
         x[:, _I["seqno_rank"]] = ((x[:, _I["seqno_rank"]].astype(np.float64) + float(rng.random())) % 1.0).astype(x.dtype)
 
 

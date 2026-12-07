@@ -228,9 +228,11 @@ def _step_names() -> tuple[tuple[str, str], ...]:
 
 
 def post_defaults() -> dict:
-    """Default threshold from checkpoint; post-processing system starts at ``none`` until the user picks HVAC / FIRE / PLUMBING."""
+    """Default threshold from user override or checkpoint; post-processing system starts at ``none`` until chosen."""
     info = APP.get("info") or {}
-    thr = info.get("threshold")
+    thr = APP.get("post_thr")
+    if thr is None:
+        thr = info.get("threshold")
     sys_name = APP.get("post_system") or "none"
     return {**POST_DEFAULT, "thr": round(float(thr), 2) if thr is not None else POST_DEFAULT["thr"], "system": sys_name}
 # faces: closed regions of the strokes p >= 0.3 named by a classifier, added where the logic left nothing (openstroke.hvac_faces, F151)
@@ -349,6 +351,7 @@ def run_page(job: dict, doc: dict) -> None:
         job["data"] = {"payload": str(pfile), "prob": out["prob"], "cls_prob": cls_prob, "class_names": class_names or None,
                        "oprob": out.get("oprob"), "edges": out.get("edges"),
                        "group_objects": out.get("group_objects"), "segs": seg, "attrs": attrs,
+                       "parent_index": info.get("parent_index"),
                        "length": info["length"].astype(np.float64)}
         raw_res = {
             "id": job["id"], "file": doc["name"], "page": job["page"], "pages": doc["pages"], "w": info["width"], "h": info["height"],
@@ -498,7 +501,7 @@ def run_logic(job: dict, thr: float, how: str = "style", refine_shapes: bool = T
 
     doc = DOCS[job["doc"]]
     if d.get("group_objects") is not None and how not in ("layers", "real") and not legacy:
-        from openstroke.hvac_faces import faces_first_hybrid, hybrid_group_objects, segment_objects
+        from openstroke.hvac_faces import detect_inner_mieng_gio, faces_first_hybrid, hybrid_group_objects, segment_objects
         from openstroke.objects import class_of
 
         t0 = time.time()
@@ -518,7 +521,11 @@ def run_logic(job: dict, thr: float, how: str = "style", refine_shapes: bool = T
             objects, cls, inst = hybrid_group_objects(
                 d["segs"], d["prob"], d["length"], d["group_objects"], face_objects=None, thr=thr
             )
+            dampers = detect_inner_mieng_gio(objects, d["segs"], attrs=d["attrs"])
+            if dampers:
+                objects = list(objects) + dampers
             how_used, e2e = "end2end", True
+
         counts, polys = {}, []
         grown = _grown_many([o.get("vertices") or [] for o in objects])
         for o, gv in zip(objects, grown):
@@ -545,7 +552,9 @@ def run_logic(job: dict, thr: float, how: str = "style", refine_shapes: bool = T
         thr = LAYER_MEAN
     else:
         sel = np.flatnonzero(d["prob"] >= thr)
-        spec = {"selected": sel.tolist(), "how": how}
+        pidx = d.get("parent_index")
+        raw_sel = np.unique(pidx[sel]) if (pidx is not None and len(pidx) == len(d["prob"])) else sel
+        spec = {"selected": raw_sel.tolist(), "how": how}
     key = f"{job['page']}_{how}_{thr:.2f}"
     choice = Path(doc["dir"]) / f"choice_{key}.json"
     out = Path(doc["dir"]) / f"logic_{key}.json"
@@ -693,6 +702,11 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/pdf":
                 if q.get("system"):
                     APP["post_system"] = str(q["system"]).strip().lower()
+                if q.get("thr"):
+                    try:
+                        APP["post_thr"] = round(max(0.01, min(0.99, float(q["thr"]))), 2)
+                    except ValueError:
+                        pass
                 data = self.body()
                 did = uuid.uuid4().hex[:10]
                 d = WORK / did
@@ -710,6 +724,8 @@ class Handler(BaseHTTPRequestHandler):
                     raise RuntimeError(APP["error"])
                 if a.get("system"):
                     APP["post_system"] = str(a["system"]).strip().lower()
+                if a.get("thr") is not None:
+                    APP["post_thr"] = round(max(0.01, min(0.99, float(a["thr"]))), 2)
                 doc = DOCS[a["doc"]]
                 job = want(doc, max(1, min(int(a["page"]), doc["pages"])))
                 self.send_json({"job": job["id"]})
@@ -719,7 +735,9 @@ class Handler(BaseHTTPRequestHandler):
                 sys_arg = a.get("system")
                 if sys_arg:
                     APP["post_system"] = str(sys_arg).strip().lower()
-                logic_res = run_logic(job, round(float(a["thr"]), 2), system=sys_arg)
+                thr_val = round(float(a["thr"]), 2)
+                APP["post_thr"] = thr_val
+                logic_res = run_logic(job, thr_val, system=sys_arg)
                 job["result"]["logic"] = logic_res
                 job["logic_bytes"] = _dumps_json({
                     "id": job["id"],

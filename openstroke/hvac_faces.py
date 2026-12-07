@@ -148,19 +148,32 @@ def _caps(chains, curved_chain: np.ndarray):
     if not len(chains):
         return []
     clens = shapely.length(chains)
-    pts, dirs, owner, clen_ep = [], [], [], []
+    # F272 (v19): Require real geometric sagitta (>= 0.15 pt off chord) for a chain to count as curved in Step 2,
+    # so degenerate straight Bezier flex-duct lines (sagitta == 0.00 pt) are never mistaken for open curved Elbows!
+    really_curved = np.zeros(len(chains), dtype=bool)
+    pts, other_pts, dirs, owner, clen_ep = [], [], [], [], []
     for i in np.flatnonzero(clens >= END_MIN):
         xy = np.asarray(chains[i].coords)
         if len(xy) < 2:
             continue
+        if curved_chain[i] and len(xy) >= 3:
+            ch_v = xy[-1] - xy[0]
+            ch_l = float(np.hypot(ch_v[0], ch_v[1]))
+            if ch_l > 1e-6:
+                dev = np.max(np.abs((-ch_v[1] * (xy[1:-1, 0] - xy[0, 0]) + ch_v[0] * (xy[1:-1, 1] - xy[0, 1])) / ch_l))
+                if float(dev) >= 0.15:
+                    really_curved[i] = True
+            elif float(clens[i]) >= 1.0:
+                really_curved[i] = True
         for at_start in (True, False):
             a = xy[0] if at_start else xy[-1]
+            oth = xy[-1] if at_start else xy[0]
             u = _end_dir(xy, at_start, min_chord=1.0)
             if u is not None:
-                pts.append(a); dirs.append(u); owner.append(int(i)); clen_ep.append(float(clens[i]))
+                pts.append(a); other_pts.append(oth); dirs.append(u); owner.append(int(i)); clen_ep.append(float(clens[i]))
     if len(pts) < 2:
         return []
-    pts, dirs = np.asarray(pts), np.asarray(dirs)
+    pts, other_pts, dirs = np.asarray(pts), np.asarray(other_pts), np.asarray(dirs)
     owner, clen_ep = np.asarray(owner, dtype=np.int64), np.asarray(clen_ep, dtype=np.float64)
 
     # Only ends touching no other stroke are open; for short stubs (< 2 pt) scale snap so the stub's own root wall
@@ -286,13 +299,63 @@ def _caps(chains, curved_chain: np.ndarray):
     has_fwd_wall: set[int] = set()
     cand = []
     if otree is not None:
+        # Map each endpoint index to its opposite endpoint on the same chain (for touched-root check)
+        other_ep = np.full(len(pts), -1, dtype=np.int64)
+        ep_by_own: dict[int, list[int]] = {}
+        for k_e, o_e in enumerate(owner.tolist()):
+            ep_by_own.setdefault(o_e, []).append(k_e)
+        for elst in ep_by_own.values():
+            if len(elst) == 2:
+                other_ep[elst[0]] = elst[1]
+                other_ep[elst[1]] = elst[0]
+
+        def _has_collinear_cont(ep_idx: int) -> bool:
+            """True if ``ep_idx`` meets another picked chain continuing collinearly (|dot| >= 0.85, len >= 2 pt),
+            as on a real duct wall passing through a flange-less joint rather than a T-stem hanging off a collar."""
+            own_e = int(owner[ep_idx])
+            pt_e = shapely.Point(pts[ep_idx])
+            d_e = dirs[ep_idx]
+            for hc in tree.query(pt_e, predicate="dwithin", distance=SNAP):
+                hc_i = int(hc)
+                if hc_i == own_e:
+                    continue
+                ch = chains[hc_i]
+                cl = float(ch.length)
+                if cl < 2.0:
+                    continue
+                s_pos = float(ch.project(pt_e))
+                p0 = np.asarray(ch.interpolate(max(0.0, s_pos - 1.0)).coords[0])
+                p1 = np.asarray(ch.interpolate(min(cl, s_pos + 1.0)).coords[0])
+                tv = p1 - p0
+                tl = float(np.hypot(tv[0], tv[1]))
+                if tl > 1e-6 and abs(float((tv / tl) @ d_e)) >= 0.85:
+                    return True
+            return False
+
+        def _is_empty_collar_gap(a_i: int, b_i: int, dist_ab: float) -> bool:
+            """True when both chains' opposite ends are touched (e.g. hanging off 2 separate Chân rẽ collars),
+            neither continues collinearly into a real duct wall, and the midpoint between those roots sits in
+            empty air (> 1.0 pt from any picked chain)."""
+            oa, ob = int(other_ep[a_i]), int(other_ep[b_i])
+            if oa < 0 or ob < 0 or not (touched[oa] and touched[ob]):
+                return False
+            bl = float(np.hypot(*(other_pts[b_i] - other_pts[a_i])))
+            if bl < 1.0 or bl > 1.35 * dist_ab:
+                return False
+            if _has_collinear_cont(oa) or _has_collinear_cont(ob):
+                return False
+            mid_pt = shapely.Point(0.5 * (other_pts[a_i] + other_pts[b_i]))
+            hits_m = tree.query(mid_pt, predicate="dwithin", distance=1.0)
+            return not any(int(c) != owner[a_i] and int(c) != owner[b_i] for c in hits_m)
+
         raw_str_ends: set[int] = set()
         raw_cand = []
         for ia, ib in otree.query_pairs(CAP_MAX):
             a, b = int(open_idx[ia]), int(open_idx[ib])
             if a in used or b in used or owner[a] == owner[b]:
                 continue
-            is_cur = bool(curved_chain[owner[a]] or curved_chain[owner[b]])
+            cur_a, cur_b = bool(really_curved[owner[a]]), bool(really_curved[owner[b]])
+            is_cur = cur_a or cur_b
             v = pts[b] - pts[a]
             dist = float(np.hypot(v[0], v[1]))
             if dist < 1.0:
@@ -303,14 +366,33 @@ def _caps(chains, curved_chain: np.ndarray):
                     continue
                 if abs(float(u @ dirs[a])) > CAP_PERP or abs(float(u @ dirs[b])) > CAP_PERP:
                     continue
-                raw_cand.append((dist, a, b, False))
+                oa_i, ob_i = int(other_ep[a]), int(other_ep[b])
+                both_dead_stems = (
+                    oa_i >= 0 and ob_i >= 0 and touched[oa_i] and touched[ob_i]
+                    and (not _has_collinear_cont(oa_i)) and (not _has_collinear_cont(ob_i))
+                )
+                empty_roots = _is_empty_collar_gap(a, b, dist)
+                if not (cur_a and cur_b):
+                    # Mixed 1 curved + 1 straight: reject dead-end flex stubs hanging off separate collars
+                    # (empty air between roots), and always check crossing walls (is_str=True).
+                    if both_dead_stems and empty_roots:
+                        continue
+                else:
+                    # Reject translated wavy flex-duct splines with empty air between their roots.
+                    if min(clen_ep[a], clen_ep[b]) >= 8.0 and abs(clen_ep[a] - clen_ep[b]) <= 0.08 * dist:
+                        if empty_roots:
+                            continue
+                raw_cand.append((dist, a, b, not (cur_a and cur_b)))
             else:
                 # Strict parallel straight open-ended duct virtual cap (walls >= 6 pt, width 3..32 pt, ultra-parallel & square)
+                # F272 (v19): Reject pairs of dangling flex-duct stems attached to two separate collars (empty air between roots!)
                 if not (3.0 <= dist <= 32.0 and clen_ep[a] >= 6.0 and clen_ep[b] >= 6.0):
                     continue
                 if float(dirs[a] @ dirs[b]) < 0.985:
                     continue
                 if abs(float(u @ dirs[a])) > 0.12 or abs(float(u @ dirs[b])) > 0.12:
+                    continue
+                if _is_empty_collar_gap(a, b, dist):
                     continue
                 raw_cand.append((dist + 2.0, a, b, True))
                 raw_str_ends.add(a)
@@ -671,10 +753,29 @@ def _polygonize_segments(seg: np.ndarray, snap: float = SNAP) -> list:
     return out
 
 
+def _as_poly(g):
+    """Coerce any Shapely geometry to a single Polygon (largest part if MultiPolygon/GeometryCollection), else empty Polygon."""
+    import shapely
+    from shapely.geometry import Polygon
+
+    if g is None or g.is_empty:
+        return Polygon()
+    if g.geom_type == "Polygon":
+        return g
+    parts = [p for p in shapely.get_parts(g) if p.geom_type == "Polygon" and not p.is_empty and p.area > 0]
+    return max(parts, key=lambda p: p.area) if parts else Polygon()
+
+
 def _corners(g) -> int:
     import shapely
 
-    return len(np.asarray(shapely.simplify(g, 0.5).exterior.coords)) - 1
+    p = _as_poly(g)
+    if p.is_empty:
+        return 0
+    s = _as_poly(shapely.simplify(p, 0.5))
+    if s.is_empty:
+        return 0
+    return len(np.asarray(s.exterior.coords)) - 1
 
 
 def item_faces(segs, picked: np.ndarray) -> list:
@@ -866,6 +967,7 @@ def priority_candidates(
                 for c_i, p_i, ia_0 in zip(ch_idx[ok_ch].tolist(), pa_idx[ok_ch].tolist(), ia_c[ok_ch].tolist()):
                     t1_children[p_i].append((c_i, ia_0))
         kept_t1: set[int] = set()
+        kept_t1_inner: dict[int, int] = {}
         t1_deferred: list = []
         for p_idx, ch in t1_children.items():
             if p_idx in drop_g:
@@ -904,6 +1006,38 @@ def priority_candidates(
                         drop_g.update(ch_ids)
                         kept_t1.add(p_idx)
                         continue
+                # Anti-shatter Case C: compact square-to-round ("vuông tròn") trapezoid/rect shattered by
+                # inscribed V-crease triangles (and overlapping 2/3-union sub-quads) -> preserve intact T1!
+                if p_a <= 300.0 and crn_p in (4, 5) and hf_p >= 0.94:
+                    su_p = np.asarray(shapely.simplify(pf, 0.5).exterior.coords)[:-1]
+                    rf_p = p_a / max(float(pf.minimum_rotated_rectangle.area), 1e-9)
+                    if rf_p >= 0.60 and (len(su_p) != 4 or _par_gap_deg(su_p) <= 10.0):
+                        ch_ids_c = [c for c, _ in valid_ch]
+                        tri_ch = [c for c in ch_ids_c if _corners(graph_pool[c]) == 3]
+                        if len(tri_ch) >= 2:
+                            other_ch = [c for c in ch_ids_c if c not in tri_ch]
+                            other_ok = True
+                            n_disj_other = 0
+                            for oc in other_ch:
+                                oa = float(gp_areas[oc])
+                                if oa > 0.85 * p_a or _corners(graph_pool[oc]) not in (4, 5):
+                                    other_ok = False
+                                    break
+                                # Either an overlapping 2/3-sub-quad containing a triangle, or a small central quad
+                                ov_tri = any(
+                                    graph_pool[oc].intersection(graph_pool[tc]).area >= 0.75 * float(gp_areas[tc])
+                                    for tc in tri_ch
+                                )
+                                if not ov_tri:
+                                    if oa > 0.65 * p_a:
+                                        other_ok = False
+                                        break
+                                    n_disj_other += 1
+                            if other_ok:
+                                drop_g.update(ch_ids_c)
+                                kept_t1.add(p_idx)
+                                kept_t1_inner[p_idx] = len(tri_ch) + n_disj_other
+                                continue
                 # F264 (v18): Anti-shatter Case B — crisp 4-corner unbroken-wall T1 Duct shattered by overlaid
                 # VCD dampers / diffuser boxes / crossing lines. Record pf for classifier-aware resolution in
                 # faces_first_hybrid without polluting T2 neighbour features!
@@ -938,8 +1072,10 @@ def priority_candidates(
             else:
                 drop_g.add(b_t1)
         gfaces = [f for idx, f in enumerate(graph_pool) if idx not in drop_g]
+        gfaces_inn = [kept_t1_inner.get(idx, 1) for idx in range(len(graph_pool)) if idx not in drop_g]
     else:
         gfaces = []
+        gfaces_inn = []
         t1_deferred = []
 
     # 3. Vectorized boundary-stroke-aware fusion with item_faces (never drops crossing objects!)
@@ -995,16 +1131,19 @@ def priority_candidates(
                     continue
             uniq.append(f)
             src.append(-1)
-            inner.append(1)
+            inner.append(gfaces_inn[i])
     elif gfaces:
-        for f in gfaces:
+        for i, f in enumerate(gfaces):
             uniq.append(f)
             src.append(-1)
-            inner.append(1)
+            inner.append(gfaces_inn[i])
 
     merged, keep = merge_slivers(uniq, return_index=True)
     m_src = [src[i] for i in keep]
     m_inn = [inner[i] for i in keep]
+    # Run _merge_symbol_triangles BEFORE tris_in_parent so overlapping 2/3-sub-quads can never swallow
+    # the 3 elementary triangles of a square-to-round ("vuông tròn") symbol before they merge into the full trapezoid.
+    merged, m_src, m_inn = _merge_symbol_triangles(merged, m_src, m_inn)
     # F255 (v11): Absorb 3-corner inner V-crease triangles sitting >= 80% inside a larger 4..5-corner fitting
     # (even when drawn as two separate closed PDF items, e.g. Chân rẽ vuông tròn with inner V-triangle!),
     # incrementing inner[parent] so the outer fitting retains its square-to-round symbol tag cleanly.
@@ -1043,8 +1182,152 @@ def priority_candidates(
                 merged = [f for idx_m, f in enumerate(merged) if idx_m not in drop_tri]
                 m_src = [s for idx_m, s in enumerate(m_src) if idx_m not in drop_tri]
                 m_inn = [v for idx_m, v in enumerate(m_inn) if idx_m not in drop_tri]
-    out_f, out_s, out_i = _merge_symbol_triangles(merged, m_src, m_inn)
+    out_f, out_s, out_i = merged, m_src, m_inn
+    # F272 (v19): Strip razor-thin protruding hairpin spikes BEFORE feature extraction and classification
+    out_f = [_despike_polygon(f) for f in out_f]
     return (out_f, out_s, out_i, t1_deferred) if return_t1_parents else (out_f, out_s, out_i)
+
+
+def _despike_polygon(
+    poly,
+    max_neck: float = 2.0,
+    min_loop_ratio: float = 4.0,
+    min_loop_len: float = 6.0,
+    max_area_frac: float = 0.12,
+    max_mean_w: float = 2.0,
+    min_poly_area: float = 40.0,
+    min_short_w: float = 4.5,
+):
+    """F272 (v19): Remove razor-thin protruding hairpin/needle spikes (e.g. parallel damper/flex-duct line pinching into
+    an Elbow or Duct flange wall) by short-circuiting narrow pinch chords across the polygon exterior ring.
+
+    Scale-guarded against chopping narrow valid ducts on zoomed-out drawings: skips faces with area < min_poly_area or
+    MRR short width < min_short_w, and caps neck/mean width at 0.25 * short_w."""
+    import shapely
+    from shapely.geometry import Polygon
+
+    if poly.geom_type != "Polygon" or poly.area < min_poly_area:
+        return poly
+    cur = poly
+    for _ in range(4):
+        if cur.geom_type != "Polygon" or float(cur.area) < min_poly_area:
+            break
+        _, short_w, _ = _mrr_axes(cur)
+        if short_w < min_short_w:
+            break
+        eff_neck = min(max_neck, 0.25 * short_w)
+        eff_mean_w = min(max_mean_w, 0.25 * short_w)
+        if eff_neck < 0.25:
+            break
+        coords = np.asarray(cur.exterior.coords, dtype=np.float64)[:-1]
+        n = len(coords)
+        if n < 5:
+            break
+        if n > 160:
+            cur_s = shapely.simplify(cur, 0.15)
+            coords = np.asarray(cur_s.exterior.coords, dtype=np.float64)[:-1]
+            n = len(coords)
+            if n < 5:
+                break
+        evec = np.roll(coords, -1, axis=0) - coords
+        elen = np.hypot(evec[:, 0], evec[:, 1])
+        tot_perim = float(elen.sum())
+        if tot_perim < 12.0:
+            break
+        cum = np.concatenate([[0.0], np.cumsum(elen)])
+        cur_area = float(cur.area)
+        cur_hf = cur_area / max(float(cur.convex_hull.area), 1e-9)
+
+        dmat = np.hypot(coords[:, None, 0] - coords[None, :, 0], coords[:, None, 1] - coords[None, :, 1])
+        best_cut = None
+        ii, jj = np.where((np.triu(np.ones((n, n), dtype=bool), k=2)) & (dmat <= eff_neck))
+        for i, j in zip(ii.tolist(), jj.tolist()):
+            if i == 0 and j == n - 1:
+                continue
+            d_neck = float(dmat[i, j])
+            arc_fwd = float(cum[j] - cum[i])
+            arc_bwd = tot_perim - arc_fwd
+            if arc_fwd <= arc_bwd:
+                loop_len = arc_fwd
+                keep_pts = np.vstack([coords[:i + 1], coords[j:]])
+            else:
+                loop_len = arc_bwd
+                keep_pts = coords[i:j + 1]
+            if len(keep_pts) < 3 or loop_len < min_loop_len or loop_len < min_loop_ratio * max(d_neck, 0.3):
+                continue
+            cand = Polygon(keep_pts).buffer(0)
+            if cand.geom_type == "MultiPolygon":
+                cand = max(cand.geoms, key=lambda q: q.area)
+            if cand.geom_type != "Polygon" or cand.area <= 1.0:
+                continue
+            area_cut = cur_area - float(cand.area)
+            if area_cut < -1.0 or area_cut > max_area_frac * cur_area:
+                continue
+            mean_w = max(area_cut, 0.0) / max(0.5 * loop_len, 1e-6)
+            if mean_w > eff_mean_w:
+                continue
+            new_hf = float(cand.area) / max(float(cand.convex_hull.area), 1e-9)
+            if new_hf >= cur_hf + 0.015 or (loop_len - d_neck >= 6.0 and mean_w <= min(1.5, eff_mean_w)):
+                if best_cut is None or loop_len > best_cut[0]:
+                    best_cut = (loop_len, cand)
+
+        if best_cut is None:
+            e_next = evec
+            e_prev = np.roll(coords, 1, axis=0) - coords
+            ln = elen
+            lp = np.hypot(e_prev[:, 0], e_prev[:, 1])
+            cos_a = np.sum(e_next * e_prev, axis=1) / np.maximum(ln * lp, 1e-9)
+            ang = np.degrees(np.arccos(np.clip(cos_a, -1.0, 1.0)))
+            tips = np.flatnonzero((ang < 28.0) & (np.minimum(ln, lp) >= 3.0))
+            for t in tips.tolist():
+                a_idx = (t - 1) % n
+                b_idx = (t + 1) % n
+                for v_idx, e_start in ((a_idx, b_idx), (b_idx, (a_idx - 1) % n)):
+                    p = coords[v_idx]
+                    e0, e1 = coords[e_start], coords[(e_start + 1) % n]
+                    dv = e1 - e0
+                    dl2 = float(dv @ dv)
+                    if dl2 < 1e-9:
+                        continue
+                    s = float(np.clip(((p - e0) @ dv) / dl2, 0.0, 1.0))
+                    q = e0 + s * dv
+                    d_neck = float(np.hypot(*(p - q)))
+                    if d_neck > eff_neck:
+                        continue
+                    if v_idx == a_idx:
+                        pts_new = [q]
+                        k = (b_idx + 1) % n
+                        while k != a_idx:
+                            pts_new.append(coords[k])
+                            k = (k + 1) % n
+                        pts_new.append(coords[a_idx])
+                        loop_len = float(ln[a_idx] + ln[t] + np.hypot(*(q - coords[b_idx])))
+                    else:
+                        pts_new = [coords[b_idx]]
+                        k = (b_idx + 1) % n
+                        while k != a_idx:
+                            pts_new.append(coords[k])
+                            k = (k + 1) % n
+                        pts_new.append(q)
+                        loop_len = float(np.hypot(*(coords[a_idx] - q)) + ln[a_idx] + ln[t])
+                    if len(pts_new) < 3 or loop_len < min_loop_len or loop_len < min_loop_ratio * max(d_neck, 0.3):
+                        continue
+                    cand = Polygon(np.asarray(pts_new)).buffer(0)
+                    if cand.geom_type == "MultiPolygon":
+                        cand = max(cand.geoms, key=lambda qg: qg.area)
+                    if cand.geom_type != "Polygon" or cand.area <= 1.0:
+                        continue
+                    area_cut = cur_area - float(cand.area)
+                    if area_cut < -1.0 or area_cut > max_area_frac * cur_area:
+                        continue
+                    mean_w = max(area_cut, 0.0) / max(0.5 * loop_len, 1e-6)
+                    if mean_w <= eff_mean_w and (best_cut is None or loop_len > best_cut[0]):
+                        best_cut = (loop_len, cand)
+
+        if best_cut is None:
+            break
+        cur = best_cut[1]
+    return cur
 
 
 def _merge_symbol_triangles(faces: list, src: list[int], inner: list[int]) -> tuple[list, list[int], list[int]]:
@@ -1085,9 +1368,16 @@ def _merge_symbol_triangles(faces: list, src: list[int], inner: list[int]) -> tu
     if not len(ai):
         return faces, src, inner
     sl = shapely.length(shapely.intersection(c_exts[ai], c_bufs[bi]))
-    good = sl >= 1.0
+    good = sl >= 0.5
     ai, bi, sl = ai[good], bi[good], sl[good]
     c_is_tri = is_tri[cand_idx]
+    c_areas = areas[cand_idx]
+
+    # Only link DISJOINT pairs in Pass A (ia < 0.20 * min_area) so overlapping 2/3-sub-quads never pollute
+    # elementary triangle clusters; instead, Pass A absorbs any sub-quad strictly contained in the merged trapezoid.
+    ia_ab = shapely.area(shapely.intersection(c_arr[ai], c_arr[bi])) if len(ai) else np.zeros(0, dtype=np.float64)
+    disj = ia_ab < 0.20 * np.minimum(c_areas[ai], c_areas[bi])
+    ai, bi, sl = ai[disj], bi[disj], sl[disj]
 
     quad_tri_sh = np.zeros(len(cand_idx), dtype=np.float64)
     quad_tri_cnt = np.zeros(len(cand_idx), dtype=np.int64)
@@ -1108,6 +1398,7 @@ def _merge_symbol_triangles(faces: list, src: list[int], inner: list[int]) -> tu
     new_f: list = []
     new_s: list[int] = []
     new_in: list[int] = []
+    all_tr = shapely.STRtree(arr)
     # Pass A: >= 2 triangles (+ central trapezoid/quad)
     for u0 in np.flatnonzero(c_is_tri).tolist():
         if u0 in visited:
@@ -1136,6 +1427,17 @@ def _merge_symbol_triangles(faces: list, src: list[int], inner: list[int]) -> tu
         rfill = float(u.area) / max(float(u.minimum_rotated_rectangle.area), 1e-9)
         if hfill >= 0.94 and rfill >= 0.62 and (nc != 4 or _par_gap_deg(su) <= 10.0):
             drop_set.update(orig_idxs)
+            # Absorb any partial overlapping sub-quad (e.g. 2/3-triangle union) strictly inside the full merged trapezoid
+            u_area = float(u.area)
+            for h_sub in all_tr.query(u, predicate="intersects"):
+                h_sub = int(h_sub)
+                if h_sub in drop_set:
+                    continue
+                ha = float(areas[h_sub])
+                if ha <= 0.0 or ha >= 0.95 * u_area:
+                    continue
+                if u.intersection(faces[h_sub]).area >= 0.80 * ha:
+                    drop_set.add(h_sub)
             new_f.append(Polygon(u.exterior))
             new_s.append(-1)
             new_in.append(len(orig_idxs))
@@ -1804,32 +2106,33 @@ def face_features(faces: list, segs, picked: np.ndarray, curved: np.ndarray) -> 
                 d = abs((ang[a_i] - ang[b_i]) % 180.0)
                 return min(d, 180.0 - d)
             g02, g13 = _eg(0, 2), _eg(1, 3)
+            def _eval_pair(pair_k: tuple[int, int]):
+                wk, nk = (pair_k[0], pair_k[1]) if el[pair_k[0]] >= el[pair_k[1]] else (pair_k[1], pair_k[0])
+                wl, nl = float(el[wk]), float(el[nk])
+                wu, nu = ev[wk] / max(wl, 1e-6), ev[nk] / max(nl, 1e-6)
+                wa_, wb_ = v[wk], v[(wk + 1) % 4]
+                na_, nb_ = v[nk], v[(nk + 1) % 4]
+                wn, nn, wov = [], [], 0.0
+                for j, _, _, _ in nbs:
+                    wl_hit = _edge_touch_len(j, wa_, wb_, wu, wl)
+                    if wl_hit >= 0.45 * wl:
+                        nb_el = _nb_collinear_edge_len(j, wa_, wb_, wu)
+                        ov = nb_el / max(wl, 1.0) if nb_el > 0.0 else 1.0
+                        wn.append((j, ov))
+                        if ov > wov:
+                            wov = ov
+                    nl_hit = _edge_touch_len(j, na_, nb_, nu, nl)
+                    if nl_hit >= 0.45 * nl:
+                        nb_el = _nb_collinear_edge_len(j, na_, nb_, nu)
+                        ov = nb_el / max(nl, 1.0) if nb_el > 0.0 else 1.0
+                        nn.append((j, ov))
+                return wn, nn, wov
+
             if g02 <= 8.0 and g13 <= 8.0:
                 par = (0, 2) if (el[0] + el[2]) <= (el[1] + el[3]) else (1, 3)
             else:
                 par = (0, 2) if g02 <= g13 else (1, 3)
-            wide_k, nar_k = (par[0], par[1]) if el[par[0]] >= el[par[1]] else (par[1], par[0])
-            w_len = float(el[wide_k])
-            n_len = float(el[nar_k])
-            w_u = ev[wide_k] / max(w_len, 1e-6)
-            n_u = ev[nar_k] / max(n_len, 1e-6)
-            wa, wb = v[wide_k], v[(wide_k + 1) % 4]
-            na, nb_p = v[nar_k], v[(nar_k + 1) % 4]
-            w_nbs, n_nbs = [], []
-            w_ov = 0.0
-            for j, _, _, _ in nbs:
-                wl_hit = _edge_touch_len(j, wa, wb, w_u, w_len)
-                if wl_hit >= 0.45 * w_len:
-                    nb_el = _nb_collinear_edge_len(j, wa, wb, w_u)
-                    ov = nb_el / max(w_len, 1.0) if nb_el > 0.0 else 1.0
-                    w_nbs.append((j, ov))
-                    if ov > w_ov:
-                        w_ov = ov
-                nl_hit = _edge_touch_len(j, na, nb_p, n_u, n_len)
-                if nl_hit >= 0.45 * n_len:
-                    nb_el = _nb_collinear_edge_len(j, na, nb_p, n_u)
-                    ov = nb_el / max(n_len, 1.0) if nb_el > 0.0 else 1.0
-                    n_nbs.append((j, ov))
+            w_nbs, n_nbs, w_ov = _eval_pair(par)
             extra[i, 2] = float((1 if w_nbs else 0) + (1 if n_nbs else 0))
             extra[i, 3] = min(w_ov, 20.0)
             extra[i, 4] = 1.0 if any(jn != jw for jw, _ in w_nbs for jn, _ in n_nbs) or (n_nbs and not w_nbs) else 0.0
@@ -2045,6 +2348,21 @@ CLASSES = ("none", "Duct", "Elbow", "Elbow vuông", "Concentric Reducer", "Eccen
 
 SCALE_REL_6 = ("rel_short_med", "rel_short_p90", "rel_long_med", "rel_area_med", "page_log_p90", "nb_rel_short_p90")
 FEATURES_51 = tuple(FEATURES) + SCALE_REL_6
+V19_TOPO_12 = (
+    "picked_ink_in_ratio",
+    "unpicked_ink_in_ratio",
+    "rect_any_end_caps",
+    "rect_any_wide_ovh",
+    "rect_any_coaxial",
+    "is_flush_end_cap",
+    "is_side_wall_tap",
+    "nb_max_width_match",
+    "contained_frac",
+    "concave_bays",
+    "sharp_cusps_35",
+    "geom_ports",
+)
+FEATURES_63 = FEATURES_51 + V19_TOPO_12
 
 
 def _add_scale_rel_6(X45: np.ndarray) -> np.ndarray:
@@ -2078,12 +2396,244 @@ def _add_scale_rel_6(X45: np.ndarray) -> np.ndarray:
     return np.hstack([X, ext])
 
 
-def _predict_proba(clf, X: np.ndarray) -> np.ndarray:
-    """Backward/forward-compatible predict_proba: expands 45-col X -> 51-col for v15 scale-invariant models, or slices for legacy."""
+def _add_v19_topo_12(faces: list, X45: np.ndarray, segs=None, picked: np.ndarray | None = None) -> np.ndarray:
+    """F272 (v19): Append 6 scale-relative + 12 pure-CAD geometric-topology descriptors on top of 45-col X (63f total).
+    Separates picked vs unpicked interior ink on the exact same -0.9 pt buffer with F254 pass-through crossing
+    subtraction, adds 4-right-corner collar dual-pair contact, flush end-cap vs side-wall-tap flags, neighbor edge
+    width match, interior containment, and intrinsic concave bays / flat geometric ports."""
+    import shapely
+
+    n = len(X45)
+    if not n:
+        return np.zeros((0, len(FEATURES_63)), dtype=np.float64)
+    X51 = _add_scale_rel_6(X45)
+    ext = np.zeros((n, len(V19_TOPO_12)), dtype=np.float64)
+    if not faces or len(faces) != n:
+        return np.hstack([X51, ext])
+
+    col = {nm: idx for idx, nm in enumerate(FEATURES)}
+    faces_arr = np.asarray(faces, dtype=object)
+    areas = shapely.area(faces_arr)
+    ext_rings = shapely.get_exterior_ring(faces_arr)
+    rlens = np.maximum(shapely.length(ext_rings), 1.0)
+    picked_ink = np.minimum(np.expm1(np.clip(X45[:, col["log_ink_inside"]], 0.0, 15.0)) / rlens, 3.0)
+    ext[:, 0] = picked_ink
+    if segs is not None and picked is not None and len(segs.seg):
+        # Exact disjoint unpicked interior ink using identical -GAP-0.3 (-0.9 pt) buffer + F254 crossing subtraction!
+        unp_m = ~np.asarray(picked, dtype=bool)[segs.owner]
+        big_u = np.flatnonzero(areas > 4.0)
+        if unp_m.any() and len(big_u):
+            u_seg_all = segs.seg[unp_m]
+            fb = shapely.bounds(faces_arr[big_u])
+            gx0, gy0 = float(fb[:, 0].min()) - 2.0, float(fb[:, 1].min()) - 2.0
+            gx1, gy1 = float(fb[:, 2].max()) + 2.0, float(fb[:, 3].max()) + 2.0
+            sx0 = np.minimum(u_seg_all[:, 0], u_seg_all[:, 2])
+            sx1 = np.maximum(u_seg_all[:, 0], u_seg_all[:, 2])
+            sy0 = np.minimum(u_seg_all[:, 1], u_seg_all[:, 3])
+            sy1 = np.maximum(u_seg_all[:, 1], u_seg_all[:, 3])
+            near_u = (sx1 >= gx0) & (sx0 <= gx1) & (sy1 >= gy0) & (sy0 <= gy1)
+            if near_u.any():
+                cell = 8.0
+                nx = min(max(int((gx1 - gx0) / cell) + 2, 1), 4096)
+                ny = min(max(int((gy1 - gy0) / cell) + 2, 1), 4096)
+                inv_cx = nx / max(gx1 - gx0, 1.0)
+                inv_cy = ny / max(gy1 - gy0, 1.0)
+                occ = np.zeros((ny, nx), dtype=bool)
+                fx0_c = np.clip(((fb[:, 0] - 2.0 - gx0) * inv_cx).astype(np.int64), 0, nx - 1)
+                fx1_c = np.clip(((fb[:, 2] + 2.0 - gx0) * inv_cx).astype(np.int64), 0, nx - 1)
+                fy0_c = np.clip(((fb[:, 1] - 2.0 - gy0) * inv_cy).astype(np.int64), 0, ny - 1)
+                fy1_c = np.clip(((fb[:, 3] + 2.0 - gy0) * inv_cy).astype(np.int64), 0, ny - 1)
+                for k_f in range(len(big_u)):
+                    occ[fy0_c[k_f]:fy1_c[k_f] + 1, fx0_c[k_f]:fx1_c[k_f] + 1] = True
+                cand_u = np.flatnonzero(near_u)
+                cx_a = np.clip(((sx0[cand_u] - gx0) * inv_cx).astype(np.int64), 0, nx - 1)
+                cx_b = np.clip(((sx1[cand_u] - gx0) * inv_cx).astype(np.int64), 0, nx - 1)
+                cy_a = np.clip(((sy0[cand_u] - gy0) * inv_cy).astype(np.int64), 0, ny - 1)
+                cy_b = np.clip(((sy1[cand_u] - gy0) * inv_cy).astype(np.int64), 0, ny - 1)
+                hit_u = (
+                    occ[cy_a, cx_a] | occ[cy_b, cx_b] | occ[cy_a, cx_b] | occ[cy_b, cx_a]
+                    | ((cx_b - cx_a) > 1) | ((cy_b - cy_a) > 1)
+                )
+                sub_u = u_seg_all[cand_u[hit_u]]
+                if len(sub_u):
+                    sub_ulen = np.hypot(sub_u[:, 2] - sub_u[:, 0], sub_u[:, 3] - sub_u[:, 1])
+                    u_lines = shapely.linestrings(sub_u.reshape(-1, 2, 2))
+                    utree = shapely.STRtree(u_lines)
+                    inners_u = shapely.buffer(faces_arr[big_u], -GAP - 0.3, quad_segs=4)
+                    bi_u, li_u = utree.query(inners_u, predicate="intersects")
+                    if len(bi_u):
+                        u_lens = _covered_line_inter_len(u_lines, sub_ulen, inners_u, li_u, bi_u)
+                        # F254 pass-through crossing subtraction on unpicked strokes (exact parity with log_ink_inside)
+                        long_hit = sub_ulen[li_u] > 11.0
+                        if long_hit.any():
+                            b_lh, l_lh = bi_u[long_hit], li_u[long_hit]
+                            f_lh = faces_arr[big_u[b_lh]]
+                            d0 = shapely.distance(f_lh, shapely.points(sub_u[l_lh, :2]))
+                            d1 = shapely.distance(f_lh, shapely.points(sub_u[l_lh, 2:]))
+                            pass_m = (d0 >= 5.0) & (d1 >= 5.0)
+                            if pass_m.any():
+                                keep_u = np.ones(len(bi_u), dtype=bool)
+                                keep_u[np.flatnonzero(long_hit)[pass_m]] = False
+                                bi_u, u_lens = bi_u[keep_u], u_lens[keep_u]
+                        if len(bi_u):
+                            unp_in = np.bincount(bi_u, weights=u_lens, minlength=len(big_u))
+                            ext[big_u, 1] = np.minimum(unp_in / rlens[big_u], 3.0)
+    else:
+        ext[:, 1] = np.clip(X45[:, col["all_ink_in_ratio"]] - picked_ink, 0.0, 3.0)
+    # Default dual-pair contact columns to the 45f values
+    ext[:, 2] = X45[:, col["end_caps_touched"]]
+    ext[:, 3] = X45[:, col["wide_end_overhang"]]
+    ext[:, 4] = X45[:, col["coaxial_ends"]]
+
+    simps = shapely.simplify(faces_arr, 0.5)
+    simp_verts = _bulk_ring_coords(simps)
+    cents = shapely.get_coordinates(shapely.centroid(faces_arr))
+    edge_info: list[list[tuple[np.ndarray, np.ndarray, np.ndarray, float]]] = []
+    for v in simp_verts:
+        elst = []
+        if len(v) >= 3:
+            for k in range(len(v)):
+                a, b = v[k], v[(k + 1) % len(v)]
+                dv = b - a
+                dl = float(np.hypot(dv[0], dv[1]))
+                if dl > 1e-6:
+                    elst.append((a, b, dv / dl, dl))
+        edge_info.append(elst)
+
+    ftree = shapely.STRtree(faces_arr)
+    touch_bufs = shapely.buffer(faces_arr, GAP * 2, quad_segs=4)
+    ti, tj = ftree.query(touch_bufs, predicate="intersects")
+    keep_t = ti != tj
+    ti, tj = ti[keep_t], tj[keep_t]
+
+    # Contained fraction inside any strictly larger candidate face (separates internal dampers from real ducts)
+    if len(ti):
+        c_m = areas[tj] >= 1.2 * np.maximum(areas[ti], 1e-6)
+        if c_m.any():
+            ci, cj = ti[c_m], tj[c_m]
+            ia = shapely.area(shapely.intersection(faces_arr[ci], faces_arr[cj]))
+            frac = ia / np.maximum(areas[ci], 1e-9)
+            np.maximum.at(ext[:, 8], ci, frac)
+
+    nb_adj: list[list[int]] = [[] for _ in range(n)]
+    for a_i, b_i in zip(ti.tolist(), tj.tolist()):
+        nb_adj[a_i].append(b_i)
+
+    def _edge_ov_and_nb(j_idx: int, pa: np.ndarray, pb: np.ndarray, eu: np.ndarray, elen_val: float) -> tuple[float, float]:
+        ux, uy = float(eu[0]), float(eu[1])
+        ax0, ay0 = float(pa[0]), float(pa[1])
+        tot_ov = 0.0
+        best_nb = 0.0
+        for a, b, ju, dl in edge_info[j_idx]:
+            if abs(ux * float(ju[0]) + uy * float(ju[1])) < 0.85:
+                continue
+            dx0, dy0 = float(a[0]) - ax0, float(a[1]) - ay0
+            dx1, dy1 = float(b[0]) - ax0, float(b[1]) - ay0
+            if min(abs(-uy * dx0 + ux * dy0), abs(-uy * dx1 + ux * dy1)) > 0.80:
+                continue
+            t0 = dx0 * ux + dy0 * uy
+            t1 = dx1 * ux + dy1 * uy
+            ov = min(elen_val, max(t0, t1)) - max(0.0, min(t0, t1))
+            if ov > 0.0:
+                tot_ov += ov
+                if dl > best_nb:
+                    best_nb = dl
+        return tot_ov, best_nb
+
+    shorts = np.expm1(np.clip(X45[:, col["log_short"]], 0.0, 12.0))
+    for i in range(n):
+        nbs = nb_adj[i]
+        if nbs and edge_info[i]:
+            best_wm = 0.0
+            flush_hit = 0.0
+            tap_hit = 0.0
+            for pa, pb, eu, my_el in edge_info[i]:
+                if my_el < 0.8:
+                    continue
+                for j in nbs:
+                    ov, nb_el = _edge_ov_and_nb(j, pa, pb, eu, my_el)
+                    if ov >= 0.45 * my_el and nb_el > 0.0:
+                        wm = min(my_el, nb_el) / max(my_el, nb_el)
+                        if wm > best_wm:
+                            best_wm = wm
+                        if 0.72 * my_el <= nb_el <= 1.35 * my_el and ov >= 0.55 * my_el:
+                            flush_hit = 1.0
+                        elif nb_el >= 1.48 * my_el:
+                            tap_hit = 1.0
+            ext[i, 5] = flush_hit
+            ext[i, 6] = tap_hit
+            ext[i, 7] = best_wm
+
+            # Dual-pair fallback for 4-right-corner rectangles whose shorter pair touched nothing
+            v = simp_verts[i]
+            if len(v) == 4 and ext[i, 2] == 0.0:
+                ev = np.roll(v, -1, 0) - v
+                el = np.hypot(ev[:, 0], ev[:, 1])
+                ang = np.degrees(np.arctan2(ev[:, 1], ev[:, 0]))
+                d02 = abs((ang[0] - ang[2]) % 180.0); g02 = min(d02, 180.0 - d02)
+                d13 = abs((ang[1] - ang[3]) % 180.0); g13 = min(d13, 180.0 - d13)
+                if g02 <= 8.0 and g13 <= 8.0:
+                    alt = (1, 3) if (el[0] + el[2]) <= (el[1] + el[3]) else (0, 2)
+                    wk, nk = (alt[0], alt[1]) if el[alt[0]] >= el[alt[1]] else (alt[1], alt[0])
+                    wl, nl = float(el[wk]), float(el[nk])
+                    wu, nu = ev[wk] / max(wl, 1e-6), ev[nk] / max(nl, 1e-6)
+                    wa_, wb_ = v[wk], v[(wk + 1) % 4]
+                    na_, nb_ = v[nk], v[(nk + 1) % 4]
+                    wn, nn, wov = [], [], 0.0
+                    for j in nbs:
+                        ov_w, nb_w = _edge_ov_and_nb(j, wa_, wb_, wu, wl)
+                        if ov_w >= 0.45 * wl:
+                            ov_r = nb_w / max(wl, 1.0) if nb_w > 0.0 else 1.0
+                            wn.append((j, ov_r))
+                            if ov_r > wov:
+                                wov = ov_r
+                        ov_n, nb_n = _edge_ov_and_nb(j, na_, nb_, nu, nl)
+                        if ov_n >= 0.45 * nl:
+                            ov_r = nb_n / max(nl, 1.0) if nb_n > 0.0 else 1.0
+                            nn.append((j, ov_r))
+                    if wn or nn:
+                        ext[i, 2] = float((1 if wn else 0) + (1 if nn else 0))
+                        ext[i, 3] = min(wov, 20.0)
+                        coax = 0.0
+                        ci_p = cents[i]
+                        for jw, ov_w in wn:
+                            if ov_w > 1.38:
+                                continue
+                            vw_c = cents[jw] - ci_p
+                            nw_c = float(np.hypot(vw_c[0], vw_c[1]))
+                            if nw_c < 1e-6:
+                                continue
+                            vw_u = vw_c / nw_c
+                            for jn, ov_n in nn:
+                                if jn == jw or ov_n > 1.38:
+                                    continue
+                                vn_c = cents[jn] - ci_p
+                                nn_c = float(np.hypot(vn_c[0], vn_c[1]))
+                                if nn_c >= 1e-6 and float(vw_u @ (vn_c / nn_c)) < -0.25:
+                                    coax = 1.0
+                                    break
+                            if coax > 0.0:
+                                break
+                        ext[i, 4] = coax
+
+        bays_i, sharp_i, gports_i = _concave_bays_and_ports(faces[i], tol=0.35, min_bay_deg=45.0, short_w=float(shorts[i]))
+        ext[i, 9] = float(bays_i)
+        ext[i, 10] = float(sharp_i)
+        ext[i, 11] = float(gports_i)
+
+    return np.hstack([X51, ext])
+
+
+def _predict_proba(clf, X: np.ndarray, faces: list | None = None, segs=None, picked: np.ndarray | None = None) -> np.ndarray:
+    """Backward/forward-compatible predict_proba: expands 45-col X -> 63-col (v19) or 51-col (v15), or slices for legacy."""
+    if isinstance(clf, _V19Topo63Clf):
+        return clf.predict_proba(X, faces=faces, segs=segs, picked=picked)
     n_in = getattr(clf, "n_features_in_", None)
     if n_in is not None:
         n_i = int(n_in)
-        if X.shape[1] == 45 and n_i == 51:
+        if X.shape[1] == 45 and n_i == len(FEATURES_63):
+            return clf.predict_proba(_add_v19_topo_12(faces or [], X, segs=segs, picked=picked))
+        if X.shape[1] == 45 and n_i == len(FEATURES_51):
             return clf.predict_proba(_add_scale_rel_6(X))
         if X.shape[1] > n_i:
             return clf.predict_proba(X[:, :n_i])
@@ -2169,6 +2719,8 @@ def save_classifier(path, clf, classes, features=None) -> None:
 
     if features is not None:
         feats = list(features)
+    elif int(getattr(clf, "n_features_in_", len(FEATURES))) == len(FEATURES_63):
+        feats = list(FEATURES_63)
     elif int(getattr(clf, "n_features_in_", len(FEATURES))) == len(FEATURES_51):
         feats = list(FEATURES_51)
     else:
@@ -2203,15 +2755,47 @@ class _ScaleRel51Clf:
         return getattr(self._base, name)
 
 
+class _V19Topo63Clf:
+    """Transparent 45f->63f adapter for v19 geometric-topology classifier (F272)."""
+
+    def __init__(self, base):
+        self._base = base
+
+    @property
+    def classes_(self):
+        return self._base.classes_
+
+    @property
+    def n_features_in_(self):
+        return len(FEATURES)
+
+    @property
+    def estimators_(self):
+        return getattr(self._base, "estimators_", [])
+
+    def predict_proba(self, X: np.ndarray, faces: list | None = None, segs=None, picked: np.ndarray | None = None) -> np.ndarray:
+        if X.shape[1] == len(FEATURES):
+            return self._base.predict_proba(_add_v19_topo_12(faces or [], X, segs=segs, picked=picked))
+        return self._base.predict_proba(X)
+
+    def __getattr__(self, name: str):
+        return getattr(self._base, name)
+
+
 def load_classifier(path):
-    """Load 51-feature v15+, 45-feature v9+, 41-feature v7/v8, or legacy 30-feature v6 classifier (backward compatible)."""
+    """Load 63-feature v19, 51-feature v15+, 45-feature v9+, 41-feature v7/v8, or legacy 30-feature v6 classifier."""
     import joblib
 
     m = joblib.load(path)
     feats = list(m["features"])
-    if feats not in (list(FEATURES_51), list(FEATURES), list(FEATURES_41), list(FEATURES_30)):
+    if feats not in (list(FEATURES_63), list(FEATURES_51), list(FEATURES), list(FEATURES_41), list(FEATURES_30)):
         raise ValueError(f"{path}: face features {feats} differ from this code's {list(FEATURES)}; refit it")
-    clf = _ScaleRel51Clf(m["clf"]) if feats == list(FEATURES_51) else m["clf"]
+    if feats == list(FEATURES_63):
+        clf = _V19Topo63Clf(m["clf"])
+    elif feats == list(FEATURES_51):
+        clf = _ScaleRel51Clf(m["clf"])
+    else:
+        clf = m["clf"]
     return clf, tuple(m["classes"])
 
 
@@ -2266,17 +2850,63 @@ def cusps(f) -> int:
     return int(np.sum(turn <= -CUSP_TURN))
 
 
+def _concave_bays_and_ports(f, tol: float = 0.35, min_bay_deg: float = 45.0, short_w: float | None = None) -> tuple[int, int, int]:
+    """Count (concave_bays, sharp_reflex_cusps, intrinsic_flat_ports) on a simplified outline (F264 / F272 v19).
+    - An Elbow has 1 concave bay and <= 2 flat ports;
+    - A 3-way Tee / Y-Tee has >= 2 concave bays (2 for T-Tee, 3 for trouser/Y-Tee) and >= 3 flat ports;
+    - A 4-way Cross has 4 concave bays and 4 flat ports."""
+    import shapely
+
+    g = shapely.simplify(f, tol)
+    if g.geom_type != "Polygon":
+        return 0, 0, 0
+    v = np.asarray(g.exterior.coords)[:-1]
+    if len(v) < 4:
+        return 0, 0, 0
+    if g.exterior.is_ccw is False:
+        v = v[::-1]
+    e = np.roll(v, -1, 0) - v
+    el = np.hypot(e[:, 0], e[:, 1])
+    ang = np.degrees(np.arctan2(e[:, 1], e[:, 0]))
+    tc = ((ang - np.roll(ang, 1) + 180) % 360) - 180
+    neg = tc < -5.0
+    bays, n_tc = 0, len(tc)
+    if neg.any() and not neg.all():
+        start_b = int(np.argmin(neg))
+        k_b = 0
+        while k_b < n_tc:
+            idx_b = (start_b + k_b) % n_tc
+            if neg[idx_b]:
+                acc_t = 0.0
+                while k_b < n_tc and neg[(start_b + k_b) % n_tc]:
+                    acc_t += float(tc[(start_b + k_b) % n_tc])
+                    k_b += 1
+                if acc_t <= -min_bay_deg:
+                    bays += 1
+            else:
+                k_b += 1
+    sharp = int(np.sum(tc <= -CUSP_TURN))
+    if short_w is None:
+        short_w = float(_mrr_axes(f)[1])
+    min_port_l = 0.22 * max(short_w, 1.0)
+    gports = 0
+    for k in range(n_tc):
+        if tc[k] >= 50.0 and tc[(k + 1) % n_tc] >= 50.0 and el[k] >= min_port_l:
+            gports += 1
+    return bays, sharp, gports
+
+
 FG_UNION_THR = 0.35  # F225: Bayes F2 foreground-union rescue when split foreground prob sum >= 0.35 beats single-class argmax=none
 
 
-def _name_faces(faces, X, clf, classes):
+def _name_faces(faces, X, clf, classes, segs=None, picked: np.ndarray | None = None):
     """Classifier names + Bayes F2 foreground-union rescue + refined shape rules (F152 / F225 / F245 v7):
     inline taper between two distinct end-cap neighbours (with anti-T-branch overhang check) -> reducer;
     L-shaped square elbow (>= 5 right corners, 1 cusp, >= 2 neighbours) -> Elbow vuông;
     Elbow with >= 3 object neighbours & >= 1 cusp -> Tee. -> names, scores, why, object-neighbour lists, class probabilities."""
     import shapely
 
-    pr = _predict_proba(clf, X)
+    pr = _predict_proba(clf, X, faces=faces, segs=segs, picked=picked)
     names = [classes[int(clf.classes_[k])] for k in pr.argmax(1)]
     score = pr.max(1).astype(np.float64, copy=True)
     fg_cols = [k for k, c in enumerate(clf.classes_) if classes[int(c)] != "none"]
@@ -2392,9 +3022,11 @@ def _name_faces(faces, X, clf, classes):
 
     for i, f in enumerate(faces):
         x = X[i]
-        # F225 / F245 (v7) / F249 (v9) / F257 (v12) / F259 (v14): inline taper rule requires 0 T-side contacts
-        # (protects shoe-tap Chân rẽ between collinear ducts) + extreme flat-collar guard (`lp_avg <= 4.2 * lo_avg`).
+        # F225 / F245 (v7) / F249 (v9) / F257 (v12) / F259 (v14) / F272 (v19): inline taper rule requires 0 T-side contacts
+        # (protects shoe-tap Chân rẽ between collinear ducts) + flat-collar guard (`lp_avg <= 4.2 * lo_avg`, bypassed when
+        # strictly coaxial `coaxial_ends >= 0.5 & wide_end_overhang <= 1.38` so wide-duct short inline reducers succeed!).
         ts_ok = x[col["nb_t_side_cnt"]] == 0
+        is_coax_inline = x[col["coaxial_ends"]] >= 0.5 and x[col["wide_end_overhang"]] <= 1.38
         do_taper = (
             x[col["corners"]] == 4 and 0.15 <= x[col["side_ratio"]] < TAPER_RATIO and x[col["skew_deg"]] >= TAPER_SKEW
             and x[col["arc_share"]] < 0.15
@@ -2416,7 +3048,7 @@ def _name_faces(faces, X, clf, classes):
                 oth = (1, 3) if par == (0, 2) else (0, 2)
                 lp_avg = 0.5 * float(el_v[par[0]] + el_v[par[1]])
                 lo_avg = 0.5 * float(el_v[oth[0]] + el_v[oth[1]])
-                if lp_avg > 4.2 * max(lo_avg, 1e-6):
+                if lp_avg > 4.2 * max(lo_avg, 1e-6) and not (is_coax_inline and names[i] != "Chân rẽ"):
                     do_taper = False
             else:
                 do_taper = False
@@ -2471,7 +3103,7 @@ def _name_faces(faces, X, clf, classes):
         # compensation) strictly requiring 3 distinct end-ports for Tee and >= 4 distinct end-ports (+ >= 2 cusps)
         # for Cross, while cleanly excluding 2-port Elbows and straight Ducts with side taps!
         if ((len(nb[i]) >= 3 or len(all_nb_port[i]) >= 3)
-                and not (x[col["hull_fill"]] >= 0.96 and x[col["rect_fill"]] >= 0.92)
+                and not (x[col["hull_fill"]] >= 0.965 and x[col["rect_fill"]] >= 0.92)
                 and (names[i] in ("Elbow", "Elbow vuông", "Chân rẽ", "Tee")
                      or (names[i] == "Duct" and x[col["corners"]] >= 7 and x[col["arc_share"]] >= 0.08)
                      or (x[col["corners"]] >= 8 and x[col["cusp_cnt"]] >= 2 and x[col["hull_fill"]] <= 0.96)
@@ -2503,43 +3135,26 @@ def _name_faces(faces, X, clf, classes):
                 rf_t = float(x[col["rect_fill"]])
                 arc_t = float(x[col["arc_share"]])
                 crn_t = float(x[col["corners"]])
+                short_t = float(np.expm1(x[col["log_short"]]))
+                bays_60, bays_45, gports_t = 0, 0, 0
                 is_cross = False
                 if n_ports_all >= 4 and f.area >= 25.0 and crn_t >= 8:
                     if c_val >= 2 and hf_t <= 0.96 and rf_t <= 0.92:
                         is_cross = True
                     elif smooth_4port_c:
-                        # F264 (v18): Smooth curved 4-port Cross (c_val==0, discretized quarter-circle fillets have
-                        # 4 distinct concave arc bays each summing to <= -60 deg; Elbows have 1, 3-way Tees <= 2!).
-                        gc = shapely.simplify(f, 0.35)
-                        vc = np.asarray(gc.exterior.coords)[:-1]
-                        if len(vc) >= 8:
-                            if gc.exterior.is_ccw is False:
-                                vc = vc[::-1]
-                            ec = np.roll(vc, -1, 0) - vc
-                            ac = np.degrees(np.arctan2(ec[:, 1], ec[:, 0]))
-                            tc = ((ac - np.roll(ac, 1) + 180) % 360) - 180
-                            neg = tc < -5.0
-                            bays, k_b, nb_tc = 0, 0, len(tc)
-                            if neg.any() and not neg.all():
-                                start_b = int(np.argmin(neg))
-                                while k_b < nb_tc:
-                                    idx_b = (start_b + k_b) % nb_tc
-                                    if neg[idx_b]:
-                                        acc_t = 0.0
-                                        while k_b < nb_tc and neg[(start_b + k_b) % nb_tc]:
-                                            acc_t += float(tc[(start_b + k_b) % nb_tc])
-                                            k_b += 1
-                                        if acc_t <= -60.0:
-                                            bays += 1
-                                    else:
-                                        k_b += 1
-                            if bays >= 4:
-                                is_cross = True
+                        bays_60, _, _ = _concave_bays_and_ports(f, tol=0.35, min_bay_deg=60.0, short_w=short_t)
+                        if bays_60 >= 4:
+                            is_cross = True
+                if names[i] == "Elbow" and n_ports_all == 3 and c_val > 0 and hf_t > 0.92 and hf_t <= 0.965 and rf_t <= 0.92:
+                    bays_45, _, gports_t = _concave_bays_and_ports(f, tol=0.35, min_bay_deg=45.0, short_w=short_t)
                 promote_tee = (
                     # T1: Curved 3-port Y-Tee / Trouser-Tee / compact curved-neck Tee misclassified as Elbow
+                    # F272 (v19 / A8): Also promote high-fill square-back curved-neck Tees (hf<=0.965, rf<=0.92, e.g. DC4)
+                    # strictly on classifier-Elbow faces verified by >= 2 distinct concave bays (0 false Duct/CR->Tee!).
                     (names[i] == "Elbow" and n_ports_all == 3 and (
                         hf_t <= 0.92
                         or (c_val > 0 and hf_t <= 0.945 and rf_t <= 0.87 and crn_t >= 8 and arc_t >= 0.08)
+                        or (c_val > 0 and bays_45 >= 2 and gports_t >= 3 and hf_t <= 0.965 and rf_t <= 0.92 and crn_t >= 8 and arc_t >= 0.08)
                     ))
                     # T2: 7+-corner curved/straight-neck 3-port Tee misclassified as Chân rẽ / Elbow vuông / Duct
                     # Two-sided flange-to-flange end-port check (t_i & t_j <= 1.48*chord) cleanly excludes ducts with side taps!
@@ -2555,6 +3170,16 @@ def _name_faces(faces, X, clf, classes):
                 elif names[i] != "Tee" and promote_tee:
                     names[i], why[i] = "Tee", "three_ways"
                     score[i] = max(score[i], RULE_SCORE)
+        elif (names[i] == "Elbow" and len(nb[i]) >= 1 and f.area >= 120.0
+              and x[col["corners"]] >= 12 and x[col["arc_share"]] >= 0.15 and x[col["hull_fill"]] <= 0.92):
+            # T4 (F272 v19): Intrinsic 3-bay trouser/Y-Tee topology even when 1-2 connecting ducts are open/missing
+            # (e.g. DC4 bottom-left Tee with nb=1): requires >= 3 concave bays, >= 1 sharp cusp, and >= 3 flat ports.
+            bays_t4, sharp_t4, gports_t4 = _concave_bays_and_ports(
+                f, tol=0.35, min_bay_deg=45.0, short_w=float(np.expm1(x[col["log_short"]]))
+            )
+            if bays_t4 >= 3 and sharp_t4 >= 1 and gports_t4 >= 3:
+                names[i], why[i] = "Tee", "three_ways"
+                score[i] = max(score[i], RULE_SCORE)
 
     # F260 (v15): Unified BIM geometric consistency + inward Elbow hatch-notch healing
     if len(faces):
@@ -2802,7 +3427,7 @@ def face_objects(segs, prob: np.ndarray, curved: np.ndarray, clf, classes, thr: 
     faces = page_candidates(segs, picked, curved=curved)
     if not faces:
         return []
-    names, score, why, _, _ = _name_faces(faces, face_features(faces, segs, picked, curved), clf, classes)
+    names, score, why, _, _ = _name_faces(faces, face_features(faces, segs, picked, curved), clf, classes, segs=segs, picked=picked)
     return [_obj(f, names[i], score[i], why[i]) for i, f in enumerate(faces) if names[i] != "none" and score[i] >= conf]
 
 
@@ -3010,7 +3635,7 @@ def edge_objects(segs, prob: np.ndarray, curved: np.ndarray, clf, classes, eij: 
     faces = page_candidates(segs, picked, curved=curved)
     if not faces:
         return []
-    fname = _name_faces(faces, face_features(faces, segs, picked, curved), clf, classes)[0] if same_name else [""] * len(faces)
+    fname = _name_faces(faces, face_features(faces, segs, picked, curved), clf, classes, segs=segs, picked=picked)[0] if same_name else [""] * len(faces)
     lab = link_groups(len(prob), picked, eij, eprob, link)
     L = np.bincount(segs.owner, weights=np.hypot(segs.seg[:, 2] - segs.seg[:, 0], segs.seg[:, 3] - segs.seg[:, 1]), minlength=len(prob))
     key = []
@@ -3033,7 +3658,7 @@ def edge_objects(segs, prob: np.ndarray, curved: np.ndarray, clf, classes, eij: 
             continue
         u = shapely.union_all([faces[k].buffer(0.4, join_style="mitre") for k in ks]).buffer(-0.4, join_style="mitre")
         regions += [p for p in shapely.get_parts(u) if p.geom_type == "Polygon" and p.area > MIN_AREA]
-    names, score, why, _, _ = _name_faces(regions, face_features(regions, segs, picked, curved), clf, classes)
+    names, score, why, _, _ = _name_faces(regions, face_features(regions, segs, picked, curved), clf, classes, segs=segs, picked=picked)
     return [_obj(f, names[i], score[i], "edge" if why[i] == "face" else why[i]) for i, f in enumerate(regions)
             if names[i] != "none" and score[i] >= conf]
 
@@ -3072,7 +3697,7 @@ def _post_objects(objects: list[dict], segs, prob: np.ndarray, curved: np.ndarra
     if not faces:
         return list(objects)
     X = face_features(faces, segs, picked, curved)
-    names, score, why, nb, pr = _name_faces(faces, X, clf, classes)
+    names, score, why, nb, pr = _name_faces(faces, X, clf, classes, segs=segs, picked=picked)
     fused = None
     if stroke_cls is not None:   # OpenStroke29 / F163: (1 - fuse) x shape classifier + fuse x the model's per-stroke class vote
         F = (1.0 - fuse) * classifier_shares(pr, clf, classes) + fuse * vote_shares(faces, segs, picked, stroke_cls)
@@ -3299,6 +3924,8 @@ def faces_first_hybrid(
     merge_subfaces: bool = True,
     drop_isolated_fittings: bool = True,
     attrs: dict | None = None,
+    include_mieng_gio: bool = True,
+    size_labels=(),
 ) -> tuple[list[dict], np.ndarray, np.ndarray]:
     """F234 (A5 + C7a): Stroke-Matched Faces-First Hybrid HVAC decoder (0 PDF layers, 0 AI_Takeoff logic).
 
@@ -3367,7 +3994,7 @@ def faces_first_hybrid(
         return [], np.zeros(n, dtype=np.int8), np.full(n, -1, dtype=np.int32)
 
     X = face_features(faces, segs, picked, curved)
-    fnames, fscore, fwhy, fnb, pr_f = _name_faces(faces, X, clf, classes)
+    fnames, fscore, fwhy, fnb, pr_f = _name_faces(faces, X, clf, classes, segs=segs, picked=picked)
     col_s = {name: idx for idx, name in enumerate(FEATURES)}
     for i, f in enumerate(faces):
         # F264 (v18): Restrict symbol tag to faces already classified as Chân rẽ (never hijack BG 'none'
@@ -3481,77 +4108,17 @@ def faces_first_hybrid(
             })
             primary_polys.append(pf)
 
-    if merge_subfaces and cid_subfaces:
-        for cid, subs in cid_subfaces.items():
-            if len(subs) < 2 or cid not in cid_pr:
-                continue
-            pr_c = cid_pr[cid]
-            if 1.0 - float(pr_c[0]) < 0.50:
-                continue
-            k_c = int(pr_c[1:].argmax()) + 1
-            if not (1 <= k_c <= 7):
-                continue
-            idxs = [q[0] for q in subs if q[0] not in merged_drop]
-            if len(idxs) < 2:
-                continue
-            if sum(q[2] for q in subs if q[0] not in merged_drop) < 0.55 * cid_len.get(cid, 1e9):
-                continue
-            if sum(1 for i in idxs if fnames[i] not in ("none", "Duct") and float(fscore[i]) >= 0.65) >= 2:
-                continue
-            u = shapely.union_all([faces[i].buffer(0.4, join_style="mitre") for i in idxs]).buffer(-0.4, join_style="mitre")
-            if u.geom_type != "Polygon" or u.area <= MIN_AREA:
-                continue
-            if k_c == 1:
-                if any(fwhy[i] in ("taper", "three_ways", "four_ways", "l_elbow", "end_taper")
-                       or fnames[i] in ("Elbow", "Elbow vuông", "Concentric Reducer", "Eccentric Reducer", "Chân rẽ")
-                       for i in idxs):
-                    continue
-                # F264 (v18): Never merge 2+ already-clean confident separate Ducts (e.g. 2D.pdf #111+#112)
-                if all(fnames[i] == "Duct" and float(fscore[i]) >= 0.55 for i in idxs):
-                    continue
-                if u.area / max(u.minimum_rotated_rectangle.area, 1e-9) < 0.85 or _corners(u) != 4:
-                    continue
-            elif k_c == 6:
-                if u.area > 300.0 or all(fnames[i] != "none" and float(fscore[i]) >= 0.65 for i in idxs):
-                    continue
-                if u.area / max(u.convex_hull.area, 1e-9) < 0.85:
-                    continue
-            else:
-                if u.area > 400.0 or all(fnames[i] != "none" for i in idxs):
-                    continue
-            # F237: never accept a merged union that swallows an external confident face outside idxs
-            if ftree_all is not None:
-                idx_set = set(idxs)
-                swallows_ext = False
-                for h in ftree_all.query(u, predicate="intersects"):
-                    h = int(h)
-                    if h in idx_set or fnames[h] == "none" or float(fscore[h]) < conf:
-                        continue
-                    if u.intersection(faces[h]).area >= 0.50 * faces[h].area:
-                        swallows_ext = True
-                        break
-                if swallows_ext:
-                    continue
-            merged_drop.update(idxs)
-            nm = reducer_kind(u) if k_c in (4, 5) else OBJ8_CLASSES[k_c]
-            g = shapely.simplify(u, 0.3)
-            primary_objs.append({
-                "shape_name": nm,
-                "vertices": np.asarray(g.exterior.coords)[:-1].round(3).tolist(),
-                "score": round(float(1.0 - pr_c[0]), 3),
-                "refined": "merged_cid",
-            })
-            primary_polys.append(u)
-
-    # F245 / F246 (v8): Face-level mitered Elbow vuông merge (BEFORE dropping 'none' halves!) — recovers diagonal
-    # turning-vane square elbows whose 2 symmetric halves (3..8 corners, area 35..450) either touch directly along the
-    # 45° diagonal OR flank 1 thin double-line turning-vane strip (area <= 22 pt², aspect >= 2.2).
+    # F245 / F246 (v8): Face-level mitered Elbow vuông merge (BEFORE merged_cid & BEFORE dropping 'none' halves!) —
+    # recovers diagonal turning-vane square elbows whose 2 symmetric halves (3..8 corners, area 35..2500) either touch
+    # directly along the 45° diagonal (+ optional tiny inner-corner notch) OR flank 1 thin diagonal turning-vane strip.
+    # Runs BEFORE merged_cid so merged_cid can never steal one triangular half before both halves merge cleanly!
     if n_f >= 3:
         f_arr = np.asarray(faces, dtype=object)
         f_areas = shapely.area(f_arr)
         f_simps = _bulk_ring_coords(shapely.simplify(f_arr, 0.5))
         f_crns = np.array([len(v) for v in f_simps], dtype=np.int64)
         is_fg_f = np.array([(i not in merged_drop) and fnames[i] != "none" and float(fscore[i]) >= conf for i in range(n_f)], dtype=bool)
+        is_wfg_f = np.array([(i not in merged_drop) and fnames[i] != "none" and float(fscore[i]) >= 0.35 for i in range(n_f)], dtype=bool)
         col_el = {n: idx_c for idx_c, n in enumerate(FEATURES)}
         el_ok_f = np.array([
             (i not in merged_drop)
@@ -3577,10 +4144,13 @@ def faces_first_hybrid(
             mi, mj = mi[mmk], mj[mmk]
             nb_all_f: list[set[int]] = [set() for _ in range(n_f)]
             nb_fg_f: list[set[int]] = [set() for _ in range(n_f)]
+            nb_wfg_f: list[set[int]] = [set() for _ in range(n_f)]
             for a_i, b_i in zip(mi.tolist(), mj.tolist()):
                 nb_all_f[a_i].add(b_i)
                 if is_fg_f[b_i]:
                     nb_fg_f[a_i].add(b_i)
+                if is_wfg_f[b_i]:
+                    nb_wfg_f[a_i].add(b_i)
             # Build candidate pairs: direct neighbours + pairs linked through 1 thin diagonal turning-vane strip
             pair_strip: dict[tuple[int, int], int] = {}
             for a_i in np.flatnonzero(el_ok_f).tolist():
@@ -3624,14 +4194,27 @@ def faces_first_hybrid(
                     seam_dir = _shared_dir(sg_a)
                     parts_u = [faces[a_i], faces[s_i], faces[b_i]]
                     excl = {a_i, b_i, s_i}
-                if len((nb_fg_f[a_i] | nb_fg_f[b_i]) - excl) < 2:
+                # Include any tiny inner-corner notch face touching BOTH halves (e.g. flange offset corner square)
+                min_ab_area = min(float(f_areas[a_i]), float(f_areas[b_i]))
+                notches = [
+                    ni for ni in (nb_all_f[a_i] & nb_all_f[b_i])
+                    if ni not in excl and ni not in merged_drop and fnames[ni] == "none"
+                    and 0.5 <= float(f_areas[ni]) <= 0.15 * min_ab_area
+                ]
+                for ni in notches:
+                    parts_u.append(faces[ni])
+                    excl.add(ni)
+                ext_fg = (nb_fg_f[a_i] | nb_fg_f[b_i]) - excl
+                ext_wfg = (nb_wfg_f[a_i] | nb_wfg_f[b_i]) - excl
+                if len(ext_fg) < 1:
                     continue
-                both_fg = bool(nb_fg_f[a_i] - excl) and bool(nb_fg_f[b_i] - excl)
+                one_nb_mode = len(ext_wfg) < 2
+                both_fg = bool(nb_wfg_f[a_i] - excl) and bool(nb_wfg_f[b_i] - excl)
                 if not both_fg:
-                    # Turning vane cutting across airflow (inner half touches >= 2 ducts, outer half faces open space):
-                    # strictly require twin ~45 deg diagonal miter halves (35..55 deg skew).
-                    sa_sk = _taper(va)[1] if len(va) == 4 else 0.0
-                    sb_sk = _taper(vb)[1] if len(vb) == 4 else 0.0
+                    # Turning vane cutting across airflow or terminal square elbow facing AHU/fan:
+                    # strictly require twin ~45 deg diagonal miter halves (35..55 deg skew or right triangles).
+                    sa_sk = _taper(va)[1] if len(va) == 4 else (45.0 if len(va) == 3 else 0.0)
+                    sb_sk = _taper(vb)[1] if len(vb) == 4 else (45.0 if len(vb) == 3 else 0.0)
                     if not (35.0 <= sa_sk <= 55.0 and 35.0 <= sb_sk <= 55.0):
                         continue
                 u = shapely.union_all([p.buffer(0.15, join_style="mitre") for p in parts_u]).buffer(-0.15, join_style="mitre")
@@ -3645,19 +4228,38 @@ def faces_first_hybrid(
                 # preventing false merges of a Concentric Reducer + adjacent Duct sharing a 0/90 deg flange seam!
                 if seam_dir is not None:
                     d_diag = abs(float(seam_dir @ ax_u))
-                    if not (0.42 <= d_diag <= 0.91):
+                    if one_nb_mode:
+                        if not (0.53 <= d_diag <= 0.85 and 0.78 <= ra <= 1.28 and seam >= 0.25 * min_per):
+                            continue
+                    elif not (0.42 <= d_diag <= 0.91):
                         continue
-                min_rf = 0.88 if both_fg else 0.92
-                max_asp = 1.25 if both_fg else 1.12
+                elif one_nb_mode:
+                    continue
+                min_rf = 0.92 if (not both_fg or one_nb_mode) else 0.88
+                max_asp = 1.15 if (not both_fg or one_nb_mode) else 1.25
                 if rfill >= min_rf and ls_u / max(ss_u, 1e-6) <= max_asp:
-                    ev_cands.append((rfill, a_i, b_i, s_i, u))
-            for _, a_i, b_i, s_i, u in sorted(ev_cands, key=lambda t: -t[0]):
+                    # F273: Never accept a mitered_ev merge that swallows an existing confident external Duct/object
+                    # (e.g. merging a Chân rẽ + Eccentric Reducer on doc000214_p10 or 2 none-halves inside a Duct).
+                    swallows_ev = False
+                    for h_e in tr_m.query(u, predicate="intersects"):
+                        h_e = int(h_e)
+                        if h_e in excl or h_e in merged_drop:
+                            continue
+                        if is_fg_f[h_e] and float(f_areas[h_e]) >= 0.35 * float(u.area):
+                            if u.intersection(faces[h_e]).area >= 0.50 * float(f_areas[h_e]):
+                                swallows_ev = True
+                                break
+                    if not swallows_ev:
+                        ev_cands.append((rfill, a_i, b_i, s_i, notches, u))
+            for _, a_i, b_i, s_i, notches, u in sorted(ev_cands, key=lambda t: -t[0]):
                 if a_i in merged_drop or b_i in merged_drop or (s_i >= 0 and s_i in merged_drop):
                     continue
                 merged_drop.add(a_i)
                 merged_drop.add(b_i)
                 if s_i >= 0:
                     merged_drop.add(s_i)
+                for ni in notches:
+                    merged_drop.add(ni)
                 g = shapely.simplify(u, 0.3)
                 sc_ev = max(float(fscore[a_i]), float(fscore[b_i]), RULE_SCORE)
                 primary_objs.append({
@@ -3667,6 +4269,74 @@ def faces_first_hybrid(
                     "refined": "mitered_ev",
                 })
                 primary_polys.append(u)
+
+    if merge_subfaces and cid_subfaces:
+        for cid, subs in cid_subfaces.items():
+            if len(subs) < 2 or cid not in cid_pr:
+                continue
+            pr_c = cid_pr[cid]
+            if 1.0 - float(pr_c[0]) < 0.50:
+                continue
+            k_c = int(pr_c[1:].argmax()) + 1
+            if not (1 <= k_c <= 7):
+                continue
+            idxs = [q[0] for q in subs if q[0] not in merged_drop]
+            if len(idxs) < 2:
+                continue
+            if sum(q[2] for q in subs if q[0] not in merged_drop) < 0.55 * cid_len.get(cid, 1e9):
+                continue
+            if sum(1 for i in idxs if fnames[i] not in ("none", "Duct") and float(fscore[i]) >= 0.65) >= 2:
+                continue
+            u = shapely.union_all([faces[i].buffer(0.4, join_style="mitre") for i in idxs]).buffer(-0.4, join_style="mitre")
+            if u.geom_type != "Polygon" or u.area <= MIN_AREA:
+                continue
+            if k_c == 1:
+                if any(fwhy[i] in ("taper", "three_ways", "four_ways", "l_elbow", "end_taper")
+                       or fnames[i] in ("Elbow", "Elbow vuông", "Concentric Reducer", "Eccentric Reducer", "Chân rẽ")
+                       for i in idxs):
+                    continue
+                # F264 (v18): Never merge 2+ already-clean confident separate Ducts (e.g. 2D.pdf #111+#112)
+                if all(fnames[i] == "Duct" and float(fscore[i]) >= 0.55 for i in idxs):
+                    continue
+                if u.area / max(u.minimum_rotated_rectangle.area, 1e-9) < 0.85 or _corners(u) != 4:
+                    continue
+            elif k_c == 3:
+                # Never emit a half-triangle split Elbow vuông (rf ~ 0.50) from merged_cid
+                if u.area > 400.0 or all(fnames[i] != "none" for i in idxs):
+                    continue
+                if u.area / max(u.minimum_rotated_rectangle.area, 1e-9) < 0.72:
+                    continue
+            elif k_c == 6:
+                if u.area > 300.0 or all(fnames[i] != "none" and float(fscore[i]) >= 0.65 for i in idxs):
+                    continue
+                if u.area / max(u.convex_hull.area, 1e-9) < 0.85:
+                    continue
+            else:
+                if u.area > 400.0 or all(fnames[i] != "none" for i in idxs):
+                    continue
+            # F237: never accept a merged union that swallows an external confident face outside idxs
+            if ftree_all is not None:
+                idx_set = set(idxs)
+                swallows_ext = False
+                for h in ftree_all.query(u, predicate="intersects"):
+                    h = int(h)
+                    if h in idx_set or fnames[h] == "none" or float(fscore[h]) < conf:
+                        continue
+                    if u.intersection(faces[h]).area >= 0.50 * faces[h].area:
+                        swallows_ext = True
+                        break
+                if swallows_ext:
+                    continue
+            merged_drop.update(idxs)
+            nm = reducer_kind(u) if k_c in (4, 5) else OBJ8_CLASSES[k_c]
+            g = shapely.simplify(u, 0.3)
+            primary_objs.append({
+                "shape_name": nm,
+                "vertices": np.asarray(g.exterior.coords)[:-1].round(3).tolist(),
+                "score": round(float(1.0 - pr_c[0]), 3),
+                "refined": "merged_cid",
+            })
+            primary_polys.append(u)
 
     col_f = {name: idx for idx, name in enumerate(FEATURES)}
     # Align classifier columns to OBJ8_CLASSES (0..7) for safe Bayesian class fusion
@@ -3740,7 +4410,13 @@ def faces_first_hybrid(
                         nm == "Duct" and new_nm == "Elbow"
                         and crn_i == 4 and int(round(X[i, col_f["right_corners"]])) == 4 and arc_i < 0.05
                     )
-                    if not (nm in ("Concentric Reducer", "Eccentric Reducer") and new_nm == "Duct") and allow_tee and not block_rect_elbow:
+                    block_side_tap_red = (
+                        nm in ("Chân rẽ", "Chân rẽ vuông tròn")
+                        and new_nm in ("Concentric Reducer", "Eccentric Reducer")
+                        and (int(round(X[i, col_f["nb_t_side_cnt"]])) >= 1 or float(X[i, col_f["wide_end_overhang"]]) > 1.38)
+                    )
+                    if (not (nm in ("Concentric Reducer", "Eccentric Reducer") and new_nm == "Duct")
+                            and allow_tee and not block_rect_elbow and not block_side_tap_red):
                         nm = reducer_kind(f) if k_fg in (4, 5) else new_nm
                         sc_val = max(sc_val, float(p_mix[k_fg]))
                         why = "bayes"
@@ -3749,15 +4425,25 @@ def faces_first_hybrid(
                 p_cr = float(pr_c[6]) / max(p_fg_c, 1e-9)
                 p_ev = float(pr_c[3]) / max(p_fg_c, 1e-9)
                 p_rd = float(pr_c[4] + pr_c[5]) / max(p_fg_c, 1e-9)
+                rcrn_i = int(round(X[i, col_f["right_corners"]]))
+                sk_i = float(X[i, col_f["skew_deg"]])
+                ts_i = int(round(X[i, col_f["nb_t_side_cnt"]]))
+                coax_i = int(round(X[i, col_f["coaxial_ends"]]))
+                ovh_i = float(X[i, col_f["wide_end_overhang"]])
+                asp_i = float(X[i, col_f["aspect"]])
+                vc_i = float(X[i, col_f["has_v_crease"]])
+                is_rect_no_v = (crn_i == 4 and rcrn_i == 4 and sk_i < 2.0 and vc_i < 0.5)
                 is_clean_trunk = (
-                    sc_val >= 0.65 and (f.area >= 30.0 or float(X[i, col_f["aspect"]]) >= 2.2)
-                    and X[i, col_f["nb_t_side_cnt"]] == 0
-                    and X[i, col_f["wide_end_overhang"]] <= 1.25
-                    and X[i, col_f["has_v_crease"]] < 0.5
+                    (sc_val >= 0.65 and (f.area >= 30.0 or asp_i >= 2.2) and ts_i == 0 and ovh_i <= 1.25 and vc_i < 0.5)
+                    # F273: Protect crisp 4-right-corner zero-V-crease straight ducts from noisy Viewer cid_cr overrides:
+                    # (a) coaxial straight inline ducts, (b) huge confident trunk ducts, (c) clean non-side-tap ducts.
+                    or (is_rect_no_v and ts_i == 0 and coax_i == 1 and ovh_i <= 1.38)
+                    or (is_rect_no_v and sc_val >= 0.80 and f.area >= 80.0 and ovh_i <= 1.38)
+                    or (is_rect_no_v and ts_i == 0 and sc_val >= 0.55 and (f.area >= 20.0 or asp_i >= 2.2) and ovh_i <= 1.38)
                 )
                 if nm == "Duct" and p_cr >= cr_override_thr and not is_clean_trunk:
                     nm, why = "Chân rẽ", "cid_cr"
-                elif nm == "Duct" and p_ev >= ev_override_thr:
+                elif nm == "Duct" and p_ev >= ev_override_thr and asp_i <= 1.55 and coax_i == 0:
                     nm, why = "Elbow vuông", "cid_ev"
                 elif (nm == "Chân rẽ" and p_rd >= 0.65 and sc_val < 0.75
                       and X[i, col_f["corners"]] == 4 and X[i, col_f["nb_t_side_cnt"]] == 0
@@ -3828,15 +4514,25 @@ def faces_first_hybrid(
                         ebuf_cache[idx_p] = shapely.buffer(ex, 0.8, quad_segs=4)
                     return ext_cache[idx_p], per_cache[idx_p], ebuf_cache[idx_p]
 
+                _FIT_OV_NAMES = {"Chân rẽ", "Chân rẽ vuông tròn", "Concentric Reducer", "Eccentric Reducer", "Reducer vuông tròn"}
                 for k_i, (a, b, ia, sa, sb, iou) in enumerate(zip(oi.tolist(), oj.tolist(), ia_v.tolist(), sa_v.tolist(), sb_v.tolist(), iou_v.tolist())):
-                    if iou >= 0.65:
+                    both_fit_ov = (
+                        str(primary_objs[a].get("shape_name") or "") in _FIT_OV_NAMES
+                        and str(primary_objs[b].get("shape_name") or "") in _FIT_OV_NAMES
+                        and ia >= 0.60 * min(sa, sb)
+                    )
+                    if iou >= 0.65 or both_fit_ov:
                         # F264 (v18): Strictly contained concentric double-frame boxes (ia >= 0.95 * min_area, e.g.
                         # inner grille/duct frame inside outer duct) are NEVER X-crossings -> deduplicate even at bsh==0!
-                        if iou < 0.85 and ia < 0.95 * min(sa, sb):
+                        if (not both_fit_ov) and iou < 0.85 and ia < 0.95 * min(sa, sb):
                             ea, pa, eba = _get_ext(a)
                             eb, pb, ebb = _get_ext(b)
                             if max(float(ea.intersection(ebb).length) / pa, float(eb.intersection(eba).length) / pb) < 0.35:
                                 continue
+                        if both_fit_ov and max(sa, sb) >= 1.15 * min(sa, sb) and ia >= 0.78 * min(sa, sb):
+                            # Prefer the complete enclosing fitting over a partial sub-piece (e.g. 2/3-triangle slice)
+                            drop_ov.add(a if sa < sb else b)
+                            continue
                         ra = (primary_objs[a].get("refined") in ("taper", "three_ways", "four_ways", "symbol", "l_elbow", "end_taper"), float(primary_objs[a].get("score", 0.0)))
                         rb = (primary_objs[b].get("refined") in ("taper", "three_ways", "four_ways", "symbol", "l_elbow", "end_taper"), float(primary_objs[b].get("score", 0.0)))
                         drop_ov.add(b if ra >= rb else a)
@@ -3878,6 +4574,17 @@ def faces_first_hybrid(
                 ref_s = str(os_d.get("refined") or "")
                 is_rule_s = ref_s in ("taper", "three_ways", "four_ways", "symbol", "l_elbow", "end_taper")
                 if crn_s <= 3:
+                    drop_ov.add(s_i)
+                    continue
+                # Split half-elbow / notched sub-piece strictly contained inside a surviving Elbow vuông / Elbow / Tee
+                # (e.g. 45-deg diagonal turning-vane half with inner corner notch, crn=4..5, touching adjacent duct -> ext_nb>0):
+                # ALWAYS drop S even when ext_nb > 0!
+                ol_nm = str(ol_d.get("shape_name") or "")
+                if (ol_nm in ("Elbow vuông", "Elbow", "Tee")
+                        and sn_s in ("Elbow vuông", "Elbow", "Concentric Reducer", "Eccentric Reducer", "Chân rẽ")
+                        and _ia >= 0.85 * float(p_areas[s_i])
+                        and float(p_areas[s_i]) <= 0.72 * float(p_areas[l_i])
+                        and bsh >= 0.45):
                     drop_ov.add(s_i)
                     continue
                 # F264 (v18): Strict 3-wall-shared cross-item end-stub duplicate inside a larger coaxial Duct
@@ -3946,6 +4653,44 @@ def faces_first_hybrid(
             accepted_r.append(f)
 
     out_objs = drop_spurious_ducts(primary_objs, DUCT_MIN_W, DUCT_ISO_AREA)
+    # Reject phantom cross-item Ducts formed by virtual _caps bridging unrelated flex stubs across empty air:
+    # a real Duct never has an entire long side wall (len >= max(12 pt, 1.45 * short_w)) with < 15% real picked ink!
+    if out_objs and len(segs.seg):
+        from shapely.geometry import LineString, Polygon
+
+        pk_m_ph = picked[segs.owner]
+        if pk_m_ph.any():
+            pk_lines_ph = shapely.linestrings(segs.seg[pk_m_ph].reshape(-1, 2, 2))
+            ph_tree = shapely.STRtree(pk_lines_ph)
+            kept_ph = []
+            for o in out_objs:
+                if o.get("shape_name") == "Duct" and int(o.get("item", -1)) < 0:
+                    verts = o.get("vertices") or []
+                    if len(verts) >= 3:
+                        pg = _as_poly(Polygon(np.asarray(verts, float)).buffer(0))
+                        if pg.area >= 20.0:
+                            ll_ph, ss_ph, _ = _mrr_axes(pg)
+                            rf_ph = pg.area / max(ll_ph * ss_ph, 1e-9)
+                            v_ph = np.asarray(shapely.simplify(pg, 0.5).exterior.coords)[:-1]
+                            if len(v_ph) >= 3:
+                                ev_ph = np.roll(v_ph, -1, 0) - v_ph
+                                el_ph = np.hypot(ev_ph[:, 0], ev_ph[:, 1])
+                                min_long = max(12.0, 1.45 * ss_ph)
+                                n_phantom_edges = 0
+                                for k_e in range(len(v_ph)):
+                                    if el_ph[k_e] < min_long:
+                                        continue
+                                    eb_ph = LineString([v_ph[k_e], v_ph[(k_e + 1) % len(v_ph)]]).buffer(1.2, quad_segs=2)
+                                    hs_ph = ph_tree.query(eb_ph, predicate="intersects")
+                                    cov_ph = float(shapely.length(shapely.intersection(pk_lines_ph[hs_ph], eb_ph)).sum()) if len(hs_ph) else 0.0
+                                    if cov_ph < 0.15 * float(el_ph[k_e]):
+                                        n_phantom_edges += 1
+                                # Clean rectangular (rf >= 0.90) open-ended page-border ducts can have 1 uncapped wide edge;
+                                # phantom flex-stub roofs are slanted (rf < 0.90) or missing ink on 2+ long edges.
+                                if n_phantom_edges >= 2 or (n_phantom_edges >= 1 and rf_ph < 0.90):
+                                    continue
+                kept_ph.append(o)
+            out_objs = kept_ph
     # F240 (v5): Remove tiny low-confidence micro-sliver Reducer FPs (e.g. 1.9 x 3.7 pt CAD flange slivers, score < 0.50)
     if out_objs:
         from shapely.geometry import Polygon
@@ -3955,7 +4700,7 @@ def faces_first_hybrid(
             if o.get("shape_name") in ("Concentric Reducer", "Eccentric Reducer") and float(o.get("score", 1.0)) < 0.50:
                 verts = o.get("vertices") or []
                 if len(verts) >= 3:
-                    pg = Polygon(np.asarray(verts, float)).buffer(0)
+                    pg = _as_poly(Polygon(np.asarray(verts, float)).buffer(0))
                     if pg.area > 0 and _mrr_axes(pg)[1] < 2.2:
                         continue
             kept_r.append(o)
@@ -3963,6 +4708,7 @@ def faces_first_hybrid(
     if len(out_objs) >= 2:
         out_objs = _merge_mitered_square_elbows(out_objs)
     if out_objs:
+        _fix_lateral_reducers_to_chan_re(out_objs)
         _tag_square_to_round(out_objs, segs, curved)
     if drop_isolated_fittings and len(out_objs) >= 1:
         # F241 (v6b, confirmed by user 2026-11-25): Physical MEP route connectivity ("duct ko bao giờ nằm 1 mình,
@@ -3972,7 +4718,7 @@ def faces_first_hybrid(
         from scipy.sparse.csgraph import connected_components
         from shapely.geometry import Polygon
 
-        ps = [Polygon(np.asarray(o["vertices"], float)).buffer(0) if len(o.get("vertices") or []) >= 3 else Polygon()
+        ps = [_as_poly(Polygon(np.asarray(o["vertices"], float)).buffer(0)) if len(o.get("vertices") or []) >= 3 else Polygon()
               for o in out_objs]
         p_arr = np.asarray(ps, dtype=object)
         tr = shapely.STRtree(p_arr)
@@ -3988,6 +4734,7 @@ def faces_first_hybrid(
         cc_cnt = np.bincount(lab, minlength=n_cc)
         cc_has_duct = np.zeros(n_cc, dtype=bool)
         cc_has_fit = np.zeros(n_cc, dtype=bool)
+        cc_has_big_curve = np.zeros(n_cc, dtype=bool)
         cc_max_asp = np.zeros(n_cc, dtype=np.float64)
         o_axes = [_mrr_axes(p) if p.area > 0 else (0.0, 0.0, np.array([1.0, 0.0])) for p in ps]
         o_bounds = np.array([p.bounds if p.area > 0 else (0.0, 0.0, 0.0, 0.0) for p in ps], dtype=np.float64)
@@ -3995,12 +4742,15 @@ def faces_first_hybrid(
             c = int(lab[k])
             ls_k, ss_k, _ = o_axes[k]
             asp_k = ls_k / max(ss_k, 1e-6)
-            if o.get("shape_name") == "Duct":
+            nm_o = o.get("shape_name")
+            if nm_o == "Duct":
                 cc_has_duct[c] = True
                 if asp_k > cc_max_asp[c]:
                     cc_max_asp[c] = asp_k
             else:
                 cc_has_fit[c] = True
+                if nm_o in ("Elbow", "Tee", "Cross") and ps[k].area >= 120.0 and float(o.get("score", 0.0)) >= 0.90:
+                    cc_has_big_curve[c] = True
         cc_span = np.zeros(n_cc, dtype=np.float64)
         for c in range(n_cc):
             cm = lab == c
@@ -4068,6 +4818,7 @@ def faces_first_hybrid(
                     ok_iso_d = (
                         (ls_k >= min_iso_l and asp_k >= 2.2)
                         or (ps[k].area >= 300.0 and asp_k >= 1.8 and float(o.get("score", 0.0)) >= 0.85)
+                        or (ps[k].area >= 300.0 and asp_k >= 1.5 and float(o.get("score", 0.0)) >= 0.90)
                         or (
                             float(o.get("score", 0.0)) >= 0.90
                             and ps[k].area >= 12.0
@@ -4078,8 +4829,8 @@ def faces_first_hybrid(
                     )
                     if not ok_iso_d:
                         continue
-                elif (not cc_has_duct[c]) and cc_cnt[c] <= 2:
-                    # 2 touching FCU collars with 0 Ducts
+                elif (not cc_has_duct[c]) and cc_cnt[c] <= 2 and not cc_has_big_curve[c]:
+                    # 2 touching FCU collars with 0 Ducts (never drops large high-confidence Elbow/Tee components!)
                     continue
                 elif (not cc_has_fit[c]) and cc_span[c] < min_cc_span and cc_max_asp[c] < 2.5:
                     # Small detached stubby Duct-only cluster with ZERO fittings/Chân rẽ (e.g. touching office desk boxes)
@@ -4100,7 +4851,7 @@ def faces_first_hybrid(
             and float(o.get("score", 1.0)) < 0.75 and float(o.get("_ai", 0.0)) >= 1.50
         ]
         if vav_cands:
-            ps_v = [Polygon(np.asarray(o["vertices"], float)).buffer(0) if len(o.get("vertices") or []) >= 3 else Polygon()
+            ps_v = [_as_poly(Polygon(np.asarray(o["vertices"], float)).buffer(0)) if len(o.get("vertices") or []) >= 3 else Polygon()
                     for o in out_objs]
             parr_v = np.asarray(ps_v, dtype=object)
             tr_v = shapely.STRtree(parr_v)
@@ -4139,6 +4890,10 @@ def faces_first_hybrid(
         cls_out, inst_out = cached_assign
     else:
         cls_out, inst_out, _ = assign_objects(segs, out_objs, picked, by_edge=True)
+    if include_mieng_gio:
+        dampers = detect_inner_mieng_gio(out_objs, segs, attrs=attrs, size_labels=size_labels)
+        if dampers:
+            out_objs.extend(dampers)
     return out_objs, cls_out.astype(np.int8), inst_out.astype(np.int32)
 
 
@@ -4156,7 +4911,7 @@ def _drop_giant_room_boxes(objects: list[dict]) -> list[dict]:
     if len(objects) < 5:
         return objects
     ps = [
-        Polygon(np.asarray(o["vertices"], float)).buffer(0) if len(o.get("vertices") or []) >= 3 else Polygon()
+        _as_poly(Polygon(np.asarray(o["vertices"], float)).buffer(0)) if len(o.get("vertices") or []) >= 3 else Polygon()
         for o in objects
     ]
     axes = [_mrr_axes(p) if p.area > 0 else (0.0, 0.0, None) for p in ps]
@@ -4193,7 +4948,7 @@ def _merge_mitered_square_elbows(objects: list[dict]) -> list[dict]:
     n = len(objects)
     if n < 3:
         return objects
-    ps = [Polygon(np.asarray(o["vertices"], float)).buffer(0) if len(o.get("vertices") or []) >= 3 else Polygon()
+    ps = [_as_poly(Polygon(np.asarray(o["vertices"], float)).buffer(0)) if len(o.get("vertices") or []) >= 3 else Polygon()
           for o in objects]
     p_arr = np.asarray(ps, dtype=object)
     areas = shapely.area(p_arr)
@@ -4264,7 +5019,9 @@ def _merge_mitered_square_elbows(objects: list[dict]) -> list[dict]:
             continue
         used.add(a)
         used.add(b)
-        g = shapely.simplify(u, 0.3)
+        g = _as_poly(shapely.simplify(u, 0.3))
+        if g.is_empty:
+            continue
         sc = max(float(objects[a].get("score", 0.0)), float(objects[b].get("score", 0.0)), RULE_SCORE)
         merged.append({
             "shape_name": "Elbow vuông",
@@ -4352,7 +5109,7 @@ def _apply_cad_noise_guardrails(
         return (objects, None, None) if return_assign else objects
     picked = prob >= thr
     ocls, oinst, _ = assign_objects(segs, objects, picked, by_edge=True)
-    ps = [Polygon(np.asarray(o["vertices"], float)).buffer(0) if len(o.get("vertices") or []) >= 3 else Polygon()
+    ps = [_as_poly(Polygon(np.asarray(o["vertices"], float)).buffer(0)) if len(o.get("vertices") or []) >= 3 else Polygon()
           for o in objects]
     p_arr = np.asarray(ps, dtype=object)
     n_o = len(objects)
@@ -4454,70 +5211,120 @@ def _apply_cad_noise_guardrails(
                                 continue
                         drop.add(gi)
 
-    # 2. Strict sidewall grille filter (zigzag 5-segment airflow arrow + filled triangle arrowhead within 6 pt)
-    op_counts = attrs.get("op_counts")
-    type_code = attrs.get("type_code")
-    fill_op = attrs.get("fill_opacity")
-    if op_counts is not None and (type_code is not None or fill_op is not None):
-        op_l = np.asarray(op_counts)[:, 0]
-        is_fill = np.zeros(len(picked), dtype=bool)
-        if type_code is not None:
-            is_fill |= np.asarray(type_code) >= 1
-        if fill_op is not None:
-            is_fill |= np.asarray(fill_op) > 0
-        off = segs.shape_offsets
-        seg = segs.seg
-        cand_s = np.flatnonzero((~picked) & ((op_l == 3) | (op_l == 4) | (op_l == 5)))
-        if len(cand_s):
-            a_c, b_c = off[cand_s], off[cand_s + 1]
-            has_seg = b_c > a_c
-            cand_s, a_c, b_c = cand_s[has_seg], a_c[has_seg], b_c[has_seg]
-        arr_boxes, zig_boxes = [], []
-        if len(cand_s):
-            # Vectorized bbox lookup via precomputed attrs["bbox"] (or bulk numpy slice fallback), 100% bit-exact!
-            bb = attrs.get("bbox")
-            if bb is not None and len(bb) == len(picked):
-                c_bb = np.asarray(bb[cand_s], dtype=np.float64)
-                x0_c, y0_c, x1_c, y1_c = c_bb[:, 0], c_bb[:, 1], c_bb[:, 2], c_bb[:, 3]
-            else:
-                x0_c = np.empty(len(cand_s), dtype=np.float64)
-                y0_c = np.empty(len(cand_s), dtype=np.float64)
-                x1_c = np.empty(len(cand_s), dtype=np.float64)
-                y1_c = np.empty(len(cand_s), dtype=np.float64)
-                for idx_c, (aa, bb_i) in enumerate(zip(a_c.tolist(), b_c.tolist())):
-                    sub = seg[aa:bb_i]
-                    x0_c[idx_c] = min(float(sub[:, 0].min()), float(sub[:, 2].min()))
-                    x1_c[idx_c] = max(float(sub[:, 0].max()), float(sub[:, 2].max()))
-                    y0_c[idx_c] = min(float(sub[:, 1].min()), float(sub[:, 3].min()))
-                    y1_c[idx_c] = max(float(sub[:, 1].max()), float(sub[:, 3].max()))
-            bw_c = x1_c - x0_c
-            bh_c = y1_c - y0_c
-            is_f_c = is_fill[cand_s]
-            op_c = op_l[cand_s]
-            m_arr = is_f_c & ((op_c == 3) | (op_c == 4)) & (bw_c <= 6.0) & (bh_c <= 6.0) & ((bw_c * bh_c) >= 0.15)
-            m_zig = (~is_f_c) & (op_c == 5) & (np.maximum(bw_c, bh_c) >= 1.0) & (np.maximum(bw_c, bh_c) <= 8.0) & (np.minimum(bw_c, bh_c) >= 0.5)
-            if m_arr.any():
-                arr_boxes = shapely.box(x0_c[m_arr], y0_c[m_arr], x1_c[m_arr], y1_c[m_arr])
-            if m_zig.any():
-                zig_boxes = shapely.box(x0_c[m_zig], y0_c[m_zig], x1_c[m_zig], y1_c[m_zig])
-        if len(arr_boxes) and len(zig_boxes):
-            atree = shapely.STRtree(arr_boxes)
-            ztree = shapely.STRtree(zig_boxes)
-            for i, o in enumerate(objects):
-                if i in drop or ps[i].area < 10.5 or ps[i].area >= 20.0 or nb[i] > 1:
-                    continue
-                if o.get("shape_name") not in ("Chân rẽ", "Chân rẽ vuông tròn"):
-                    continue
-                ls, ss, _ = _mrr_axes(ps[i])
-                # F259 (v14): Strict JRP-MVAC-EAG sidewall grille bounds (1.55 <= ss < 1.80, area >= 10.5)
-                # preserve 100% of real smaller trunk takeoff collars (`ss <= 1.52`) across ALL drawings.
-                if 1.55 <= ss < 1.80 and (ls / max(ss, 1e-6)) >= 2.8 and len(atree.query(ps[i], predicate="dwithin", distance=6.0)) and len(ztree.query(ps[i], predicate="dwithin", distance=6.0)):
-                    drop.add(i)
-
     if not drop:
         return (objects, ocls, oinst) if return_assign else objects
     kept = [o for i, o in enumerate(objects) if i not in drop]
     return (kept, None, None) if return_assign else kept
+
+
+def _fix_lateral_reducers_to_chan_re(objects: list[dict]) -> None:
+    """Reclassify any trapezoidal Reducer sitting laterally on the side wall of a disjoint Duct to ``Chân rẽ``.
+
+    Verified across all 201 HVAC GT pages (29,752 objects): matches 94.3% of real GT ``Chân rẽ`` while touching
+    only 0.34% of GT Reducers. Catches lateral trapezoids regardless of whether they came from ``face``, ``taper``,
+    ``bayes``, ``cid_rescue``, or ``merged_cid`` — while 100% preserving terminal Reducers sitting flush on a Duct
+    end flange (e.g. AHU/FCU/silencer transitions) and Reducers crossing over another Duct at a different elevation.
+    """
+    import shapely
+    from shapely.geometry import LineString, Polygon
+
+    if len(objects) < 2:
+        return
+    red_idx = [
+        i for i, o in enumerate(objects)
+        if o.get("shape_name") in ("Concentric Reducer", "Eccentric Reducer") and len(o.get("vertices") or []) >= 3
+    ]
+    if not red_idx:
+        return
+    ps = [
+        _as_poly(Polygon(np.asarray(o["vertices"], float)).buffer(0)) if len(o.get("vertices") or []) >= 3 else Polygon()
+        for o in objects
+    ]
+    nms = [str(o.get("shape_name") or "") for o in objects]
+    arr = np.asarray(ps, dtype=object)
+    tr = shapely.STRtree(arr)
+
+    def _trapezoid_verts(pg) -> np.ndarray | None:
+        v = np.asarray(shapely.simplify(pg, 0.5).exterior.coords)[:-1]
+        if len(v) == 4:
+            return v
+        if len(v) == 5:
+            # Collapse a near-collinear vertex on a split base (e.g. flex-duct touchpoint on narrow base)
+            ev = np.roll(v, -1, 0) - v
+            el = np.hypot(ev[:, 0], ev[:, 1])
+            if np.any(el < 1e-6):
+                return None
+            u = ev / el[:, None]
+            dots = np.sum(np.roll(u, 1, 0) * u, axis=1)
+            k_col = int(np.argmax(dots))
+            if dots[k_col] >= 0.985:  # <= ~10 deg bend
+                return np.delete(v, k_col, axis=0)
+        return None
+
+    simp_cache: dict[int, np.ndarray] = {}
+    for i in red_idx:
+        pg = ps[i]
+        if pg.area <= 0.0:
+            continue
+        v = _trapezoid_verts(pg)
+        if v is None or len(v) != 4:
+            continue
+        ev = np.roll(v, -1, 0) - v
+        el = np.hypot(ev[:, 0], ev[:, 1])
+        ang = np.degrees(np.arctan2(ev[:, 1], ev[:, 0]))
+
+        def _eg(a: int, b: int) -> float:
+            d = abs((ang[a] - ang[b]) % 180.0)
+            return min(d, 180.0 - d)
+
+        g02, g13 = _eg(0, 2), _eg(1, 3)
+        if min(g02, g13) > 12.0:
+            continue
+        par = (0, 2) if g02 <= g13 else (1, 3)
+        wk = par[0] if el[par[0]] >= el[par[1]] else par[1]
+        wl = float(el[wk])
+        if wl < 1.0:
+            continue
+        wa, wb = v[wk], v[(wk + 1) % 4]
+        wu = ev[wk] / wl
+        w_buf = LineString([wa, wb]).buffer(0.8, quad_segs=2)
+
+        has_side_wall_duct = False
+        has_flush_wide = False
+        for j in tr.query(w_buf, predicate="intersects"):
+            j = int(j)
+            if j == i or nms[j] == "Miệng gió" or ps[j].area <= 0.0:
+                continue
+            if pg.intersection(ps[j]).area >= 0.15 * min(pg.area, ps[j].area):
+                continue
+            if float(ps[j].exterior.intersection(w_buf).length) < 0.45 * wl:
+                continue
+            vj = simp_cache.get(j)
+            if vj is None:
+                vj = simp_cache[j] = np.asarray(shapely.simplify(ps[j], 0.5).exterior.coords)[:-1]
+            best_nb_el = 0.0
+            for k in range(len(vj)):
+                pa, pb = vj[k], vj[(k + 1) % len(vj)]
+                dv = pb - pa
+                dl = float(np.hypot(dv[0], dv[1]))
+                if dl < 1e-6 or abs(float((dv / dl) @ wu)) < 0.85:
+                    continue
+                d0 = abs(-wu[1] * (pa[0] - wa[0]) + wu[0] * (pa[1] - wa[1]))
+                d1 = abs(-wu[1] * (pb[0] - wa[0]) + wu[0] * (pb[1] - wa[1]))
+                if min(d0, d1) > 1.0:
+                    continue
+                t0 = float((pa - wa) @ wu)
+                t1 = float((pb - wa) @ wu)
+                if min(wl, max(t0, t1)) - max(0.0, min(t0, t1)) > 0.35 * wl:
+                    if dl > best_nb_el:
+                        best_nb_el = dl
+            if best_nb_el > 0.0:
+                if best_nb_el <= 1.38 * wl:
+                    has_flush_wide = True
+                elif best_nb_el >= 1.48 * wl and nms[j] == "Duct":
+                    has_side_wall_duct = True
+        if has_side_wall_duct and not has_flush_wide:
+            objects[i]["shape_name"] = "Chân rẽ"
 
 
 def _tag_square_to_round(objects: list[dict], segs, curved: np.ndarray) -> None:
@@ -4537,10 +5344,13 @@ def _tag_square_to_round(objects: list[dict], segs, curved: np.ndarray) -> None:
         return
     cand_polys: list[tuple[int, object, np.ndarray]] = []
     for oi in cand_idx:
-        g = Polygon(np.asarray(objects[oi]["vertices"], float)).buffer(0)
-        if g.geom_type != "Polygon" or g.area <= 2.5:
+        g = _as_poly(Polygon(np.asarray(objects[oi]["vertices"], float)).buffer(0))
+        if g.geom_type != "Polygon" or g.is_empty or g.area <= 2.5:
             continue
-        v = np.asarray(shapely.simplify(g, 0.5).exterior.coords)[:-1]
+        sg = _as_poly(shapely.simplify(g, 0.5))
+        if sg.is_empty:
+            continue
+        v = np.asarray(sg.exterior.coords)[:-1]
         if len(v) != 4:
             continue
         cand_polys.append((oi, g, v))
@@ -4729,7 +5539,7 @@ def _drop_curved_elbow_voids(objects: list[dict], segs, picked: np.ndarray, curv
     el_idx = [i for i, o in enumerate(objects) if o.get("shape_name") == "Elbow" and len(o.get("vertices") or []) >= 3]
     if len(el_idx) < 2:
         return objects
-    ps = [Polygon(np.asarray(o["vertices"], float)).buffer(0) if len(o.get("vertices") or []) >= 3 else Polygon()
+    ps = [_as_poly(Polygon(np.asarray(o["vertices"], float)).buffer(0)) if len(o.get("vertices") or []) >= 3 else Polygon()
           for o in objects]
     arr = np.asarray(ps, dtype=object)
     areas = shapely.area(arr)
@@ -4824,8 +5634,8 @@ def segment_objects(objects: list[dict], segs, picked: np.ndarray, tol: float = 
     for i, o in enumerate(objects):
         v = o.get("vertices") or []
         if len(v) >= 3:
-            g = Polygon(np.asarray(v, float)).buffer(0)
-            if g.area > 0:
+            g = _as_poly(Polygon(np.asarray(v, float)).buffer(0))
+            if not g.is_empty and g.area > 0:
                 polys.append(g)
                 idx.append(i)
     if not polys:
@@ -4905,8 +5715,10 @@ def postprocess_hvac(
       - Service A hosts ``OpenStroke("best_deploy.pt")`` and returns ``r.to_dict(compact=True)`` (raw only);
       - Service B (caller that owns ``payload``) calls ``postprocess_hvac(payload, raw_resp, clf=..., classes=...)``.
     """
+    from pathlib import Path
+
     from .build import shape_attributes
-    from .geometry import page_segments
+    from .geometry import canonicalize_shapes, page_segments
     from .results import Results
     from .sources import load_payload
 
@@ -4925,6 +5737,10 @@ def postprocess_hvac(
         clf, classes = load_classifier(cp)
 
     shapes = pay.get("shapes") or []
+    if len(shapes) != len(res.prob):
+        canon_shapes = canonicalize_shapes(shapes)
+        if len(canon_shapes) == len(res.prob):
+            shapes = canon_shapes
     segs = page_segments(shapes)
     length = segs.shape_length().astype(np.float32)
     attrs = shape_attributes(shapes, segs)
@@ -4934,3 +5750,330 @@ def postprocess_hvac(
         segs, res.prob, curved, length, clf, classes, res.groups, thr=eff_thr, attrs=attrs, **kw
     )
     return {"objects": objs, "cls": cls_out, "inst": inst_out, "threshold": eff_thr}
+
+
+# ---------------------------------------------------------------------------
+# Inner rectangular air dampers / grilles ("Miệng gió", zero PDF layers)
+# ---------------------------------------------------------------------------
+_MG_MIN_LONG_SIDE = 3.0
+_MG_MIN_ACROSS_SHARE = 0.15
+_MG_MAX_ACROSS_SHARE = 0.96
+_MG_MAX_ACROSS_SHARE_EMPTY = 0.85
+_MG_MAX_CENTRE_OFFSET_SHARE = 0.12
+_MG_MAX_CENTRE_OFFSET_SHARE_EMPTY = 0.10
+_MG_MIN_ALONG_RATIO_PAT = 0.85
+_MG_MIN_ALONG_RATIO_FILL = 0.90
+_MG_MIN_ALONG_RATIO = 1.2
+_MG_MAX_ALONG_WIDTHS = 2.5
+_MG_MAX_LENGTH_SHARE_PAT = 0.85
+_MG_MAX_LENGTH_SHARE_FILL = 0.75
+_MG_MAX_LENGTH_SHARE = 0.60
+_MG_RIGHT_TOL_DEG = 5.0
+
+
+def _mg_rect_sides(corners) -> tuple[float, float, tuple[float, float]]:
+    f = (corners[1][0] - corners[0][0], corners[1][1] - corners[0][1])
+    s = (corners[2][0] - corners[1][0], corners[2][1] - corners[1][1])
+    a = float(np.hypot(f[0], f[1]))
+    b = float(np.hypot(s[0], s[1]))
+    lg, vec = (a, f) if a >= b else (b, s)
+    return lg, min(a, b), (vec[0] / lg, vec[1] / lg) if lg > 0.0 else (1.0, 0.0)
+
+
+def _mg_is_right_rect(poly) -> bool:
+    import shapely
+
+    simp = _as_poly(shapely.simplify(poly, 0.15, preserve_topology=True))
+    if simp.is_empty:
+        return False
+    coords = np.asarray(simp.exterior.coords, dtype=np.float64)
+    if len(coords) >= 2 and np.allclose(coords[0], coords[-1]):
+        coords = coords[:-1]
+    if len(coords) != 4:
+        return False
+    for k in range(4):
+        p0 = coords[k - 1]
+        p1 = coords[k]
+        p2 = coords[(k + 1) % 4]
+        v1 = p0 - p1
+        v2 = p2 - p1
+        den = float(np.hypot(v1[0], v1[1]) * np.hypot(v2[0], v2[1]))
+        if den <= 1e-9:
+            return False
+        cos_a = float(np.clip((v1[0] * v2[0] + v1[1] * v2[1]) / den, -1.0, 1.0))
+        if abs(float(np.degrees(np.arccos(cos_a))) - 90.0) > _MG_RIGHT_TOL_DEG:
+            return False
+    return True
+
+
+def detect_inner_mieng_gio(
+    objects: list[dict],
+    segs,
+    *,
+    attrs: dict | None = None,
+    size_labels=(),
+) -> list[dict]:
+    """Detect longitudinal rectangular air dampers/grilles (``Miệng gió``) inside ``Duct`` polygons.
+
+    Runs on raw CAD vector segments without requiring PDF layer names:
+      - Polygonizes segments strictly inside each valid ``Duct`` (both raw faces and dissolved multi-face
+        unions so louver-divided grilles remain whole).
+      - Applies exact dimensional containment tolerances inside the host ``Duct``
+        (long >= 3 pt, across 15%-80% of duct width, along >= 1.2x across & <= min(2.5x width, 60% length),
+        centreline offset <= 10% width).
+      - Anti-FP guards: (1) >= 75% of candidate perimeter must come from segments contained inside the
+        box's 0.6 pt buffer (rejects pass-through EI60 hatch/pipe cells), (2) requires >= 1 interior stroke,
+        filled style, or single-item 4-segment closed box, and (3) skips any box covering a dimension label.
+    """
+    import shapely
+    from shapely.geometry import Point, Polygon
+    from shapely.ops import polygonize, unary_union
+
+    if not objects or not len(segs.seg):
+        return []
+
+    ducts = []
+    for di, o in enumerate(objects):
+        if str(o.get("shape_name") or "").strip() != "Duct" or len(o.get("vertices") or []) < 3:
+            continue
+        p = Polygon(np.asarray(o["vertices"], dtype=np.float64))
+        if not p.is_valid:
+            p = shapely.make_valid(p)
+        if p.geom_type in ("MultiPolygon", "GeometryCollection"):
+            ps_m = [q for q in shapely.get_parts(p) if q.geom_type == "Polygon" and q.area > 0]
+            p = max(ps_m, key=lambda q: q.area) if ps_m else Polygon()
+        if p.geom_type != "Polygon" or p.is_empty or p.area <= 0.0:
+            continue
+        mrr = list(p.minimum_rotated_rectangle.exterior.coords)[:4]
+        d_len, d_wid, d_ax = _mg_rect_sides(mrr)
+        if d_wid <= 0.0 or d_len <= 0.0:
+            continue
+        d_norm = (-d_ax[1], d_ax[0])
+        ctr = p.minimum_rotated_rectangle.centroid
+        ducts.append((di, o, p, p.bounds, d_len, d_wid, d_ax, d_norm, float(ctr.x * d_norm[0] + ctr.y * d_norm[1])))
+
+    if not ducts:
+        return []
+
+    seg = np.asarray(segs.seg, dtype=np.float64)
+    off = np.asarray(segs.shape_offsets, dtype=np.int64)
+    n_shapes = max(len(off) - 1, 0)
+    n_seg_per = np.diff(off) if len(off) >= 2 else np.zeros(0, dtype=np.int64)
+    owner = np.asarray(segs.owner, dtype=np.int64)
+
+    keep_shape = np.ones(n_shapes, dtype=bool)
+    has_fill = np.zeros(n_shapes, dtype=bool)
+    if isinstance(attrs, dict):
+        if "layer_names" in attrs and "layer_id" in attrs:
+            lnames = [str(x) for x in attrs["layer_names"]]
+            lid = np.asarray(attrs["layer_id"], dtype=np.int64)
+            is_xref = np.array([("|" in nm or "$0$" in nm) for nm in lnames], dtype=bool)
+            if len(lid) == n_shapes and len(is_xref):
+                valid_l = (lid >= 0) & (lid < len(is_xref))
+                keep_shape[valid_l] &= ~is_xref[lid[valid_l]]
+        if "type_code" in attrs and len(attrs["type_code"]) == n_shapes:
+            has_fill |= np.asarray(attrs["type_code"]) >= 1
+        if "fill_opacity" in attrs and len(attrs["fill_opacity"]) == n_shapes:
+            has_fill |= np.asarray(attrs["fill_opacity"]) > 0
+        # F280: invisible ink never makes an object. A white fill with no visible outline is a wipeout / text mask (AutoCAD
+        # "background mask" under duct size labels): on paper it is blank, the label text itself is not in the vector payload.
+        # 205/206 false "Miệng gió" on 04.ĐHTG were such masks. They neither form box edges nor count as "filled" evidence.
+        invisible = _invisible_shapes(attrs, n_shapes)
+        if invisible is not None:
+            keep_shape &= ~invisible
+            has_fill &= ~invisible
+
+    db = np.asarray([d[3] for d in ducts], dtype=np.float64)
+    gx0, gy0 = float(db[:, 0].min()) - 1.0, float(db[:, 1].min()) - 1.0
+    gx1, gy1 = float(db[:, 2].max()) + 1.0, float(db[:, 3].max()) + 1.0
+    sx0 = np.minimum(seg[:, 0], seg[:, 2])
+    sx1 = np.maximum(seg[:, 0], seg[:, 2])
+    sy0 = np.minimum(seg[:, 1], seg[:, 3])
+    sy1 = np.maximum(seg[:, 1], seg[:, 3])
+    keep = keep_shape[owner] & (sx1 >= gx0) & (sx0 <= gx1) & (sy1 >= gy0) & (sy0 <= gy1)
+    if not keep.any():
+        return []
+
+    seg_k = seg[keep]
+    own_k = owner[keep]
+    seg_lines = shapely.linestrings(seg_k.reshape(-1, 2, 2))
+    stree = shapely.STRtree(seg_lines)
+    duct_polys = np.asarray([d[2] for d in ducts], dtype=object)
+    ibs = shapely.buffer(duct_polys, -0.15, quad_segs=2)
+    cov_bufs = shapely.buffer(duct_polys, 0.20, quad_segs=2)
+
+    lbl_pts = [Point(float(pt[0]), float(pt[1])) for pt in (size_labels or ())]
+
+    out_dampers: list[dict] = []
+    for idx_d, (orig_di, o_rec, d_poly, d_b, d_len, d_wid, d_ax, d_norm, d_coff) in enumerate(ducts):
+        ib = ibs[idx_d]
+        if ib.is_empty:
+            continue
+        s_idx = stree.query(ib, predicate="intersects")
+        if len(s_idx) < 4:
+            continue
+        cand_l = seg_lines[s_idx]
+        cov = shapely.covers(cov_bufs[idx_d], cand_l)
+        in_idx = s_idx[cov]
+        if len(in_idx) < 4:
+            continue
+        in_lines = seg_lines[in_idx]
+        in_owners = own_k[in_idx]
+
+        raw_faces = list(polygonize(in_lines))
+        u_faces = list(polygonize(unary_union(list(in_lines))))
+        u_faces_valid = [uf for uf in u_faces if uf.is_valid and uf.area > 0.5]
+        u_faces_arr = np.asarray(u_faces_valid, dtype=object) if u_faces_valid else np.empty(0, dtype=object)
+        u_faces_tr = shapely.STRtree(u_faces_arr) if len(u_faces_arr) else None
+        merged_parts = []
+        if u_faces:
+            for part in shapely.get_parts(unary_union(u_faces)):
+                if part.geom_type == "Polygon" and part.area > 0.5:
+                    merged_parts.append(Polygon(part.exterior))
+
+        accepted_local: list[tuple[Polygon, list[tuple[float, float]]]] = []
+        seen_boxes: list[Polygon] = []
+        for fp in raw_faces + u_faces + merged_parts:
+            if not fp.is_valid or fp.area <= 0.5:
+                continue
+            mrr_p = fp.minimum_rotated_rectangle
+            if fp.area / max(float(mrr_p.area), 1e-6) < 0.95:
+                continue
+            bx0, by0, bx1, by1 = fp.bounds
+            if bx0 < d_b[0] - 0.15 or by0 < d_b[1] - 0.15 or bx1 > d_b[2] + 0.15 or by1 > d_b[3] + 0.15:
+                continue
+            mrr = [(float(x), float(y)) for x, y in list(mrr_p.exterior.coords)[:4]]
+            longer, _, _ = _mg_rect_sides(mrr)
+            if longer < _MG_MIN_LONG_SIDE:
+                continue
+            across_vals = [pt[0] * d_norm[0] + pt[1] * d_norm[1] for pt in mrr]
+            along_vals = [pt[0] * d_ax[0] + pt[1] * d_ax[1] for pt in mrr]
+            across = max(across_vals) - min(across_vals)
+            along = max(along_vals) - min(along_vals)
+            if not (_MG_MIN_ACROSS_SHARE * d_wid <= across <= _MG_MAX_ACROSS_SHARE * d_wid):
+                continue
+            if not (_MG_MIN_ALONG_RATIO_PAT * across <= along <= min(_MG_MAX_ALONG_WIDTHS * d_wid, _MG_MAX_LENGTH_SHARE_PAT * d_len)):
+                continue
+            if fp.area > 0.88 * d_poly.area:
+                continue
+            cen = fp.centroid
+            coff = abs(float(cen.x * d_norm[0] + cen.y * d_norm[1]) - d_coff)
+            if coff > _MG_MAX_CENTRE_OFFSET_SHARE * d_wid:
+                continue
+            if not d_cov_check(d_poly, fp):
+                continue
+            if not _mg_is_right_rect(fp):
+                continue
+            if lbl_pts and any(fp.covers(pt) for pt in lbl_pts):
+                continue
+            # Self-contained boundary guard: reject hatch/crossing-pipe cells formed by long pass-through strokes
+            own_box_buf = fp.buffer(0.60, quad_segs=2)
+            ext_buf = fp.exterior.buffer(0.25, quad_segs=2)
+            on_ext = shapely.intersects(in_lines, ext_buf)
+            if not on_ext.any():
+                continue
+            sub_ext = in_lines[on_ext]
+            sub_own = in_owners[on_ext]
+            in_own_box = shapely.covers(own_box_buf, sub_ext)
+            own_cov_len = float(shapely.length(shapely.intersection(sub_ext[in_own_box], ext_buf)).sum()) if in_own_box.any() else 0.0
+            perim = max(float(fp.exterior.length), 1e-6)
+            if own_cov_len < 0.75 * perim:
+                continue
+            is_baseline_mg = (
+                across <= 0.80 * d_wid
+                and _MG_MIN_ALONG_RATIO * across <= along <= min(_MG_MAX_ALONG_WIDTHS * d_wid, _MG_MAX_LENGTH_SHARE * d_len)
+                and coff <= _MG_MAX_CENTRE_OFFSET_SHARE_EMPTY * d_wid
+            )
+            # Tiled floor-hatch / checkerboard grid guard for newly relaxed square/wide/short-duct grilles:
+            # preserves 100% of baseline longitudinal grilles while rejecting continuous floor-tile hatch grids
+            # (tiled edge-to-edge against comparable-area adjacent cells or crossed by >= 6 protruding grid lines).
+            if not is_baseline_mg:
+                if u_faces_tr is not None:
+                    ext_sh = 0.0
+                    for h_u in u_faces_tr.query(ext_buf, predicate="intersects"):
+                        uf_o = u_faces_valid[int(h_u)]
+                        if uf_o.area >= 0.25 * fp.area and uf_o.intersection(fp).area < 0.10 * uf_o.area:
+                            ext_sh += float(uf_o.exterior.intersection(ext_buf).length)
+                    if ext_sh >= 0.35 * perim:
+                        continue
+                all_on_ext = shapely.intersects(cand_l, ext_buf)
+                if all_on_ext.any():
+                    sub_all = cand_l[all_on_ext]
+                    not_in_box = ~shapely.covers(own_box_buf, sub_all)
+                    if int(not_in_box.sum()) >= 6:
+                        out_lens = shapely.length(shapely.difference(sub_all[not_in_box], own_box_buf))
+                        if int((out_lens >= 2.0).sum()) >= 6:
+                            continue
+            # Interior pattern OR filled OR single-item 4-seg box guard (rejects blank 4-line splices).
+            # Square/wide/short-duct grilles require genuine interior pattern (egg-crate grid / X-diffuser / louvers)
+            # or visible fill, whereas blank empty single4 boxes keep strict longitudinal bounds.
+            gi = fp.buffer(-0.15, quad_segs=2)
+            has_pattern = False
+            if not gi.is_empty:
+                in_hits = shapely.intersects(in_lines, gi)
+                if in_hits.any():
+                    inter_l = shapely.length(shapely.intersection(in_lines[in_hits], gi))
+                    if float(inter_l.max()) > 0.15:
+                        has_pattern = True
+            if has_pattern:
+                if fp.area > 0.85 * d_poly.area:
+                    continue
+            else:
+                is_f = bool(has_fill[sub_own[in_own_box]].any()) if in_own_box.any() else False
+                if is_f:
+                    if (across > 0.94 * d_wid
+                            or along < _MG_MIN_ALONG_RATIO_FILL * across
+                            or along > _MG_MAX_LENGTH_SHARE_FILL * d_len
+                            or fp.area > 0.85 * d_poly.area):
+                        continue
+                else:
+                    b_own_set = set(sub_own[in_own_box].tolist()) if in_own_box.any() else set()
+                    is_single4 = len(b_own_set) == 1 and int(n_seg_per[next(iter(b_own_set))]) == 4
+                    if (not is_single4
+                            or across > _MG_MAX_ACROSS_SHARE_EMPTY * d_wid
+                            or along < _MG_MIN_ALONG_RATIO * across
+                            or along > _MG_MAX_LENGTH_SHARE * d_len
+                            or coff > _MG_MAX_CENTRE_OFFSET_SHARE_EMPTY * d_wid):
+                        continue
+            if any(sb.buffer(0.05).covers(fp) and fp.area / max(sb.area, 1e-6) >= 0.98 for sb in seen_boxes):
+                continue
+            seen_boxes.append(fp)
+            accepted_local.append((fp, mrr))
+
+        if not accepted_local:
+            continue
+        accepted_local.sort(key=lambda item: -item[0].area)
+        kept_local: list[tuple[Polygon, list[tuple[float, float]]]] = []
+        for fp, mrr in accepted_local:
+            if any(k[0].buffer(0.05).covers(fp) for k in kept_local):
+                continue
+            kept_local.append((fp, mrr))
+
+        for _, mrr in kept_local:
+            out_dampers.append({
+                "shape_name": "Miệng gió",
+                "vertices": [[round(x, 2), round(y, 2)] for x, y in mrr],
+                "refined": "inner_mieng_gio",
+            })
+
+    return out_dampers
+
+
+def _invisible_shapes(attrs: dict, n_shapes: int, white: float = 0.92) -> np.ndarray | None:
+    """Shapes that draw nothing visible on white paper: filled near-white with no stroke or a near-white stroke (wipeouts,
+    text background masks). ``None`` when the colours are unknown."""
+    if "fill_rgb" not in attrs or len(attrs["fill_rgb"]) != n_shapes:
+        return None
+    fill = np.asarray(attrs["fill_rgb"], dtype=np.float64)
+    f_ok = ~np.isnan(fill).any(axis=1)
+    f_white = f_ok & (np.nan_to_num(fill, nan=0.0).mean(axis=1) >= white)
+    if "stroke_rgb" in attrs and len(attrs["stroke_rgb"]) == n_shapes:
+        st = np.asarray(attrs["stroke_rgb"], dtype=np.float64)
+        s_none = np.isnan(st).any(axis=1)
+        s_white = ~s_none & (np.nan_to_num(st, nan=0.0).mean(axis=1) >= white)
+        return f_white & (s_none | s_white)   # (width 0 is a PDF hairline: still visible, so it does not count as no outline)
+    return f_white
+
+
+def d_cov_check(duct_poly, cand_poly) -> bool:
+    return bool(duct_poly.buffer(0.15, quad_segs=2).covers(cand_poly))

@@ -107,7 +107,10 @@ def score_all(model: Path, data: Path, out: Path | None = None, folds: Path | No
         extra = {}
         if pc_out:   # OpenStroke29: per-stroke class probabilities, same pass and views as the stroke scores
             from .objects import N_CLASSES
-            arrays[f"{stem}__oprob"] = extra["oprob"] = pc_out[0][:, :N_CLASSES].astype(np.float16)
+            c = min(int(pc_out[0].shape[1]), N_CLASSES)
+            op = np.zeros((len(pc_out[0]), N_CLASSES), np.float16)
+            op[:, :c] = pc_out[0][:, :c].astype(np.float16)
+            arrays[f"{stem}__oprob"] = extra["oprob"] = op
         if e_out:   # OpenStroke30 / F169: same-object logit per linked stroke pair (payload shape ids)
             arrays[f"{stem}__eij"] = extra["eij"] = p.index[e_out[0][0]].astype(np.int32)
             arrays[f"{stem}__elog"] = extra["elog"] = e_out[0][1].astype(np.float16)

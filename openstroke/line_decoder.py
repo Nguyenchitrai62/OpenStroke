@@ -2486,7 +2486,7 @@ def postprocess_lines(
     """Decoupled caller-side FIRE / PLUMBING post-processing from a raw model response (``Results``, JSON dict/str, or ``.npz``)."""
     from pathlib import Path
 
-    from .geometry import page_segments
+    from .geometry import canonicalize_shapes, page_segments
     from .results import Results
     from .sources import load_payload
 
@@ -2499,6 +2499,10 @@ def postprocess_lines(
         res = Results.from_dict(raw)
 
     shapes = pay.get("shapes") or []
+    if len(shapes) != len(res.prob):
+        canon_shapes = canonicalize_shapes(shapes)
+        if len(canon_shapes) == len(res.prob):
+            shapes = canon_shapes
     segs = page_segments(shapes)
     eff_thr = float(res.threshold if thr is None else thr)
     if res.cls_prob is not None:

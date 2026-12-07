@@ -164,14 +164,30 @@ def list_sources(source: Any) -> list[tuple[str, Any]]:
     raise TypeError(f"unsupported source type {type(source).__name__}: expected dict, path, folder, glob, or list")
 
 
-def payload_arrays(payload: dict, mode: str | None = None, stem: str = "page") -> tuple[dict[str, np.ndarray], dict[str, Any]]:
-    """Build the E0 npz arrays of a payload page in memory (every label ``other``, no GT); returns (arrays, page info)."""
+def payload_arrays(
+    payload: dict,
+    mode: str | None = None,
+    stem: str = "page",
+    *,
+    canonicalize: bool = True,
+) -> tuple[dict[str, np.ndarray], dict[str, Any]]:
+    """Build the E0 npz arrays of a payload page in memory (every label ``other``, no GT); returns (arrays, page info).
+
+    ``canonicalize=True`` (F273) splits compound stroked PDF paths (disconnected sub-paths or closed loop + inner
+    detail lines merged by monochrome PDF exporters) into canonical geometric sub-shapes, preserving exact
+    ``parent_index`` mapping back to the raw payload shapes in ``info``.
+    """
     from .build import COORDINATE_FRAME, SCHEMA_VERSION, shape_attributes
-    from .geometry import page_segments
+    from .geometry import canonicalize_shapes, page_segments
     from .labels import LABEL_SCHEMA
 
     validate_payload(payload)
-    shapes = payload.get("shapes") or []
+    raw_shapes = payload.get("shapes") or []
+    if canonicalize:
+        shapes, parent_index = canonicalize_shapes(raw_shapes, return_parents=True)
+    else:
+        shapes = raw_shapes
+        parent_index = np.arange(len(raw_shapes), dtype=np.int64)
     meta = payload.get("document_metadata") or {}
     n = len(shapes)
     segs = page_segments(shapes)
@@ -200,6 +216,9 @@ def payload_arrays(payload: dict, mode: str | None = None, stem: str = "page") -
     }
     info = {
         "shapes": n,
+        "raw_shapes": len(raw_shapes),
+        "parent_index": parent_index,
+        "canonicalized": bool(canonicalize and n != len(raw_shapes)),
         "width": float(meta.get("page_width") or 0),
         "height": float(meta.get("page_height") or 0),
         "segments": segs,
@@ -209,9 +228,17 @@ def payload_arrays(payload: dict, mode: str | None = None, stem: str = "page") -
     return arrays, info
 
 
-def payload_npz(payload: dict, path: Path, mode: str | None = None, stem: str = "page", compress: bool = False) -> dict[str, Any]:
+def payload_npz(
+    payload: dict,
+    path: Path,
+    mode: str | None = None,
+    stem: str = "page",
+    compress: bool = False,
+    *,
+    canonicalize: bool = True,
+) -> dict[str, Any]:
     """Write the E0 npz fields of a payload page with every label ``other`` (no GT); returns page info."""
-    arrays, info = payload_arrays(payload, mode=mode, stem=stem)
+    arrays, info = payload_arrays(payload, mode=mode, stem=stem, canonicalize=canonicalize)
     (np.savez_compressed if compress else np.savez)(path, **arrays)
     return info
 
@@ -569,6 +596,7 @@ class OpenStroke:
         include_edges: bool = True,
         include_info: bool = False,
         group_strokes: bool = False,
+        canonicalize: bool = True,
         on_stage=None,
         save_dir: Path | None = None,
     ) -> Results:
@@ -591,7 +619,7 @@ class OpenStroke:
         t0 = time.perf_counter()
         if on_stage:
             on_stage("features", 0, 0)
-        arrays, info = payload_arrays(payload, mode=eff_mode)
+        arrays, info = payload_arrays(payload, mode=eff_mode, canonicalize=canonicalize)
         graph: bool | str = (
             bool(self.config.get("relations", 0))
             or "graph" in (self.config.get("mixers") or [])
@@ -672,7 +700,8 @@ class OpenStroke:
             from .objects import N_CLASSES
 
             oprob = np.zeros((n_shapes, N_CLASSES), np.float32)
-            oprob[page.index] = pc_out[0][:, :N_CLASSES]
+            c = min(int(pc_out[0].shape[1]), N_CLASSES)
+            oprob[page.index, :c] = pc_out[0][:, :c]
 
         edges = None
         if e_out and (include_edges or group_strokes):
@@ -767,6 +796,7 @@ class OpenStroke:
         compile: bool | str | None = None,
         on_stage=None,
         mode: str | None = None,
+        canonicalize: bool = True,
     ):
         """Run raw inference on one or more vector page payloads -> ``list[Results]`` (or generator if ``stream=True``).
 
@@ -808,6 +838,7 @@ class OpenStroke:
                     include_groups=include_groups,
                     include_edges=include_edges,
                     include_info=include_info,
+                    canonicalize=canonicalize,
                     on_stage=on_stage,
                     save_dir=save_dir,
                 )
@@ -874,6 +905,7 @@ class Predictor(OpenStroke):
         group_strokes: bool = False,
         include_groups: bool = True,
         include_edges: bool = True,
+        canonicalize: bool = True,
     ) -> dict[str, Any]:
         """Legacy dict output: ``{"prob", "valid", "oprob", "edges", "group_objects", "info", "kept", "seconds"}``.
 
@@ -888,6 +920,7 @@ class Predictor(OpenStroke):
             include_edges=include_edges,
             include_info=True,
             group_strokes=group_strokes,
+            canonicalize=canonicalize,
             on_stage=on_stage,
         )
         return r.to_legacy_dict()
