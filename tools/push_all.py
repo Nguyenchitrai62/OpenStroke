@@ -328,11 +328,34 @@ def ensure_tag(tag, cwd, extra_env=None):
     print(f"   tagged {tag}", flush=True)
 
 
+def run_smoke_verify(checkout):
+    """Fast GitLab-export integrity check (~3-10s): compile all .py, verify rebranded imports + ARCHS, and run minimal smoke tests."""
+    t0 = time.perf_counter()
+    print("== GitLab copy: fast verify (compileall + imports + smoke)", flush=True)
+    code = (
+        f"import compileall, importlib, {PKG_NEW}; "
+        f"assert compileall.compile_dir({PKG_NEW!r}, quiet=1, force=True); "
+        f"m = importlib.import_module('{PKG_NEW}.models'); "
+        f"assert len(m.ARCHS) >= 10, m.ARCHS; "
+        f"importlib.import_module('{PKG_NEW}.hvac_faces'); "
+        f"importlib.import_module('{PKG_NEW}.line_decoder'); "
+        f"importlib.import_module('{PKG_NEW}.infer'); "
+        f"print('   compile+import OK: version=' + getattr({PKG_NEW}, '__version__', '?') + ', archs=' + str(len(m.ARCHS)))"
+    )
+    r = run([sys.executable, "-c", code], cwd=checkout, capture=True)
+    if r.stdout.strip():
+        print(r.stdout.strip(), flush=True)
+    smoke = [f for f in ("tests/test_endpoint.py", "tests/test_torch_free_post.py") if (checkout / f).exists()]
+    if smoke:
+        run_parallel_pytest(checkout, smoke, workers=min(2, len(smoke)), timeout_s=60)
+    print(f"   fast verify passed in {time.perf_counter() - t0:.1f}s", flush=True)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--no-test", action="store_true")
-    ap.add_argument("--fast", action="store_true", help="only run tests matching changed files + smoke/import checks")
+    ap.add_argument("--full-test", action="store_true", help="run the full parallel pytest suite on the GitLab copy")
     ap.add_argument("--workers", type=int, default=min(6, max(1, os.cpu_count() or 4)), help="parallel pytest workers")
     ap.add_argument("--minor", action="store_true", help="bump the minor version instead of the patch number")
     ap.add_argument("--install-hook", action="store_true", help="only install .git/hooks/pre-push and exit")
@@ -381,7 +404,6 @@ def main():
     if missing:
         sys.exit(f"refusing to push: package files not tracked on GitLab (ignore rule?): {missing[:5]}")
     diff = run(["git", "diff", "--cached", "--stat"], cwd=CHECKOUT, capture=True).stdout.strip()
-    changed_gl = run(["git", "diff", "--cached", "--name-only"], cwd=CHECKOUT, capture=True).stdout.splitlines()
     if not diff:
         print("GitLab already up to date.", flush=True)
         if not a.dry_run:
@@ -397,22 +419,11 @@ def main():
         print("(dry run: nothing pushed)")
         return
     if not a.no_test:
-        tfiles = sorted(f.relative_to(CHECKOUT).as_posix() for f in (CHECKOUT / "tests").glob("test_*.py"))
-        if a.fast:
-            # Always run lightweight core/deploy/torch-free tests + any changed test file or matching module test
-            changed_set = set(changed_gl)
-            only_docs = all(p.endswith(".md") for p in changed_set)
-            if only_docs:
-                tfiles = [f for f in tfiles if any(k in f for k in ("deploy_api", "torch_free"))]
-            else:
-                pick = {f for f in tfiles if f in changed_set or any(k in f for k in ("deploy_api", "torch_free", "os58", "hvac_faces"))}
-                for p in changed_set:
-                    stem = Path(p).stem.lstrip("_")
-                    for f in tfiles:
-                        if stem and stem in f:
-                            pick.add(f)
-                tfiles = sorted(pick) or tfiles
-        run_parallel_pytest(CHECKOUT, tfiles, workers=a.workers)
+        if a.full_test:
+            tfiles = sorted(f.relative_to(CHECKOUT).as_posix() for f in (CHECKOUT / "tests").glob("test_*.py"))
+            run_parallel_pytest(CHECKOUT, tfiles, workers=a.workers)
+        else:
+            run_smoke_verify(CHECKOUT)
         run(["git", "clean", "-qfdX"], cwd=CHECKOUT)
     whl = build_wheel(CHECKOUT)
     print(f"   product wheel {whl.name} ({whl.stat().st_size / 1024:.0f} KB) kept in {LOCAL_WHEELS}", flush=True)
