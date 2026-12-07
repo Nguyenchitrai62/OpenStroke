@@ -2312,5 +2312,101 @@ def test_dashed_curved_polyline_arcs_bridge_without_sjog_fp():
         assert caps_sj == [], f"S-jog (dx={dx}, dy={dy}) erroneously bridged: {caps_sj}"
 
 
+def test_merge_slivers_sidewall_pad_and_inline_spool_recovery():
+    """General postproc fixes for 04.ĐHTG [7,8] and MB TH4:
+    (A) merge_slivers never glues perpendicular fin slivers onto a clean convex rectangle;
+    (B) dead-end thin sidewall grille pads plastered flush along a wider Duct are rejected while connected parallel ducts stay;
+    (C) stubby inline rectangular Duct spools (L < W) between coaxial HVAC neighbours with real side-wall strokes are recovered,
+        while empty air gaps and < 3 pt flange strips are not."""
+    from shapely.geometry import Polygon
+
+    from openstroke import hvac_faces as hf
+
+    def _rect_item(x0: float, y0: float, x1: float, y1: float) -> dict:
+        return shape(line(x0, y0, x1, y0), line(x1, y0, x1, y1), line(x1, y1, x0, y1), line(x0, y1, x0, y0))
+
+    # A. merge_slivers refuses perpendicular 0.36 x 1.44 fin slivers on a clean rectangle, keeping rf == 1.0
+    duct_p = Polygon([(0.0, 0.0), (35.4, 0.0), (35.4, 4.32), (0.0, 4.32)])
+    fin_top = Polygon([(9.24, 4.32), (9.60, 4.32), (9.48, 5.76)])
+    fin_bot = Polygon([(9.24, 0.0), (9.60, 0.0), (9.48, -1.44)])
+    ms = hf.merge_slivers([duct_p, fin_top, fin_bot])
+    big = max(ms, key=lambda g: g.area)
+    assert abs(big.area - duct_p.area) < 0.1 and big.area / big.minimum_rotated_rectangle.area > 0.99
+
+    # B. Dead-end thin sidewall grille pad (1.44 x 7.08 on 6.36 x 40 Duct) dropped; connected parallel narrow duct kept
+    sh_sw = [
+        _rect_item(0.0, 0.0, 40.0, 6.4),       # host horizontal duct (area 256)
+        _rect_item(4.0, -1.44, 11.08, 0.0),    # dead-end top sidewall grille pad (area 10.2) -> DROP
+        _rect_item(4.0, 6.4, 11.08, 7.84),     # dead-end bottom sidewall grille pad (area 10.2) -> DROP
+        _rect_item(0.0, 14.0, 40.0, 20.4),     # 2nd host duct (area 256)
+        _rect_item(10.0, 12.2, 22.0, 14.0),    # narrow parallel duct touching 2nd host AND connected at right end -> KEEP
+        _rect_item(22.0, 12.2, 30.0, 14.0),    # continuation duct connected to narrow parallel duct's right short end (area 14.4) -> KEEP
+    ]
+    sg_sw = page_segments(sh_sw)
+    L_sw = np.bincount(sg_sw.owner, weights=np.hypot(sg_sw.seg[:, 2] - sg_sw.seg[:, 0], sg_sw.seg[:, 3] - sg_sw.seg[:, 1]), minlength=len(sh_sw))
+
+    class _AllDuctClf:
+        classes_ = np.arange(len(hf.CLASSES))
+        def predict_proba(self, X):
+            out = np.zeros((len(X), len(hf.CLASSES)))
+            out[:, hf.CLASSES.index("Duct")] = 0.85
+            out[:, 0] = 0.15
+            return out
+
+    sw_objs, _, _ = hf.faces_first_hybrid(
+        sg_sw, np.ones(len(sh_sw)), np.zeros(len(sh_sw), bool), L_sw, _AllDuctClf(), hf.CLASSES, None,
+        thr=0.5, drop_isolated_fittings=False, include_mieng_gio=False,
+    )
+    sw_areas = sorted(round(Polygon(o["vertices"]).area, 1) for o in sw_objs)
+    assert all(abs(a - 10.2) > 1.0 for a in sw_areas), f"Sidewall grille pad survived as Duct: {sw_areas}"
+    assert any(abs(a - 21.6) < 1.5 for a in sw_areas), f"Connected narrow parallel duct was erroneously dropped: {sw_areas}"
+
+    # C. Stubby inline dashed Duct spools (6.0 x 14.3 and 7.2 x 14.3) between Concentric Reducers and main Duct
+    #    recovered even when classifier says 'none', while a 1.4 x 14.3 thin flange strip is NOT rescued.
+    def _poly_item(pts):
+        return shape(*[line(a[0], a[1], b[0], b[1]) for a, b in zip(pts, pts[1:] + pts[:1])])
+
+    sh_sp = [
+        _poly_item([(0.0, -1.5), (7.0, 0.0), (7.0, 14.3), (0.0, 15.8)]),         # left Concentric Reducer (area ~110)
+        shape(line(7.0, 0.0, 11.1, 0.0)), shape(line(7.0, 14.3, 11.1, 14.3)),    # dashed top/bot walls of 6.0x14.3 left spool
+        shape(line(13.0, 0.0, 13.0, 14.3)),                                      # shared flange x=13.0
+        _rect_item(13.0, 0.0, 80.0, 14.3),                                       # main Duct (area 958)
+        shape(line(83.2, 0.0, 87.2, 0.0)), shape(line(83.2, 14.3, 87.2, 14.3)),  # dashed top/bot walls of 7.2x14.3 right spool
+        _poly_item([(87.2, 0.0), (94.2, 1.5), (94.2, 12.8), (87.2, 14.3)]),      # right Concentric Reducer (area ~90)
+        _rect_item(94.2, 1.5, 95.6, 12.8),                                       # 1.4 pt thin flange strip (area 15.8) -> MUST NOT rescue
+        _rect_item(95.6, 1.5, 130.0, 12.8),                                      # far right Duct (area 389)
+    ]
+    sg_sp = page_segments(sh_sp)
+    L_sp = np.bincount(sg_sp.owner, weights=np.hypot(sg_sp.seg[:, 2] - sg_sp.seg[:, 0], sg_sp.seg[:, 3] - sg_sp.seg[:, 1]), minlength=len(sh_sp))
+
+    class _SpoolClf:
+        classes_ = np.arange(len(hf.CLASSES))
+        def predict_proba(self, X):
+            out = np.zeros((len(X), len(hf.CLASSES)))
+            for idx_x, a in enumerate(np.expm1(X[:, 0])):
+                if a > 300.0:
+                    out[idx_x, hf.CLASSES.index("Duct")] = 0.98
+                    out[idx_x, 0] = 0.02
+                elif 106.0 <= a <= 116.0 or 87.0 <= a <= 93.0:
+                    out[idx_x, hf.CLASSES.index("Concentric Reducer")] = 0.95
+                    out[idx_x, 0] = 0.05
+                else:
+                    # Classifier rejects BOTH stubby spools (85.8 & 103.0) and thin 1.4 pt flange (15.8) as 'none'!
+                    out[idx_x, 0] = 0.99
+                    out[idx_x, hf.CLASSES.index("Duct")] = 0.01
+            return out
+
+    sp_objs, _, _ = hf.faces_first_hybrid(
+        sg_sp, np.ones(len(sh_sp)), np.zeros(len(sh_sp), bool), L_sp, _SpoolClf(), hf.CLASSES, None,
+        thr=0.5, include_mieng_gio=False,
+    )
+    main_ducts = [Polygon(o["vertices"]) for o in sp_objs if o["shape_name"] == "Duct" and Polygon(o["vertices"]).area > 900.0]
+    assert len(main_ducts) == 1, f"Expected 1 seamlessly extended main Duct, got {len(main_ducts)}"
+    bx0, _, bx1, _ = main_ducts[0].bounds
+    assert abs(bx0 - 7.0) < 0.5 and abs(bx1 - 87.2) < 0.5, f"Main Duct did not absorb both stubby spools: bounds={main_ducts[0].bounds}"
+    assert not any(abs(Polygon(o["vertices"]).area - 15.8) < 3.0 for o in sp_objs), "1.4 pt thin flange strip was erroneously rescued"
+
+
+
 
 

@@ -898,6 +898,7 @@ def merge_slivers(regions: list, return_index: bool = False):
     mrrs = shapely.minimum_rotated_rectangle(arr)
     areas = shapely.area(arr)
     thin = []
+    thin_long: dict[int, float] = {}
     for i in range(len(out)):
         if simp[i] > 3:
             continue
@@ -906,6 +907,7 @@ def merge_slivers(regions: list, return_index: bool = False):
         long_ = max(e[0], e[1], 1e-9)
         if areas[i] / long_ < SLIVER_W and long_ * long_ / (2 * areas[i]) >= SLIVER_ASPECT:   # thin and long: a gap
             thin.append(i)
+            thin_long[i] = float(long_)
     if not thin:
         return (out, list(range(len(out)))) if return_index else out
     nb = neighbours(out)
@@ -914,11 +916,28 @@ def merge_slivers(regions: list, return_index: bool = False):
         cand = [j for j in nb[i] if j not in gone and j not in thin]
         if not cand:
             continue
-        j = max(cand, key=lambda j: (simp[j], out[j].area))
-        u = out[j].union(out[i].buffer(0.05)).buffer(-0.05)
-        if u.geom_type == "Polygon":
+        # Only glue a thin sliver onto a neighbour it lies flush along (shared >= 50% of sliver's long side)
+        # and never deform a clean convex/rectangular polygon into a horned cross (e.g. sidewall tick fins).
+        for j in sorted(cand, key=lambda jj: (simp[jj], out[jj].area), reverse=True):
+            shared = float(out[i].boundary.intersection(out[j].buffer(0.15)).length)
+            if shared < 0.50 * thin_long[i]:
+                continue
+            u = out[j].union(out[i].buffer(0.05)).buffer(-0.05)
+            if u.geom_type != "Polygon" or u.area <= 0.0:
+                continue
+            hf_j = float(out[j].area) / max(float(out[j].convex_hull.area), 1e-9)
+            if hf_j >= 0.94:
+                hf_u = float(u.area) / max(float(u.convex_hull.area), 1e-9)
+                if hf_u < hf_j - 0.04:
+                    continue
+                rf_j = float(out[j].area) / max(float(out[j].minimum_rotated_rectangle.area), 1e-9)
+                if rf_j >= 0.92:
+                    rf_u = float(u.area) / max(float(u.minimum_rotated_rectangle.area), 1e-9)
+                    if rf_u < rf_j - 0.08:
+                        continue
             out[j] = u
             gone.add(i)
+            break
     keep = [i for i in range(len(out)) if i not in gone]
     return ([out[i] for i in keep], keep) if return_index else [out[i] for i in keep]
 
@@ -4743,9 +4762,206 @@ def faces_first_hybrid(
             if item_s >= 0:
                 obj["item"] = int(item_s)
             primary_objs.append(obj)
+            primary_polys.append(f)
             accepted_r.append(f)
 
+    # Recover crisp stubby inline rectangular Duct spools (L < W, e.g. 6x14 pt transition sections between Reducer and Duct)
+    # whose flipped MRR long axis previously gave coaxial_ends=0 / end_caps_touched=0 under dense insulation hatch:
+    # strictly require 4 right corners, both opposite port edges of width W matching 2 distinct coaxial HVAC neighbours,
+    # and real picked CAD stroke coverage (>= 45%) on BOTH perpendicular side walls (never bridges empty air).
+    if primary_polys and n_f and len(segs.seg):
+        from shapely.geometry import LineString
+
+        _COAX_NB = {"Duct", "Concentric Reducer", "Eccentric Reducer", "Reducer vuông tròn", "Elbow", "Elbow vuông", "Tee"}
+        spool_idx = []
+        for i in range(n_f):
+            if i in merged_drop:
+                continue
+            if fnames[i] != "none" and float(fscore[i]) >= conf:
+                continue
+            f = faces[i]
+            if f.area < 20.0:
+                continue
+            if int(round(X[i, col_f["corners"]])) != 4 or int(round(X[i, col_f["right_corners"]])) != 4:
+                continue
+            if float(X[i, col_f["rect_fill"]]) < 0.95 or float(X[i, col_f["hull_fill"]]) < 0.97:
+                continue
+            ls_sp, ss_sp, _ = _mrr_axes(f)
+            if ss_sp < 3.0 or ss_sp / max(ls_sp, 1e-6) < 0.25:
+                continue
+            spool_idx.append(i)
+        if spool_idx:
+            pk_m_sp = picked[segs.owner]
+            pk_lines_sp = shapely.linestrings(segs.seg[pk_m_sp].reshape(-1, 2, 2)) if pk_m_sp.any() else None
+            pk_tree_sp = shapely.STRtree(pk_lines_sp) if pk_lines_sp is not None else None
+            p_arr_sp = np.asarray(primary_polys, dtype=object)
+            ptree_sp = shapely.STRtree(p_arr_sp)
+            p_axes_sp = [_mrr_axes(p) if p.area > 0 else (0.0, 0.0, np.array([1.0, 0.0])) for p in primary_polys]
+            for i in spool_idx:
+                f = faces[i]
+                hits_sp = [int(h) for h in ptree_sp.query(f.buffer(1.0, quad_segs=2), predicate="intersects")]
+                if any(primary_polys[h].intersection(f).area > 0.20 * min(f.area, primary_polys[h].area) for h in hits_sp):
+                    continue
+                v_sp = np.asarray(shapely.simplify(f, 0.3).exterior.coords)[:-1]
+                if len(v_sp) != 4:
+                    continue
+                edges_sp = [LineString([v_sp[k], v_sp[(k + 1) % 4]]) for k in range(4)]
+                elens_sp = [float(e.length) for e in edges_sp]
+                matched_spool = False
+                spool_nbs = (-1, -1)
+                for p0, p1, w0, w1 in ((0, 2, 1, 3), (1, 3, 0, 2)):
+                    wa, wb = elens_sp[p0], elens_sp[p1]
+                    lw_a, lw_b = elens_sp[w0], elens_sp[w1]
+                    if min(wa, wb) < 3.0 or min(lw_a, lw_b) < 3.0:
+                        continue
+                    # Strictly target stubby L < W spools (0.25 <= L/W <= 0.85) where MRR flipped 90 deg;
+                    # excludes thin flange strips (< 0.25), square VAV/riser boxes (~1.0), and long equipment bays (> 1.0).
+                    if abs(wa - wb) > 0.15 * max(wa, wb) or not (0.25 <= min(lw_a, lw_b) / max(wa, wb) <= 0.85):
+                        continue
+                    # Both opposite port edges must touch two DISTINCT coaxial HVAC objects matching port width
+                    def _port_nb(edge_g, w_port):
+                        eb = edge_g.buffer(0.85, quad_segs=2)
+                        ev = np.asarray(edge_g.coords[1]) - np.asarray(edge_g.coords[0])
+                        eu = ev / max(float(np.hypot(ev[0], ev[1])), 1e-9)
+                        for h in hits_sp:
+                            nm_h = str(primary_objs[h].get("shape_name") or "")
+                            if nm_h not in _COAX_NB:
+                                continue
+                            sh = float(primary_polys[h].boundary.intersection(eb).length)
+                            if sh < 0.80 * w_port:
+                                continue
+                            if nm_h == "Duct":
+                                # Port edge must align with the Duct's cross-sectional width (end cap), NOT its long wall!
+                                _, ss_h, ax_h = p_axes_sp[h]
+                                if abs(float(eu @ ax_h)) > 0.25:
+                                    continue
+                                if not (0.85 * ss_h <= w_port <= 1.15 * ss_h):
+                                    continue
+                            return h
+                        return -1
+                    nb_a = _port_nb(edges_sp[p0], wa)
+                    nb_b = _port_nb(edges_sp[p1], wb)
+                    if nb_a < 0 or nb_b < 0 or nb_a == nb_b:
+                        continue
+                    # Both perpendicular side walls must have real picked CAD stroke coverage (>= 45%, dashed-safe)
+                    if pk_tree_sp is None:
+                        continue
+                    walls_ok = True
+                    for wi, lw_i in ((w0, lw_a), (w1, lw_b)):
+                        wb_g = edges_sp[wi].buffer(1.2, quad_segs=2)
+                        hs_w = pk_tree_sp.query(wb_g, predicate="intersects")
+                        cov_w = float(shapely.length(shapely.intersection(pk_lines_sp[hs_w], wb_g)).sum()) if len(hs_w) else 0.0
+                        if cov_w < 0.45 * lw_i:
+                            walls_ok = False
+                            break
+                    if not walls_ok:
+                        continue
+                    matched_spool = True
+                    spool_nbs = (nb_a, nb_b)
+                    break
+                if matched_spool:
+                    # Prefer absorbing the stubby spool seamlessly into an adjacent coaxial same-width Duct
+                    # (avoiding split-duct fragments on continuous runs like MB TH4) when union stays a crisp rectangle.
+                    merged_into_duct = False
+                    duct_nbs = [h for h in spool_nbs if str(primary_objs[h].get("shape_name") or "") == "Duct"]
+                    if duct_nbs:
+                        dh = max(duct_nbs, key=lambda h: float(primary_polys[h].area))
+                        u_sp = shapely.union_all([primary_polys[dh].buffer(0.15, join_style="mitre"), f.buffer(0.15, join_style="mitre")]).buffer(-0.15, join_style="mitre")
+                        if u_sp.geom_type == "Polygon" and _corners(u_sp) == 4:
+                            if float(u_sp.area) / max(float(u_sp.minimum_rotated_rectangle.area), 1e-9) >= 0.94:
+                                g_u = shapely.simplify(u_sp, 0.3)
+                                primary_objs[dh]["vertices"] = np.asarray(g_u.exterior.coords)[:-1].round(3).tolist()
+                                primary_polys[dh] = u_sp
+                                p_axes_sp[dh] = _mrr_axes(u_sp)
+                                merged_into_duct = True
+                    if not merged_into_duct:
+                        g = shapely.simplify(f, 0.3)
+                        obj = {
+                            "shape_name": "Duct",
+                            "vertices": np.asarray(g.exterior.coords)[:-1].round(3).tolist(),
+                            "score": round(max(0.75, float(pr_obj8[i, 1])), 3),
+                            "refined": "inline_spool",
+                            "_ai": float(X[i, col_f["all_ink_in_ratio"]]),
+                        }
+                        if src[i] >= 0:
+                            obj["item"] = int(src[i])
+                        primary_objs.append(obj)
+                        primary_polys.append(f)
+                        p_axes_sp.append(_mrr_axes(f))
+
     out_objs = drop_spurious_ducts(primary_objs, DUCT_MIN_W, DUCT_ISO_AREA)
+    # Reject thin dead-end sidewall grille/diffuser/collar pads misclassified as Duct:
+    # a 4-corner rectangle plastered flush along a wider Duct's long sidewall (ss <= 0.45*ss_host, ls <= 0.65*ls_host,
+    # >= 70% of its long edge shared with host's sidewall) with ZERO connections on both short ends and either
+    # interior grille/louver hatching (_ai >= 0.55) or ultra-thin pad size (ss <= 2.0 pt, area <= 25 pt²).
+    if len(out_objs) >= 2:
+        from shapely.geometry import LineString, Polygon
+
+        sw_polys = [_as_poly(Polygon(np.asarray(o["vertices"], float)).buffer(0)) if len(o.get("vertices") or []) >= 3 else Polygon()
+                    for o in out_objs]
+        sw_arr = np.asarray(sw_polys, dtype=object)
+        sw_axes = [_mrr_axes(p) if p.area > 0 else (0.0, 0.0, np.array([1.0, 0.0])) for p in sw_polys]
+        sw_tree = shapely.STRtree(sw_arr)
+        drop_sw: set[int] = set()
+        for i, o in enumerate(out_objs):
+            if o.get("shape_name") != "Duct":
+                continue
+            pi = sw_polys[i]
+            if pi.area <= 0.0 or pi.area > 120.0:
+                continue
+            ls_i, ss_i, ax_i = sw_axes[i]
+            if ss_i <= 0.0 or ls_i / max(ss_i, 1e-6) < 1.5:
+                continue
+            if pi.area / max(ls_i * ss_i, 1e-9) < 0.88 or _corners(pi) != 4:
+                continue
+            ai_i = float(o.get("_ai", 0.0))
+            if not (ai_i >= 0.55 or (ss_i <= 2.0 and pi.area <= 25.0)):
+                continue
+            hits_sw = [int(h) for h in sw_tree.query(pi.buffer(1.0, quad_segs=2), predicate="intersects") if int(h) != i]
+            if not hits_sw:
+                continue
+            host_j = -1
+            for h in hits_sw:
+                if out_objs[h].get("shape_name") != "Duct":
+                    continue
+                ph = sw_polys[h]
+                ls_h, ss_h, ax_h = sw_axes[h]
+                if ss_i > 0.45 * ss_h or ls_i > 0.65 * ls_h:
+                    continue
+                if abs(float(ax_i @ ax_h)) < 0.96:
+                    continue
+                if pi.intersection(ph).area >= 0.25 * pi.area:
+                    continue
+                sh_l = float(pi.exterior.intersection(ph.exterior.buffer(0.85, quad_segs=2)).length)
+                if sh_l >= 0.70 * ls_i:
+                    host_j = h
+                    break
+            if host_j < 0:
+                continue
+            # Ensure BOTH short end-caps of S have ZERO connections to any other object (real parallel ducts connect at an end!)
+            v_i = np.asarray(shapely.simplify(pi, 0.3).exterior.coords)[:-1]
+            if len(v_i) != 4:
+                continue
+            end_connected = False
+            for k_e in range(4):
+                p_a, p_b = v_i[k_e], v_i[(k_e + 1) % 4]
+                ev = p_b - p_a
+                el = float(np.hypot(ev[0], ev[1]))
+                if el <= 1e-6 or abs(float((ev / el) @ ax_i)) > 0.35:
+                    continue   # long edge, not a short end cap
+                eb = LineString([p_a, p_b]).buffer(1.0, quad_segs=2)
+                for h in hits_sw:
+                    if h == host_j:
+                        continue
+                    if sw_polys[h].intersects(eb):
+                        end_connected = True
+                        break
+                if end_connected:
+                    break
+            if not end_connected:
+                drop_sw.add(i)
+        if drop_sw:
+            out_objs = [o for i, o in enumerate(out_objs) if i not in drop_sw]
     # Reject phantom cross-item Ducts formed by virtual _caps bridging unrelated flex stubs across empty air:
     # a real Duct never has an entire long side wall (len >= max(12 pt, 1.45 * short_w)) with < 15% real picked ink!
     if out_objs and len(segs.seg):
