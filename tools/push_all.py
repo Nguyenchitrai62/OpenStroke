@@ -185,49 +185,71 @@ def install_pre_push_hook():
 
 
 def run_parallel_pytest(checkout, test_files, workers=6, timeout_s=300):
-    """Run pytest per test file in parallel with live progress and per-file timeout."""
+    """Run pytest across test files in parallel (largest first, sharding huge files like test_v2.py)."""
     if not test_files:
         return
-    n = len(test_files)
-    workers = max(1, min(workers, n))
-    print(f"== GitLab copy: pytest ({n} files, {workers} workers)", flush=True)
-    t0_all = time.perf_counter()
+    workers = max(1, workers)
     env = dict(os.environ, GIT_TERMINAL_PROMPT="0", OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1",
                MKL_NUM_THREADS="1", PYTHONIOENCODING="utf-8")
 
-    def _run_one(tf):
+    # Sort largest files first so slow files start at t=0, and shard huge files (>25 KB) across workers.
+    sized = sorted(test_files, key=lambda tf: -(checkout / tf).stat().st_size)
+    jobs = []  # (label, [pytest args])
+    for tf in sized:
+        fsize = (checkout / tf).stat().st_size
+        if fsize > 25_000 and workers > 1:
+            col = subprocess.run(
+                [sys.executable, "-m", "pytest", "--collect-only", "-q", "-p", "no:cacheprovider", tf],
+                cwd=checkout, env=env, text=True, capture_output=True, encoding="utf-8", errors="replace",
+                timeout=60,
+            )
+            nodeids = [ln.strip() for ln in (col.stdout or "").splitlines() if "::" in ln and not ln.startswith(" ")]
+            n_shards = min(workers, max(2, len(nodeids) // 12))
+            if col.returncode == 0 and len(nodeids) >= n_shards * 2:
+                for si in range(n_shards):
+                    chunk = nodeids[si::n_shards]
+                    jobs.append((f"{tf} [{si+1}/{n_shards}]", chunk))
+                continue
+        jobs.append((tf, [tf]))
+
+    n = len(jobs)
+    workers = max(1, min(workers, n))
+    print(f"== GitLab copy: pytest ({len(test_files)} files -> {n} parallel jobs, {workers} workers)", flush=True)
+    t0_all = time.perf_counter()
+
+    def _run_one(label, args):
         t0 = time.perf_counter()
         try:
             r = subprocess.run(
-                [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", tf],
+                [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", *args],
                 cwd=checkout, env=env, text=True, capture_output=True, encoding="utf-8", errors="replace",
                 timeout=timeout_s,
             )
             dt = time.perf_counter() - t0
             lines = [ln for ln in (r.stdout or "").strip().splitlines() if ln.strip()]
             summary = lines[-1] if lines else (r.stderr or "").strip().splitlines()[-1] if r.stderr else f"rc={r.returncode}"
-            return tf, r.returncode, dt, summary, r.stdout or "", r.stderr or ""
+            return label, r.returncode, dt, summary, r.stdout or "", r.stderr or ""
         except subprocess.TimeoutExpired as exc:
             dt = time.perf_counter() - t0
-            return tf, 124, dt, f"TIMEOUT after {timeout_s}s", str(exc.stdout or ""), str(exc.stderr or "")
+            return label, 124, dt, f"TIMEOUT after {timeout_s}s", str(exc.stdout or ""), str(exc.stderr or "")
 
     failed = []
     done = 0
     with ThreadPoolExecutor(max_workers=workers) as ex:
-        futs = [ex.submit(_run_one, tf) for tf in test_files]
+        futs = [ex.submit(_run_one, lb, args) for lb, args in jobs]
         for fut in as_completed(futs):
-            tf, rc, dt, summary, out, err = fut.result()
+            label, rc, dt, summary, out, err = fut.result()
             done += 1
             tag = "PASS" if rc == 0 else "FAIL"
-            print(f"   [{done:2d}/{n:2d}] {tag} {dt:5.1f}s  {tf}  ({summary})", flush=True)
+            print(f"   [{done:2d}/{n:2d}] {tag} {dt:5.1f}s  {label}  ({summary})", flush=True)
             if rc != 0:
-                failed.append((tf, rc, out, err))
+                failed.append((label, rc, out, err))
     total_dt = time.perf_counter() - t0_all
     if failed:
-        for tf, rc, out, err in failed[:3]:
-            print(f"\n--- FAILED: {tf} (rc={rc}) ---\n{out[-2500:]}\n{err[-1000:]}", flush=True)
-        sys.exit(f"tests failed on the GitLab copy ({len(failed)}/{n} files failed in {total_dt:.1f}s): NOTHING pushed to GitHub or GitLab")
-    print(f"   all {n} test files passed in {total_dt:.1f}s", flush=True)
+        for label, rc, out, err in failed[:3]:
+            print(f"\n--- FAILED: {label} (rc={rc}) ---\n{out[-2500:]}\n{err[-1000:]}", flush=True)
+        sys.exit(f"tests failed on the GitLab copy ({len(failed)}/{n} jobs failed in {total_dt:.1f}s): NOTHING pushed to GitHub or GitLab")
+    print(f"   all {n} test jobs ({len(test_files)} files) passed in {total_dt:.1f}s", flush=True)
 
 
 def build_tree(dst):
