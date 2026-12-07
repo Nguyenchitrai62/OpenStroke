@@ -110,11 +110,12 @@ def _merged_chains(chains, curved_chain: np.ndarray):
 
 def _end_dir(xy: np.ndarray, at_start: bool, min_chord: float = 1.0) -> np.ndarray | None:
     """Robust outward unit direction at chain endpoint: walk inward up to ``min_chord`` skipping < 0.25 pt CAD micro-segments
-    without crossing sharp (> ~30 deg) corners on merged polylines (F234)."""
+    without crossing sharp (> ~30 deg) corners or overshooting curved polyline chords (F234)."""
     pts = xy if at_start else xy[::-1]
     a = pts[0]
     ref_u: np.ndarray | None = None
     best_u: np.ndarray | None = None
+    best_n = 0.0
     for k in range(1, len(pts)):
         sv = pts[k - 1] - pts[k]
         sn = float(np.hypot(sv[0], sv[1]))
@@ -124,15 +125,70 @@ def _end_dir(xy: np.ndarray, at_start: bool, min_chord: float = 1.0) -> np.ndarr
         if ref_u is None:
             if sn >= 0.25:
                 ref_u = su
-        elif float(su @ ref_u) < 0.85:
-            break   # do not cross a sharp corner (e.g. 0.8 pt dash stub merged with a 90-deg end wall)
+        else:
+            dot_ref = float(su @ ref_u)
+            if dot_ref < 0.85:
+                break   # do not cross a sharp corner (e.g. 0.8 pt dash stub merged with a 90-deg end wall)
+            if best_u is not None and best_n >= 0.50 and dot_ref < 0.996:
+                break   # already have a clean >= 0.50 pt tip chord on a curved polyline: do not overshoot onto next arc segment
         d = a - pts[k]
         n = float(np.hypot(d[0], d[1]))
         if n > 1e-9:
+            if ref_u is not None and n > min_chord and best_n < min_chord:
+                # Clamp along segment (pts[k-1] -> pts[k]) to min_chord so tight polyline arcs never overshoot 2-3x
+                t = min(1.0, max(0.0, min_chord - best_n) / sn)
+                q = pts[k - 1] + t * (pts[k] - pts[k - 1])
+                dc = a - q
+                nc = float(np.hypot(dc[0], dc[1]))
+                if nc > 1e-9:
+                    return dc / nc
             best_u = d / n
+            best_n = n
             if n >= min_chord and ref_u is not None:
                 return best_u
     return best_u
+
+
+def _is_smooth_curve_end(xy: np.ndarray, at_start: bool, max_walk: float = 12.0) -> bool:
+    """True if the polyline within ``max_walk`` of the endpoint bends smoothly along a circular/Bezier arc
+    (>= 2 consecutive same-sign smooth turns totaling >= 6 deg, without crossing a sharp corner).
+
+    Detects CAD polyline-exported arcs (``'l'`` ops with ``op_counts[:, 1] == 0``) so curved dash bridging
+    works identically whether a PDF exports arcs as Beziers or discretized polylines."""
+    if len(xy) < 4:
+        return False
+    pts = xy if at_start else xy[::-1]
+    prev_u: np.ndarray | None = None
+    walked = 0.0
+    sign = 0
+    turns = 0
+    tot_ang = 0.0
+    for k in range(1, min(len(pts), 10)):
+        sv = pts[k - 1] - pts[k]
+        sn = float(np.hypot(sv[0], sv[1]))
+        if sn < 0.25:
+            continue
+        walked += sn
+        su = sv / sn
+        if prev_u is not None:
+            dot = float(prev_u @ su)
+            if dot < 0.85:
+                break
+            if dot < 0.9994:
+                cross = float(prev_u[0] * su[1] - prev_u[1] * su[0])
+                s_k = 1 if cross > 0.0 else (-1 if cross < 0.0 else 0)
+                if s_k == 0:
+                    continue
+                if sign == 0:
+                    sign = s_k
+                elif s_k != sign:
+                    return False
+                turns += 1
+                tot_ang += float(np.degrees(np.arccos(max(-1.0, min(1.0, dot)))))
+        prev_u = su
+        if walked >= max_walk:
+            break
+    return turns >= 2 and tot_ang >= 6.0
 
 
 def _caps(chains, curved_chain: np.ndarray):
@@ -151,7 +207,7 @@ def _caps(chains, curved_chain: np.ndarray):
     # F272 (v19): Require real geometric sagitta (>= 0.15 pt off chord) for a chain to count as curved in Step 2,
     # so degenerate straight Bezier flex-duct lines (sagitta == 0.00 pt) are never mistaken for open curved Elbows!
     really_curved = np.zeros(len(chains), dtype=bool)
-    pts, other_pts, dirs, owner, clen_ep = [], [], [], [], []
+    pts, other_pts, dirs, owner, clen_ep, ep_curved = [], [], [], [], [], []
     for i in np.flatnonzero(clens >= END_MIN):
         xy = np.asarray(chains[i].coords)
         if len(xy) < 2:
@@ -170,11 +226,13 @@ def _caps(chains, curved_chain: np.ndarray):
             oth = xy[-1] if at_start else xy[0]
             u = _end_dir(xy, at_start, min_chord=1.0)
             if u is not None:
-                pts.append(a); other_pts.append(oth); dirs.append(u); owner.append(int(i)); clen_ep.append(float(clens[i]))
+                is_ec = bool(curved_chain[i]) or (len(xy) >= 4 and _is_smooth_curve_end(xy, at_start))
+                pts.append(a); other_pts.append(oth); dirs.append(u); owner.append(int(i)); clen_ep.append(float(clens[i])); ep_curved.append(is_ec)
     if len(pts) < 2:
         return []
     pts, other_pts, dirs = np.asarray(pts), np.asarray(other_pts), np.asarray(dirs)
     owner, clen_ep = np.asarray(owner, dtype=np.int64), np.asarray(clen_ep, dtype=np.float64)
+    ep_curved = np.asarray(ep_curved, dtype=bool)
 
     # Only ends touching no other stroke are open; for short stubs (< 2 pt) scale snap so the stub's own root wall
     # never marks its free tip touched, ignore parallel twin dashes ending at the same gap (F245 v7), and track
@@ -257,27 +315,37 @@ def _caps(chains, curved_chain: np.ndarray):
             cos_ab = float(dirs[a] @ dirs[b])
             ca = float(u @ dirs[a])
             cb = -float(u @ dirs[b])
+            straight_ok = False
             if dist <= BRIDGE_MAX and cos_ab <= -CAP_PAR and ca >= CAP_PAR and cb >= CAP_PAR:
                 perp_a = abs(float(v[0] * (-dirs[a, 1]) + v[1] * dirs[a, 0]))
                 perp_b = abs(float(v[0] * (-dirs[b, 1]) + v[1] * dirs[b, 0]))
-                if max(perp_a, perp_b) > max(0.8, 0.25 * dist) and dist > 3.0:
-                    continue
+                if not (max(perp_a, perp_b) > max(0.8, 0.25 * dist) and dist > 3.0):
+                    straight_ok = True
+            if straight_ok:
                 bridges.append((dist, a, b))
             elif (dist <= curved_dash_max
                   and (not (touched[a] and touched[b]))
-                  and (clen_ep[a] <= 16.0 or curved_chain[owner[a]])
-                  and (clen_ep[b] <= 16.0 or curved_chain[owner[b]])):
+                  and (clen_ep[a] <= 16.0 or ep_curved[a])
+                  and (clen_ep[b] <= 16.0 or ep_curved[b])):
+                # Circular-arc chord symmetry: dirs[a] turns toward u in the same sense and angle as u turns toward -dirs[b].
+                # Strictly rejects offset parallel straight S-jogs (cross_a * cross_b < 0) while seamlessly rescuing
+                # moderate-curvature arcs that fell out of the straight collinear perp guard (no cos_ab <= -CAP_PAR dead zone).
+                cross_a = float(dirs[a, 0] * u[1] - dirs[a, 1] * u[0])
+                cross_b = float(u[0] * (-dirs[b, 1]) - u[1] * (-dirs[b, 0]))
+                min_xprod = 0.0 if (cos_ab <= -CAP_PAR and dist > 3.0) else -0.02
+                arc_sym = (
+                    cos_ab <= -0.50 and ca >= 0.76 and cb >= 0.76
+                    and (cross_a * cross_b >= min_xprod)
+                    and (abs(cross_a - cross_b) <= 0.25)
+                )
                 if dist <= 4.5:
-                    ok_ang = (cos_ab <= -0.60 and ca >= 0.78 and cb >= 0.78 and (not touched[a]) and (not touched[b]))
-                else:
-                    # Circular-arc chord symmetry: dirs[a] turns toward u by same angle as u turns toward -dirs[b]
-                    cross_a = float(dirs[a, 0] * u[1] - dirs[a, 1] * u[0])
-                    cross_b = float(u[0] * (-dirs[b, 1]) - u[1] * (-dirs[b, 0]))
-                    ok_ang = (
-                        cos_ab <= -0.50 and ca >= 0.76 and cb >= 0.76
-                        and (cross_a * cross_b >= -0.02)
-                        and (abs(cross_a - cross_b) <= 0.25)
+                    is_sjog = (cos_ab <= -CAP_PAR and cross_a * cross_b <= 0.0)
+                    ok_ang = arc_sym or (
+                        (not is_sjog) and cos_ab <= -0.60 and ca >= 0.78 and cb >= 0.78
+                        and (not touched[a]) and (not touched[b])
                     )
+                else:
+                    ok_ang = arc_sym
                 if ok_ang:
                     bridges.append((dist + 0.6, a, b))
     for _, a, b in sorted(bridges):

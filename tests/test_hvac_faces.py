@@ -2220,4 +2220,97 @@ def test_c3_ch01_wide_mieng_gio_and_nested_duct_dedup():
     assert 936 in ov_areas and 1000 in ov_areas and 700 in ov_areas and 324 in ov_areas, f"Real duct/crossing/elbow lost: {ov_areas}"
 
 
+def test_dashed_curved_polyline_arcs_bridge_without_sjog_fp():
+    """Dashed curved HVAC Elbow & Tee exported as CAD 'l' polylines (curved=False, gap > 3 pt, < 1 pt tip segment,
+    or merged onto > 16 pt straight wall) close cleanly while offset parallel S-jogs remain rejected."""
+    from openstroke import hvac_faces as hf
+
+    def _arc_poly(cx: float, cy: float, r: float, a0: float, a1: float, n: int = 8) -> np.ndarray:
+        th = np.linspace(a0, a1, n)
+        return np.column_stack([cx + r * np.cos(th), cy + r * np.sin(th)])
+
+    def _poly_shape(pts: np.ndarray) -> dict:
+        return shape(*[line(float(a[0]), float(a[1]), float(b[0]), float(b[1])) for a, b in zip(pts[:-1], pts[1:])])
+
+    def _dashed_line(x0: float, y0: float, x1: float, y1: float, dash: float = 4.6, gap: float = 2.3) -> list[dict]:
+        L = float(np.hypot(x1 - x0, y1 - y0))
+        ux, uy = (x1 - x0) / L, (y1 - y0) / L
+        out, t = [], 0.0
+        while t < L - 1e-9:
+            e = min(t + dash, L)
+            out.append(shape(line(x0 + ux * t, y0 + uy * t, x0 + ux * e, y0 + uy * e)))
+            t = e + gap
+        return out
+
+    # 1. _end_dir does not overshoot a 0.94 pt curved polyline tip segment onto the next turning segment
+    r = 10.68
+    th_tip = np.array([0.0, 0.94 / r, (0.94 + 1.83) / r, (0.94 + 3.66) / r])
+    arc_tip = np.column_stack([r * np.cos(th_tip), r * np.sin(th_tip)])
+    u_tip = hf._end_dir(arc_tip, at_start=True, min_chord=1.0)
+    exact_tip = (arc_tip[0] - arc_tip[1]) / np.linalg.norm(arc_tip[0] - arc_tip[1])
+    assert u_tip is not None and float(u_tip @ exact_tip) > 0.9999
+
+    # When tip segment is 0.40 pt (< 0.50 pt) followed by a 3.0 pt curved segment, _end_dir clamps along the 2nd segment to 1.0 pt
+    th_short = np.array([0.0, 0.40 / r, 3.40 / r])
+    arc_short = np.column_stack([r * np.cos(th_short), r * np.sin(th_short)])
+    u_short = hf._end_dir(arc_short, at_start=True, min_chord=1.0)
+    full_chord = (arc_short[0] - arc_short[2]) / np.linalg.norm(arc_short[0] - arc_short[2])
+    assert u_short is not None and abs(float(u_short[0])) < abs(float(full_chord[0])) - 0.03
+
+    # 2. _is_smooth_curve_end accepts CAD polyline arcs (including arcs merged onto > 16 pt walls) and rejects corners/zig-zags
+    smooth_arc = _arc_poly(0.0, 0.0, 10.68, 0.0, 0.65, n=6)
+    merged_arc = np.vstack([smooth_arc, np.array([[smooth_arc[-1, 0], smooth_arc[-1, 1] + 25.0]])])
+    assert hf._is_smooth_curve_end(smooth_arc, at_start=True)
+    assert hf._is_smooth_curve_end(merged_arc, at_start=True)
+    assert not hf._is_smooth_curve_end(merged_arc, at_start=False)
+    assert not hf._is_smooth_curve_end(np.array([[0.0, 0.0], [2.0, 0.0], [4.0, 0.0], [6.0, 0.0]]), at_start=True)
+    assert not hf._is_smooth_curve_end(np.array([[0.0, 0.0], [2.0, 0.0], [2.0, 2.0], [4.0, 2.0]]), at_start=True)
+    assert not hf._is_smooth_curve_end(np.array([[0.0, 0.0], [2.0, 0.0], [3.9, 0.4], [5.9, 0.4], [7.8, 0.0]]), at_start=True)
+
+    # 3. Dashed 90-deg curved Elbow (polyline 'l' ops only, curved=False, inner gap 3.56 pt, 0.94 pt tip seg,
+    #    plus one arc dash merged with a 22 pt flange tail so clen > 16 pt) closes cleanly
+    r_in, r_out = 10.68, 30.68
+    th_g0 = 0.5 * (np.pi / 2.0 - 3.56 / r_in)
+    th_g1 = np.pi / 2.0 - th_g0
+    in_a = np.vstack([_arc_poly(0.0, 0.0, r_in, 0.0, th_g0 - 0.94 / r_in, n=4), [[r_in * np.cos(th_g0), r_in * np.sin(th_g0)]]])
+    in_b = np.vstack([[[r_in * np.cos(th_g1), r_in * np.sin(th_g1)]], _arc_poly(0.0, 0.0, r_in, th_g1 + 0.94 / r_in, np.pi / 2.0, n=4)])
+    # Merge in_a with the bottom flange (length 20 pt) so total chain length > 16 pt
+    in_a_merged = np.vstack([[[r_out, 0.0]], in_a])
+    out_dashes = [_poly_shape(_arc_poly(0.0, 0.0, r_out, a0, a1, n=5))
+                  for a0, a1 in [(0.0, 0.25), (0.37, 0.62), (0.74, 0.99), (1.11, 1.36), (1.46, np.pi / 2.0)]]
+    sh_el = [_poly_shape(in_a_merged), _poly_shape(in_b)] + out_dashes + _dashed_line(0.0, r_in, 0.0, r_out, dash=4.6, gap=2.3)
+    sg_el = page_segments(sh_el)
+    faces_el = hf.graph_faces(sg_el, np.ones(len(sh_el), bool), curved=np.zeros(len(sh_el), bool))
+    exp_el = 0.25 * np.pi * (r_out ** 2 - r_in ** 2)
+    assert any(abs(f.area - exp_el) / exp_el < 0.06 for f in faces_el), f"Dashed polyline elbow missed: {[round(f.area, 1) for f in faces_el]}"
+
+    # 4. Dashed curved Tee (polyline 'l' ops only, curved=False, inner branch arc gap 3.56 pt) closes cleanly
+    w, r_t = 20.0, 10.68
+    left_a = np.vstack([_arc_poly(-r_t, r_t, r_t, 1.5 * np.pi, 1.5 * np.pi + th_g0 - 0.94 / r_t, n=4),
+                        [[-r_t + r_t * np.cos(1.5 * np.pi + th_g0), r_t + r_t * np.sin(1.5 * np.pi + th_g0)]]])
+    left_b = np.vstack([[[-r_t + r_t * np.cos(1.5 * np.pi + th_g1), r_t + r_t * np.sin(1.5 * np.pi + th_g1)]],
+                        _arc_poly(-r_t, r_t, r_t, 1.5 * np.pi + th_g1 + 0.94 / r_t, 2.0 * np.pi, n=4)])
+    right_arc = _arc_poly(w + r_t, r_t, r_t, np.pi, 1.5 * np.pi, n=8)
+    sh_tee = (
+        [_poly_shape(left_a), _poly_shape(left_b), _poly_shape(right_arc)]
+        + _dashed_line(-r_t, -w, w + r_t, -w, dash=4.6, gap=2.3)
+        + _dashed_line(-r_t, -w, -r_t, 0.0, dash=4.6, gap=2.3)
+        + _dashed_line(w + r_t, -w, w + r_t, 0.0, dash=4.6, gap=2.3)
+        + _dashed_line(0.0, r_t, w, r_t, dash=4.6, gap=2.3)
+    )
+    sg_tee = page_segments(sh_tee)
+    faces_tee = hf.graph_faces(sg_tee, np.ones(len(sh_tee), bool), curved=np.zeros(len(sh_tee), bool))
+    exp_tee = (w + 2.0 * r_t) * w + w * r_t + 2.0 * (r_t ** 2 - 0.25 * np.pi * r_t ** 2)
+    assert any(abs(f.area - exp_tee) / exp_tee < 0.06 for f in faces_tee), f"Dashed polyline tee missed: {[round(f.area, 1) for f in faces_tee]}"
+
+    # 5. Anti-FP guard: offset parallel straight S-jogs (outside straight perp guard) must NEVER be bridged by curved-arc Step 1
+    for dx, dy in [(3.4, 1.4), (7.5, 2.2), (9.0, 2.6)]:
+        sh_sjog = [shape(line(0.0, 0.0, 10.0, 0.0)), shape(line(10.0 + dx, dy, 20.0 + dx, dy))]
+        sg_sjog = page_segments(sh_sjog)
+        chains_sj = hf._chains(sg_sjog.seg, sg_sjog.owner)
+        caps_sj = hf._caps(chains_sj, np.zeros(len(chains_sj), bool))
+        assert caps_sj == [], f"S-jog (dx={dx}, dy={dy}) erroneously bridged: {caps_sj}"
+
+
+
 
