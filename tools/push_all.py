@@ -35,7 +35,7 @@ HICASOBB_PIP = "git.anybim.vn/CxDP/service/hicasai/openanything/hicasobb.git"
 CHECKOUT = ROOT / ".gitlab_export"                     # persistent working clone of GitLab (gitignored)
 ARCH_CARDS = [28, 29, 30, 31, 34, 41, 44, 45, 46, 47, 48, 49, 50]                      # shared unified research cards
 POLY_CARDS = [51, 52, 53, 54, 55, 56, 57, 58]                                          # 2D polygon/block track (-poly)
-LINE_CARDS = [58]                                                                      # 1D pipe/wire track (-line)
+LINE_CARDS = [58, 59]                                                                  # 1D pipe/wire track (-line)
 ALLOW = ["openstroke", "tests",
          *[f"docs/OPENSTROKE{n}.md" for n in ARCH_CARDS],
          *[f"docs/OPENSTROKE{n}_POLY.md" for n in POLY_CARDS],

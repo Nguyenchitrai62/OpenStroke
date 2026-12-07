@@ -82,7 +82,7 @@ def _make_fire3_page(stem: str = "fire3_syn", seed: int = 11) -> Page:
 
 def test_task_variant_registry_and_aliases():
     assert "openstroke58-line" in ARCHS
-    assert "openstroke59-line" not in ARCHS
+    assert "openstroke59-line" in ARCHS
     for n in range(51, 59):
         assert f"openstroke{n}-poly" in ARCHS
         assert canonical_arch(f"openstroke{n}") == f"openstroke{n}-poly"
@@ -90,9 +90,10 @@ def test_task_variant_registry_and_aliases():
         assert canonical_arch(f"hicasstroke{n}-poly") == f"openstroke{n}-poly"
     assert canonical_arch("openstroke-poly") == "openstroke58-poly"
     assert canonical_arch("hicasstroke-poly") == "openstroke58-poly"
-    assert canonical_arch("openstroke-line") == "openstroke58-line"
+    assert canonical_arch("openstroke-line") == "openstroke59-line"
     assert canonical_arch("hicasstroke58-line") == "openstroke58-line"
-    assert canonical_arch("hicasstroke-line") == "openstroke58-line"
+    assert canonical_arch("hicasstroke59-line") == "openstroke59-line"
+    assert canonical_arch("hicasstroke-line") == "openstroke59-line"
 
     m_poly = build("openstroke58-poly", N_FEATURES, stroke_classes=1, **SMALL)
     assert isinstance(m_poly, OpenStroke58) and not isinstance(m_poly, OpenStroke58Line)
@@ -101,8 +102,8 @@ def test_task_variant_registry_and_aliases():
     assert isinstance(m_poly_leg, OpenStroke58) and not isinstance(m_poly_leg, OpenStroke58Line)
     assert m_poly_leg.config["arch"] == "openstroke58-poly"
 
-    m_line = build("openstroke-line", N_FEATURES, stroke_classes=3, **SMALL_LINE)
-    assert isinstance(m_line, OpenStroke58Line)
+    m_line = build("openstroke58-line", N_FEATURES, stroke_classes=3, **SMALL_LINE)
+    assert isinstance(m_line, OpenStroke58Line) and not hasattr(m_line, "tpl_dash_proj")
     assert isinstance(m_line.img, ImageBranchV58Line)
     assert isinstance(m_line.style_ctx, StyleGlobalV49)
     assert isinstance(m_line.comp_ctx, LearnedComponentBridgeV49)

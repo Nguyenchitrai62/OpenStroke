@@ -41,6 +41,7 @@ from .openstroke56 import OPENSTROKE56_ARCH  # noqa: E402
 from .openstroke57 import OPENSTROKE57_ARCH, OS57_OPTIONAL_PREFIXES  # noqa: E402
 from .openstroke58 import OPENSTROKE58_ARCH, OS58_OPTIONAL_PREFIXES  # noqa: E402
 from .openstroke58_line import OPENSTROKE58_LINE_ARCH, OS58_LINE_OPTIONAL_PREFIXES  # noqa: E402
+from .openstroke59_line import OPENSTROKE59_LINE_ARCH, OS59_LINE_OPTIONAL_PREFIXES  # noqa: E402
 
 ARCHS["openstroke48"] = dict(OPENSTROKE48_ARCH)
 ARCHS["openstroke49"] = dict(OPENSTROKE49_ARCH)
@@ -53,11 +54,12 @@ ARCHS["openstroke56-poly"] = dict(OPENSTROKE56_ARCH)
 ARCHS["openstroke57-poly"] = dict(OPENSTROKE57_ARCH)
 ARCHS["openstroke58-poly"] = dict(OPENSTROKE58_ARCH)
 ARCHS["openstroke58-line"] = dict(OPENSTROKE58_LINE_ARCH)
+ARCHS["openstroke59-line"] = dict(OPENSTROKE59_LINE_ARCH)
 #: Task-variant aliases (2D polygon/block `-poly` vs 1D pipe/wire `-line`) + backward-compatible legacy v51-v58 names.
 ARCH_ALIASES = {
     **{f"openstroke{n}": f"openstroke{n}-poly" for n in range(51, 59)},
     "openstroke-poly": "openstroke58-poly",
-    "openstroke-line": "openstroke58-line",
+    "openstroke-line": "openstroke59-line",
 }
 MODELS = ("openstroke1", "openstroke2", "openstroke3", "openstroke4", *ARCHS)
 
@@ -128,6 +130,23 @@ def build(name: str, n_features: int, **cfg) -> nn.Module:
         _OS57_FLAGS = ("grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57")
         _OS58_FLAGS = ("bal_grad_v58", "split_chan_v58", "tpl_belief_v58")
         _OS58_LINE_FLAGS = ("line_refiner_v58", "hier_line_loss")
+        _OS59_LINE_FLAGS = ("line_v59",)
+        if name == "openstroke59-line" or any(cfg.get(k) for k in _OS59_LINE_FLAGS):
+            from .openstroke59_line import OpenStroke59Line
+
+            os59_line_keep = {
+                **keep,
+                **{
+                    k: cfg[k]
+                    for k in (*_OS48_FLAGS, *_OS49_FLAGS, *_OS51_FLAGS, "contact_v52", "contact_links", "aff_bg_pairs", "obj_complete",
+                              *_OS57_FLAGS, *_OS58_FLAGS, *_OS58_LINE_FLAGS, *_OS59_LINE_FLAGS, "page_gate_drop_p",
+                              "tpl_drop_p", "edge_dim", "diff_steps", "style_drop_p", "belief_mask_p", "belief_steps")
+                    if k in cfg
+                },
+            }
+            m = OpenStroke59Line(n_features, **os59_line_keep)
+            m.config = {"arch": "openstroke59-line", **m.config}
+            return m
         if name == "openstroke58-line" or any(cfg.get(k) for k in _OS58_LINE_FLAGS):
             from .openstroke58_line import OpenStroke58Line
 
@@ -302,11 +321,11 @@ def from_config(config: dict, weights_follow: bool = False) -> nn.Module:
 _OPTIONAL_HEAD_PREFIXES = ("layer_mlp.", "lh_name", "img.", "mode_embed.", "obj_mlp.", "gat.", "edge_mlp.",
                            "piece.", "continuation.", "group_head.", "topo_mlp.", "head.3.", "mask_token", "recon.",
                            *OS49_OPTIONAL_PREFIXES, *OS51_OPTIONAL_PREFIXES, "draw_ctx.", *OS57_OPTIONAL_PREFIXES,
-                           *OS58_OPTIONAL_PREFIXES, *OS58_LINE_OPTIONAL_PREFIXES)
+                           *OS58_OPTIONAL_PREFIXES, *OS58_LINE_OPTIONAL_PREFIXES, *OS59_LINE_OPTIONAL_PREFIXES)
 _DROPPABLE_SRC_PREFIXES = ("layer_mlp.", "lh_name", "mode_embed.", "obj_mlp.", "edge_mlp.",
                            "piece.", "continuation.", "group_head.", "mask_token", "recon.",
                            "img.cad_stem.", "topo_mlp.", *OS49_OPTIONAL_PREFIXES, *OS51_OPTIONAL_PREFIXES, "draw_ctx.",
-                           *OS57_OPTIONAL_PREFIXES, *OS58_OPTIONAL_PREFIXES, *OS58_LINE_OPTIONAL_PREFIXES)
+                           *OS57_OPTIONAL_PREFIXES, *OS58_OPTIONAL_PREFIXES, *OS58_LINE_OPTIONAL_PREFIXES, *OS59_LINE_OPTIONAL_PREFIXES)
 _RESIZE_HEAD_PREFIXES = ("head.3.", "topo_mlp.", "img.cad_stem.", "style_ctx.", "comp_ctx.")
 
 

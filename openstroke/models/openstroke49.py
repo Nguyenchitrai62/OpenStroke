@@ -479,6 +479,7 @@ class StyleGlobalV49(nn.Module):
         max_styles: int = 128,
         style_drop_p: float = 0.45,
         page_gate: bool = True,
+        page_gate_drop_p: float = 0.0,
     ):
         super().__init__()
         self.dim = dim
@@ -486,6 +487,7 @@ class StyleGlobalV49(nn.Module):
         self.max_styles = int(max_styles)
         self.style_drop_p = float(style_drop_p)
         self.page_gate = bool(page_gate)
+        self.page_gate_drop_p = float(page_gate_drop_p)
 
         self.norm_in = nn.LayerNorm(dim)
         self.inp = nn.Linear(dim, dim)
@@ -630,7 +632,11 @@ class StyleGlobalV49(nn.Module):
             p_logit = self.page_head(v_summary.to(self.page_head[0].weight.dtype)).squeeze(-1)  # (B,)
             self.last_page_logit = p_logit.float()
             p_prob = torch.sigmoid(p_logit.float()).to(v_out.dtype)[:, None, None].expand(B, N, 1)
-            upd = upd + self.page_mod(torch.cat([v_out, p_prob], dim=-1).to(self.page_mod.weight.dtype))
+            pg_upd = self.page_mod(torch.cat([v_out, p_prob], dim=-1).to(self.page_mod.weight.dtype))
+            if self.training and self.page_gate_drop_p > 0.0:
+                keep_pg = (torch.rand(B, device=dev) >= self.page_gate_drop_p).to(pg_upd.dtype)[:, None, None]
+                pg_upd = pg_upd * keep_pg
+            upd = upd + pg_upd
 
         return h + upd.to(h.dtype) * mask[..., None].to(h.dtype)
 

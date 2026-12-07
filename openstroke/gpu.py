@@ -548,6 +548,7 @@ def compile_os48_49(model, device, mode: str | None = None, *, train: bool = Fal
         "openstroke48", "openstroke49",
         *(f"openstroke{n}-poly" for n in range(51, 59)),
         "openstroke58-line",
+        "openstroke59-line",
     ):
         return False
     try:

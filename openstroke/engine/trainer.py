@@ -38,7 +38,7 @@ def param_groups(model, weight_decay, slow_image=True):
             continue
         nd = p.ndim < 2 or "norm" in n or n.endswith(".bias")
         slow = slow_image and n.startswith("img.") and not n.startswith(("img.proj", "img.stroke_context.", "img.cad_stem.", "img.cad_hi."))
-        fast = n.startswith(("img.proj_true_ep_", "img.cad_hi.", "img.proj_hi_", "l1_ep_blk.", "l1_aff.", "belief_refiner.", "draw_ctx.", "tpl_ctx.")) or ".geo_l1_" in n   # OpenStroke51-58-Poly / OpenStroke58-Line
+        fast = n.startswith(("img.proj_true_ep_", "img.cad_hi.", "img.proj_hi_", "l1_ep_blk.", "l1_aff.", "belief_refiner.", "draw_ctx.", "tpl_ctx.", "tpl_dash_proj.")) or ".geo_l1_" in n   # OpenStroke51-58-Poly / OpenStroke58-59-Line
         lr_scale = 0.1 if slow else (2.0 if fast else 1.0)
         groups.setdefault((nd, lr_scale), []).append(p)
     return [{"params": ps, "weight_decay": 0.0 if nd else weight_decay, "lr_scale": lr_scale}
@@ -1069,13 +1069,15 @@ class Trainer:
                          "exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete",
                          "grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57",
                          "bal_grad_v58", "split_chan_v58", "tpl_belief_v58",
-                         "line_refiner_v58", "hier_line_loss"):
+                         "line_refiner_v58", "hier_line_loss", "line_v59"):
                 if getattr(c, ok48, False) and not cfg.get(ok48):
                     extra[ok48] = True
-            if any(getattr(c, k51, False) for k51 in ("exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete", "grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57", "bal_grad_v58", "split_chan_v58", "tpl_belief_v58", "line_refiner_v58", "hier_line_loss")):
+            if any(getattr(c, k51, False) for k51 in ("exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete", "grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57", "bal_grad_v58", "split_chan_v58", "tpl_belief_v58", "line_refiner_v58", "hier_line_loss", "line_v59")):
                 for k49 in ("poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate"):
                     if cfg.get(k49) and not getattr(c, k49, False):
                         extra[k49] = False
+            if getattr(c, "page_gate_drop_p", None) is not None and float(getattr(c, "page_gate_drop_p")) != float(cfg.get("page_gate_drop_p", 0.0)):
+                extra["page_gate_drop_p"] = float(getattr(c, "page_gate_drop_p"))
             if getattr(c, "style_drop_p", None) is not None and float(getattr(c, "style_drop_p")) != float(cfg.get("style_drop_p", 0.30)):
                 extra["style_drop_p"] = float(getattr(c, "style_drop_p"))
             if getattr(c, "belief_mask_p", None) is not None and float(getattr(c, "belief_mask_p")) != float(cfg.get("belief_mask_p", 0.50)):
@@ -1182,6 +1184,8 @@ class Trainer:
                       tpl_belief_v58=bool(getattr(c, "tpl_belief_v58", False)),
                       line_refiner_v58=bool(getattr(c, "line_refiner_v58", False)),
                       hier_line_loss=bool(getattr(c, "hier_line_loss", False)),
+                      line_v59=bool(getattr(c, "line_v59", False)),
+                      page_gate_drop_p=float(getattr(c, "page_gate_drop_p", 0.0) if getattr(c, "page_gate_drop_p", None) is not None else 0.0),
                       tpl_drop_p=float(getattr(c, "tpl_drop_p", 0.25) if getattr(c, "tpl_drop_p", None) is not None else 0.25),
                       style_drop_p=float(getattr(c, "style_drop_p", 0.30) if getattr(c, "style_drop_p", None) is not None else 0.30),
                       belief_mask_p=float(getattr(c, "belief_mask_p", 0.50) if getattr(c, "belief_mask_p", None) is not None else 0.50),
@@ -1390,8 +1394,12 @@ class Trainer:
             if bin_ls > 0.0 or eff_pw != float(c.pos_weight):
                 self.say(f"binary_imbalance  train true_len={pi_tr:.2%} -> auto pos_weight={eff_pw:.2f}, label_smoothing={bin_ls:.3f}")
         use_hier_line = bool(mae_ratio <= 0 and getattr(model, "hier_line_loss", False))
+        use_line_v59 = bool(mae_ratio <= 0 and getattr(model, "line_v59", False))
         if use_hier_line:
-            from ..models.openstroke58_line import hierarchical_line_loss
+            if use_line_v59:
+                from ..models.openstroke59_line import hierarchical_line_loss_v59 as hierarchical_line_loss
+            else:
+                from ..models.openstroke58_line import hierarchical_line_loss
 
             if int(getattr(model, "stroke_classes", 1)) > 1:
                 cols = cols + ["pipe", "role"]
@@ -1605,7 +1613,12 @@ class Trainer:
                         from ..models.openstroke49 import fg_boundary_loss, page_gate_loss
 
                         if page_gate_w > 0 and getattr(model, "last_page_logit", None) is not None:
-                            lpg = page_gate_loss(model.last_page_logit, b)
+                            if use_line_v59:
+                                from ..models.openstroke59_line import page_gate_loss_v59
+
+                                lpg = page_gate_loss_v59(model.last_page_logit, b)
+                            else:
+                                lpg = page_gate_loss(model.last_page_logit, b)
                             total = total + page_gate_w * lpg
                             parts = {**parts, "pg": lpg}
                         if fg_bnd_w > 0 and getattr(model, "last_edge_gate", None) is not None:

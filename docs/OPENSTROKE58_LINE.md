@@ -88,7 +88,15 @@ Cần thấy trong log: `trains openstroke58-line ... (new: ..., line_refiner_v5
 
 ## 6. Kết quả thật
 
-Chưa chạy GPU — đang chờ log huấn luyện `E174` trên Colab và kết quả chấm hậu kỳ đầy đủ trên **Train + Val13 + Tập âm 31 trang**.
+Đã chạy GPU (`E174`, `e174_os58_line_fire3_v52`, RTX PRO 6000, `20 ep / 2,05 h`, lưu ý chạy **từ đầu** `start new openstroke58-line` ở `lr0=0,0005` không nạp `weights=E162`, xem F306):
+
+- **Val13 raw (TTA ×8):**
+  - `best.pt` (ep 19 `@0,10`): `Pipe F2 = 0,9440` (`P 0,915`, `R 0,952`), `main = 0,872` (`P 0,912`, `R 0,863`), **`branch = 0,931`** (vượt `E162 0,927`), `macro = 0,902`, `fitness = 0,9186`; `@0,50`: `Pipe F2 = 0,9399` (`P 0,931`, `R 0,942`).
+  - `last.pt` (ep 20 EMA `@0,15`): `Pipe F2 = 0,9431` (`P 0,918`, `R 0,949`), `main = 0,874`, `branch = 0,932`, `macro = 0,903`, `fitness = 0,9192`.
+- **Sau hậu kỳ FIRE (`eval_fire_postproc_all.py @0,15`, Val13 — chưa chạy chấm full Train & 31 trang âm):**
+  - `best.pt`: `Line F2 = 0,9339` (`P 0,9086`, `R 0,9405`), `main = 0,8739`, `branch = 0,9268`, `Fit typed = 0,8302`, **`worst page = 0,4864`**.
+  - `last.pt`: `Line F2 = 0,9343` (`P 0,9106`, `R 0,9404`), `main = 0,8739`, `branch = 0,9273`, `Fit typed = 0,8290`, `worst page = 0,4815`.
+- **Đánh giá giả thuyết H194:** **Bác bỏ ở điều kiện chạy từ đầu 20 ep** (`Pipe F2 0,944 < 0,957`, `worst page 0,486`), mặc dù `9/13` trang đạt `0,935–0,997`, `branch 0,932` vượt `E162` và `doc000162` giảm `-99,7 %` FP dim (`3.037 → 8 pt @0,30`). Giải phẫu trực tiếp (`F306`) chỉ rõ 4 nút thắt kiến trúc cần xử lý ở `OpenStroke59-Line` ([OPENSTROKE59_LINE.md](OPENSTROKE59_LINE.md)): (1) loang `l1_loo_p` `+4,76..+6,79` vào 37 thanh khung `doc000164` (`touch_TP=0`, `+10.561 pt` FP); (2) `PageGate` overfit `pg_loss=0,017` bắn `-2,86` đánh sập trang thưa `doc000162` (`R=0,449`); (3) pha loãng `p_tee` trên `doc000162 D100` (`deg=4.670`) và thiếu cứu cụm khác màu `lan_fp_0875_p003 MAIN` (`79` cạnh T tới TP); (4) `CongruentTemplateContext` gom 249 đoạn đứt nối tiếp (`kind & 2`, `t_cnt=268`) của `lan_jrp_0913` chung với bảng/dim nền.
 
 ## 7. Phụ lục: kiến trúc theo lớp
 
