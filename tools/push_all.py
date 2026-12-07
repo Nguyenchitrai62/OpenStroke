@@ -190,7 +190,7 @@ def install_pre_push_hook():
     print("== installed .git/hooks/pre-push (enforces push_all.py for GitHub+GitLab sync)", flush=True)
 
 
-def run_parallel_pytest(checkout, test_files, workers=6, timeout_s=300):
+def run_parallel_pytest(checkout, test_files, workers=3, timeout_s=300):
     """Run pytest across test files in parallel (largest first, sharding huge files like test_v2.py)."""
     if not test_files:
         return
@@ -226,11 +226,13 @@ def run_parallel_pytest(checkout, test_files, workers=6, timeout_s=300):
     def _run_one(label, args):
         t0 = time.perf_counter()
         try:
-            r = subprocess.run(
-                [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", *args],
-                cwd=checkout, env=env, text=True, capture_output=True, encoding="utf-8", errors="replace",
-                timeout=timeout_s,
-            )
+            with tempfile.TemporaryDirectory(prefix="os_pytest_") as td:
+                r = subprocess.run(
+                    [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
+                     f"--basetemp={Path(td) / 'bt'}", *args],
+                    cwd=checkout, env=env, text=True, capture_output=True, encoding="utf-8", errors="replace",
+                    timeout=timeout_s,
+                )
             dt = time.perf_counter() - t0
             lines = [ln for ln in (r.stdout or "").strip().splitlines() if ln.strip()]
             summary = lines[-1] if lines else (r.stderr or "").strip().splitlines()[-1] if r.stderr else f"rc={r.returncode}"
@@ -362,7 +364,7 @@ def main():
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--no-test", action="store_true")
     ap.add_argument("--full-test", action="store_true", help="run the full parallel pytest suite on the GitLab copy")
-    ap.add_argument("--workers", type=int, default=min(6, max(1, os.cpu_count() or 4)), help="parallel pytest workers")
+    ap.add_argument("--workers", type=int, default=min(3, max(1, os.cpu_count() or 2)), help="parallel pytest workers")
     ap.add_argument("--minor", action="store_true", help="bump the minor version instead of the patch number")
     ap.add_argument("--install-hook", action="store_true", help="only install .git/hooks/pre-push and exit")
     a = ap.parse_args()
