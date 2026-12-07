@@ -34,6 +34,8 @@ Khảo sát 109 PDF FIRE (2.704 trang) và 11 trang GT FIRE.
   Val 13 trang (7 dự án giữ ngoài: 4 GT, 9 LAN). Không trùng dự án, SHA-256 hay vân tay đầu mút nét dương giữa train và val.
 - Họng nước vách tường độc lập = `other`; tuyến kết hợp sprinkler + họng nước = `main`; drain / drencher / báo cháy / kích thước = `other`.
 
+Sơ đồ và bảng từng lớp: mục 7 (cuối file).
+
 ## 4. Chỉ số kỳ vọng (ghi TRƯỚC khi train)
 
 E152, 25 epoch, val 13 trang, theo chiều dài.
@@ -58,6 +60,8 @@ Suy luận: `r.prob` = 1 − p(`other`), `r.cls_prob` (N, 3), `r.class_names` = 
 
 ## 6. Kết quả thật
 
+### E152 (`H176` — `fire_3cls_v1`)
+
 **E152:** khởi tạo từ `last.pt` của E151, RTX PRO 6000. `best.pt` = epoch 5, dừng ở epoch 13 (từ epoch 6 Lovász train 0,132 → 0,064 trong
 khi F2 val ở 0,5 giảm 0,853 → 0,811). 1:35 / epoch, 33–36 GB (E151 trước bản tối ưu: 4:16 / epoch, 60,7 GB).
 
@@ -76,7 +80,7 @@ khi F2 val ở 0,5 giảm 0,853 → 0,811). 1:35 / epoch, 33–36 GB (E151 trư�
 - Hướng E153: dữ liệu `fire_3cls_v2` (~110–150 trang dương, ưu tiên A3, tổng mặt bằng, mạng thuần cây cùng nét), augment tỉ lệ 0,45–1,5×
   và ép cùng độ dày, giữ nguyên 13 trang val.
 
-## 7. Hướng `E153` (`H177` — `fire_3cls_v3` siêu sạch + `scale=1.0` + `restyle_mode=fire`, 2026-11-27)
+### Hướng `E153` (`H177` — `fire_3cls_v3` siêu sạch + `scale=1.0` + `restyle_mode=fire`, 2026-11-27)
 
 - **Kiểm toán độc lập & dọn sạch sang `datasets/fire_3cls_v3` (`datasets/openstroke_fire3_v3_data.zip`, `222,1 MB` / `211,8 MiB`, `96` file, CRC=OK):**
   - Kiểm toán lại 100 % `107/107` trang của `fire_3cls_v2` (đồ thị 2-core + kiểm layer CAD + phóng đại đối chiếu màu gốc PDF) phát hiện `14` trang lỗi nặng/độc dữ liệu (gồm **`neg_htmv2_p019`** là mặt bằng sprinkler nhà xưởng thật bị gán âm, `neg_htmv2_p003`, `lan_htmv2` thiếu ~45 % nhánh + dính chữ DN, `lan_hh1_hn` dính đầu phun & cụm van, `lan_ff_merged_20p_p005/p006` gãy mạch vòng, `lan_hampton_ht_p003`) và `30` trang cần sửa cục bộ (`5` Val + `25` Train).
@@ -123,7 +127,7 @@ khi F2 val ở 0,5 giảm 0,853 → 0,811). 1:35 / epoch, 33–36 GB (E151 trư�
   name=e153_os46_fire3_v3
 ```
 
-## 8. Hướng `E154` (`H178` — `fire_3cls_v4` + Khắc phục 4 nút thắt OOD/calibration + Hậu kỳ FIRE v2, 2026-11-27)
+### Hướng `E154` (`H178` — `fire_3cls_v4` + Khắc phục 4 nút thắt OOD/calibration + Hậu kỳ FIRE v2, 2026-11-27)
 
 - **Bằng chứng lỗi khái quát OOD của `E153` (user thử trên bản vẽ ngoài tập train/val thấy kém xa HVAC `E151`):**
   1. **Đóng băng sớm & trôi calibration:** `E153` đóng băng `best.pt` ngay ở **epoch 3** (`450` steps, `bce=0,0326, lovasz=0,255`) vì `trainer.py` chấm đa lớp bằng `argmax` cứng (`0,50`) trong khi ngưỡng tối ưu trôi từ `0,35 → 0,05` (`F2@0,5` tụt `0,907 → 0,800`). Ngược lại `last.pt` (ep 20) overfit quá tự tin (`thr=0,05`) trên 63 trang dương nên giòn trên PDF lạ.
@@ -193,3 +197,91 @@ khi F2 val ở 0,5 giảm 0,853 → 0,811). 1:35 / epoch, 33–36 GB (E151 trư�
     2. **FP còn lại (`10.573 pt` sau khi `drop_closed_loops` cắt sạch `10.701 pt` `RanhGioiKhuDat`):** tập trung ở nét chú thích/mũi tên ghi chú (`0-JRP-TEXT*` `1.986 pt`, `IFE-Text/DIM` `1.108 pt`, `doc000164` layer `0` `1.496 pt`) và vòng tròn bán kính phủ đầu phun (`ban kinh sp` `1.442 pt` trên `jrp_0913`).
     3. **FN & nhầm lớp:** `lan_jrp_0913_p001` chiếm `47 %` tổng FN nhánh (`6.359 pt` `branch`, `Main` đã đạt `0,936`); nhầm `main → branch` giảm `-32 %` (`10.411 → 7.034 pt`), còn tập trung ở `doc000163` (`Main 0,680`) và `fp_0875_p003` (`Main 0,603`).
   - **Triển khai khuyến nghị:** `F:\Downloads\e154_os46_fire3_v4\fold0\best_deploy.pt` (`33,3 MB` FP16, `0,64 s/trang` GPU RTX PRO 6000) + Hậu kỳ FIRE v2 (`decode_fire_network`, `~0,18 s/trang` CPU) ở ngưỡng **`thr = 0,20`** (hoặc **`0,30`** khi cần Precision cao trên bản vẽ OOD).
+
+## 7. Phụ lục: kiến trúc theo lớp
+
+Kiến trúc chia sẻ trọn thân mạng của [OPENSTROKE46](OPENSTROKE46.md) (`PTv3 U-Net` 5 tầng + `ResNet18-FPN + CADStemV2` `≤ 2048 px` + `4 × GraphAttention` cạnh 6 chiều), bỏ `EdgeHead` / `GroupClsHead` (vì bài toán FIRE 1D không dựng đa giác 2D) và thay đầu nét nhị phân bằng đầu nét 3 lớp (`other / main / branch`, `4,5K`).
+Khi warm-start từ checkpoint HVAC `E151` (`E152`–`E154`), giữ `topo_mlp` 18 chiều (`graph_topo_uni`, `5,4K`, tổng `17.290.739` = `17,29M`); khi khởi tạo trực tiếp preset `model=openstroke47` (`ARCHS["openstroke47"]`), dùng `topo_mlp` 12 chiều FIRE (`graph_topo_fire`, `3,8K`, tổng `17.289.123` = `17,29M`).
+
+### Luồng dữ liệu
+
+Xanh dương: mượn (pretrained ImageNet, BSD). Xanh lá: tự viết (kế thừa từ v46). Cam: mới ở v47 (đầu nét 3 lớp, công thức loss đa lớp cân bằng chiều dài và hậu kỳ FIRE v2). Nét đứt: chỉ số đồ thị / nhánh loss khi train hoặc hậu kỳ.
+
+```mermaid
+flowchart TB
+  IN[/"Nét của cửa sổ<br/>N × (47 đặc trưng + 16 điểm)"/]
+
+  EMB["ShapeEncoder<br/>N × 64 · 37,3K"]
+
+  subgraph TOPO["Topo 18D (v46) / 12D (preset v47)"]
+    direction TB
+    G3["đồ thị nối g3<br/>đầu mút / khe / chữ T"]
+    TF["2-core, tỉa lá, dải tô,<br/>ký hiệu đầu cuối, độ dày"]
+    TM["topo_mlp<br/>18→64→64 (5,4K) hoặc 12→48→64 (3,8K)"]
+    G3 --> TF --> TM
+  end
+
+  subgraph IMG["Nhánh ảnh ImageBranch · 11,50M"]
+    direction TB
+    R["vẽ lại ≤ 2048 px<br/>mực + 3 kênh CAD"]
+    RN["ResNet18<br/>/4 /8 /16 /32"]
+    CAD["CADStemV2 (d=2, 4)<br/>29,0K"]
+    FPN["FPN tới /4 · 128ch"]
+    SMP["lấy mẫu tại<br/>16 điểm / nét"]
+    R --> RN --> FPN --> SMP
+    R --> CAD --> FPN
+  end
+
+  subgraph UNET["PTv3 U-Net · 5,61M"]
+    direction TB
+    E0["tầng 0 · 64"] --> E1["tầng 1 · 96"] --> E2["tầng 2 · 128"] --> E3["tầng 3 · 192"] --> E4["tầng 4 · 256"]
+    E4 --> D3["giải mã 192"] --> D2["128"] --> D1["96"] --> D0["64"]
+  end
+
+  GAT["4 × GraphAttention<br/>cạnh 6 chiều · 138,0K"]
+  H3C["đầu nét 3 lớp (mới)<br/>LN→64→64→3 (softmax) · 4,5K"]
+  LOSS["loss_multiclass (mới)<br/>CE cân bằng dài + Lovász-Softmax + Lovász ống"]
+  POST["hậu kỳ FIRE v2 (line_decoder)<br/>hysteresis + lọc vòng cô lập + 2-core"]
+
+  OUT[/"cls_prob (N × 3): other / main / branch<br/>+ mạng ống sau decode_fire_network"/]
+
+  IN --> EMB & G3 & R
+  EMB & TM & SMP --> E0
+  D0 --> GAT
+  G3 -.-> GAT
+  GAT --> H3C
+  H3C -. "khi train" .-> LOSS
+  H3C -.-> POST
+  POST --> OUT
+
+  classDef borrowed fill:#dbeafe,stroke:#2563eb,color:#0f172a
+  classDef own fill:#dcfce7,stroke:#16a34a,color:#0f172a
+  classDef newv fill:#ffedd5,stroke:#ea580c,color:#0f172a
+  classDef io fill:#f1f5f9,stroke:#64748b,color:#0f172a
+  class RN borrowed
+  class EMB,G3,TF,TM,R,CAD,FPN,SMP,E0,E1,E2,E3,E4,D3,D2,D1,D0,GAT own
+  class H3C,LOSS,POST newv
+  class IN,OUT io
+```
+
+### Phần mới: đầu nét 3 lớp, topo FIRE 12D/18D, loss đa lớp & hậu kỳ FIRE v2
+
+| Khối | Lớp / Cơ chế | Ra | Tham số |
+|---|---|---|---|
+| `head` (`stroke_classes=3`) | `LayerNorm(64)` (`128`) → `Linear(64 → 64)` (`4.160`) → `GELU` → `Linear(64 → 3)` (`195`: `other / main / branch`; tăng `+130` tham số so với đầu nhị phân `4.353`) | N × 3 logit | 4.483 (`4,5K`) |
+| `topo_mlp` (preset `openstroke47` vs warm-start v46) | warm-start từ `E151` giữ `_graph_topo_uni_features` 18D (`18→64→64`, `5.376`); preset `model=openstroke47` dùng `_graph_topo_fire_features` 12D (`12→48→64`, `3.760`: 5 CC `e_sw`, độ dày p90 theo chiều dài, dải tô hẹp, 2-core toàn đồ thị & `e_sw`, span 2-core, độ sâu tỉa lá, khoảng cách ký hiệu nhỏ) | N × 64 | 5.376 *(warm-start)* / 3.760 *(preset)* |
+| `loss_multiclass` (khi train) | CE trọng số `(chiều dài + 1)^0,5 × [1,0; 4,0; 2,5]` (bổ sung `label_smoothing=0,03` và `stroke_class_weights` ở `E154`) + `0,7 × lovasz_softmax_flat` + `0,3 × lv_fg` (phạt top-32 FP trên lớp/cửa sổ âm từ `E154`) | scalar | 0 |
+| `decode_fire_network` (hậu kỳ FIRE v2) | hysteresis cầu nối thẳng hàng (`≤ 5°`) trong `[0,10, thr)` + lọc vòng kín cô lập 0 nhánh + làm mượt topo 2-core mạch vòng `main ≥ 65 %` & cầu nối hai nút `main` (`openstroke/line_decoder.py`) | mạng đoạn ống phân loại | 0 |
+
+### Tổng hợp (cấu hình chạy thật `E152`–`E154`: thân v46 + đầu 3 lớp)
+
+| Phần | Tham số | Tỉ lệ | Nguồn |
+|---|---|---|---|
+| Nhánh ảnh ResNet18 (`stem` + `layer2–4`) | 11,17M | 64,6 % | mượn (ImageNet, BSD) |
+| FPN + chiếu lấy mẫu + `CADStemV2` 3 kênh (`ImageBranch`) | 0,33M | 1,9 % | tự viết (v28, v46) |
+| Thân PTv3 U-Net + `ShapeEncoder` | 5,64M | 32,6 % | tự viết (v28) |
+| `4 × GraphAttention` (cạnh 6D) + `topo_mlp` 18D | 143,3K | 0,8 % | tự viết (v46) |
+| **Đầu nét 3 lớp `head` (mới)** | **4,5K** | **0,03 %** | tự viết (v47) |
+| **Tổng** (`pretrain=False`, không `EdgeHead` / `GroupClsHead`) | **17,29M** (`17.290.739`) | | 35,4 % tự viết |
+
+Ghi chú: preset `model=openstroke47` (`graph_topo_fire` 12D) có tổng `17.289.123` (`17,29M`); khi nạp kèm nhánh tiền huấn luyện (`pretrain=True`), cộng thêm `mask_token` + `recon` (`7,4K`). `best.pt` chọn theo `0,40·F2 ống + 0,60·trung bình(F2 main, F2 branch)` (từ `E154`: chấm tại ngưỡng hiệu chuẩn `fg_threshold` kèm `warmup_guard`).

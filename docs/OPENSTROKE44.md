@@ -29,9 +29,11 @@ Ký hiệu như [OPENSTROKE46](OPENSTROKE46.md).
 
 ## 3. Chi tiết
 
-- v41 + `CADStem` (27K) + `topo_mlp` (2,3K) + 2 khối `GraphAttention` (69K). Tổng 17,33M.
+- v41 + `CADStem` (`27,4K`) + `topo_mlp` (`2,3K`) + 2 khối `GraphAttention` (`68,7K`). Tổng `17,32M` (`17,33M` nếu giữ `recon` `7,4K`).
 - Nạp E145 với `new_heads=True`: mọi khối mới khởi tạo 0, bước 0 logit nét / cạnh / cụm trùng E145 sai số ≤ 1e-5.
 - Chi phí: +0,8 GB VRAM cho ảnh 2048 px, < 3 ms / batch tính thành phần liên thông.
+
+Sơ đồ và bảng từng lớp: mục 7 (cuối file).
 
 ## 4. Chỉ số kỳ vọng (ghi TRƯỚC khi train)
 
@@ -75,3 +77,93 @@ Dùng thư mục cache mới (cache của `e13_v3` lưu nhãn cũ).
 - Hai nguyên nhân đo được: (1) thành phần liên thông tính bất kể độ dày nên bàn 0,24 pt chạm ống nhận span của tuyến ống; (2) hộp kín sát
   hông ống trong họ 4 `neg_boxes` v3 làm mất 29 Chân rẽ VW8, tất cả ở 2 trang `VIAS TOWER`. Cả hai sửa ở [OPENSTROKE45](OPENSTROKE45.md).
 - Train lại bộ phân loại hậu kỳ trên `e13_v4` tăng VW8 Concentric Reducer 0,714 → 0,778 nhưng giảm GT5 0,855 → 0,738: không dùng.
+
+## 7. Phụ lục: kiến trúc theo lớp
+
+Kế thừa trọn kiến trúc của [OPENSTROKE41](OPENSTROKE41.md) (`17,22M`: PTv3 U-Net + `ResNet18-FPN` + `2 × GraphAttention` + `EdgeHead` + `GroupClsHead`).
+Nâng độ phân giải raster lên tối đa `2048 px`, bổ sung nhánh ảnh thuộc tính CAD 2 kênh `CADStem` (`27,4K`), bộ mã hóa topo 5 chiều thành phần liên thông `g3` (`2,3K`) và thêm 2 khối `GraphAttention` (`+68,7K`, tổng 4 khối).
+
+### Luồng dữ liệu
+
+Xanh dương: mượn (pretrained ImageNet, BSD). Xanh lá: tự viết (kế thừa từ v28–v41). Cam: mới ở v44 (mọi khối mới khởi tạo 0). Nét đứt: chỉ số cạnh đồ thị `g3`.
+
+```mermaid
+flowchart TB
+  IN[/"Nét của cửa sổ<br/>N × (47 đặc trưng + 16 điểm)"/]
+
+  EMB["ShapeEncoder<br/>N × 64 · 37,3K"]
+
+  subgraph TOPO["Topo 5 chiều (mới) · 2,3K"]
+    direction TB
+    G3["đồ thị nối g3<br/>đầu mút / khe / chữ T"]
+    TF["5 đặc trưng thành phần liên thông<br/>span, tổng dài, số nút, bậc, hộp nhỏ"]
+    TM["topo_mlp<br/>5→32→64 · 2,3K"]
+    G3 --> TF --> TM
+  end
+
+  subgraph IMG["Nhánh ảnh ImageBranch · 11,50M"]
+    direction TB
+    R["vẽ lại ≤ 2048 px (nâng từ 1536)<br/>mực + 2 kênh CAD (độ dày, có tô)"]
+    RN["ResNet18<br/>/4 /8 /16 /32"]
+    CAD["CADStem (mới)<br/>2→32→64→128 · 27,4K"]
+    FPN["FPN tới /4 · 128ch"]
+    SMP["lấy mẫu tại<br/>16 điểm / nét"]
+    R --> RN --> FPN --> SMP
+    R --> CAD --> FPN
+  end
+
+  UNET["PTv3 U-Net 5 tầng<br/>64→96→128→192→256→64 · 5,61M"]
+
+  subgraph GSTACK["4 × GraphAttention · 137,4K"]
+    direction TB
+    GAT1["2 × GraphAttention (v30)<br/>cạnh 4D · 68,7K"]
+    GAT2["+2 × GraphAttention (mới)<br/>cạnh 4D · 68,7K"]
+    GAT1 --> GAT2
+  end
+
+  subgraph HEADS["Đầu ra"]
+    direction TB
+    H1["đầu nét nhị phân · 4,4K"]
+    H2["EdgeHead · 13,6K"]
+    H3["GroupClsHead (8 lớp / cụm) · 20,0K"]
+  end
+
+  OUT[/"xác suất nét + cạnh + 8 lớp / cụm"/]
+
+  IN --> EMB & G3 & R
+  EMB & TM & SMP --> UNET --> GAT1
+  G3 -.-> GAT1 & GAT2 & H2
+  GAT2 --> H1 & H2 & H3
+  H1 & H2 & H3 --> OUT
+
+  classDef borrowed fill:#dbeafe,stroke:#2563eb,color:#0f172a
+  classDef own fill:#dcfce7,stroke:#16a34a,color:#0f172a
+  classDef newv fill:#ffedd5,stroke:#ea580c,color:#0f172a
+  classDef io fill:#f1f5f9,stroke:#64748b,color:#0f172a
+  class RN borrowed
+  class EMB,G3,FPN,SMP,UNET,GAT1,H1,H2,H3 own
+  class R,CAD,TF,TM,GAT2 newv
+  class IN,OUT io
+```
+
+### Phần mới: `CADStem` + `topo_mlp` 5 chiều + `2 × GraphAttention` bổ sung, 98,4K
+
+| Khối | Lớp | Ra | Tham số |
+|---|---|---|---|
+| `render_multi` (`≤ 2048 px`) | vẽ lại 1 lượt raster 3 mặt phẳng `[mực, log độ dày chuẩn hóa, có tô]`, nâng cạnh dài tối đa từ `1536` lên `2048 px` | 3 × S × S | 0 |
+| `img.cad_stem` (`CADStem`) | `Conv2d(2→32, k=3, s=2) → GELU → Conv2d(32→64, k=3, s=2) → GELU → Conv2d(64→128, k=1)` (lớp cuối khởi tạo 0, cộng vào FPN `/4`) | 128 × S/4 | 27.424 |
+| `topo_mlp` (`_graph_topo_features`) | 5 đặc trưng thành phần liên thông trên toàn bộ cạnh `g3` (span, tổng dài, số nút, bậc nút, cờ hộp nhỏ) → `Linear(5→32) → GELU → Linear(32→64)` (khởi tạo 0) | N × 64 | 2.304 |
+| `gat[2..3]` (`+2 × GraphAttention`) | 2 khối `GraphAttention` bổ sung trên đồ thị `g3` (cạnh 4D, chiếu ra & FFN khởi tạo 0; tổng 4 khối = `137.424`) | N × 64 | 68.712 |
+
+### Tổng hợp
+
+| Phần | Tham số | Tỉ lệ | Nguồn |
+|---|---|---|---|
+| Nhánh ảnh ResNet18 (`stem` + `layer2–4`) | 11,17M | 64,5 % | mượn (ImageNet, BSD) |
+| FPN + chiếu lấy mẫu 16 điểm (`ImageBranch`) | 0,30M | 1,8 % | tự viết (v28) |
+| Thân PTv3 U-Net + `ShapeEncoder` + đầu nét nhị phân | 5,65M | 32,6 % | tự viết (v28) |
+| `2 × GraphAttention` + `EdgeHead` + `GroupClsHead` | 102,3K | 0,6 % | tự viết (v30–v41) |
+| **`CADStem` + `topo_mlp` 5D + `2 × GraphAttention` bổ sung (mới)** | **98,4K** | **0,6 %** | tự viết (v44) |
+| **Tổng** (`pretrain=False`) | **17,32M** (`17.319.068`) | | 35,5 % tự viết |
+
+Ghi chú: khi nạp từ checkpoint có nhánh tiền huấn luyện (`pretrain=True`), cộng thêm `mask_token` + `recon` (`7,4K`, tổng `17,33M`).

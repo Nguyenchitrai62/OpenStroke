@@ -44,6 +44,8 @@ trực tiếp từ loss này.
 - Log có thêm cột `oc_loss`.
 - Chi phí: vài phép scatter trên nét ống mỗi bước, không đáng kể.
 
+Sơ đồ và bảng từng lớp: mục 7 (cuối file).
+
 ## 4. Chỉ số kỳ vọng (ghi TRƯỚC khi train)
 
 Khởi tạo `E155/fold0/best.pt`, 15 epoch, `e13_v7_clean`, preset `openstroke56`. Đối chứng: **E169** (v54, cùng mạng và công thức trừ loss mới).
@@ -90,4 +92,66 @@ Cần thấy trong log:
 
 ## 6. Kết quả thật
 
-Chưa chạy.
+**`E171` (`e171_os56_hvac_objcomplete`, dừng sớm ở epoch 5, F301):**
+
+| Thước đo (Val13 ep 1–5) | `E169` (v54) | **`E171` (v56, dừng sớm ep 5)** | Kết luận |
+|---|---:|---:|---|
+| `s1_loss` | `0,145` | `0,187` (`+29%`) | Cộng chồng loss kéo dương quá mạnh |
+| Precision Val13 | `~0,91+` | `0,787` | Tụt mạnh Precision |
+| F2 nét Val13 (ep 5) | `0,954` | `0,933` (`-0,021`) | Dưới ngưỡng kỳ vọng (`≥ 0,954`) |
+| Fitness (ep 5) | `0,9055` | `0,8840` | Dừng sớm |
+
+- **Nguyên nhân (F301):** `v56` cộng chồng đồng thời `0,50 × closure` + `0,25 × oc(z_final)` + `0,25 × oc(z0)` ở `τ = 0,5` (tỉ lệ loss ép dương lên tới `71%` so với `main_loss`), trong khi gradient của `z_final` vẫn bị tách khỏi thân ở `Layer1BeliefRefiner` (F293).
+- **Quyết định:** dừng sớm `E171` (không đủ điều kiện chạy hết 15 epoch hay đo OOD), rút bài học hiệu chỉnh trọng số an toàn (`closure = 0,0`, `oc_final = 0,10 + oc_s1 = 0,05` tại `τ = 1,0`) kèm nối lại gradient thân sang `OpenStroke57` ([OPENSTROKE57.md](OPENSTROKE57.md)).
+- *(Mốc trần hậu kỳ toàn tập `ALL-201` Oracle GT `80.792` object: `POLY50 96,01%` [`Train-188: 96,11%`, `Val-13 Oracle: 93,83%`].)*
+
+## 7. Phụ lục: kiến trúc theo lớp
+
+`OpenStroke56` giữ nguyên `100%` mạng và `17.563.677` tham số của `OpenStroke54` ([OPENSTROKE54.md](OPENSTROKE54.md) mục 7); thay đổi duy nhất là hàm loss `object_completeness_loss` tính theo từng `oinst` GT trên cả `z0` lẫn `z_final`.
+
+### Luồng dữ liệu
+
+Xanh dương: mượn (pretrained ImageNet, BSD-3-Clause). Xanh lá: tự viết (kế thừa `OpenStroke54`). Cam: mới ở v56 (loss đủ cạnh theo object). Nét đứt: tín hiệu giám sát khi train.
+
+```mermaid
+flowchart TB
+  IN[/"Nét vector + đồ thị g3 / g5c1 + oinst (train)"/]
+  RN["ResNet18 (ImageNet)<br/>/4 /8 /16 /32 · 11,17M"]
+  TRUNK["Thân OpenStroke54 · 6,35M<br/>ImageBranchV51 + PTv3 U-Net + GATV51×4 + topo_diff + l1_ep_blk"]
+  Z0["Stage-1 head → z0"]
+  AFF["Layer1AffinityNet (11,5K, 64 loại + aff_bg_pairs)"]
+  REF["Layer1BeliefRefinerV52 (K=6, detach b_in khi train)"]
+  OC["object_completeness_loss (mới, 0 tham số)<br/>zmin = −τ·logsumexp(−z/τ) trên mỗi oinst ≥ 2 nét<br/>0,25·softplus(−zmin) lên cả z0 và z_final"]
+  OUT[/"z_final + EdgeHeadV48 + GroupClsHead"/]
+
+  IN --> RN & TRUNK & AFF
+  RN --> TRUNK --> Z0 --> REF --> OUT
+  AFF -. "a_ij" .-> REF
+  Z0 -. "0,25 × oc_loss(z0)" .-> OC
+  REF -. "0,25 × oc_loss(z_final)" .-> OC
+  IN -. "oinst GT" .-> OC
+
+  classDef borrowed fill:#dbeafe,stroke:#2563eb,color:#0f172a
+  classDef own fill:#dcfce7,stroke:#16a34a,color:#0f172a
+  classDef newv fill:#ffedd5,stroke:#ea580c,color:#0f172a
+  classDef io fill:#f1f5f9,stroke:#64748b,color:#0f172a
+  class RN borrowed
+  class TRUNK,Z0,AFF,REF own
+  class OC newv
+  class IN,OUT io
+```
+
+### Phần mới: loss đủ cạnh theo object (`object_completeness_loss`), 0 tham số
+
+| Khối | Lớp | Ra | Tham số |
+|---|---|---|---|
+| `object_completeness_loss` | Với mỗi `oinst` GT có `≥ 2` nét trong cửa sổ: `zmin = −τ · logsumexp(−z / τ)` (`τ = 0,5`), tính `mean(softplus(−zmin))` trọng số đều theo object, cộng `0,25` vào cả `z0` và `z_final` | scalar `oc_loss` | `0` |
+
+### Tổng hợp
+
+| Phần | Tham số | Tỉ lệ | Nguồn |
+|---|---|---|---|
+| Nhánh ảnh ResNet18 (`stem + layer2–4`) | `11,17M` (`11.166.912`) | `63,6 %` | mượn (ImageNet, BSD-3-Clause) |
+| Phần tự viết kế thừa (`OpenStroke54`) | `6,40M` (`6.396.765`) | `36,4 %` | tự viết (`openstroke54`) |
+| **Phần mới `OpenStroke56` (`object_completeness_loss`)** | **`0`** | **`0,0 %`** | tự viết |
+| **Tổng** | **`17,56M` (`17.563.677`)** | | `36,4 %` tự viết |

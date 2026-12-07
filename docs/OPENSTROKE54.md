@@ -42,6 +42,8 @@ Ký hiệu như `docs/OPENSTROKE52.md` và `docs/OPENSTROKE53.md`.
 - Mẫu âm sinh từ hình học tổng hợp, nhãn nền, không đọc nhãn val, không sửa GT. Đặc trưng lân cận tính lại như `neg_boxes`.
 - Chi phí: loss thêm một mặt nạ trên liên kết (rẻ). Mẫu âm thêm khoảng 10–70 shape mỗi cửa sổ khi bật. Chưa đo GPU.
 
+Sơ đồ và bảng từng lớp: mục 7 (cuối file).
+
 ## 4. Chỉ số kỳ vọng (ghi TRƯỚC khi train)
 
 Khởi tạo `E155/fold0/best.pt`, 15 epoch, `e13_v7_clean`, preset `openstroke54`. Đối chứng: E168 (v53, cùng công thức trừ hai thay đổi
@@ -123,3 +125,56 @@ theo luật vùng phẳng F288 trên điểm TTA ×8; OOD mù (`tools/eval_ood_h
 lọc khoảng 90 % nét thừa mà tiêu chí H189 đếm: 0875 object thừa E169 last @0,5 19 / 774 pt (E166 @0,7 9 / 446, E166 @0,5 17 / 719); PDF ghép 3 / 2.005 pt
 (2 / 1.336; 3 / 1.658); MB TH4 0 (E166 1); các trang khác 0. Recall object ngang nhau. H189 vẫn bác bỏ theo tiêu chí ghi trước (mức nét), nhưng ở mức
 sản phẩm E169 ≈ E166 trên bản vẽ lạ. Chọn theo TTA ×1 như app: ep13 @0,60, POLY 0,9089 (`product_deploy.pt`).
+
+- **Đối chiếu hậu kỳ mới nhất (ngưỡng công bằng, đủ Train-188 + Val-13 + OOD7):** Val13 LIVE **`E169 ep14 @0,80`** đạt `POLY50 91,34%` (`GT5 94,16%` / `VW8 89,26%`, `POLY75 90,06%`, `493 FP`, F2 nét raw `0,952`); `E169 best @0,65` đạt `POLY50 91,12%` (`F2 nét raw 0,959` @0,70). Trên OOD7 `@0,50`: `VME 57/51`, `PDF ghép R 0,446 (5 fp)`, nhưng `0875` vẫn nổ `20 fp` (`EAG 518 pt`). Mốc trần hậu kỳ toàn tập `ALL-201` Oracle GT (`80.792` object): `POLY50 96,01%` (`Train-188: 96,11%`, `Val-13 Oracle: 93,83%`).
+
+## 7. Phụ lục: kiến trúc theo lớp
+
+`OpenStroke54` giữ nguyên `100%` mạng và `17.563.677` tham số của `OpenStroke53` ([OPENSTROKE53.md](OPENSTROKE53.md) mục 7); thay đổi nằm ở bước tăng cường mẫu âm `inject_parking_rows` khi train và bổ sung cặp nền–nền có `z0 ≥ 0,5` trong `l1_affinity_loss(z0)`.
+
+### Luồng dữ liệu
+
+Xanh dương: mượn (pretrained ImageNet, BSD-3-Clause). Xanh lá: tự viết (kế thừa `OpenStroke53`). Cam: mới ở v54 (mẫu âm & loss liên kết). Nét đứt: tín hiệu giám sát khi train.
+
+```mermaid
+flowchart TB
+  IN[/"Nét vector + đồ thị g3 / g5c1"/]
+  PARK["inject_parking_rows (mới, chỉ train)<br/>neg_parking = 0,35 · 1–3 dãy ô đỗ xe<br/>+ cạnh T / chạm / thứ tự vẽ"]
+  RN["ResNet18 (ImageNet)<br/>/4 /8 /16 /32 · 11,17M"]
+  TRUNK["Thân OpenStroke53 · 6,35M<br/>ImageBranchV51 + PTv3 U-Net + GATV51×4 + topo_diff"]
+  Z0["Stage-1 head → z0"]
+  AFF["Layer1AffinityNet (11,5K, 64 loại)<br/>a_ij không confirmation bias"]
+  LOSS["l1_affinity_loss(z0) (mới, aff_bg_pairs)<br/>thêm cặp nền–nền có max(z0_i, z0_j) ≥ 0,5 → đích 0"]
+  REF["Layer1EndpointBlock + Layer1BeliefRefinerV52<br/>trên full links g5c1"]
+  OUT[/"z_final + EdgeHeadV48 + GroupClsHead"/]
+
+  IN --> PARK --> RN & TRUNK & AFF
+  RN --> TRUNK --> Z0 --> REF --> OUT
+  Z0 -. "lọc cặp nền–nền z0 ≥ 0,5" .-> LOSS
+  AFF -. "a_ij" .-> LOSS & REF
+
+  classDef borrowed fill:#dbeafe,stroke:#2563eb,color:#0f172a
+  classDef own fill:#dcfce7,stroke:#16a34a,color:#0f172a
+  classDef newv fill:#ffedd5,stroke:#ea580c,color:#0f172a
+  classDef io fill:#f1f5f9,stroke:#64748b,color:#0f172a
+  class RN borrowed
+  class TRUNK,Z0,AFF,REF own
+  class PARK,LOSS newv
+  class IN,OUT io
+```
+
+### Phần mới: chặn lan truyền nền và mẫu âm dãy ô đỗ xe, 0 tham số
+
+| Khối | Lớp | Ra | Tham số |
+|---|---|---|---|
+| `inject_parking_rows` (`data.py`) | Sinh `1–3` dãy ô đỗ xe tổng hợp (`4–12` vạch `25–120 pt`, góc `90°/60°/45°`, `60%` trùng style ống, `p = 0,35`), kèm cạnh chữ T / chạm / thứ tự vẽ, nhãn nền | `+10–70` shape/cửa sổ | `0` |
+| `l1_affinity_loss(z0)` (`aff_bg_pairs`) | Bổ sung cặp cạnh nền–nền có ít nhất 1 đầu đạt `z0 ≥ 0,5` vào tập mẫu âm đích `0` của BCE cân bằng cho `Layer1AffinityNet` | scalar loss | `0` |
+
+### Tổng hợp
+
+| Phần | Tham số | Tỉ lệ | Nguồn |
+|---|---|---|---|
+| Nhánh ảnh ResNet18 (`stem + layer2–4`) | `11,17M` (`11.166.912`) | `63,6 %` | mượn (ImageNet, BSD-3-Clause) |
+| Phần tự viết kế thừa (`OpenStroke53`) | `6,40M` (`6.396.765`) | `36,4 %` | tự viết (`openstroke53`) |
+| **Phần mới `OpenStroke54` (`aff_bg_pairs` + `neg_parking`)** | **`0`** | **`0,0 %`** | tự viết |
+| **Tổng** | **`17,56M` (`17.563.677`)** | | `36,4 %` tự viết |

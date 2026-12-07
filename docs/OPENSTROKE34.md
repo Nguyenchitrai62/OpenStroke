@@ -37,8 +37,10 @@ Tham khảo: GAT-CADNet (cạnh cùng instance trên đồ thị primitive), CAD
 
 - Hạt giống mảnh: nét đúng ở trang train; nét tầng 1 chọn (E122, p ≥ 0,75) ở trang val. Ứng viên = hạt giống + nét chạm đầu mút + mẫu âm cùng
   kiểu. Hai nét cắt chéo (X) không cắt nhau, không nối.
-- Đầu mảnh 64 chiều, 3 vòng; batch 4. Dataset `e12`: 3,25 triệu mảnh ứng viên, 528 nghìn mảnh ống.
+- Đầu mảnh `PieceHead` 64 chiều, 3 vòng (`74,5K` tham số, tổng mạng `17,28M`); batch 4. Dataset `e12`: 3,25 triệu mảnh ứng viên, 528 nghìn mảnh ống.
 - Chưa có suy luận hai lượt trong `Predictor` (tầng 1 → dựng mảnh → tầng 2).
+
+Sơ đồ và bảng từng lớp: mục 7 (cuối file).
 
 ## 4. Chỉ số kỳ vọng (ghi TRƯỚC khi train)
 
@@ -78,3 +80,94 @@ Object theo mảnh GT5 0,374 (epoch 1) / 0,545 (epoch 10).
   Cả ba phần (lớp, mảnh ống, cạnh) đều yếu; chỉnh ngưỡng chỉ thêm ≤ 0,03.
 - Với mảnh ống và cạnh đúng, VW8 0,875 vượt gom theo nét 0,694: biểu diễn mảnh đúng hướng, đầu mảnh hiện tại chưa đủ.
 - F196: trên E122, dùng cạnh âm khi gom nét tăng F2 object GT5 (không chấm lớp) 0,810 → 0,833 ([HVAC_SIGNED_GROUPING](HVAC_SIGNED_GROUPING.md)).
+
+## 7. Phụ lục: kiến trúc theo lớp
+
+Tầng 1 kế thừa toàn bộ [OPENSTROKE31](OPENSTROKE31.md) (`17,20M`: PTv3 U-Net + ResNet18-FPN `≤ 1536 px` + `2 × GraphAttention` + `EdgeHead`).
+Tầng 2 (`PieceHead`, `74,5K`) chạy trên tập mảnh ứng viên cắt từ nét cha (`openstroke/pieces.py`) cùng đồ thị mảnh (cạnh chạm + cạnh đối diện).
+
+### Luồng dữ liệu
+
+Xanh dương: mượn (pretrained ImageNet, BSD). Xanh lá: tự viết (tầng 1 kế thừa từ v28–v31). Cam: mới ở v34 (tầng 2 trên mảnh nét). Nét đứt: chỉ số đồ thị / đầu vào detach độ tin cậy tầng 1.
+
+```mermaid
+flowchart TB
+  IN[/"Nét của cửa sổ<br/>N × (47 đặc trưng + 16 điểm)"/]
+
+  EMB["ShapeEncoder<br/>N × 64 · 37,3K"]
+  G3["đồ thị nối nét g3<br/>8 loại cạnh + 4D"]
+
+  subgraph IMG["Nhánh ảnh ImageBranch · 11,47M"]
+    direction TB
+    R["vẽ lại ≤ 1536 px<br/>mực"]
+    RN["ResNet18<br/>/4 /8 /16 /32"]
+    FPN["FPN tới /4 · 128ch"]
+    SMP["lấy mẫu tại<br/>16 điểm / nét"]
+    R --> RN --> FPN --> SMP
+  end
+
+  UNET["PTv3 U-Net 5 tầng<br/>64→96→128→192→256→64 · 5,61M"]
+  GAT["2 × GraphAttention<br/>cạnh 4D · 68,7K"]
+
+  subgraph H_S1["Đầu ra tầng 1 (cấp nét)"]
+    direction TB
+    H1["đầu nét nhị phân<br/>64→64→1 · 4,4K"]
+    H2["EdgeHead<br/>cùng đối tượng · 13,6K"]
+  end
+
+  subgraph PIECE["Tầng 2: PieceHead · 74,5K (mới)"]
+    direction TB
+    CUT["cắt mảnh + đồ thị mảnh<br/>cạnh chạm + cạnh đối diện"]
+    PIN["nhúng mảnh 22D + nét cha 64D<br/>+ độ tin cậy tầng 1 (1D)"]
+    PMSG["3 vòng truyền tin có cổng<br/>đọc độ tin cậy tự cập nhật"]
+    POUT["đầu mảnh: ống (1) + 11 lớp<br/>+ cạnh mảnh cùng object (1)"]
+    CUT --> PIN --> PMSG --> POUT
+  end
+
+  OUT[/"xác suất nét + cạnh nét<br/>+ mảnh: ống / 11 lớp / cạnh mảnh"/]
+
+  IN --> EMB --> UNET
+  IN --> R
+  IN --> G3
+  IN --> CUT
+  SMP --> UNET
+  UNET --> GAT
+  G3 -.-> GAT & H2
+  GAT --> H1 & H2
+  GAT -. "đặc trưng nét cha 64D" .-> PIN
+  H1 -. "sigmoid(logit) detach" .-> PIN
+  H1 & H2 & POUT --> OUT
+
+  classDef borrowed fill:#dbeafe,stroke:#2563eb,color:#0f172a
+  classDef own fill:#dcfce7,stroke:#16a34a,color:#0f172a
+  classDef newv fill:#ffedd5,stroke:#ea580c,color:#0f172a
+  classDef io fill:#f1f5f9,stroke:#64748b,color:#0f172a
+  class RN borrowed
+  class EMB,G3,R,FPN,SMP,UNET,GAT,H1,H2 own
+  class CUT,PIN,PMSG,POUT newv
+  class IN,OUT io
+```
+
+### Phần mới: `PieceHead` (tầng 2 trên mảnh nét), 74,5K
+
+| Khối | Lớp | Ra | Tham số |
+|---|---|---|---|
+| `inp` | `Linear(22 → 64) → GELU → Linear(64 → 64)` trên 22 đặc trưng hình học mảnh | P × 64 | 5.632 |
+| `from_shape` + `conf_in` | `Linear(64 → 64)` từ đặc trưng nét cha + `Linear(1 → 64)` từ độ tin cậy tầng 1 (`sigmoid(logit.detach())`) | P × 64 | 4.288 |
+| `geo` | `Linear(4 → 64)` trên 4 đặc trưng cạnh mảnh (`cos 2Δθ`, `\|sin 2Δθ\|`, `log(1 + 100·d)/5`, cờ `facing`) | 2E_p × 64 | 320 |
+| `msg` + `gate` + `norm` (×3 vòng) | mỗi vòng: đầu vào `[z_i, z_j, g_e, c_j]` (`193` chiều) → `msg` (`193→64→64`) × `sigmoid(gate(193→1))`, trung bình theo bậc → `LayerNorm(64)`, cập nhật `c = sigmoid(fg(z))` cho vòng kế tiếp | P × 64 | 50.694 (`49.728 + 582 + 384`) |
+| `fg` + `cls` | `Linear(64 → 1)` (logit mảnh ống) + `Linear(64 → 11)` (`11` lớp `HVAC_CLASSES`) | P × 1, P × 11 | 780 (`65 + 715`) |
+| `link` | `LayerNorm(192) → Linear(192 → 64) → GELU → Linear(64 → 1)` trên `[z_i + z_j, \|z_i − z_j\|, g_e]` | E_p logit | 12.801 |
+
+### Tổng hợp
+
+| Phần | Tham số | Tỉ lệ | Nguồn |
+|---|---|---|---|
+| Nhánh ảnh ResNet18 (`stem` + `layer2–4`) | 11,17M | 64,6 % | mượn (ImageNet, BSD) |
+| FPN + chiếu lấy mẫu 16 điểm (`ImageBranch`) | 0,30M | 1,8 % | tự viết (v28) |
+| Thân PTv3 U-Net + `ShapeEncoder` + đầu nét nhị phân | 5,65M | 32,7 % | tự viết (v28) |
+| `2 × GraphAttention` + `EdgeHead` (tầng 1) | 82,3K | 0,5 % | tự viết (v30–v31) |
+| **`PieceHead` (mới, tầng 2)** | **74,5K** | **0,4 %** | tự viết (v34) |
+| **Tổng** (`pretrain=False`) | **17,28M** (`17.275.133`) | | 35,4 % tự viết |
+
+Ghi chú: khi nạp từ checkpoint có nhánh tiền huấn luyện (`pretrain=True`), cộng thêm `mask_token` + `recon` (`7,4K`, tổng `17,28M`). Loss tầng 2 (`piece_loss`): BCE mảnh ống trọng số `(L+1)^0,5` + `0,5` CE lớp (chỉ trang GT) + `0,5` loss cạnh mảnh cân bằng theo nhóm cặp.

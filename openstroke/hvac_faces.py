@@ -4322,7 +4322,10 @@ def faces_first_hybrid(
                     h = int(h)
                     if h in idx_set or fnames[h] == "none" or float(fscore[h]) < conf:
                         continue
-                    if u.intersection(faces[h]).area >= 0.50 * faces[h].area:
+                    ia_uh = u.intersection(faces[h]).area
+                    if (ia_uh >= 0.50 * faces[h].area
+                            or (fnames[h] == OBJ8_CLASSES[k_c] and float(fscore[h]) >= 0.80
+                                and ia_uh >= 0.70 * u.area)):
                         swallows_ext = True
                         break
                 if swallows_ext:
@@ -4587,17 +4590,30 @@ def faces_first_hybrid(
                         and bsh >= 0.45):
                     drop_ov.add(s_i)
                     continue
-                # F264 (v18): Strict 3-wall-shared cross-item end-stub duplicate inside a larger coaxial Duct
-                # (same width within 10%, collinear axes |dot|>=0.96, >=72% perimeter on L's walls, lower score ->
-                # drop S even when L's adjacent ducts touch S's end flange!). Verified (4 FP, 0 TP) on 2D & (0,0) on GT20-Tr.
-                if (sn_s == "Duct" and str(ol_d.get("shape_name") or "") == "Duct"
-                        and int(os_d.get("item", -1)) < 0 and sc_s < sc_l
-                        and _ia >= 0.85 * float(p_areas[s_i]) and bsh >= 0.72):
-                    _, ss_s, ax_s = _mrr_axes(primary_polys[s_i])
-                    _, ss_l, ax_l = _mrr_axes(primary_polys[l_i])
-                    if 0.90 <= ss_s / max(ss_l, 1e-6) <= 1.10 and abs(float(ax_s @ ax_l)) >= 0.96:
-                        drop_ov.add(s_i)
-                        continue
+                # F264 (v18) / F274: Coaxial same-width nested sub-Duct duplicate inside a larger straight rectangular Duct
+                # (covers both cross-item AND single-item CAD hatch/fire-rated sub-boxes like C3-CH01 & doc000191).
+                # Projects S onto L's cross-sectional normal perp_l so stubby/near-square half-ducts whose MRR long axis
+                # flips 90 deg are handled identically, while strictly preserving perpendicular crossing ducts (bsh <= 0.26),
+                # interior square risers (bsh <= 0.50), different-width stacked ducts, and closed-item ducts inside
+                # cross-item merged faces (item_s >= 0 and item_l < 0).
+                if (sn_s == "Duct" and ol_nm == "Duct"
+                        and crn_s == 4 and _ia >= 0.85 * float(p_areas[s_i]) and bsh >= 0.72
+                        and (int(os_d.get("item", -1)) < 0 or int(ol_d.get("item", -1)) >= 0)
+                        and (sc_s < sc_l or (sc_l >= 0.85 and int(ol_d.get("item", -1)) >= 0))):
+                    if l_i not in crn_cache:
+                        crn_cache[l_i] = _corners(primary_polys[l_i])
+                    if crn_cache[l_i] == 4:
+                        ll_s, ss_s, ax_s = _mrr_axes(primary_polys[s_i])
+                        ll_l, ss_l, ax_l = _mrr_axes(primary_polys[l_i])
+                        rf_s = float(p_areas[s_i]) / max(ll_s * ss_s, 1e-9)
+                        rf_l = float(p_areas[l_i]) / max(ll_l * ss_l, 1e-9)
+                        if rf_s >= 0.90 and rf_l >= 0.92:
+                            perp_l = np.array([-ax_l[1], ax_l[0]])
+                            w_perp_s = float(np.ptp(np.asarray(primary_polys[s_i].exterior.coords) @ perp_l))
+                            ax_align = max(abs(float(ax_s @ ax_l)), abs(float(ax_s @ perp_l)))
+                            if 0.90 <= w_perp_s / max(ss_l, 1e-6) <= 1.10 and ax_align >= 0.96:
+                                drop_ov.add(s_i)
+                                continue
                 other_nbs = [k for k in nb_p[s_i] if k != l_i and k not in drop_ov]
                 # Count neighbours strictly OUTSIDE L (a real stacked/crossing route exits L; interior dampers/sub-boxes do not!)
                 ext_nb = sum(
@@ -4612,6 +4628,15 @@ def faces_first_hybrid(
                 if not other_nbs and ar_sl < 0.40 and sn_s not in ("Chân rẽ vuông tròn", "Elbow") and sc_s < 0.72:
                     drop_ov.add(s_i)
                     continue
+                # F274: Strictly contained isolated interior Duct/grille sub-box inside a clean rectangular Duct
+                # (zero other neighbours anywhere -> cannot belong to a crossing route).
+                if (not other_nbs and sn_s == "Duct" and ol_nm == "Duct"
+                        and _ia >= 0.95 * float(p_areas[s_i]) and sc_s < sc_l):
+                    if l_i not in crn_cache:
+                        crn_cache[l_i] = _corners(primary_polys[l_i])
+                    if crn_cache[l_i] == 4 and (sc_s < 0.65 or (iou >= 0.50 and bsh >= 0.50)):
+                        drop_ov.add(s_i)
+                        continue
                 if (not is_rule_s) and ar_sl < 0.35 and sn_s != "Chân rẽ vuông tròn" and sc_s < 0.58 and sc_l >= sc_s + 0.08:
                     drop_ov.add(s_i)
                     continue
@@ -5769,6 +5794,11 @@ _MG_MAX_LENGTH_SHARE_PAT = 0.85
 _MG_MAX_LENGTH_SHARE_FILL = 0.75
 _MG_MAX_LENGTH_SHARE = 0.60
 _MG_RIGHT_TOL_DEG = 5.0
+_MG_MIN_ACROSS_WIDE_PT = 1.8
+_MG_MIN_ACROSS_WIDE_SHARE = 0.08
+_MG_MAX_ASPECT_WIDE = 5.5
+_MG_MAX_CENTRE_OFFSET_WIDE = 0.38
+_MG_MAX_EDGE_OFFSET_WIDE = 0.46
 
 
 def _mg_rect_sides(corners) -> tuple[float, float, tuple[float, float]]:
@@ -5806,6 +5836,103 @@ def _mg_is_right_rect(poly) -> bool:
     return True
 
 
+def _mg_has_louver_grid(
+    in_segs: np.ndarray,
+    fp,
+    d_ax: tuple[float, float],
+    d_norm: tuple[float, float],
+    along: float,
+    across: float,
+) -> bool:
+    """True when the interior core of ``fp`` contains a genuine axis-aligned louver / egg-crate grid.
+
+    Excludes concentric double-border rims (keeping only strokes strictly inside the middle 72% across / 84%
+    along the box) so double-bordered duct riser/drop symbols with diagonal folds, damper blade circles,
+    and passing pipes are rejected while real longitudinal/egg-crate grilles on wide ducts pass cleanly.
+    """
+    import shapely
+
+    gi = fp.buffer(-0.15, quad_segs=2)
+    if gi.is_empty or not len(in_segs):
+        return False
+    lines = shapely.linestrings(in_segs.reshape(-1, 2, 2))
+    hits = shapely.intersects(lines, gi)
+    if not hits.any():
+        return False
+    inters = shapely.intersection(lines[hits], gi)
+    perim = max(float(fp.exterior.length), 1e-6)
+    cen = fp.centroid
+    ax_x, ax_y = d_ax
+    nm_x, nm_y = d_norm
+    c_ax = float(cen.x * ax_x + cen.y * ax_y)
+    c_nm = float(cen.x * nm_x + cen.y * nm_y)
+
+    tot_len = 0.0
+    all_axis_len = 0.0
+    core_axis_len = 0.0
+    ax_tracks: dict[int, float] = {}
+    nm_tracks: dict[int, float] = {}
+
+    for g in inters:
+        if g.is_empty:
+            continue
+        for part in shapely.get_parts(g):
+            if part.geom_type != "LineString":
+                continue
+            coords = np.asarray(part.coords, dtype=np.float64)
+            if len(coords) < 2:
+                continue
+            dv = coords[1:] - coords[:-1]
+            dl = np.hypot(dv[:, 0], dv[:, 1])
+            ok = dl > 0.05
+            if not ok.any():
+                continue
+            dv, dl = dv[ok], dl[ok]
+            mid = 0.5 * (coords[:-1][ok] + coords[1:][ok])
+            ux, uy = dv[:, 0] / dl, dv[:, 1] / dl
+            tot_len += float(dl.sum())
+
+            par_ax = np.abs(ux * ax_x + uy * ax_y) >= 0.98
+            par_nm = np.abs(ux * nm_x + uy * nm_y) >= 0.98
+            if par_ax.any():
+                all_axis_len += float(dl[par_ax].sum())
+                core_ax = par_ax & (np.abs((mid[:, 0] * nm_x + mid[:, 1] * nm_y) - c_nm) <= 0.36 * across)
+                if core_ax.any():
+                    core_axis_len += float(dl[core_ax].sum())
+                    offs = np.round((mid[core_ax, 0] * nm_x + mid[core_ax, 1] * nm_y) / 0.15).astype(np.int64)
+                    for bk, lv in zip(offs.tolist(), dl[core_ax].tolist()):
+                        ax_tracks[bk] = ax_tracks.get(bk, 0.0) + lv
+            if par_nm.any():
+                all_axis_len += float(dl[par_nm].sum())
+                core_nm = par_nm & (np.abs((mid[:, 0] * ax_x + mid[:, 1] * ax_y) - c_ax) <= 0.42 * along)
+                if core_nm.any():
+                    core_axis_len += float(dl[core_nm].sum())
+                    offs = np.round((mid[core_nm, 0] * ax_x + mid[core_nm, 1] * ax_y) / 0.15).astype(np.int64)
+                    for bk, lv in zip(offs.tolist(), dl[core_nm].tolist()):
+                        nm_tracks[bk] = nm_tracks.get(bk, 0.0) + lv
+
+    if tot_len <= 1e-6 or core_axis_len < 0.85 * perim or all_axis_len < 0.65 * tot_len:
+        return False
+
+    def _count_bars(tracks: dict[int, float], span: float) -> int:
+        if not tracks or span <= 1e-6:
+            return 0
+        keys = sorted(tracks)
+        bars: list[float] = []
+        ck, cl = keys[0], tracks[keys[0]]
+        for k in keys[1:]:
+            if k <= ck + 1:
+                cl += tracks[k]
+                ck = k
+            else:
+                bars.append(cl)
+                ck, cl = k, tracks[k]
+        bars.append(cl)
+        return sum(1 for lv in bars if lv >= 0.55 * span)
+
+    return _count_bars(ax_tracks, along) >= 2 or _count_bars(nm_tracks, across) >= 4
+
+
 def detect_inner_mieng_gio(
     objects: list[dict],
     segs,
@@ -5817,13 +5944,15 @@ def detect_inner_mieng_gio(
 
     Runs on raw CAD vector segments without requiring PDF layer names:
       - Polygonizes segments strictly inside each valid ``Duct`` (both raw faces and dissolved multi-face
-        unions so louver-divided grilles remain whole).
-      - Applies exact dimensional containment tolerances inside the host ``Duct``
-        (long >= 3 pt, across 15%-80% of duct width, along >= 1.2x across & <= min(2.5x width, 60% length),
-        centreline offset <= 10% width).
+        unions so louver-divided grilles remain whole), recovering flow axis on short-wide trunk sections
+        from connected inline neighbors.
+      - Applies exact dimensional containment tolerances inside the host ``Duct`` (standard centered window
+        plus a strict interior-core louver-grid branch for fixed-size grilles inside wider/eccentric-reducer
+        trunks).
       - Anti-FP guards: (1) >= 75% of candidate perimeter must come from segments contained inside the
         box's 0.6 pt buffer (rejects pass-through EI60 hatch/pipe cells), (2) requires >= 1 interior stroke,
-        filled style, or single-item 4-segment closed box, and (3) skips any box covering a dimension label.
+        filled style, or single-item 4-segment closed box (and axis-aligned core louver bars in the wide-duct
+        branch), and (3) skips any box covering a dimension label.
     """
     import shapely
     from shapely.geometry import Point, Polygon
@@ -5831,6 +5960,17 @@ def detect_inner_mieng_gio(
 
     if not objects or not len(segs.seg):
         return []
+
+    non_mg: list[tuple[int, str, Polygon]] = []
+    for oi, o in enumerate(objects):
+        nm_o = str(o.get("shape_name") or "").strip()
+        if nm_o == "Miệng gió" or len(o.get("vertices") or []) < 3:
+            continue
+        pg = _as_poly(Polygon(np.asarray(o["vertices"], dtype=np.float64)).buffer(0))
+        if not pg.is_empty and pg.area > 0.0:
+            non_mg.append((oi, nm_o, pg))
+    nm_arr = np.asarray([x[2] for x in non_mg], dtype=object) if non_mg else np.empty(0, dtype=object)
+    nm_tr = shapely.STRtree(nm_arr) if len(nm_arr) else None
 
     ducts = []
     for di, o in enumerate(objects):
@@ -5849,6 +5989,33 @@ def detect_inner_mieng_gio(
         if d_wid <= 0.0 or d_len <= 0.0:
             continue
         d_norm = (-d_ax[1], d_ax[0])
+        # Short-wide duct flow-axis recovery: when a wide trunk section is shorter than its width
+        # (d_len <= 1.5*d_wid) and connected inline fittings sit exclusively across its MRR long edges,
+        # the true airflow axis is d_norm and the true duct width is d_len.
+        if nm_tr is not None and d_len <= 1.5 * d_wid:
+            nb_norm_end = 0
+            nb_ax_end = 0
+            d_buf = p.buffer(0.8, quad_segs=2)
+            for h in nm_tr.query(d_buf, predicate="intersects"):
+                oi, onm, op = non_mg[int(h)]
+                if oi == di or "Chân rẽ" in onm:
+                    continue
+                if p.intersection(op).area >= 0.15 * min(p.area, op.area):
+                    continue
+                inter_b = p.exterior.intersection(op.buffer(0.6, quad_segs=2))
+                if inter_b.is_empty or inter_b.length < 0.45 * d_wid:
+                    continue
+                pts_i = shapely.get_coordinates(inter_b)
+                if len(pts_i) >= 2:
+                    span_ax = float(np.ptp(pts_i[:, 0] * d_ax[0] + pts_i[:, 1] * d_ax[1]))
+                    span_nm = float(np.ptp(pts_i[:, 0] * d_norm[0] + pts_i[:, 1] * d_norm[1]))
+                    if span_nm >= 0.55 * d_wid and span_nm > 1.5 * span_ax:
+                        nb_norm_end += 1
+                    elif span_ax >= 0.55 * d_len and span_ax > 1.5 * span_nm:
+                        nb_ax_end += 1
+            if nb_ax_end >= 2 and nb_norm_end == 0:
+                d_len, d_wid = d_wid, d_len
+                d_ax, d_norm = d_norm, (-d_ax[0], -d_ax[1])
         ctr = p.minimum_rotated_rectangle.centroid
         ducts.append((di, o, p, p.bounds, d_len, d_wid, d_ax, d_norm, float(ctr.x * d_norm[0] + ctr.y * d_norm[1])))
 
@@ -5904,7 +6071,8 @@ def detect_inner_mieng_gio(
 
     lbl_pts = [Point(float(pt[0]), float(pt[1])) for pt in (size_labels or ())]
 
-    out_dampers: list[dict] = []
+    std_dampers: list[tuple[Polygon, dict]] = []
+    wide_dampers: list[tuple[Polygon, dict]] = []
     for idx_d, (orig_di, o_rec, d_poly, d_b, d_len, d_wid, d_ax, d_norm, d_coff) in enumerate(ducts):
         ib = ibs[idx_d]
         if ib.is_empty:
@@ -5918,6 +6086,7 @@ def detect_inner_mieng_gio(
         if len(in_idx) < 4:
             continue
         in_lines = seg_lines[in_idx]
+        in_segs = seg_k[in_idx]
         in_owners = own_k[in_idx]
 
         raw_faces = list(polygonize(in_lines))
@@ -5931,7 +6100,7 @@ def detect_inner_mieng_gio(
                 if part.geom_type == "Polygon" and part.area > 0.5:
                     merged_parts.append(Polygon(part.exterior))
 
-        accepted_local: list[tuple[Polygon, list[tuple[float, float]]]] = []
+        accepted_local: list[tuple[Polygon, list[tuple[float, float]], bool]] = []
         seen_boxes: list[Polygon] = []
         for fp in raw_faces + u_faces + merged_parts:
             if not fp.is_valid or fp.area <= 0.5:
@@ -5950,15 +6119,25 @@ def detect_inner_mieng_gio(
             along_vals = [pt[0] * d_ax[0] + pt[1] * d_ax[1] for pt in mrr]
             across = max(across_vals) - min(across_vals)
             along = max(along_vals) - min(along_vals)
-            if not (_MG_MIN_ACROSS_SHARE * d_wid <= across <= _MG_MAX_ACROSS_SHARE * d_wid):
-                continue
-            if not (_MG_MIN_ALONG_RATIO_PAT * across <= along <= min(_MG_MAX_ALONG_WIDTHS * d_wid, _MG_MAX_LENGTH_SHARE_PAT * d_len)):
-                continue
             if fp.area > 0.88 * d_poly.area:
                 continue
             cen = fp.centroid
             coff = abs(float(cen.x * d_norm[0] + cen.y * d_norm[1]) - d_coff)
-            if coff > _MG_MAX_CENTRE_OFFSET_SHARE * d_wid:
+
+            in_std_window = (
+                _MG_MIN_ACROSS_SHARE * d_wid <= across <= _MG_MAX_ACROSS_SHARE * d_wid
+                and _MG_MIN_ALONG_RATIO_PAT * across <= along <= min(_MG_MAX_ALONG_WIDTHS * d_wid, _MG_MAX_LENGTH_SHARE_PAT * d_len)
+                and coff <= _MG_MAX_CENTRE_OFFSET_SHARE * d_wid
+            )
+            in_wide_louver = (
+                not in_std_window
+                and across >= _MG_MIN_ACROSS_WIDE_PT
+                and _MG_MIN_ACROSS_WIDE_SHARE * d_wid <= across <= 0.80 * d_wid
+                and _MG_MIN_ALONG_RATIO * across <= along <= min(_MG_MAX_ASPECT_WIDE * across, _MG_MAX_ALONG_WIDTHS * d_wid, _MG_MAX_LENGTH_SHARE_PAT * d_len)
+                and coff <= _MG_MAX_CENTRE_OFFSET_WIDE * d_wid
+                and coff + 0.5 * across <= _MG_MAX_EDGE_OFFSET_WIDE * d_wid
+            )
+            if not (in_std_window or in_wide_louver):
                 continue
             if not d_cov_check(d_poly, fp):
                 continue
@@ -5980,14 +6159,16 @@ def detect_inner_mieng_gio(
             if own_cov_len < 0.75 * perim:
                 continue
             is_baseline_mg = (
-                across <= 0.80 * d_wid
+                in_std_window
+                and across <= 0.80 * d_wid
                 and _MG_MIN_ALONG_RATIO * across <= along <= min(_MG_MAX_ALONG_WIDTHS * d_wid, _MG_MAX_LENGTH_SHARE * d_len)
                 and coff <= _MG_MAX_CENTRE_OFFSET_SHARE_EMPTY * d_wid
             )
-            # Tiled floor-hatch / checkerboard grid guard for newly relaxed square/wide/short-duct grilles:
-            # preserves 100% of baseline longitudinal grilles while rejecting continuous floor-tile hatch grids
-            # (tiled edge-to-edge against comparable-area adjacent cells or crossed by >= 6 protruding grid lines).
-            if not is_baseline_mg:
+            is_centered_wide = in_wide_louver and coff <= _MG_MAX_CENTRE_OFFSET_SHARE_EMPTY * d_wid
+            # Tiled floor-hatch / checkerboard grid guard for newly relaxed square/wide/off-center grilles:
+            # preserves 100% of baseline longitudinal grilles and centered wide grilles inside fire-rated hatch,
+            # while rejecting continuous floor-tile hatch grids (tiled edge-to-edge or crossed by >= 6 protruding lines).
+            if not (is_baseline_mg or is_centered_wide):
                 if u_faces_tr is not None:
                     ext_sh = 0.0
                     for h_u in u_faces_tr.query(ext_buf, predicate="intersects"):
@@ -5996,6 +6177,7 @@ def detect_inner_mieng_gio(
                             ext_sh += float(uf_o.exterior.intersection(ext_buf).length)
                     if ext_sh >= 0.35 * perim:
                         continue
+            if not is_baseline_mg:
                 all_on_ext = shapely.intersects(cand_l, ext_buf)
                 if all_on_ext.any():
                     sub_all = cand_l[all_on_ext]
@@ -6005,8 +6187,7 @@ def detect_inner_mieng_gio(
                         if int((out_lens >= 2.0).sum()) >= 6:
                             continue
             # Interior pattern OR filled OR single-item 4-seg box guard (rejects blank 4-line splices).
-            # Square/wide/short-duct grilles require genuine interior pattern (egg-crate grid / X-diffuser / louvers)
-            # or visible fill, whereas blank empty single4 boxes keep strict longitudinal bounds.
+            # Wide-duct / eccentric-reducer grilles additionally require an axis-aligned interior louver grid.
             gi = fp.buffer(-0.15, quad_segs=2)
             has_pattern = False
             if not gi.is_empty:
@@ -6015,7 +6196,12 @@ def detect_inner_mieng_gio(
                     inter_l = shapely.length(shapely.intersection(in_lines[in_hits], gi))
                     if float(inter_l.max()) > 0.15:
                         has_pattern = True
-            if has_pattern:
+            if in_wide_louver:
+                if not has_pattern or fp.area > 0.85 * d_poly.area:
+                    continue
+                if not _mg_has_louver_grid(in_segs, fp, d_ax, d_norm, along, across):
+                    continue
+            elif has_pattern:
                 if fp.area > 0.85 * d_poly.area:
                     continue
             else:
@@ -6038,23 +6224,37 @@ def detect_inner_mieng_gio(
             if any(sb.buffer(0.05).covers(fp) and fp.area / max(sb.area, 1e-6) >= 0.98 for sb in seen_boxes):
                 continue
             seen_boxes.append(fp)
-            accepted_local.append((fp, mrr))
+            accepted_local.append((fp, mrr, in_wide_louver))
 
         if not accepted_local:
             continue
         accepted_local.sort(key=lambda item: -item[0].area)
-        kept_local: list[tuple[Polygon, list[tuple[float, float]]]] = []
-        for fp, mrr in accepted_local:
-            if any(k[0].buffer(0.05).covers(fp) for k in kept_local):
+        kept_local: list[tuple[Polygon, list[tuple[float, float]], bool]] = []
+        for item in accepted_local:
+            if any(k[0].buffer(0.05).covers(item[0]) for k in kept_local):
                 continue
-            kept_local.append((fp, mrr))
+            kept_local.append(item)
 
-        for _, mrr in kept_local:
-            out_dampers.append({
+        for fp, mrr, is_wide in kept_local:
+            rec = {
                 "shape_name": "Miệng gió",
                 "vertices": [[round(x, 2), round(y, 2)] for x, y in mrr],
                 "refined": "inner_mieng_gio",
-            })
+            }
+            if is_wide:
+                wide_dampers.append((fp, rec))
+            else:
+                std_dampers.append((fp, rec))
+
+    out_dampers = [rec for _, rec in std_dampers]
+    # Suppress wide-louver duplicates already covered by a crossing narrower duct (or another wide-louver grille)
+    if wide_dampers:
+        kept_p = [fp for fp, _ in std_dampers]
+        for fp, rec in sorted(wide_dampers, key=lambda item: -item[0].area):
+            if any(kp.buffer(0.05).covers(fp) or (kp.intersects(fp) and kp.intersection(fp).area >= 0.50 * min(kp.area, fp.area)) for kp in kept_p):
+                continue
+            kept_p.append(fp)
+            out_dampers.append(rec)
 
     return out_dampers
 

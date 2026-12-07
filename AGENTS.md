@@ -1,6 +1,14 @@
 # AGENTS.md: OpenStroke - model phân loại nét vector cho mạng ống MEP
 
-## 0. Quy tắc ưu tiên mới nhất — user 2026-11-11, v15 trên GT hiện có
+## 0. Quy tắc ưu tiên mới nhất — user 2026-11-11 .. 2026-12-07
+
+### Quy tắc cố định bắt buộc (user chốt 2026-12-07 — không được bỏ qua)
+
+1. **Quy tắc báo cáo độ chính xác (2026-12-07):** Độ chính xác nét (raw model) chấm trên Val/OOD; **độ chính xác object cuối sau hậu kì BẮT BUỘC tính và báo đủ trên toàn bộ Train (`188` trang) + Val (`13` trang) + OOD** (tách rõ từng nhóm `Train-188` [`GT-Train 20p` / `VW-Train 168p`], `Val-13` [`GT-Val 5p` / `VW-Val 8p`], và `OOD`, **không bao giờ chỉ báo riêng 13 trang Val**).
+2. **Quy tắc thẻ nghiên cứu chuẩn OpenOBB (2026-12-07):** Mọi thẻ `docs/OPENSTROKE<N>.md` mới BẮT BUỘC theo đúng **7 mục chuẩn** giống `OpenOBB/docs/OPENOBB24.md` (`1. Bằng chứng`, `2. Bài học → cơ chế → kỳ vọng → điều chứng minh sai`, `3. Chi tiết`, `4. Chỉ số kỳ vọng (ghi TRƯỚC khi train)`, `5. Lệnh`, `6. Kết quả thật`, `7. Phụ lục: kiến trúc theo lớp`), **luôn có `## 7. Phụ lục: kiến trúc theo lớp` gồm biểu đồ Mermaid `flowchart TB` 4 màu chuẩn (`borrowed` / `own` / `newv` / `io`), bảng từng khối mới (`Khối | Lớp | Ra | Tham số`) và bảng tổng hợp tham số (`Phần | Tham số | Tỉ lệ | Nguồn`)**. Xem khuôn mẫu tại `docs/RESEARCH_CARD_TEMPLATE.md`.
+3. **Quy tắc đồng bộ GitHub + GitLab (2026-12-07):** **Không chạy `git push origin main` lẻ**; mọi lần push `OpenStroke` bắt buộc đi qua `py -3.12 tools/push_all.py` (đã khóa bằng `.git/hooks/pre-push`) để GitHub (`OpenStroke`) và GitLab (`HicasStroke`) luôn cùng version và đồng bộ sạch không lọt tên nghiên cứu (`LEAK`).
+
+### Các quy tắc nền trước đó (user 2026-11-11 .. 2026-12-01)
 
 Các quy tắc dưới đây thay thế những hạn chế cũ mâu thuẫn ở mục 3/4 và các thẻ version trước. Gợi ý của user để tham khảo; agent tự nghiên cứu, không hỏi lại các quyền đã cấp.
 

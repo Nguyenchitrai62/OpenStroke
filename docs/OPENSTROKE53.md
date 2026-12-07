@@ -60,6 +60,8 @@ Ký hiệu như `docs/OPENSTROKE52.md`: Val13, object thiếu cạnh, POLY (F2 p
   - Chưa có số GPU.
 - Không đổi: thân, nhánh ảnh, công thức train, augmentation, nhãn, split.
 
+Sơ đồ và bảng từng lớp: mục 7 (cuối file).
+
 ## 4. Chỉ số kỳ vọng (ghi TRƯỚC khi train)
 
 Khởi tạo `E155/fold0/best.pt`, **15 epoch** (cùng E166), `e13_v7_clean`, preset `openstroke53`. Chọn epoch và ngưỡng theo giao thức F288
@@ -154,20 +156,56 @@ và E167 (v52, 10 epoch). Val13; POLY = F2 polygon sau hậu kỳ (`faces_first_
 - Object Viewer thấp hơn E166 0,02–0,03 (mx) và 0,01–0,02 (6cls), ngang E167: phần thay đổi chung của v52 / v53 (kênh khe đầu nét, che nét ngắn) có thể làm giảm P object trên trang Viewer. Chưa kết luận khi chưa có số cuối run.
 - Tốc độ 1,5–1,6 s / bước, khoảng 5,2 phút / epoch (E166 2,5 s / bước, 8,5 phút), bộ nhớ 39–55 GB.
 - Tiêu chí H188 (object thiếu cạnh, POLY chọn theo hậu kỳ, nét thừa OOD) chỉ đo được khi có thư mục run: `tools/select_by_product.py`, probe object thiếu cạnh, `tools/eval_ood_hvac.py`.
+- **Đối chiếu hậu kỳ mới nhất (ngưỡng công bằng, đủ Train-188 + Val-13):** `E168 @0,50` đạt Val13 LIVE **`POLY50 91,10%`** (`GT5 93,78%` / `VW8 89,12%`, `POLY75 89,81%`, `635 FP`, F2 nét raw `0,953`); mốc trần hậu kỳ toàn tập `ALL-201` Oracle GT (`80.792` object): `POLY50 96,01%` (`Train-188: 96,11%`, `Val-13 Oracle: 93,83%`).
 
-## 7. Phụ lục: kiến trúc
+## 7. Phụ lục: kiến trúc theo lớp
+
+Thân PTv3 U-Net, nhánh ảnh `ImageBranchV51`, `GraphAttentionV51 × 4`, `StyleGlobal`, `CompBridge`, `EdgeGatedDiffusion`, đầu cạnh/cụm giữ nguyên đồ thị `g3` của `OpenStroke52` ([OPENSTROKE52.md](OPENSTROKE52.md)). Khác biệt là mở rộng đồ thị `g5c1` riêng cho các khối cứu nét và mở rộng bảng nhúng loại liên kết trong `Layer1AffinityNet` (`+448` tham số).
+
+### Luồng dữ liệu
+
+Xanh dương: mượn (pretrained ImageNet, BSD-3-Clause). Xanh lá: tự viết (kế thừa `OpenStroke52`). Cam: mới ở v53. Nét đứt: phân luồng đồ thị `g3` vs `g5c1`.
 
 ```mermaid
-flowchart LR
-  P[/"trang vector (shape, seqno)"/] --> G3["đồ thị g3 (0,5 pt): bit 1 / 2 / 4"]
-  P --> C["chạm 2,5 pt: bit 16"]
-  P --> D["thứ tự vẽ ±2: bit 32"]
-  G3 --> T["thân: GAT ×4, topo_diff, đặc trưng topo, đầu cạnh (trunk_emask: chỉ bit g3)"]
-  G3 --> R
-  C --> R["khối cứu nét v51 / v52: endpoint block, mạng liên kết (64 loại), refiner (flat_links full)"]
-  D --> R
-  T --> Z0["z0"] --> R --> OUT[/"logit cuối"/]
-  style C fill:#f9d29d
-  style D fill:#f9d29d
-  style R fill:#f9d29d
+flowchart TB
+  IN[/"Trang vector (47D + 16 điểm + seqno)"/]
+  RN["ResNet18 (ImageNet)<br/>/4 /8 /16 /32 · 11,17M"]
+  G3["Đồ thị g3 (0,5 pt)<br/>bit 1 / 2 / 4 (kế thừa)"]
+  G5C1["Đồ thị mở rộng g5c1 (mới, *.graph.g5c1.npz)<br/>+ bit 16 chạm 2,5 pt + bit 32 thứ tự vẽ ±2"]
+  TRUNK["Thân OpenStroke52 · 6,35M<br/>ImageBranchV51 + PTv3 U-Net + GATV51×4 + topo_diff<br/>(trunk_emask lọc về chỉ bit g3)"]
+  Z0["Stage-1 head → z0"]
+  RESC["Khối cứu nét trên flat_links(full=True) (mới)<br/>Layer1EndpointBlock + Layer1AffinityNet (kind_emb 64×8, +448)<br/>+ Layer1BeliefRefinerV52"]
+  OUT[/"z_final + EdgeHeadV48 + GroupClsHead"/]
+
+  IN --> RN & G3 & G5C1 & TRUNK
+  RN --> TRUNK --> Z0 --> RESC --> OUT
+  G3 -. "TRUNK_KIND_MASK = 15" .-> TRUNK
+  G3 --> G5C1
+  G5C1 -. "full links (64 tổ hợp bit)" .-> RESC
+
+  classDef borrowed fill:#dbeafe,stroke:#2563eb,color:#0f172a
+  classDef own fill:#dcfce7,stroke:#16a34a,color:#0f172a
+  classDef newv fill:#ffedd5,stroke:#ea580c,color:#0f172a
+  classDef io fill:#f1f5f9,stroke:#64748b,color:#0f172a
+  class RN borrowed
+  class G3,TRUNK,Z0 own
+  class G5C1,RESC newv
+  class IN,OUT io
 ```
+
+### Phần mới: đồ thị tiếp xúc + thứ tự vẽ cho khối cứu nét, +448 tham số
+
+| Khối | Lớp | Ra | Tham số |
+|---|---|---|---|
+| `contact_edges` + `draw_order_edges` (`graph.py`) | Dựng cạnh chạm `≤ 2,5 pt` (bit 16, bỏ hub > 32 đoạn) và thứ tự vẽ `±2` theo `seqno` (bit 32), lưu cache `*.graph.g5c1.npz` | `E_full` cạnh | `0` |
+| `trunk_emask` / `_rescue_inputs` | Giữ `TRUNK_KIND_MASK = 15` cho thân/GAT/topo; cấp `flat_links(full=True)` cho `l1_ep_blk`, `l1_aff`, `belief_refiner` | `links_trunk`, `links_full` | `0` |
+| `l1_aff.kind_emb` | Mở rộng `Embedding(8, 8)` (`64`) → `Embedding(64, 8)` (`512`, khởi tạo nhỏ cho tổ hợp bit mới) | `E_full × 8` | **`+448`** *(tổng `l1_aff`: `11.533`)* |
+
+### Tổng hợp
+
+| Phần | Tham số | Tỉ lệ | Nguồn |
+|---|---|---|---|
+| Nhánh ảnh ResNet18 (`stem + layer2–4`) | `11,17M` (`11.166.912`) | `63,6 %` | mượn (ImageNet, BSD-3-Clause) |
+| Phần tự viết kế thừa (`OpenStroke52`) | `6,40M` (`6.396.317`) | `36,4 %` | tự viết (`openstroke52`) |
+| **Phần mới `OpenStroke53` (`l1_aff.kind_emb`)** | **`448`** | **`< 0,01 %`** | tự viết |
+| **Tổng** | **`17,56M` (`17.563.677`)** | | `36,4 %` tự viết |

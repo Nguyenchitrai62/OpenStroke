@@ -42,6 +42,8 @@ Augmentation hiện có lật và xoay vòng `seqno_rank` (công thức `robust`
 - Bước 0 = checkpoint khởi tạo (test, sai số < 1e-5). Checkpoint v54 nạp thẳng; khối mới học với lr ×2 như các khối v51.
 - Phát hiện khi viết test: ở v51–v54 khi train, loss chính trên logit cuối **không truyền gradient về thân**. Hàm che belief `_apply_belief_masking` mang `@torch.no_grad()`, nên belief đầu vào của refiner luôn bị tách. Thân chỉ học qua loss neo stage-1 (0,35) và các đầu cạnh / nhóm / liên kết. v55 giữ nguyên hành vi này để so được với E169; sửa là một thí nghiệm riêng (F293).
 
+Sơ đồ và bảng từng lớp: mục 7 (cuối file).
+
 ## 4. Chỉ số kỳ vọng (ghi TRƯỚC khi train)
 
 Khởi tạo `E155/fold0/best.pt`, 15 epoch, `e13_v7_clean`, preset `openstroke55`. Đối chứng: E169 (v54, cùng công thức trừ khối mới). Chọn
@@ -110,3 +112,64 @@ Cần thấy trong log:
 - **H190 theo tiêu chí ghi trước: bác bỏ** (F2 nét 0,953 < E169 − 0,002). Object thiếu cạnh và POLY không chạm mức bác bỏ, nhưng cũng không tốt hơn.
 - Thứ tự vẽ trong thân không cho tác dụng đo được, đúng như trần probe nhỏ (F293). Cạnh ngắn được bắt nhiều hơn một chút (+0,032) nhưng object đủ
   cạnh không tăng, và vạch ô đỗ xe thành object thừa nhiều hơn. Dừng hướng thứ tự vẽ trong thân theo luật vùng xám / bác bỏ đã ghi; giữ v54 làm gốc (v56).
+- **Đối chiếu hậu kỳ mới nhất (ngưỡng công bằng, đủ Train-188 + Val-13):** `E170 ep15 @0,90` đạt Val13 LIVE **`POLY50 91,19%`** (`GT5 93,80%` / `VW8 89,25%`, `POLY75 89,96%`, `454 FP`, F2 nét raw `0,944` @0,50); mốc trần hậu kỳ toàn tập `ALL-201` Oracle GT (`80.792` object): `POLY50 96,01%` (`Train-188: 96,11%`, `Val-13 Oracle: 93,83%`).
+
+## 7. Phụ lục: kiến trúc theo lớp
+
+`OpenStroke55` kế thừa nguyên `OpenStroke54` ([OPENSTROKE54.md](OPENSTROKE54.md)) và chèn đúng một khối `DrawOrderContext` (`+29.504` tham số = `+0,17%`) tại điểm móc `_after_trunk` giữa bộ giải mã PTv3 U-Net và chuỗi khối đồ thị.
+
+### Luồng dữ liệu
+
+Xanh dương: mượn (pretrained ImageNet, BSD-3-Clause). Xanh lá: tự viết (kế thừa `OpenStroke54`). Cam: mới ở v55. Nét đứt: chỉ số thứ tự vẽ / kiểu nét trực quan.
+
+```mermaid
+flowchart TB
+  IN[/"Nét vector N × (47D + 16 điểm + seqno_rank) + g3 / g5c1"/]
+  RN["ResNet18 (ImageNet)<br/>/4 /8 /16 /32 · 11,17M"]
+  IMG["CADStemV2 + FPN + true-ep (ImageBranchV51)"]
+  UNET["ShapeEncoder + PathConv1D + 18D topo_mlp<br/>+ PTv3 U-Net 5 tầng · 5,66M"]
+
+  subgraph DO["DrawOrderContext (_after_trunk, mới · +29,5K, zero-init)"]
+    direction TB
+    ATT["Draw-Order PatchAttention (patch=128)<br/>sắp theo seqno_rank + RoPE 2D · 16,8K"]
+    RUN["Style-Run Pooling (chuỗi ≥ 2 nét cùng live style)<br/>[mean, max, log1p(cnt), log1p(L_run), L/L_run] → 64 · 12,7K"]
+    ATT --> RUN
+  end
+
+  G54["GATV51×4 + StyleGlobal + CompBridge + topo_diff<br/>+ Layer1EndpointBlock + Stage-1 z0"]
+  AFF["Layer1AffinityNet (64 loại + aff_bg_pairs)"]
+  REF["Layer1BeliefRefinerV52 (K=6, g5c1)"]
+  OUT[/"z_final + EdgeHeadV48 + GroupClsHead"/]
+
+  IN --> RN & IMG & UNET & AFF
+  RN --> IMG --> UNET --> ATT
+  IN -. "seqno_rank, live_visual_style_ids" .-> DO
+  RUN --> G54 --> REF --> OUT
+  AFF -. "a_ij" .-> REF
+
+  classDef borrowed fill:#dbeafe,stroke:#2563eb,color:#0f172a
+  classDef own fill:#dcfce7,stroke:#16a34a,color:#0f172a
+  classDef newv fill:#ffedd5,stroke:#ea580c,color:#0f172a
+  classDef io fill:#f1f5f9,stroke:#64748b,color:#0f172a
+  class RN borrowed
+  class IMG,UNET,G54,AFF,REF own
+  class ATT,RUN newv
+  class IN,OUT io
+```
+
+### Phần mới: `DrawOrderContext`, +29.504 tham số
+
+| Khối | Lớp | Ra | Tham số |
+|---|---|---|---|
+| `draw_order_perm` & `style_runs` | Sắp token tầng 0 theo `seqno_rank`, phân đoạn chuỗi liên tiếp cùng `live_visual_style_ids` trên GPU | `(B, N)` chỉ số | `0` |
+| `draw_ctx.norm_a` + `attn` | `LayerNorm 64` (`128`) + `PatchAttention(dim=64, heads=4, patch=128)` với RoPE 2D (`qkv 64→192`, `proj 64→64` zero-init) | `(B, N, 64)` | `16.768` |
+| `draw_ctx.norm_r` + `run_in` + `run_out` | `LayerNorm 64` (`128`) + gộp `[mean 64, max 64, log1p(c), log1p(L_r), L/L_r]` → `Linear 131→64` (`8.448`) → `GELU` → `Linear 64→64` zero-init (`4.160`, chỉ chuỗi `≥ 2` nét) | `(B, N, 64)` | `12.736` |
+
+### Tổng hợp
+
+| Phần | Tham số | Tỉ lệ | Nguồn |
+|---|---|---|---|
+| Nhánh ảnh ResNet18 (`stem + layer2–4`) | `11,17M` (`11.166.912`) | `63,5 %` | mượn (ImageNet, BSD-3-Clause) |
+| Phần tự viết kế thừa (`OpenStroke54`) | `6,40M` (`6.396.765`) | `36,4 %` | tự viết (`openstroke54`) |
+| **Phần mới `OpenStroke55` (`DrawOrderContext`)** | **`0,030M` (`29.504`)** | **`0,2 %`** | tự viết |
+| **Tổng** | **`17,59M` (`17.593.181`)** | | `36,5 %` tự viết |

@@ -29,9 +29,11 @@ Ký hiệu như [OPENSTROKE46](OPENSTROKE46.md): GT5 / VW8 = 5 trang nhãn tay /
 ## 3. Chi tiết
 
 - Như v44 (PTv3 U-Net + ResNet18-FPN + `CADStem` 2 kênh + 4 `GraphAttention` + đầu cạnh + đầu cụm), thay topo 5 chiều bằng 7 chiều.
-- Tham số: 17,33M (v44 + 2,4K). Nạp E145 (v41) với `new_heads=True`: bước 0 khớp logit nét, đặc trưng ẩn, logit cạnh sai số ≤ 1e-5.
+- Tham số: `17,32M` (`17,33M` nếu giữ `recon` `7,4K`; `topo_mlp` 7D chiếm `2,4K`, tăng `+64` tham số so với `topo_mlp` 5D của v44). Nạp E145 (v41) với `new_heads=True`: bước 0 khớp logit nét, đặc trưng ẩn, logit cạnh sai số ≤ 1e-5.
   Checkpoint v44 (topo 5 chiều) vẫn nạp được.
 - Chi phí: tính thành phần liên thông < 3 ms / batch trên CPU worker; VRAM như v44.
+
+Sơ đồ và bảng từng lớp: mục 7 (cuối file).
 
 ## 4. Chỉ số kỳ vọng (ghi TRƯỚC khi train)
 
@@ -79,3 +81,87 @@ openstroke train data=/content/e13_v4 model=<best.pt của E145> img_cad=true im
 Từ đây trainer chọn `best.pt` theo `0,35·F1 nét + 0,25·F2 nét + 0,25·F2 object (cụm) + 0,15·F2 object 6 lớp` và không chọn trước epoch
 warmup + 2; với quy tắc này E150 sẽ chọn epoch 8. Bốn nút thắt còn lại (phân vị độ dày theo số shape, thanh nan `0875`, attention không
 biết độ dày, khung tên `doc000200`) là đầu vào của [OPENSTROKE46](OPENSTROKE46.md).
+
+## 7. Phụ lục: kiến trúc theo lớp
+
+Giữ nguyên toàn bộ thân PTv3 U-Net (`5,64M`), nhánh ảnh `ResNet18-FPN + CADStem` 2 kênh (`11,50M`, tối đa `2048 px`), `4 × GraphAttention` (`137,4K`), `EdgeHead` (`13,6K`) và `GroupClsHead` (`20,0K`) của [OPENSTROKE44](OPENSTROKE44.md).
+Thay nhánh topo 5 chiều thành topo 7 chiều trên đồ thị cạnh cùng độ dày / màu `_filter_sw_edges` (`graph_topo_v2`, `2,4K`).
+
+### Luồng dữ liệu
+
+Xanh dương: mượn (pretrained ImageNet, BSD). Xanh lá: tự viết (kế thừa từ v28–v44). Cam: mới ở v45 (lọc cạnh cùng kiểu + `topo_mlp` 7D). Nét đứt: chỉ số cạnh đồ thị `g3`.
+
+```mermaid
+flowchart TB
+  IN[/"Nét của cửa sổ<br/>N × (47 đặc trưng + 16 điểm)"/]
+
+  EMB["ShapeEncoder<br/>N × 64 · 37,3K"]
+
+  subgraph TOPO["Topo 7 chiều cùng kiểu (mới) · 2,4K"]
+    direction TB
+    G3["đồ thị nối g3<br/>đầu mút / khe / chữ T"]
+    FSW["lọc cạnh cùng kiểu _filter_sw_edges<br/>|Δlog w| ≤ 0,25 và max|Δrgb| ≤ 0,15"]
+    TF["7 đặc trưng / nét<br/>5 CC cùng kiểu + 2 độ dày tương đối"]
+    TM["topo_mlp<br/>7→32→64 · 2,4K"]
+    G3 --> FSW --> TF --> TM
+  end
+
+  subgraph IMG["Nhánh ảnh ImageBranch · 11,50M"]
+    direction TB
+    R["vẽ lại ≤ 2048 px<br/>mực + 2 kênh CAD"]
+    RN["ResNet18<br/>/4 /8 /16 /32"]
+    CAD["CADStem (2 kênh)<br/>27,4K"]
+    FPN["FPN tới /4 · 128ch"]
+    SMP["lấy mẫu tại<br/>16 điểm / nét"]
+    R --> RN --> FPN --> SMP
+    R --> CAD --> FPN
+  end
+
+  UNET["PTv3 U-Net 5 tầng<br/>64→96→128→192→256→64 · 5,61M"]
+  GAT["4 × GraphAttention<br/>cạnh 4D · 137,4K"]
+
+  subgraph HEADS["Đầu ra"]
+    direction TB
+    H1["đầu nét nhị phân · 4,4K"]
+    H2["EdgeHead · 13,6K"]
+    H3["GroupClsHead (8 lớp / cụm) · 20,0K"]
+  end
+
+  OUT[/"xác suất nét + cạnh + 8 lớp / cụm"/]
+
+  IN --> EMB & G3 & R
+  EMB & TM & SMP --> UNET --> GAT
+  G3 -.-> GAT & H2
+  GAT --> H1 & H2 & H3
+  H1 & H2 & H3 --> OUT
+
+  classDef borrowed fill:#dbeafe,stroke:#2563eb,color:#0f172a
+  classDef own fill:#dcfce7,stroke:#16a34a,color:#0f172a
+  classDef newv fill:#ffedd5,stroke:#ea580c,color:#0f172a
+  classDef io fill:#f1f5f9,stroke:#64748b,color:#0f172a
+  class RN borrowed
+  class EMB,G3,R,CAD,FPN,SMP,UNET,GAT,H1,H2,H3 own
+  class FSW,TF,TM newv
+  class IN,OUT io
+```
+
+### Phần mới: `graph_topo_v2` (topo 7 chiều cùng kiểu), 2,4K
+
+| Khối | Lớp | Ra | Tham số |
+|---|---|---|---|
+| `_filter_sw_edges` | lọc cạnh `g3` giữ các cặp cùng kiểu `\|Δlog w\| ≤ 0,25` và `max\|Δrgb\| ≤ 0,15` để nét nội thất mảnh chạm ống không kế thừa span của tuyến ống | tập cạnh `e_sw` | 0 |
+| `_graph_topo_v2_features` | 5 đặc trưng thành phần liên thông trên `e_sw` (span, tổng dài, số nút, bậc, cờ hộp nhỏ) + 2 đặc trưng độ dày tương đối (`rel_width_p90`, `is_thinner_half`; nét `0,00 pt` giữ trung tính) | N × 7 | 0 |
+| `topo_mlp` | `Linear(7 → 32) → GELU → Linear(32 → 64)` (lớp cuối khởi tạo 0; tăng `+64` tham số so với `topo_mlp` 5 chiều của v44) | N × 64 | 2.368 |
+
+### Tổng hợp
+
+| Phần | Tham số | Tỉ lệ | Nguồn |
+|---|---|---|---|
+| Nhánh ảnh ResNet18 (`stem` + `layer2–4`) | 11,17M | 64,5 % | mượn (ImageNet, BSD) |
+| FPN + chiếu lấy mẫu + `CADStem` 2 kênh (`ImageBranch`) | 0,33M | 1,9 % | tự viết (v28, v44) |
+| Thân PTv3 U-Net + `ShapeEncoder` + đầu nét nhị phân | 5,65M | 32,6 % | tự viết (v28) |
+| `4 × GraphAttention` + `EdgeHead` + `GroupClsHead` | 171,1K | 1,0 % | tự viết (v30–v44) |
+| **`topo_mlp` 7D cùng kiểu (mới)** | **2,4K** | **0,01 %** | tự viết (v45) |
+| **Tổng** (`pretrain=False`) | **17,32M** (`17.319.132`) | | 35,5 % tự viết |
+
+Ghi chú: khi nạp từ checkpoint có nhánh tiền huấn luyện (`pretrain=True`), cộng thêm `mask_token` + `recon` (`7,4K`, tổng `17,33M`). Từ F245, trainer chọn `best.pt` theo `0,35·F1 nét + 0,25·F2 nét + 0,25·F2 object (cụm) + 0,15·F2 object 6 lớp` và không chọn trước epoch warmup + 2.

@@ -32,8 +32,10 @@ instance bằng truy vấn (các bản hộp / truy vấn E69–E111 đều dư�
 
 ## 3. Chi tiết
 
-- v28 + MLP đầu lớp (vài nghìn tham số). Thân không đổi.
+- v28 + MLP đầu lớp `obj_mlp` (`5,1K` tham số). Thân không đổi.
 - Dataset `e9` = `e8` + lớp, đối tượng, tâm của từng nét (`assign_objects`).
+
+Sơ đồ và bảng từng lớp: mục 7 (cuối file).
 
 ## 4. Chỉ số kỳ vọng (ghi TRƯỚC khi train)
 
@@ -73,3 +75,82 @@ F2 × độ đúng lớp). Chấm trên `last.pt` (epoch 10, TTA ×1).
 
 **E117 (F167, H131):** cùng công thức trên `e9g` (6 lớp chung). F2 nét 0,842. Độ đúng lớp 0,850, Reducer 0,48. Ghép 0,5 so với chỉ bộ phân
 loại: GT5 −0,003, VW8 +0,023. H131 **bị bác bỏ** (cần +0,02 trên cả hai nhóm và Reducer ≥ 0,5). Chưa chạy E117c.
+
+## 7. Phụ lục: kiến trúc theo lớp
+
+Một cửa sổ tối đa 65.536 nét, mỗi nét 47 đặc trưng + 16 điểm lấy mẫu đều theo chiều dài. Ảnh vẽ lại từ vector, cạnh dài tối đa 1536 px.
+Thân PTv3 U-Net (`5,64M`, gồm `ShapeEncoder`), nhánh ảnh `ResNet18-FPN` (`11,47M`) và đầu nét nhị phân (`4,4K`): giống hệt
+[OPENSTROKE28](OPENSTROKE28.md). Dưới đây là luồng dữ liệu và phần mới ở v29.
+
+### Luồng dữ liệu
+
+Xanh dương: mượn (pretrained ImageNet, BSD). Xanh lá: tự viết (kế thừa từ v28). Cam: mới ở v29. Nét đứt: dùng ở bước hậu kỳ.
+
+```mermaid
+flowchart TB
+  IN[/"Nét của cửa sổ<br/>N × (47 đặc trưng + 16 điểm)"/]
+
+  EMB["ShapeEncoder<br/>N × 64 · 37,3K"]
+
+  subgraph IMG["Nhánh ảnh ImageBranch · 11,47M"]
+    direction TB
+    R["vẽ lại ≤ 1536 px<br/>mực"]
+    RN["ResNet18<br/>/4 /8 /16 /32"]
+    FPN["FPN tới /4 · 128ch"]
+    SMP["lấy mẫu tại<br/>16 điểm / nét"]
+    R --> RN --> FPN --> SMP
+  end
+
+  subgraph UNET["PTv3 U-Net · 5,61M"]
+    direction TB
+    E0["tầng 0 · 64"] --> E1["tầng 1 · 96"] --> E2["tầng 2 · 128"] --> E3["tầng 3 · 192"] --> E4["tầng 4 · 256"]
+    E4 --> D3["giải mã 192"] --> D2["128"] --> D1["96"] --> D0["64"]
+  end
+
+  subgraph HEADS["Đầu ra"]
+    direction TB
+    H1["đầu nét nhị phân<br/>64→64→1 · 4,4K"]
+    OBJ["obj_mlp (mới)<br/>LN→64→64→13 · 5,1K"]
+  end
+
+  VOTE["vote_names (hậu kỳ)<br/>phiếu lớp theo chiều dài nét viền"]
+  OUT[/"xác suất từng shape<br/>+ 11 logit lớp + 2 lệch tâm<br/>→ khối kín gọi tên"/]
+
+  IN --> EMB --> E0
+  IN --> R
+  SMP --> E0
+  D0 --> H1 & OBJ
+  H1 & OBJ -.-> VOTE
+  VOTE --> OUT
+
+  classDef borrowed fill:#dbeafe,stroke:#2563eb,color:#0f172a
+  classDef own fill:#dcfce7,stroke:#16a34a,color:#0f172a
+  classDef newv fill:#ffedd5,stroke:#ea580c,color:#0f172a
+  classDef io fill:#f1f5f9,stroke:#64748b,color:#0f172a
+  class RN borrowed
+  class EMB,R,FPN,SMP,E0,E1,E2,E3,E4,D3,D2,D1,D0,H1 own
+  class OBJ,VOTE newv
+  class IN,OUT io
+```
+
+### Phần mới: `obj_mlp` (đầu lớp từng nét), 5,1K
+
+| Khối | Lớp | Ra | Tham số |
+|---|---|---|---|
+| `obj_mlp.0` | `LayerNorm(64)` | N × 64 | 128 |
+| `obj_mlp.1–2` | `Linear(64 → 64)` + `GELU` | N × 64 | 4.160 |
+| `obj_mlp.3` | `Linear(64 → 13)` (`11` lớp `HVAC_CLASSES`: `other` + 10 lớp đối tượng, cộng `2` số lệch tới tâm `(dx, dy)`) | N × 13 | 845 |
+| `vote_names` (hậu kỳ) | không tham số: lớp của khối kín = argmax tổng (xác suất lớp × chiều dài nét viền) | tên lớp / khối | 0 |
+
+### Tổng hợp
+
+| Phần | Tham số | Tỉ lệ | Nguồn |
+|---|---|---|---|
+| Nhánh ảnh ResNet18 (`stem` + `layer2–4`) | 11,17M | 65,2 % | mượn (ImageNet, BSD) |
+| FPN + chiếu lấy mẫu 16 điểm (`ImageBranch`) | 0,30M | 1,8 % | tự viết (v28) |
+| Thân PTv3 U-Net + `ShapeEncoder` + đầu nét nhị phân | 5,65M | 33,0 % | tự viết (v28) |
+| **`obj_mlp` (mới)** | **5,1K** | **0,03 %** | tự viết (v29) |
+| **Tổng** (`pretrain=False`) | **17,12M** (`17.123.406`) | | 34,8 % tự viết |
+
+Ghi chú: khi nạp từ checkpoint tiền huấn luyện che nét (`e32p`, `pretrain=True`), giữ thêm `mask_token` + `recon` (`7,4K`, tổng `17,13M`).
+Loss: BCE trọng số theo chiều dài + Lovász (đầu nét) + CE trọng số theo căn chiều dài chỉ trên nét đúng + hồi quy lệch tâm (`obj_mlp`).

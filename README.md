@@ -7,36 +7,56 @@ cùng một đối tượng nếu checkpoint có đầu ra đó. Train, predict 
 - Model chỉ trả kết quả raw; dựng đối tượng từ các nét (polygon, tuyến ống...) là bước hậu kỳ riêng, không chạy trong `predict`.
 - Ảnh cho nhánh ảnh do model tự vẽ lại từ vector: không cần file PDF hay ảnh trang khi suy luận.
 - Không phụ thuộc Ultralytics, package không import PyMuPDF (AGPL); chỉ dùng thành phần MIT / BSD / Apache-2.0.
-- Kiến trúc đã kiểm chứng mới nhất: **`openstroke46`** (PTv3 U-Net trên token nét + nhánh ảnh CNN + đồ thị nối giữa các nét; số lớp đầu ra tự lấy theo dữ liệu train — dùng cho cả **HVAC** nhị phân lẫn **FIRE 3 lớp** qua preset **`openstroke47`**). Kiến trúc mới nhất **`openstroke58`** (chờ train GPU `E173`), **`openstroke57`** (`E172`), **`openstroke56`** (`E171`), **`openstroke55`** (`E170`), **`openstroke54`** (`E169`), **`openstroke53`** (`E168`), **`openstroke52`** (`E167`), **`openstroke51`** (`E166`), **`openstroke49`** (`E164`, công thức `OpenStroke50`) và **`openstroke48`** (`E155`), xem bảng HVAC.
+- Kiến trúc mới nhất đã kiểm chứng đầy đủ trên GPU: **`openstroke58`** (`E173 ep14 @0,35`, **bản thực chiến HVAC khuyến nghị**, cân bằng tốt nhất giữa Val13 và tổng quát OOD7), **`openstroke57`** (`E172 best @0,45`, kỷ lục Val13 & sạch FP), cùng chuỗi nâng cấp **`openstroke51`–`openstroke56`** (`E166`–`E171`), **`openstroke49`** (`E162` kỷ lục **FIRE 3 lớp**, `E160` mốc **PLUMBING**, `E164` công thức `OpenStroke50`), **`openstroke48`** (`E155`), và nền thống nhất **`openstroke46`** / **`openstroke47`**. Xem chi tiết ở bảng Kết quả bên dưới.
 
 ## Kết quả
 
-### HVAC (không layer)
+### HVAC (không layer — chấm đồng thời Raw Val13 + Object cuối sau hậu kỳ trên `Train-188 + Val-13 + OOD7`)
 
-13 trang val giữ ngoài train theo PDF trên `e13_v4` (**GT5**: 5 trang nhãn tay AI_Takeoff + **VW8**: 8 trang Viewer đã rà), F2 theo chiều dài nét (ưu tiên recall), TTA ×8.
+Độ chính xác nét (raw model) chấm trên 13 trang Val giữ ngoài theo PDF (`e13_v7_clean`, **GT5** nhãn tay AI_Takeoff + **VW8** Viewer đã rà, TTA ×8, ngưỡng tốt nhất từng bản). Độ chính xác **object cuối sau hậu kỳ mới nhất** (`openstroke/hvac_faces.py`) chấm đủ trên **Train-188 + Val-13 + OOD7** (`0875-MVAC`, `PDF da ghep`, `VME p2/p3`, `9062`, `M-MH`, `MB TH4`).
 
-| Model (Run) | F2 nét (raw) | OOD `VNG-2` raw ↓ | Val13 F2 object (GT5 / VW8) | Tài liệu |
-|---|---:|---:|---|---|
-| **`openstroke49` (`E164`, công thức `OpenStroke50`: đầu vào không mất thông tin + `ribbon_aug`)** | 0,949 *(best)* / 0,946 *(last)* | — | — | [OPENSTROKE49](docs/OPENSTROKE49.md), [OPENSTROKE50](docs/OPENSTROKE50.md) |
-| `openstroke48` (`E155`) | 0,9487 *(@0,65)* | — | 0,909 / 0,856 *(hậu kỳ, `v7_val`)* | [OPENSTROKE48](docs/OPENSTROKE48.md) |
-| `openstroke46` (`E151`) | 0,943 *(last @0,70)* / 0,947 *(best)* | **505 pt** | **0,929 / 0,821** *(hậu kỳ v15, `v6_val`; v9 `v4_val`: 0,926 / 0,784)* | [OPENSTROKE46](docs/OPENSTROKE46.md) |
-| `openstroke45` (`E150`) | **0,948** *(best @0,65)* | 5.575 pt *(last)* | 0,911 / 0,776 *(hậu kỳ v8, `v4_val`)* | [OPENSTROKE45](docs/OPENSTROKE45.md) |
-| `openstroke44` (`E149`) | 0,945 | 9.499 pt | 0,901 / 0,770 *(hậu kỳ v6, `v4_val`)* | [OPENSTROKE44](docs/OPENSTROKE44.md) |
-| `openstroke41` (`E145`) | 0,943 | 6.282 pt | 0,905 / 0,788 *(hậu kỳ v8, `v4_val`)* | [OPENSTROKE41](docs/OPENSTROKE41.md) |
+#### 1. So sánh các phiên bản model HVAC (cùng hậu kỳ mới nhất, ngưỡng công bằng)
 
-- Bản HVAC tốt nhất hiện tại là **`E151` (`openstroke46`, `last.pt` ep 20 EMA, `@0,70`)**: giảm 91 % nhiễu OOD `VNG-2` so với `openstroke45`; qua hậu kỳ HVAC v15 (`openstroke/hvac_faces.py`) đạt Val13 LIVE **0,864** (`GT5 0,929` / `VW8 0,821` trên `score_pack_v6_val`; trên `score_pack_v4_val` hậu kỳ v13/v14 đạt `GT5 0,932`), `MB TH4` LIVE **0,980** (`135/135`), `UAT_clean` `11/11` Tee. Điểm yếu raw còn lại là thanh nan miệng gió `0875` `*G` (`2.668 pt`, hậu kỳ v14/v15 lọc sạch).
+| Model (Run) | F2 nét raw (Val13 @best) | Val13 LIVE `POLY50` (GT5 / VW8) | Val13 `POLY75` | Tóm tắt OOD7 sau hậu kỳ | Tài liệu |
+|---|---:|---|---:|---|---|
+| **`openstroke58` (`E173 ep14 @0,35`, khuyến nghị thực chiến)** | `0,953` *(`best 0,954`)* | **`91,75%`** (`94,82%` / `89,48%`) | `90,38%` | **Siêu sạch & recall cao nhất:** `0875` `3 fp` (`EAG = 0 pt`, `R 0,650`); `PDF ghép` `3 fp` (`R 0,446`); `VME 58/52`; `9062 / M-MH / MB TH4: 0 fp`; **`0`** cặp fitting chồng lấn trên `4.022` object (5 bản OOD) | [OPENSTROKE58](docs/OPENSTROKE58.md) |
+| **`openstroke57` (`E172 best @0,45`, kỷ lục Val13 & sạch FP)** | `0,957` *(`ep10 0,958`)* | **`92,16%`** (`95,00%` / `90,07%`, chỉ `347 FP`) | **`90,96%`** | `0875` `3 fp` (`EAG = 0 pt`), nhưng recall OOD thấp hơn `E173` (`VME 51/44`, `PDF ghép R 0,377`) | [OPENSTROKE57](docs/OPENSTROKE57.md) |
+| `openstroke51` (`E166 last @0,80`) | `0,954` | `91,81%` (`94,04%` / `90,16%`) | `90,56%` | `0875` `9 fp` *(`@0,70`; `@0,95 EAG = 0 pt`)*, `PDF ghép` `2–3 fp`, `VME 55/51` | [OPENSTROKE51](docs/OPENSTROKE51.md) |
+| `openstroke54` (`E169`) | **`0,959`** *(`best`; `ep14 0,952`)* | `91,34%` *(`ep14 @0,80`: `94,16%` / `89,26%`)* | `90,06%` | `@0,50`: `VME 57/51`, `PDF ghép R 0,446` (`5 fp`), nhưng `0875` nổ `20 fp` (`EAG 518 pt`) | [OPENSTROKE54](docs/OPENSTROKE54.md) |
+| `openstroke52` (`E167 last @0,90`) | `0,952` | `91,58%` (`94,30%` / `89,56%`) | `90,35%` | `@0,95` sạch ô đỗ xe (`280 pt`), ngưỡng thấp còn nhiễu `EAG` | [OPENSTROKE52](docs/OPENSTROKE52.md) |
+| `openstroke50` (`E164`, lossless + `ribbon_aug` trên `v49`) | `0,951` *(`last 0,949`; `noaug 0,954`)* | `91,09%` *(`last @0,65`: `94,10%` / `88,86%`)* | `89,90%` | Giữ `91–92%` recall stress `ribbon` (bản cũ `0%`); còn nhiễu `0875 *AG` | [OPENSTROKE50](docs/OPENSTROKE50.md) |
+| `openstroke48` (`E155 @0,60`) | `0,949` | `90,66%` (`91,95%` / `89,68%`) | `89,48%` | Hạ `0875 *G` `35×` (`2 pt`), `MB TH4 0,981`; mù ống dải tam giác (`ribbon 0%`) | [OPENSTROKE48](docs/OPENSTROKE48.md) |
+
+#### 2. Độ chính xác object cuối toàn tập `ALL-201` (`Train-188 + Val-13`) & OOD7 (hậu kỳ mới nhất)
+
+| Nhóm dữ liệu (Cohort) | Số trang / Object GT | `POLY50` (`P` / `R`) | `POLY75` | `FULL95` | Ghi chú |
+|---|---:|---|---:|---:|---|
+| **`ALL-201 Oracle GT` (toàn tập, đầu vào nét chuẩn)** | `201p` / `80.792` | **`96,02%`** (`P 97,23%`, `R 95,72%`) | **`95,63%`** | **`94,09%`** | Trần hậu kỳ hiện hành (`FP 2.205`, `-20` nhờ lọc nửa ống `Duct` trùng lặp) |
+| — **`Train-188` Oracle** (`GT-Train 20p` / `VW-Train 168p`) | `188p` / `77.561` | **`96,11%`** (`GT 97,18%` / `VW 96,06%`) | `95,75%` | `94,61%` | `P 97,47%`, `R 95,77%` |
+| — **`Val-13` Oracle** (`GT-Val 5p` / `VW-Val 8p`) | `13p` / `3.231` | **`93,83%`** (`GT 95,24%` / `VW 92,78%`) | `92,88%` | `84,92%` | `P 91,65%`, `R 94,40%` |
+| **`Val-13 LIVE`** (`openstroke58` `E173 ep14 @0,35`) | `13p` / `3.231` | **`91,75%`** (`GT 94,82%` / `VW 89,48%`) | `90,38%` | `65,08%` | `P 86,30%`, `R 93,22%` (`E172 best @0,45`: `92,16%`, `347 FP`) |
+| **`OOD LIVE`** (`openstroke58` `E173 ep14 @0,35`) | `OOD7` + `C3-CH01` | `0875 R 0,650`, `PDF ghép R 0,446`, `VME 58/52` | — | — | `0875 EAG = 0 pt`, `9062 / M-MH / MB TH4 = 0 fp`, `0` fitting chồng lấn, `C3-CH01` bắt đủ **`280/280`** `Miệng gió` (`0` nửa ống `Duct` trùng lặp) |
+
+- Bản HVAC thực chiến khuyến nghị là **`openstroke58` (`E173 ep14 @0,35`)**: đạt cân bằng tốt nhất giữa Val13 LIVE (`POLY50 91,75%`, `GT5 94,82%`) và tổng quát OOD7 (`0875 EAG = 0 pt`, `VME 58/52`, `PDF ghép R 0,446` chỉ `3 fp`, `0` cặp fitting chồng lấn trên `4.022` object). Bản **`openstroke57` (`E172 best @0,45`)** giữ kỷ lục Val13 (`POLY50 92,16%`, `POLY75 90,96%`, chỉ `347 FP`) nhưng recall OOD thấp hơn `E173`.
 
 ### FIRE 3 lớp (`other` / `main` / `branch`, không layer)
 
-13 trang val giữ ngoài train theo PDF (**4 GT + 9 LAN**, khớp từng byte trên `fire_3cls_v3` / `fire_3cls_v4`), F2 theo chiều dài, TTA ×8.
+13 trang val giữ ngoài train theo PDF (**4 GT + 9 LAN**), 31 trang âm khó, F2 theo chiều dài, TTA ×8.
 
-| Model (Run) | Tập train | Raw F2 (Pipe / Main / Branch) | Sau hậu kỳ Line F2 (All / Main / Branch) | Trang sập | Tài liệu |
+| Model (Run) | Tập train | Raw F2 (Pipe / Main / Branch) | Sau hậu kỳ Line F2 (All / Main / Branch / Fitting) | Trang sập / Âm | Tài liệu |
 |---|---|---:|---:|---:|---|
-| **`openstroke47` (`E154 best`, thân `openstroke46`)** | `fire_3cls_v4` (140p) | **0,932 / 0,853 / 0,905** *(@0,10)* | **0,947 / 0,943 / 0,915** *(v5 @0,20)* | **0 / 13** | [OPENSTROKE47](docs/OPENSTROKE47.md) |
-| `openstroke47` (`E153 best`, thân `openstroke46`) | `fire_3cls_v3` (80p) | 0,919 / 0,833 / 0,888 *(@0,30)* | 0,916 / 0,762 / 0,882 *(v2 @0,30; v4 @0,20: 0,927 / 0,890)* | 1 / 13 | [OPENSTROKE47](docs/OPENSTROKE47.md) |
-| `openstroke47` (`E152`, thân `openstroke46`) | `fire_3cls_v1` (33p) | 0,855 / 0,792 / 0,799 | — | 3 / 13 | [OPENSTROKE47](docs/OPENSTROKE47.md) |
+| **`openstroke49` (`E162 best`, mới nhất — vượt `E154`)** | `fire_3cls_v5` (`140p`) | **`0,957 / 0,882 / 0,927`** *(`@0,10`; `last`: `0,955 / 0,889 / 0,927`)* | **`0,952 / 0,930 / 0,933 / 0,867`** *(`SQL4 0,964`; Train 36p LIVE: `0,980 / 0,935 / 0,951 / 0,903`)* | **`0 / 13`** · **`31 / 31`** sạch | [OPENSTROKE49](docs/OPENSTROKE49.md) |
+| `openstroke47` (`E154 best`, thân `openstroke46`) | `fire_3cls_v4` (`140p`) | `0,932 / 0,853 / 0,905` *(`@0,10`)* | `0,947 / 0,943 / 0,915 / 0,852` *(v5 `@0,20`, `SQL4 0,969`)* | `0 / 13` · `31 / 31` sạch | [OPENSTROKE47](docs/OPENSTROKE47.md) |
+| `openstroke47` (`E153 best`, thân `openstroke46`) | `fire_3cls_v3` (`80p`) | `0,919 / 0,833 / 0,888` *(`@0,30`)* | `0,916 / 0,762 / 0,882 / —` *(v2 `@0,30`)* | `1 / 13` | [OPENSTROKE47](docs/OPENSTROKE47.md) |
+| `openstroke47` (`E152`, thân `openstroke46`) | `fire_3cls_v1` (`33p`) | `0,855 / 0,792 / 0,799` | — | `3 / 13` | [OPENSTROKE47](docs/OPENSTROKE47.md) |
 
-- Bản FIRE tốt nhất hiện tại là **`E154` (`openstroke47` trên thân `openstroke46`, `best_deploy.pt` ep 18 EMA, khuyến nghị `@0,20`)**: Raw Pipe `0,929` / Main `0,852` / Branch `0,902`; qua hậu kỳ FIRE v5 (`openstroke/line_decoder.py`, 0 layer) đạt **Line All `0,947`**, **Main `0,943`**, **Branch `0,915`**, **Macro `0,929`**, **Fittings `0,852`** (`last.pt` tương đương: Line All `0,947`). Đối chiếu SQLite GT người vẽ thật trên 4 trang Val LIVE đạt **0,969**; **0** đường giả trên toàn bộ 31 trang âm khó.
+- Bản FIRE tốt nhất hiện tại là **`openstroke49` (`E162`, khuyến nghị deploy `best_deploy.pt` hoặc `last_deploy.pt` ở `@0,40–0,50`)**: vượt mạnh `E154` ở cả Raw (`Pipe +0,026`, `Main +0,032`, `Branch +0,025`) lẫn sau hậu kỳ (`LnAll 0,952`, `Main 0,930`, `Branch 0,933`, `Fitting 0,867`, `SQL4 0,964`, `Train 36p` LIVE `LnAll 0,980`), `0/13` trang sập và `31/31` trang âm sạch (`0 pt` FP).
+
+### PLUMBING (không layer — mốc hiện hành)
+
+| Model (Run) | Tập dữ liệu | Raw F2 (Val39) | Sau hậu kỳ Line F2 / Fitting | Oracle hậu kỳ | Trạng thái | Tài liệu |
+|---|---|---:|---:|---:|---|---|
+| **`openstroke49` (`E160`)** | `plumbing_v5` (39p Val đóng băng) | **`0,748`** | **`0,775`** / **`0,474`** | **`0,985`** | Mốc `v49`, chờ nâng cấp lên `v58` | [OPENSTROKE49](docs/OPENSTROKE49.md) |
 
 
 ## Cài đặt
@@ -176,15 +196,15 @@ python tools/bench_cpu_compile.py --model best_deploy.pt --pages small.json.gz l
 
 | `model=` | Kiến trúc | Tài liệu |
 |---|---|---|
-| **`openstroke58`** *(chờ GPU `E173`)* | `openstroke57` + cân bằng gradient thân–refiner theo cửa sổ & khử nhiễu biên độ rộng (`[-7,5,-0,5]` + hãm trần mềm `z0`) + tách kênh cùng/chéo kiểu nét (`chan_a/chan_b`) + ngữ cảnh mẫu CAD lặp trong refiner (`tpl_belief_v58`) | [OPENSTROKE58](docs/OPENSTROKE58.md) |
-| **`openstroke57`** *(`E172`)* | `openstroke56` + nối lại gradient thân qua belief refiner + nhánh ảnh stride-2 tại đầu mút thật + mở kênh chạm hình kín + ngữ cảnh mẫu CAD lặp đồng dạng (`CongruentTemplateContext`) | [OPENSTROKE57](docs/OPENSTROKE57.md) |
-| `openstroke56` *(chờ GPU `E171`)* | `openstroke54` + loss đủ cạnh object (soft-min logit các nét của mỗi object GT; nhắm cạnh ngắn bị sót) | [OPENSTROKE56](docs/OPENSTROKE56.md) |
+| **`openstroke58`** *(`E173`, khuyến nghị HVAC)* | `openstroke57` + cân bằng gradient thân–refiner theo cửa sổ & khử nhiễu biên độ rộng (`[-7,5,-0,5]` + hãm trần mềm `z0`) + tách kênh cùng/chéo kiểu nét (`chan_a/chan_b`) + ngữ cảnh mẫu CAD lặp trong refiner (`tpl_belief_v58`) | [OPENSTROKE58](docs/OPENSTROKE58.md) |
+| **`openstroke57`** *(`E172`, kỷ lục Val13)* | `openstroke56` + nối lại gradient thân qua belief refiner + nhánh ảnh stride-2 tại đầu mút thật + mở kênh chạm hình kín + ngữ cảnh mẫu CAD lặp đồng dạng (`CongruentTemplateContext`) | [OPENSTROKE57](docs/OPENSTROKE57.md) |
+| `openstroke56` *(`E171`: dừng sớm ep5)* | `openstroke54` + loss đủ cạnh object (soft-min logit các nét của mỗi object GT; nhắm cạnh ngắn bị sót) | [OPENSTROKE56](docs/OPENSTROKE56.md) |
 | `openstroke55` *(`E170`: H190 bác bỏ)* | `openstroke54` + attention theo thứ tự vẽ (`seqno`) và gộp chuỗi vẽ cùng kiểu nét trong thân (khởi tạo 0) | [OPENSTROKE55](docs/OPENSTROKE55.md) |
-| `openstroke54` *(`E169`: F2 nét 0,957, H189 bác bỏ)* | `openstroke53` + loss liên kết có cặp nền–nền + mẫu âm dãy ô đỗ xe khi train (chặn nét thừa lan trên nền) | [OPENSTROKE54](docs/OPENSTROKE54.md) |
-| `openstroke53` *(chờ GPU `E168`)* | `openstroke52` với khối cứu nét đọc thêm liên kết chạm 2,5 pt và thứ tự vẽ; thân giữ đồ thị liên kết cũ | [OPENSTROKE53](docs/OPENSTROKE53.md) |
-| `openstroke52` *(chờ GPU `E167`)* | `openstroke51` với kênh cứu nét theo khe đầu nét (đầu nét nằm trên nét kia, mọi kiểu nét) thay cho cổng cùng `layer_1` + chạm đầu–đầu, che nét ngắn của object khi train; tính lại khi backward cho các khối trên liên kết (VRAM) | [OPENSTROKE52](docs/OPENSTROKE52.md) |
-| `openstroke51` *(chờ GPU `E166r`)* | Thân sạch v48 + khôi phục đầu mút thật (`L/32 → 0,014 pt`) + GAT 2 đầu mút riêng theo `layer_1` trực quan + mạng tương đồng hình thái không confirmation bias + bộ tinh chỉnh belief lặp `K=6` (`BeliefMasking`, 0 PDF layer, đầu vào không mất thông tin) | [OPENSTROKE51](docs/OPENSTROKE51.md) |
-| `openstroke49` | v48 + polyline T-junction + nhánh ảnh stride-2 + cổng kiểu nét/trang + cầu CC có cổng; công thức v50 đầu vào không mất thông tin + `ribbon_aug` | [OPENSTROKE49](docs/OPENSTROKE49.md) · [OPENSTROKE50](docs/OPENSTROKE50.md) |
+| `openstroke54` *(`E169`: F2 nét 0,959, H189 bác bỏ)* | `openstroke53` + loss liên kết có cặp nền–nền + mẫu âm dãy ô đỗ xe khi train (chặn nét thừa lan trên nền) | [OPENSTROKE54](docs/OPENSTROKE54.md) |
+| `openstroke53` *(`E168`: H188 vùng xám)* | `openstroke52` với khối cứu nét đọc thêm liên kết chạm 2,5 pt và thứ tự vẽ; thân giữ đồ thị liên kết cũ | [OPENSTROKE53](docs/OPENSTROKE53.md) |
+| `openstroke52` *(`E167`: H187 vùng xám)* | `openstroke51` với kênh cứu nét theo khe đầu nét (đầu nét nằm trên nét kia, mọi kiểu nét) thay cho cổng cùng `layer_1` + chạm đầu–đầu, che nét ngắn của object khi train; tính lại khi backward cho các khối trên liên kết (VRAM) | [OPENSTROKE52](docs/OPENSTROKE52.md) |
+| `openstroke51` *(`E166`: POLY50 91,81%)* | Thân sạch v48 + khôi phục đầu mút thật (`L/32 → 0,014 pt`) + GAT 2 đầu mút riêng theo `layer_1` trực quan + mạng tương đồng hình thái không confirmation bias + bộ tinh chỉnh belief lặp `K=6` (`BeliefMasking`, 0 PDF layer, đầu vào không mất thông tin) | [OPENSTROKE51](docs/OPENSTROKE51.md) |
+| **`openstroke49`** *(`E162` FIRE / `E160` PLUMBING)* | v48 + polyline T-junction + nhánh ảnh stride-2 + cổng kiểu nét/trang + cầu CC có cổng; công thức v50 (`E164`) đầu vào không mất thông tin + `ribbon_aug` | [OPENSTROKE49](docs/OPENSTROKE49.md) · [OPENSTROKE50](docs/OPENSTROKE50.md) |
 | `openstroke48` | v46 + Conv1D đường cong 2 chiều + lấy mẫu ảnh 2 đầu mút + GATv2 cạnh có hướng & tiến hóa 32D + ngữ cảnh kiểu nét/toàn trang + lan truyền CC & APPNP 8 bước | [OPENSTROKE48](docs/OPENSTROKE48.md) |
 | **`openstroke46`** *(khuyên dùng)* | Một kiến trúc cho mọi bộ dữ liệu: đồ thị nối 18 chiều, GAT theo kiểu nét, nhánh ảnh CAD 3 kênh, đầu ra `K` lớp theo dataset | [OPENSTROKE46](docs/OPENSTROKE46.md) |
 | **`openstroke47`** (`openstroke_fire3`) | Preset 3 lớp FIRE (`other` / `main` / `branch`) trên cùng mạng `openstroke46` | [OPENSTROKE47](docs/OPENSTROKE47.md) |

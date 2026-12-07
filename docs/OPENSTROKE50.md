@@ -57,6 +57,8 @@ Ba nguyên nhân, không phải do các khối v49:
   (tắt F270 + `ribbon_aug`); hậu kỳ FIRE vẫn quy dải về đường tâm (F277) trên đầu ra.
 - Chi phí dự kiến: như E161 (~4–5 phút/epoch trên RTX PRO 6000), chưa đo.
 
+Sơ đồ và bảng từng lớp: mục 7 (cuối file).
+
 ## 4. Chỉ số kỳ vọng (ghi TRƯỚC khi train)
 
 Khởi tạo E155 `best.pt`, 12 epoch, `e13_v7_clean`, split đóng băng (Val13), `select_by=object` như cũ. OOD chấm bằng
@@ -164,7 +166,7 @@ Kết luận E164c:
 - App giữ **E164 `last`**: E164c đẹp hơn trên Val13 và ô đỗ xe nhưng mù hoàn toàn với ống xuất polyline có độ rộng, một cách xuất AutoCAD
   phổ biến; trên bản vẽ dạng đó nó bỏ sót 100 % ống.
 
-## 6b. Bước tiếp (đăng ký trước, chưa chạy)
+### Bước tiếp đã đăng ký (chưa chạy)
 
 - **E164c**: xong, xem trên.
 - **E165 / H184 — tách nguồn lỗi miệng gió:** cùng E164 nhưng mạng OpenStroke48 của E155 (`model=openstroke48`), cùng `ribbon_canon=false`,
@@ -172,11 +174,85 @@ Kết luận E164c:
   Bác bỏ: miệng gió > 1.500 pt (nguồn là dữ liệu / công thức chung, không phải mạng v49).
 
 ```bash
-!openstroke train   data=/content/hvac_v7/e13_v7_clean   model=openstroke48   weights=/content/drive/MyDrive/Train/OpenStroke48/e155_os48_hvac_v6/fold0/best.pt   epochs=12   project=/content/drive/MyDrive/Train/OpenStroke50_HVAC   name=e165_os48_hvac_lossless
+!openstroke train \
+  data=/content/hvac_v7/e13_v7_clean \
+  model=openstroke48 \
+  weights=/content/drive/MyDrive/Train/OpenStroke48/e155_os48_hvac_v6/fold0/best.pt \
+  epochs=12 \
+  project=/content/drive/MyDrive/Train/OpenStroke50_HVAC \
+  name=e165_os48_hvac_lossless
 ```
 
-## 7. Điểm yếu đã biết
+### Đối chiếu hậu kỳ mới nhất (ngưỡng công bằng, đủ Train-188 + Val-13)
+
+- **Val-13 LIVE (hậu kỳ mới nhất):** `E164 last @0,65` đạt `POLY50 91,09%` (`GT5 94,10%` / `VW8 88,86%`, `POLY75 89,90%`, `426 FP`, F2 nét raw `0,949`); `E164 best @0,75` đạt `POLY50 91,06%` (`raw 0,951`); `E164c noaug @0,55` đạt `POLY50 91,56%` (`raw 0,954`).
+- **Mốc trần hậu kỳ toàn tập `ALL-201` Oracle GT (`80.792` object):** `POLY50 96,01%` (`Train-188: 96,11%` [`GT-Tr 97,14%` / `VW-Tr 96,05%`], `Val-13 Oracle: 93,83%` [`GT-Val 95,24%` / `VW-Val 92,78%`]).
+
+### Điểm yếu đã biết
 
 - GT thay thế bằng layer chỉ so sánh tương đối; cần GT người cho ít nhất một trang OOD (ví dụ trang da ghép) để có F2 thật.
 - Val13 không nhạy với lỗi tổng quát (E163 cho thấy). Chọn checkpoint vẫn theo Val13 vì OOD5 là tập kiểm tra cuối, không dùng để chọn.
 - `ribbonize_window` giữ đồ thị nối của nét gốc; cạnh nối của dải thật (đầu mút tam giác) hơi khác.
+
+## 7. Phụ lục: kiến trúc theo lớp
+
+`OpenStroke50` dùng nguyên kiến trúc mạng `OpenStroke49` ([OPENSTROKE49.md](OPENSTROKE49.md), `17.541.730` tham số ở cấu hình HVAC `1cls + edge + group`); không thêm tham số mới, toàn bộ thay đổi nằm ở đường đầu vào không mất thông tin và hai phép augmentation trên CPU khi train.
+
+### Luồng dữ liệu
+
+Xanh dương: mượn (pretrained ImageNet, BSD-3-Clause). Xanh lá: tự viết (kế thừa từ `OpenStroke49`). Cam: mới ở v50 (tiền xử lý & augmentation).
+
+```mermaid
+flowchart TB
+  PDF[/"Payload nét vector thô<br/>N × (47 đặc trưng + 16 điểm) + đồ thị g5"/]
+
+  subgraph IN50["Tiền xử lý & Augmentation v50 (0 tham số)"]
+    direction TB
+    RC["ribbon_canon = False<br/>giữ nguyên đầu vào dải fs, cache r0"]
+    RA["ribbon_aug = 0,25 (chỉ train)<br/>vẽ lại 25–60% kiểu nét thẳng thành dải tam giác"]
+    HP["heavy_pen = 0,15 (chỉ train, region)<br/>tăng 1–2 kiểu nét thành bút dày nhất"]
+    RC --> RA --> HP
+  end
+
+  subgraph IMG["Nhánh ảnh ImageBranchV49 · 11,52M"]
+    direction TB
+    RN["ResNet18 (ImageNet)<br/>/4 /8 /16 /32 · 11,17M"]
+    CAD["CADStemV2 (/4) + CADDetailV3 (/2)<br/>+ FPN + lấy mẫu 16 điểm & 2 đầu mút"]
+    RN --> CAD
+  end
+
+  UNET["PTv3 U-Net 5 tầng + ShapeEncoder + PathConv1D<br/>+ 18D topo_mlp · 5,66M"]
+  G49["GATv48 ×4 + StyleGlobalV49 + LearnedComponentBridgeV49<br/>+ EdgeGatedDiffusion 8 bước · 0,33M"]
+  HEAD["Đầu nét (1 / K lớp) + EdgeHeadV48 + GroupClsHead · 41K"]
+  OUT[/"Logit nét + PageGate + EdgeBoundary + cạnh / cụm"/]
+
+  PDF --> RC
+  HP --> RN & CAD & UNET
+  CAD --> UNET --> G49 --> HEAD --> OUT
+
+  classDef borrowed fill:#dbeafe,stroke:#2563eb,color:#0f172a
+  classDef own fill:#dcfce7,stroke:#16a34a,color:#0f172a
+  classDef newv fill:#ffedd5,stroke:#ea580c,color:#0f172a
+  classDef io fill:#f1f5f9,stroke:#64748b,color:#0f172a
+  class RN borrowed
+  class CAD,UNET,G49,HEAD own
+  class RC,RA,HP newv
+  class PDF,OUT io
+```
+
+### Phần mới: tiền xử lý không mất thông tin và augmentation, 0 tham số
+
+| Khối | Lớp | Ra | Tham số |
+|---|---|---|---|
+| `ribbon.resolve` | Ghi `ribbon_canon=False` vào `config` checkpoint, cache riêng hậu tố `r0`; `Predictor` tự đọc đúng chế độ lúc train | giữ nguyên `shapes` gốc | 0 |
+| `ribbonize_window` | Khôi phục đỉnh polyline từ 16 điểm → tạo dải tam giác 6 đoạn/đoạn (`0,3–2,5 pt`, tối đa `4.000` nét/cửa sổ, `p = 0,25`) → tính lại đặc trưng & điểm mẫu | `(N, 47)`, `(N, 16, 2)` | 0 |
+| `heavy_pen_window` | Đẩy `1–2` kiểu nét ngẫu nhiên thành bút dày nhất cửa sổ (`1,15–2,5× max`, `p = 0,15`, chỉ `region`; đã bỏ từ v51 theo F282) | `(N, 47)` | 0 |
+
+### Tổng hợp
+
+| Phần | Tham số | Tỉ lệ | Nguồn |
+|---|---|---|---|
+| Nhánh ảnh ResNet18 (`stem + layer2–4`) | `11,17M` (`11.166.912`) | `63,7 %` | mượn (ImageNet, BSD-3-Clause) |
+| Phần tự viết kế thừa (`OpenStroke49`: FPN, CADStem, U-Net, GAT, Style/CC v49, heads) | `6,37M` (`6.374.818`) | `36,3 %` | tự viết (`openstroke49`) |
+| **Phần mới v50 (tiền xử lý lossless + `ribbon_aug` / `heavy_pen`)** | **`0`** | **`0,0 %`** | tự viết |
+| **Tổng** | **`17,54M` (`17.541.730`)** | | `36,3 %` tự viết |

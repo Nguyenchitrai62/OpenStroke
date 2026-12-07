@@ -2111,3 +2111,113 @@ def test_postproc_five_bug_regressions():
     assert ev_names == ["Duct", "Duct", "Elbow vuông"], f"Split half-elbow survived inside Elbow vuông: {ev_names}"
 
 
+def test_c3_ch01_wide_mieng_gio_and_nested_duct_dedup():
+    """Verify general fixes for C3-CH01 HVAC issues:
+    (1) wide-duct & eccentric-reducer off-center egg-crate Miệng gió detection + short-wide duct flow-axis recovery
+        + diagonal-box FP rejection + cross-duct duplicate suppression;
+    (2) coaxial same-width nested single-item half-Duct deduplication (both elongated and 90-deg flipped stubby halves
+        touching an external neighbor) while preserving perpendicular crossing ducts."""
+    from shapely.geometry import Polygon
+
+    from openstroke import hvac_faces as hf
+
+    def _eggcrate(x0: float, y0: float, lx: float, ly: float) -> list[dict]:
+        # Outer 4-seg box + 2 longitudinal + 5 transverse interior core louver bars
+        segs_e = [
+            shape(line(x0, y0, x0 + lx, y0), line(x0 + lx, y0, x0 + lx, y0 + ly),
+                  line(x0 + lx, y0 + ly, x0, y0 + ly), line(x0, y0 + ly, x0, y0)),
+        ]
+        for f in (0.33, 0.67):
+            segs_e.append(shape(line(x0, y0 + f * ly, x0 + lx, y0 + f * ly)))
+        for k in range(1, 6):
+            xk = x0 + lx * k / 6.0
+            segs_e.append(shape(line(xk, y0, xk, y0 + ly)))
+        return segs_e
+
+    def _diag_rim_box(x0: float, y0: float, lx: float, ly: float) -> list[dict]:
+        # Double-bordered box with diagonal X (drop/riser symbol, NOT a louver grille -> must reject)
+        r = 0.25
+        return [
+            shape(line(x0, y0, x0 + lx, y0), line(x0 + lx, y0, x0 + lx, y0 + ly),
+                  line(x0 + lx, y0 + ly, x0, y0 + ly), line(x0, y0 + ly, x0, y0)),
+            shape(line(x0 + r, y0 + r, x0 + lx - r, y0 + r), line(x0 + lx - r, y0 + r, x0 + lx - r, y0 + ly - r),
+                  line(x0 + lx - r, y0 + ly - r, x0 + r, y0 + ly - r), line(x0 + r, y0 + ly - r, x0 + r, y0 + r)),
+            shape(line(x0 + r, y0 + r, x0 + lx - r, y0 + ly - r)),
+            shape(line(x0 + r, y0 + ly - r, x0 + lx - r, y0 + r)),
+        ]
+
+    # 1a. Wide duct (120x20, ac/dw=2.6/20=0.13 < 0.15): centered + off-center (coff/dw=0.25) grilles caught, diag box rejected
+    wide_duct = {"shape_name": "Duct", "vertices": [[0, 0], [120, 0], [120, 20], [0, 20]]}
+    sh_mg = (
+        _duct(0, 0, w=120, h=20)
+        + _eggcrate(15.0, 8.7, 8.2, 2.6)      # centered wide-duct grille (coff/dw=0.0)
+        + _eggcrate(50.0, 13.7, 8.2, 2.6)     # off-center eccentric-reducer grille (coff/dw=0.25)
+        + _diag_rim_box(85.0, 8.7, 8.2, 2.6)  # double-bordered diagonal X box -> must reject
+    )
+    mgs = hf.detect_inner_mieng_gio([wide_duct], page_segments(sh_mg))
+    assert len(mgs) == 2, f"Expected 2 wide-duct grilles (0 diag FPs), got {len(mgs)}"
+    cx_mgs = sorted(Polygon(m["vertices"]).centroid.x for m in mgs)
+    assert abs(cx_mgs[0] - 19.1) < 0.5 and abs(cx_mgs[1] - 54.1) < 0.5
+
+    # 1b. Short-wide trunk (15 long x 20 wide) flanked by two 20-wide inline ducts -> recovers horizontal flow axis & catches grille
+    short_objs = [
+        {"shape_name": "Duct", "vertices": [[-30, 0], [0, 0], [0, 20], [-30, 20]]},
+        {"shape_name": "Duct", "vertices": [[0, 0], [15, 0], [15, 20], [0, 20]]},
+        {"shape_name": "Duct", "vertices": [[15, 0], [45, 0], [45, 20], [15, 20]]},
+    ]
+    sh_short = _duct(0, 0, w=15, h=20) + _eggcrate(3.4, 8.7, 8.2, 2.6)
+    mgs_short = hf.detect_inner_mieng_gio(short_objs, page_segments(sh_short))
+    assert len(mgs_short) == 1, f"Short-wide duct grille missed: got {len(mgs_short)}"
+
+    # 1c. Cross-duct duplicate suppression: wide duct + overlapping narrow duct share one grille -> emit once
+    cross_objs = [
+        {"shape_name": "Duct", "vertices": [[0, 0], [120, 0], [120, 20], [0, 20]]},
+        {"shape_name": "Duct", "vertices": [[10, 5], [30, 5], [30, 15], [10, 15]]},
+    ]
+    sh_cross = _duct(0, 0, w=120, h=20) + _eggcrate(15.0, 8.7, 8.2, 2.6)
+    mgs_cross = hf.detect_inner_mieng_gio(cross_objs, page_segments(sh_cross))
+    assert len(mgs_cross) == 1, f"Duplicate grille emitted across overlapping ducts: {len(mgs_cross)}"
+
+    # 2. Coaxial same-width nested single-item half-Ducts (both elongated S1 and 90-deg-flipped stubby S2) dropped,
+    #    even with an adjacent external Elbow, while perpendicular crossing Duct survives intact.
+    def _closed_rect(x0: float, y0: float, w: float, h: float) -> dict:
+        return shape(
+            line(x0, y0, x0 + w, y0),
+            line(x0 + w, y0, x0 + w, y0 + h),
+            line(x0 + w, y0 + h, x0, y0 + h),
+            line(x0, y0 + h, x0, y0),
+        )
+
+    sh_ov = [
+        _closed_rect(0, 0, 52, 18),       # L1 full horizontal duct (area 936)
+        _closed_rect(26, 0, 26, 18),      # S1 elongated single-item half-duct (area 468, touches right Elbow)
+        _closed_rect(52, 0, 18, 18),      # adjacent right Elbow vuông (area 324 -> ext_nb=1 for S1!)
+        _closed_rect(52, 18, 18, 40),     # vertical continuation duct (area 720)
+        _closed_rect(120, 0, 50, 20),     # L2 full horizontal duct (area 1000)
+        _closed_rect(120, 0, 17, 20),     # S2 stubby single-item half-duct (17<20 -> _mrr_axes flips 90 deg!, area 340)
+        _closed_rect(102, 0, 18, 20),     # adjacent left duct touching S2 (area 360)
+        _closed_rect(142, -25, 10, 70),   # real perpendicular crossing duct (area 700 -> MUST SURVIVE!)
+    ]
+    sg_ov = page_segments(sh_ov)
+    L_ov = np.bincount(sg_ov.owner, weights=np.hypot(sg_ov.seg[:, 2] - sg_ov.seg[:, 0], sg_ov.seg[:, 3] - sg_ov.seg[:, 1]), minlength=len(sh_ov))
+
+    class _OvClf:
+        classes_ = np.arange(len(hf.CLASSES))
+        def predict_proba(self, X):
+            out = np.zeros((len(X), len(hf.CLASSES)))
+            for idx_x, a in enumerate(np.expm1(X[:, 0])):
+                if abs(a - 324.0) < 15.0:
+                    out[idx_x, hf.CLASSES.index("Elbow vuông")] = 0.96
+                elif abs(a - 468.0) < 15.0 or abs(a - 340.0) < 10.0:
+                    out[idx_x, hf.CLASSES.index("Duct")] = 0.65
+                else:
+                    out[idx_x, hf.CLASSES.index("Duct")] = 0.98
+            return out
+
+    ov_objs, _, _ = hf.faces_first_hybrid(sg_ov, np.ones(len(sh_ov)), np.zeros(len(sh_ov), bool), L_ov, _OvClf(), hf.CLASSES, None, thr=0.5)
+    ov_areas = sorted(round(Polygon(o["vertices"]).area) for o in ov_objs)
+    assert 468 not in ov_areas and 340 not in ov_areas, f"Duplicate nested half-Duct survived: {ov_areas}"
+    assert 936 in ov_areas and 1000 in ov_areas and 700 in ov_areas and 324 in ov_areas, f"Real duct/crossing/elbow lost: {ov_areas}"
+
+
+

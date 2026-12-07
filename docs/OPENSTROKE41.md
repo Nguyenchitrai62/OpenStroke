@@ -31,10 +31,12 @@ theo logit cạnh (H142); **F2 object 6 lớp** = cụm + lớp của `GroupClsH
 
 ## 3. Chi tiết
 
-- v31 (PTv3 U-Net + ResNet18-FPN + 2 `GraphAttention` + đầu cạnh) + `GroupClsHead` 20K (0,1 %). Tổng 17,23M.
+- v31 (PTv3 U-Net + ResNet18-FPN + 2 `GraphAttention` + đầu cạnh) + `GroupClsHead` `20,0K` (`0,1 %`). Tổng `17,22M` (`17,23M` nếu giữ `recon` `7,4K`).
 - Nạp checkpoint v31 với `new_heads=True`: bước 0 logit nét và logit cạnh khớp tuyệt đối (test).
 - Suy luận toàn trang: gộp xác suất nét, logit cạnh và đặc trưng nét qua các cửa sổ và TTA, phân hoạch đồ thị có dấu → cụm (kể cả cụm hở),
   `classify_page_clusters` gán lớp; bỏ `none` và Tee. Thêm < 2 ms / trang, không tăng số token.
+
+Sơ đồ và bảng từng lớp: mục 7 (cuối file).
 
 ## 4. Chỉ số kỳ vọng (ghi TRƯỚC khi train)
 
@@ -74,3 +76,89 @@ E143 không chạy riêng.
   Elbow vuông 0,725, Chân rẽ 0,695, Concentric Reducer 0,451.
 - GT5 6 lớp thấp vì Concentric Reducer R 0,221 (40 / 181): bị gọi thành Chân rẽ hoặc `none`.
 - Ghép đầu cụm với hậu kỳ đa giác (`hybrid_group_objects`, F230): GT5 0,835, VW8 0,763.
+
+## 7. Phụ lục: kiến trúc theo lớp
+
+Kế thừa trọn tầng chọn nét + đồ thị nối của [OPENSTROKE31](OPENSTROKE31.md) (`17,20M`: PTv3 U-Net + ResNet18-FPN `≤ 1536 px` + `2 × GraphAttention` + `EdgeHead`); bổ sung đầu phân lớp cấp cụm `GroupClsHead` (`20,0K`, `openstroke/models/group_head.py`) trên các cụm thu từ phân hoạch đồ thị có dấu theo logit cạnh.
+
+### Luồng dữ liệu
+
+Xanh dương: mượn (pretrained ImageNet, BSD). Xanh lá: tự viết (kế thừa từ v28–v31). Cam: mới ở v41 (`GroupClsHead`). Nét đứt: chỉ số cạnh / phân hoạch cụm từ xác suất nét và logit cạnh.
+
+```mermaid
+flowchart TB
+  IN[/"Nét của cửa sổ<br/>N × (47 đặc trưng + 16 điểm)"/]
+
+  EMB["ShapeEncoder<br/>N × 64 · 37,3K"]
+  G3["đồ thị nối g3<br/>8 loại cạnh + hình học 4D"]
+
+  subgraph IMG["Nhánh ảnh ImageBranch · 11,47M"]
+    direction TB
+    R["vẽ lại ≤ 1536 px<br/>mực"]
+    RN["ResNet18<br/>/4 /8 /16 /32"]
+    FPN["FPN tới /4 · 128ch"]
+    SMP["lấy mẫu tại<br/>16 điểm / nét"]
+    R --> RN --> FPN --> SMP
+  end
+
+  UNET["PTv3 U-Net 5 tầng<br/>64→96→128→192→256→64 · 5,61M"]
+  GAT["2 × GraphAttention<br/>cạnh 4D · 68,7K"]
+
+  subgraph HEADS["Đầu ra cấp nét & cạnh"]
+    direction TB
+    H1["đầu nét nhị phân<br/>64→64→1 · 4,4K"]
+    H2["EdgeHead<br/>cùng đối tượng · 13,6K"]
+  end
+
+  subgraph GRP["GroupClsHead · 20,0K (mới)"]
+    direction TB
+    PART["phân hoạch đồ thị có dấu<br/>(kể cả cụm hở)"]
+    DESC["cluster_descriptors<br/>mean(L) + max 64D + 13D hình học"]
+    GMLP["mlp: LN→141→128→8<br/>none + 7 lớp · 19,5K"]
+    GSTR["stroke_cls phụ<br/>64→8 · 0,5K"]
+    PART --> DESC --> GMLP
+  end
+
+  OUT[/"xác suất nét + cạnh<br/>+ 8 lớp / cụm (lọc none & Tee)"/]
+
+  IN --> EMB --> UNET
+  IN --> R
+  IN --> G3
+  SMP --> UNET
+  UNET --> GAT
+  G3 -.-> GAT & H2
+  GAT --> H1 & H2
+  GAT --> DESC & GSTR
+  H1 & H2 -.-> PART
+  H1 & H2 & GMLP & GSTR --> OUT
+
+  classDef borrowed fill:#dbeafe,stroke:#2563eb,color:#0f172a
+  classDef own fill:#dcfce7,stroke:#16a34a,color:#0f172a
+  classDef newv fill:#ffedd5,stroke:#ea580c,color:#0f172a
+  classDef io fill:#f1f5f9,stroke:#64748b,color:#0f172a
+  class RN borrowed
+  class EMB,G3,R,FPN,SMP,UNET,GAT,H1,H2 own
+  class PART,DESC,GMLP,GSTR newv
+  class IN,OUT io
+```
+
+### Phần mới: `GroupClsHead`, 20,0K
+
+| Khối | Lớp | Ra | Tham số |
+|---|---|---|---|
+| `cluster_descriptors` | gom mỗi cụm: trung bình trọng số chiều dài `h_mean` (`64`) + `h_max` (`64`) + `13` đặc trưng hình học cụm bất biến xoay/lật (chiều dài, số nét, 2 trị riêng hiệp phương sai `long/short_span`, tỷ lệ khung, dài TB, tỷ lệ cong, tỷ lệ kín, độ đồng hướng, `p_mean/min`, số tiếp xúc ngoài, xác suất cạnh nội) | K × 141 | 0 |
+| `group_head.mlp` | `LayerNorm(141)` → `Linear(141 → 128)` → `GELU` → `Dropout(0,1)` → `Linear(128 → 8)` (`none` + 7 lớp: Duct, Elbow, Elbow vuông, Concentric / Eccentric Reducer, Chân rẽ, Tee) | K × 8 | 19.490 |
+| `group_head.stroke_cls` | `Linear(64 → 8)` (đầu phân lớp phụ từng nét) | N × 8 | 520 |
+
+### Tổng hợp
+
+| Phần | Tham số | Tỉ lệ | Nguồn |
+|---|---|---|---|
+| Nhánh ảnh ResNet18 (`stem` + `layer2–4`) | 11,17M | 64,8 % | mượn (ImageNet, BSD) |
+| FPN + chiếu lấy mẫu 16 điểm (`ImageBranch`) | 0,30M | 1,8 % | tự viết (v28) |
+| Thân PTv3 U-Net + `ShapeEncoder` + đầu nét nhị phân | 5,65M | 32,8 % | tự viết (v28) |
+| `2 × GraphAttention` + `EdgeHead` | 82,3K | 0,5 % | tự viết (v30–v31) |
+| **`GroupClsHead` (mới)** | **20,0K** | **0,1 %** | tự viết (v41) |
+| **Tổng** (`pretrain=False`) | **17,22M** (`17.220.628`) | | 35,2 % tự viết |
+
+Ghi chú: khi nạp từ checkpoint có nhánh tiền huấn luyện (`pretrain=True`), cộng thêm `mask_token` + `recon` (`7,4K`, tổng `17,23M`). `best.pt` chọn theo `select_by=object` (F2 object 6 lớp trung bình GT5 + VW8).

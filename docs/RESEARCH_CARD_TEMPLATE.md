@@ -3,7 +3,13 @@
 Sổ cái: F<..> (lỗi của bản trước), F<..> (thiết kế + kỳ vọng), F<..> (kết quả). Giả thuyết: H<..> (E<..>).
 Code: `<file>` (`<class / hàm mới>`), ... Test: `tests/test_os<N>.py`. Model: `model=openstroke<N>`.
 
-Ký hiệu: định nghĩa một lần các tên tập / metric dùng trong thẻ (ví dụ GT5, VW8, POLY), hoặc trỏ tới thẻ đã định nghĩa.
+Ký hiệu: định nghĩa một lần các tên tập / metric dùng trong thẻ (ví dụ GT5, VW8, POLY50, POLY75, FULL, OOD7), hoặc trỏ tới thẻ đã định nghĩa.
+
+> **Quy tắc bắt buộc (chốt 2026-12-07, xem `AGENTS.md §0`):**
+> 1. **Đúng 7 mục chuẩn OpenOBB (`OpenOBB/docs/OPENOBB24.md`)** — không đổi tên, không bỏ mục, không đảo thứ tự.
+> 2. **Báo cáo đủ mọi nhóm dữ liệu:** độ chính xác nét (raw model) chấm trên Val/OOD; **độ chính xác object cuối sau hậu kì BẮT BUỘC tính và báo đủ trên toàn bộ Train (`188p`) + Val (`13p`) + OOD** (tách rõ từng nhóm, không bao giờ chỉ báo riêng Val13).
+> 3. **Luôn có mục `## 7. Phụ lục: kiến trúc theo lớp`** gồm biểu đồ Mermaid `flowchart TB` 4 màu (`borrowed` / `own` / `newv` / `io`), bảng chi tiết phần mới (`Khối | Lớp | Ra | Tham số`) và bảng tổng hợp tham số (`Phần | Tham số | Tỉ lệ | Nguồn`) đo từ code thật.
+> 4. **Đồng bộ GitHub + GitLab:** mọi bản phát hành đi qua `py -3.12 tools/push_all.py` (không `git push origin main` lẻ); thẻ phải sạch theo bộ kiểm `rebrand_text` + `LEAK` của `tools/push_all.py`.
 
 ## 1. Bằng chứng
 
@@ -25,12 +31,14 @@ thay đổi gộp và nêu ablation nào tách được từng phần.
 ## 3. Chi tiết
 
 - Khối mượn (nguồn, license) và khối tự viết.
-- Tham số: tổng và phần thêm so với bản trước. Bắt đầu đúng bằng bản trước khi nạp checkpoint cũ (`test_..._starts_as_...`).
+- Tham số: tổng và phần thêm so với bản trước (đo trực tiếp từ `build(..., img_pretrained=False)`). Bắt đầu đúng bằng bản trước khi nạp checkpoint cũ (`test_..._starts_as_...`).
 - Chi phí dự kiến (thời gian / VRAM); ghi là dự kiến cho tới khi có log.
+
+Sơ đồ và bảng từng lớp: mục 7 (cuối file).
 
 ## 4. Chỉ số kỳ vọng (ghi TRƯỚC khi train)
 
-Khởi tạo, số epoch, dữ liệu, split, protocol chấm.
+Khởi tạo, số epoch, dữ liệu, split, protocol chấm. Ghi đủ cả raw (Val/OOD) lẫn object cuối sau hậu kì trên **Train (`188p`) + Val (`13p`) + OOD**.
 
 | | Bản trước | Mốc khác | **Kỳ vọng v<N>** |
 |---|---|---|---|
@@ -48,7 +56,7 @@ Lệnh chỉ gồm `data model epochs project name` và đúng cờ thí nghiệ
 
 ## 6. Kết quả thật
 
-Chỉ lấy từ log train. Chưa có log thì ghi "chưa chạy".
+Chỉ lấy từ log train và các bản chấm chính thức. Chưa có log thì ghi "chưa chạy". Với kết quả object sau hậu kì, luôn báo đủ **Train (`188p`) + Val (`13p`) + OOD** tách rõ từng nhóm.
 
 | | Kỳ vọng | Kết quả |
 |---|---|---|
@@ -58,5 +66,44 @@ Kết luận từng giả thuyết theo đúng tiêu chí ghi trước, kể c�
 
 ## 7. Phụ lục: kiến trúc theo lớp
 
-Cho bản có kiến trúc mới: sơ đồ luồng dữ liệu (mermaid; xanh dương = mượn, xanh lá = tự viết, cam = mới ở bản này) và bảng từng khối
-(lớp, kích thước ra, tham số). Bản chỉ đổi dữ liệu / loss trỏ tới phụ lục của bản gần nhất.
+Bắt buộc có đủ 3 phần con dưới đây cho mọi thẻ `OPENSTROKE<N>.md` (ngay cả bản chỉ đổi dữ liệu / loss cũng vẽ luồng dữ liệu làm nổi bật phần đổi mới bằng màu cam `newv`, bảng phần mới `0` tham số và bảng tổng hợp tham số).
+
+### Luồng dữ liệu
+
+Xanh dương: mượn (pretrained ImageNet, BSD-3-Clause). Xanh lá: tự viết (kế thừa từ bản trước). Cam: mới ở v<N>. Nét đứt: tín hiệu phụ / không truyền gradient.
+
+```mermaid
+flowchart TB
+  IN[/"Đầu vào vector<br/>N × (47 đặc trưng + 16 điểm) + đồ thị"/]
+  RN["ResNet18 (ImageNet)<br/>/4 /8 /16 /32"]
+  BASE["Thân kế thừa<br/>PTv3 U-Net + GAT + ..."]
+  NEW["Khối / cơ chế mới ở v<N>"]
+  OUT[/"Logit nét + đầu cạnh / cụm"/]
+
+  IN --> RN & BASE
+  RN --> BASE --> NEW --> OUT
+
+  classDef borrowed fill:#dbeafe,stroke:#2563eb,color:#0f172a
+  classDef own fill:#dcfce7,stroke:#16a34a,color:#0f172a
+  classDef newv fill:#ffedd5,stroke:#ea580c,color:#0f172a
+  classDef io fill:#f1f5f9,stroke:#64748b,color:#0f172a
+  class RN borrowed
+  class BASE own
+  class NEW newv
+  class IN,OUT io
+```
+
+### Phần mới: <tên phần mới>, <số tham số>
+
+| Khối | Lớp | Ra | Tham số |
+|---|---|---|---|
+| `<khối>` | `<mô tả lớp chính xác theo code>` | `<shape>` | `<số tham số>` |
+
+### Tổng hợp
+
+| Phần | Tham số | Tỉ lệ | Nguồn |
+|---|---|---|---|
+| Nhánh ảnh ResNet18 | `11,17M` | `~63,5 %` | mượn (ImageNet, BSD-3-Clause) |
+| Phần tự viết kế thừa | `<X>M` | `<Y> %` | tự viết (`openstroke<prev>`) |
+| **Phần mới v<N>** | **`<Z>`** | **`<W> %`** | tự viết |
+| **Tổng** | **`<Tổng>`** | | `<T> %` tự viết |

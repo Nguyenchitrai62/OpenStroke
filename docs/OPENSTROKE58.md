@@ -38,9 +38,11 @@ Dữ liệu giữ nguyên `e13_v7_clean` + cache `g5c1` (không dựng lại dat
 - **Khởi tạo bước 0:** `tpl_step` khởi tạo 0 → kiểm chứng trực tiếp **`max|diff| < 1e-5`** khi nạp `E155/fold0/best.pt` thật (`tests/test_os58.py::test_real_e155_step0_parity_if_present`). Nạp thẳng checkpoint `v48`, `v54`, `v56`, `v57` với `new_heads=True`. `belief_refiner.tpl_step` nhận `lr_scale = 2,0` cùng `belief_refiner.*`.
 - **Chi phí:**
   - Đo thực trên CPU (cửa sổ 2.048 nét, `img_max_px=512`, `OMP_NUM_THREADS=1`, trung vị 3 lần): `v57 = 0,474 s`, `v58 = 0,496 s` (**`+4,6 %`**).
-  - Dự kiến GPU (RTX PRO 6000 Blackwell 95 GB, 15 epoch): ~`85–90 phút`, ~`40–45 GB` VRAM (tương đương `E172`, chưa có log GPU `E173`).
+  - Dự kiến GPU (RTX PRO 6000 Blackwell 95 GB, 15 epoch): ~`85–90 phút`, ~`40–45 GB` VRAM (tương đương `E172`; đo thật `1,52 h`, xem mục 6).
 
-## 4. Chỉ số kỳ vọng (ghi TRƯỚC khi train `E173`)
+Sơ đồ và bảng từng lớp: mục 7 (cuối file).
+
+## 4. Chỉ số kỳ vọng (ghi TRƯỚC khi train)
 
 Khởi tạo `E155/fold0/best.pt`, 15 epoch, `e13_v7_clean` (cache `g5c1`), preset `openstroke58`. Đối chứng: **E169** (`v54`, `@0,50`) và **E172** (`v57.1`, ep8 `hvac.pt` `@0,50` và final).
 
@@ -74,3 +76,101 @@ Cài lại gói từ `main` để nhận `openstroke58` (`0.58.0`) — dùng l�
   project=/content/drive/MyDrive/Train/OpenStroke58_HVAC \
   name=e173_os58_hvac_bal_split_tpl
 ```
+
+Cần thấy trong log: `trains openstroke58 ... (new: ..., bal_grad_v58, split_chan_v58, tpl_belief_v58)`, cột loss có `oc` và `s1_cal` (không có `close`).
+
+## 6. Kết quả thật
+
+**`E173` (`F:\Downloads\e173_os58_hvac_bal_split_tpl`, `OpenStroke58 v0.58.0`, full `15` epoch, `1,52 h` RTX PRO 6000, F304):**
+
+### 6.1. So sánh đầy đủ trên Val13 + OOD7 + toàn tập `ALL-201` (`Train-188 + Val-13`)
+
+| Thước đo (Raw Val13 + Object cuối sau hậu kỳ mới nhất) | `E169` (`v54`) | `E172` (`v57.1`) | **`E173` (`v58 ep14 @0,35`, khuyến nghị)** | Đạt / Bác bỏ (`H193`) |
+|---|---:|---:|---:|---|
+| F2 nét raw Val13 (TTA ×8, ngưỡng tốt nhất) | `0,959` (`@0,70`) | `0,957` *(`ep10 0,958`)* | **`0,953`** *(`ep14 @0,50`; `best 0,954 @0,70`)* | Gần ngưỡng (`-0,002`) |
+| **Val13 LIVE `POLY50`** *(hậu kỳ mới nhất, ngưỡng công bằng)* | `91,34%` *(`ep14 @0,80`)* | **`92,16%`** *(`best @0,45`, `347 FP`)* | **`91,75%`** *(`GT5 94,82%` / `VW8 89,48%`, `POLY75 90,38%`, `478 FP`)* | **Đạt** (`≥ 91,2%`; `last @0,30` F304: `+0,0074`, `P = 0,99`) |
+| Val13 `FULL` (`1.280` object GT `≥ 2` nét) | `0,705` | `0,645` (`63,20%`) | **`0,651–0,682`** *(`ep14 @0,35: 65,08%`; `last @0,30: 0,667`, `@0,20: 0,682`)* | **Bác bỏ đúng tiêu chí này (`≤ 0,705`)** |
+| Recall cạnh ngắn Val13 `@0,50` / `stroke_full` | `0,690` / `0,805` | `0,564` / `0,672` | **`0,674`** *(`+11,0%` vs v57; `0,689 @0,30`)* / **`0,750`** | Bật mạnh (`+60` nét mới so với `E169`) |
+| OOD `0875` object thừa (`EAG` + `SMOKE`) / `duct_R` | `20 fp` (`EAG 518`) / `0,655` | `3 fp` (`EAG 0`) / `0,632` | **`3 fp` (`283 pt SMOKE`, `EAG = 0 pt!!`)** / **`0,650`** (`926` obj) | **Đạt vượt trội** |
+| OOD `PDF da ghep` object thừa (`ke vach`) / `duct_R` | `5 fp` / `0,446` | `4 fp` / `0,377` | **`3 fp` (`2.005 pt`)** / **`0,446`** | **Đạt** (`-40%` FP, giữ nguyên recall `E169`) |
+| OOD `VME p2 / p3` (số object ống — bản mượn nét) | `57 / 51` | `51 / 44` | **`58 / 52`** *(kỷ lục mọi phiên bản)* | **Đạt vượt trội** |
+| OOD `MB TH4` / `M-MH` / `9062` (`fp` / `duct_R`) | `0 fp` / `0 fp (0,306)` / `0 fp` | `0 fp` / `0 fp (0,264)` / `0 fp` | **`0 fp (R 0,165)` / `0 fp (830, R 0,283)` / `0 fp (352, R 0,203)`** | **Đạt sạch tuyệt đối** |
+| Chồng lấn fitting OOD (`5` bản vẽ, `4.022` object) | — | — | **`0` cặp fitting chồng lấn** | Sạch hình học tuyệt đối |
+| **Toàn tập `ALL-201` Oracle GT (`80.792` object, hậu kỳ mới nhất)** | — | — | **`POLY50 96,01%`** (`P 97,20%`, `R 95,72%`), `POLY75 95,64%`, `FULL95 94,05%` — **`Train-188: 96,11%`** (`GT-Tr 20p: 97,14%`, `VW-Tr 168p: 96,05%`), **`Val-13 Oracle: 93,83%`** (`GT-Val 5p: 95,24%`, `VW-Val 8p: 92,78%`) | Báo đủ toàn tập `Train-188 + Val-13` |
+
+### 6.2. Kết luận H193 & điểm yếu còn lại
+
+- **Kết luận theo tiêu chí ghi trước:** `E173 ep14 @0,35` đạt và vượt toàn diện mọi tiêu chí OOD7 (`0875 3 fp / EAG = 0 pt / R 0,650`, `PDF ghép 3 fp / R 0,446`, `VME 58/52`, `MB TH4 / M-MH / 9062 = 0 fp`) cùng Val13 `POLY50 91,75%` (`GT5 94,82%`), nhưng **`Val13 FULL` (`0,651–0,682`) chưa vượt `E169` (`0,705`)** → H193 bác bỏ đúng ở một tiêu chí `FULL` (không nới tiêu chí). Trong thực chiến, **`E173 ep14 @0,35` là bản HVAC tốt nhất hiện tại** (lưu ý không chọn `ep08 @0,25` còn non vì `PDF ghép` tăng `10 fp` và `0875` lọt `41 pt EAG`).
+- **Chẩn đoán `Z0_ONLY` vs `FULL` (F304) & hướng `v59`:** riêng thân `E173 Z0_ONLY` thắng `E172 Z0_ONLY` trên mọi chỉ số (`F2 0,957 vs 0,954`, `long 0,930 vs 0,896 +3,4%`), còn refiner cứu rất mạnh (`short 0,667 → 0,808 +14,1%`) nhưng thêm `+5.181 pt` FP (so với `E172 +865 pt`) do `fake_neg` sâu `-7,5` áp đảo `spike_neg` `2,5–5%`. Hai đòn bẩy cho `v59`: (1) nâng `oc_final` (`0,15 → ~0,40`) để đẩy `FULL ≥ 0,74`; (2) cân bằng gai nền giả `spike_neg` trong refiner để kéo `FPobj` về mức `~30` của `E172`.
+
+## 7. Phụ lục: kiến trúc theo lớp
+
+Kích thước ghi cho cấu hình HVAC chuẩn (`dims=(64,96,128,192,256)`, `1` lớp + `edge_head` + `group_head`, `N ≤ 65.536`). Toàn bộ thân mạng kế thừa nguyên `OpenStroke57` ([OPENSTROKE57.md](OPENSTROKE57.md) mục 7, `17.593.525` tham số); `OpenStroke58` chỉ thêm **`+256` tham số (`+0,0015%`)** cho `belief_refiner.tpl_step` cùng 2 cơ chế không tham số (`bal_grad_v58` + `split_chan_v58`).
+
+### Luồng dữ liệu
+
+Xanh dương: mượn (pretrained ImageNet, BSD-3-Clause). Xanh lá: tự viết (kế thừa `OpenStroke57`). Cam: mới ở v58. Nét đứt: tín hiệu phụ / phân luồng gradient khi train.
+
+```mermaid
+flowchart TB
+  IN[/"Nét vector 0 PDF layer<br/>N × (47D + 16 điểm) + đồ thị g3 / g5c1"/]
+  EMB["ShapeEncoder + PathConv1D + 18D topo_mlp"]
+
+  subgraph IMG["Nhánh ảnh ImageBranchV57 · 11,52M"]
+    direction TB
+    RN["ResNet18 (ImageNet)<br/>/4 /8 /16 /32 · 11,17M"]
+    CAD["CADStemV2 + FPN (/4) + true-ep (/4) + cad_hi (/2)"]
+    RN --> CAD
+  end
+
+  UNET["PTv3 U-Net 5 tầng (64→256→64) · 5,61M"]
+  TPL["CongruentTemplateContext (_after_trunk · 21,6K)<br/>LOO mean/max + 6D span/rms_r"]
+  GAT["GraphAttentionV51 ×4 + StyleGlobal + CompBridge + EdgeGatedDiffusion"]
+  SPLIT["directed_junction_geometry_v58 (mới, split_chan_v58)<br/>chan_a = has_slot & same_l1 (cùng kiểu sạch)<br/>chan_b = has_slot & ~same_l1 (chéo kiểu) · chan_t = ~has_slot"]
+  EP["Layer1EndpointBlock (21,8K)<br/>tách Kênh A cùng kiểu / Kênh B chéo kiểu"]
+  Z0["Stage-1 head → z0<br/>+ stage1_logit_cal_loss 0,002·relu(|z0|−5)² (mới)"]
+  AFF["Layer1AffinityNet (11,5K, 64 loại + aff_bg_pairs)"]
+
+  subgraph REF58["Layer1BeliefRefinerV58 (mới · 9,2K, K=6 bước)"]
+    direction TB
+    MASK["bal_grad_v58: cân bằng theo cửa sổ (50% ~trig nối 100% grad,<br/>50% trig detach b0 + fake_neg [-7,5,-0,5] + fake_pos [+0,5,+5,5])"]
+    STEP["Vòng lặp K=6: 2-End chan_a + Cross chan_b + T + EP-CC + L1 LOO<br/>+ tpl_step Linear(3→64, +256, zero-init) đọc live tpl_loo"]
+    MASK --> STEP
+  end
+
+  OUT[/"z_final (1,0×main + 0,15×oc, closure=0)<br/>+ belief_to_h → EdgeHeadV48 + GroupClsHead"/]
+
+  IN --> EMB & RN & CAD & SPLIT & AFF
+  EMB & CAD --> UNET --> TPL --> GAT --> EP --> Z0 --> MASK
+  SPLIT -. "chan_a / chan_b / chan_t" .-> EP & STEP
+  AFF -. "a_ij" .-> STEP
+  IN -. "live_congruent_template_ids" .-> STEP
+  STEP --> OUT
+
+  classDef borrowed fill:#dbeafe,stroke:#2563eb,color:#0f172a
+  classDef own fill:#dcfce7,stroke:#16a34a,color:#0f172a
+  classDef newv fill:#ffedd5,stroke:#ea580c,color:#0f172a
+  classDef io fill:#f1f5f9,stroke:#64748b,color:#0f172a
+  class RN borrowed
+  class EMB,CAD,UNET,TPL,GAT,EP,AFF own
+  class SPLIT,Z0,MASK,STEP newv
+  class IN,OUT io
+```
+
+### Phần mới: cân bằng gradient thân–refiner, tách kênh kiểu nét và mẫu CAD lặp trong refiner, +256 tham số
+
+| Khối | Lớp | Ra | Tham số |
+|---|---|---|---|
+| `stage1_logit_cal_loss` | Phạt mượt bậc hai `0,002 · mean(relu(\|z0\| − 5,0)²)` trên token hợp lệ (0 phạt trong `[-5, +5]`) | scalar `s1_cal` | `0` |
+| `directed_junction_geometry_v58` (`split_chan_v58`) | Giữ khe đầu mút hở + 2 nửa chu vi hình kín (`has_slot`), tách `chan_a = has_slot & same_l1`, `chan_b = has_slot & ~same_l1`, `chan_t = ~has_slot` | `ep_meta` | `0` |
+| `Layer1BeliefRefinerV58._apply_belief_masking` (`bal_grad_v58`) | 50 % cửa sổ `~trig` truyền gradient 1:1 (100 % dương + 100 % âm) về thân; 50 % `trig` tách `b0.detach()` + `drop_short` (`p=0,70`) + `fake_neg [-7,5, -0,5]` + `fake_pos [+0,5, +5,5]` | `b_in` `(B, N)` | `0` |
+| `belief_refiner.tpl_step` (`tpl_belief_v58`) | `Linear(3 → 64)` zero-init đọc `(tpl_loo_p, tpl_loo_hi, log1p(cnt)/8)` đồng bộ trên GPU ở mọi bước `t = 1..6`, cộng dư vào `step_mlp` trước `step_out` (`tpl_drop_p = 0,25` khi train) | `(B·N, 64)` | **`+256`** *(tổng `belief_refiner`: `9.192`)* |
+
+### Tổng hợp
+
+| Phần | Tham số | Tỉ lệ | Nguồn |
+|---|---|---|---|
+| Nhánh ảnh ResNet18 (`stem + layer2–4`) | `11,17M` (`11.166.912`) | `63,5 %` | mượn (ImageNet, BSD-3-Clause) |
+| Phần tự viết kế thừa (`OpenStroke57`) | `6,43M` (`6.426.613`) | `36,5 %` | tự viết (`openstroke57`) |
+| **Phần mới `OpenStroke58` (`belief_refiner.tpl_step`)** | **`256`** | **`0,0015 %`** | tự viết |
+| **Tổng** | **`17,59M` (`17.593.781`)** | | `36,5 %` tự viết |

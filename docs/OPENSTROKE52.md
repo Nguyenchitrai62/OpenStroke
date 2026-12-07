@@ -64,6 +64,8 @@ EP-CC leave-one-out của v51 giữ nguyên luật cùng `layer_1` + chạm đ�
   tới 2,5 pt, hoặc bị loại vì nằm ở nút hub). v52 không chạm tới nhóm này. Hướng sau: tập liên kết chạm 2,5 pt riêng cho kênh A, dựng lúc
   build dữ liệu.
 
+Sơ đồ và bảng từng lớp: mục 7 (cuối file).
+
 ## 4. Chỉ số kỳ vọng (ghi TRƯỚC khi train)
 
 Khởi tạo `E155/fold0/best.pt`, 15 epoch, `e13_v7_clean` (188 train / 13 val, split giữ nguyên), công thức preset `openstroke52` (giống hệt
@@ -177,38 +179,63 @@ E167 `e167_os52_hvac_contact2` (user, A100, **10 epoch** thay vì 15, 1,61 h, be
 Kết luận H187 theo tiêu chí ghi trước: **vùng xám**. Object thiếu cạnh giảm 0,007 (cần ≥ 0,010 và ≤ 0,090); không chạm tiêu chí bác
 bỏ nào. Trên bản vẽ lạ, E167 ở ngưỡng 0,95 gần như hết nhặt vạch kẻ ô đỗ xe, là lỗi khiến H185 bị bác.
 
+- **Đối chiếu hậu kỳ mới nhất (ngưỡng công bằng, đủ Train-188 + Val-13):** `E167 last @0,90` đạt Val13 LIVE **`POLY50 91,58%`** (`GT5 94,30%` / `VW8 89,56%`, `POLY75 90,35%`, `456 FP`, F2 nét raw `0,952`); mốc trần hậu kỳ toàn tập `ALL-201` Oracle GT (`80.792` object): `POLY50 96,01%` (`Train-188: 96,11%`, `Val-13 Oracle: 93,83%`).
+
 Điểm yếu: ở ngưỡng thấp mà hậu kỳ trên Val13 ưa (0,5–0,7), nét thừa trên bản vẽ lạ tăng mạnh ở cả E166 lẫn E167 (miệng gió 0875,
 vạch ô đỗ xe). Cần đo ở mức object sau hậu kỳ trên bộ OOD có nhãn trước khi chốt ngưỡng sản phẩm. Bản sau: OpenStroke53 (E168).
 
-| | Kỳ vọng | Kết quả |
-|---|---|---|
-| Object thiếu cạnh Val13 | ≤ 0,080 | |
-| Val13 F2 nét | ≥ 0,946 | |
-| POLY ALL13 | 0,895–0,915 | |
-| VME p3 | ≥ 15 / 17 | |
-| 0875 `*AG` | ≤ 500 pt | |
-| `max_mem_gb` | ≤ 65 | |
+## 7. Phụ lục: kiến trúc theo lớp
 
-## 7. Phụ lục: kiến trúc
+Thân PTv3 U-Net, nhánh ảnh `ImageBranchV51`, `GraphAttentionV51 × 4`, `StyleGlobal`, `CompBridge`, `EdgeGatedDiffusion`, `Layer1AffinityNet`, đầu cạnh/cụm: giữ nguyên `OpenStroke51` ([OPENSTROKE51.md](OPENSTROKE51.md) mục 7). Dưới đây là luồng dữ liệu và phần đổi mới ở v52 (`0` tham số thêm).
 
-Thân, nhánh ảnh, GAT, `topo_diff`, `Layer1AffinityNet`: như OpenStroke51 (`docs/OPENSTROKE51.md` §3). Khác biệt:
+### Luồng dữ liệu
+
+Xanh dương: mượn (pretrained ImageNet, BSD-3-Clause). Xanh lá: tự viết (kế thừa `OpenStroke51`). Cam: mới ở v52. Nét đứt: tính `no_grad` / định tuyến kênh.
 
 ```mermaid
-flowchart LR
-  L[/"liên kết g3 (i, j, kind)"/] --> G51["directed_junction_geometry_v51<br/>geo6, geo_ext6, geo_dir4, geo_l1 (không đổi)"]
-  L --> EC["end_contacts (mới, no_grad)<br/>đầu nét thật của i trên polyline j ≤ 2,5 pt, và ngược lại"]
-  G51 --> M["ep_meta v52<br/>a_i_end0/1, a_j_end0/1 = khe chạm ∪ khe đầu–đầu v51<br/>chan_a = có khe; chan_t = không khe; chan_b = rỗng"]
-  EC --> M
-  M --> EPB["Layer1EndpointBlock (tham số v51)<br/>kênh A: mọi kiểu nét, tách End-0 / End-1"]
-  M --> REF["Layer1BeliefRefinerV52 (tham số v51)<br/>belief 2 đầu trên chan_a, EP-CC giữ luật cùng layer_1<br/>+ che nét ngắn khi train"]
-  style EC fill:#f9d29d
-  style M fill:#f9d29d
-  style REF fill:#f9d29d
+flowchart TB
+  IN[/"Nét vector + đồ thị g5 (i, j, kind)"/]
+  RN["ResNet18 (ImageNet)<br/>/4 /8 /16 /32 · 11,17M"]
+  BASE["Thân OpenStroke51 · 6,35M<br/>ImageBranchV51 + PTv3 U-Net + GATV51×4 + topo_diff<br/>(bật grad_ckpt_on recompute backward)"]
+  G51["directed_junction_geometry_v51<br/>geo6, geo_ext6, geo_dir4, geo_l1"]
+  EC["end_contacts (mới, no_grad)<br/>đầu nét thật i trên polyline j ≤ 2,5 pt"]
+  META["directed_junction_geometry_v52 (mới)<br/>chan_a = khe chạm ∪ đầu–đầu (mọi kiểu nét)<br/>chan_b = rỗng · chan_t = không khe"]
+  EPB["Layer1EndpointBlock (tham số v51)<br/>kênh A đọc mọi kiểu nét, tách End-0 / End-1"]
+  AFF["Layer1AffinityNet (tham số v51)<br/>a_ij không confirmation bias"]
+  REF["Layer1BeliefRefinerV52 (mới, tham số v51)<br/>2-End trên chan_a + che nét ngắn khi train (35% cửa sổ)"]
+  OUT[/"z_final + EdgeHeadV48 + GroupClsHead"/]
+
+  IN --> RN & BASE & G51 & EC & AFF
+  RN --> BASE --> EPB --> REF --> OUT
+  G51 --> META
+  EC --> META
+  META -. "a_*_end*, chan_a/t" .-> EPB & REF
+  AFF -. "a_ij" .-> REF
+
+  classDef borrowed fill:#dbeafe,stroke:#2563eb,color:#0f172a
+  classDef own fill:#dcfce7,stroke:#16a34a,color:#0f172a
+  classDef newv fill:#ffedd5,stroke:#ea580c,color:#0f172a
+  classDef io fill:#f1f5f9,stroke:#64748b,color:#0f172a
+  class RN borrowed
+  class BASE,G51,EPB,AFF own
+  class EC,META,REF newv
+  class IN,OUT io
 ```
 
-| Khối | Thay đổi so với v51 | Tham số thêm |
-|---|---|---|
-| `end_contacts` | mới, `no_grad` | 0 |
-| `Layer1EndpointBlock` | đọc `chan_a`, `chan_b`, khe `a_*_end*` từ `ep_meta` (mặc định = v51) | 0 |
-| `Layer1BeliefRefinerV52` | kênh như trên + `_apply_belief_masking` che nét ngắn | 0 |
-| recompute khi backward | GAT ×4, `topo_diff`, `l1_ep_blk`, `l1_aff`, `belief_refiner` (cả v51) | 0 |
+### Phần mới: kênh khe đầu nét mọi kiểu nét, che nét ngắn và recompute backward, 0 tham số
+
+| Khối | Lớp | Ra | Tham số |
+|---|---|---|---|
+| `end_contacts` | Khoảng cách điểm–polyline 15 đoạn (`no_grad`, chunk `131.072` cạnh) từ 2 đầu nét thật của `i` lên `j` (≤ `2,5 pt`) và ngược lại; bỏ hình đóng kín (`closed_ends > 0,5`) | `a_i_end0/1`, `a_j_end0/1` | `0` |
+| `directed_junction_geometry_v52` | Hợp khe chạm đầu nét với khe đầu–đầu/nét đứt v51 thành `chan_a` (mọi kiểu nét), đặt `chan_b` rỗng và `chan_t = ~chan_a` | `ep_meta` | `0` |
+| `Layer1BeliefRefinerV52` | Đọc `chan_a/chan_t`, giữ EP-CC cùng `layer_1`; `_apply_belief_masking` che thêm `60%` nét ngắn (`< 0,35 × L_max` của `oinst`) ở `35%` cửa sổ train | `N`, `N × 64` | `0` *(giữ nguyên `8.936` v51)* |
+| `grad_ckpt_on` / `maybe_checkpoint` | Tính lại khi backward (non-reentrant) cho GAT ×4, `topo_diff`, `l1_ep_blk`, `l1_aff`, `belief_refiner` (`11,55 → 3,39 GiB`/cửa sổ) | giữ nguyên toán học | `0` |
+
+### Tổng hợp
+
+| Phần | Tham số | Tỉ lệ | Nguồn |
+|---|---|---|---|
+| Nhánh ảnh ResNet18 (`stem + layer2–4`) | `11,17M` (`11.166.912`) | `63,6 %` | mượn (ImageNet, BSD-3-Clause) |
+| Phần tự viết kế thừa (`OpenStroke51`) | `6,40M` (`6.396.317`) | `36,4 %` | tự viết (`openstroke51`) |
+| **Phần mới `OpenStroke52`** | **`0`** | **`0,0 %`** | tự viết |
+| **Tổng** | **`17,56M` (`17.563.229`)** | | `36,4 %` tự viết |
