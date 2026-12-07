@@ -1,4 +1,4 @@
-"""OpenStroke52 (docs/OPENSTROKE52.md, F284 / H187) and the F284 activation recompute of OpenStroke51/52.
+"""OpenStroke52-Poly (docs/OPENSTROKE52_POLY.md, F284 / H187) and the F284 activation recompute of OpenStroke51/52.
 
 1. Activation recompute (``OPENSTROKE_GRAD_CKPT``) gives the same logits and the same gradients as keeping the activations.
 2. ``end_contacts``: a cap whose end lies on a wall's body gets an end slot on the cap only (not on the wall); closed shapes get none;
@@ -148,7 +148,7 @@ def test_v52_step0_parity_from_os48_and_loads_v51_verbatim():
     assert isinstance(m51, OpenStroke51) and set(m51.state_dict()) == set(m52.state_dict())
     m52.load_state_dict(m51.state_dict())
     rt = from_config(m52.config, weights_follow=True)
-    assert isinstance(rt, OpenStroke52) and rt.config["arch"] == "openstroke52" and rt.config["contact_v52"]
+    assert isinstance(rt, OpenStroke52) and rt.config["arch"] == "openstroke52-poly" and rt.config["contact_v52"]
 
 
 def test_v52_training_step_reaches_new_blocks():
@@ -198,7 +198,7 @@ def test_v52_cli_warmstart_from_os48_and_deploy_roundtrip(tmp_path):
     ns.dims, ns.enc_depths, ns.dec_depths, ns.img_pretrained, ns.img_max_px = [32, 48, 64], [1, 1, 1], [1, 1], False, 128
     tr = Trainer(ns, lambda _: None, lambda _: None)
     built = tr.build_model([p_gt, p_vw], init=ck48)
-    assert isinstance(built, OpenStroke52) and built.config["arch"] == "openstroke52" and built.config["contact_v52"]
+    assert isinstance(built, OpenStroke52) and built.config["arch"] == "openstroke52-poly" and built.config["contact_v52"]
     assert describe_arch(built.config).startswith("openstroke52")
     by_id = {id(p): g["lr_scale"] for g in param_groups(built, weight_decay=0.05, slow_image=True) for p in g["params"]}
     named = dict(built.named_parameters())

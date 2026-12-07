@@ -1,6 +1,6 @@
 """OpenStroke51: Layer-1 Visual Affinity + Exact True-Endpoint Two-End GAT + Iterative Denoising Belief Refiner.
 
-Research card: ``docs/OPENSTROKE51.md`` (hypotheses ``H185`` / ``H186``).
+Research card: ``docs/OPENSTROKE51_POLY.md`` (hypotheses ``H185`` / ``H186``).
 Designed specifically to eliminate the broken-wall / half-duct failure mode on unseen HVAC drawings (e.g.
 ``1. VME-HH1-TAHK.pdf`` pages 2-3, ``PDF da ghep (2)``) while keeping monochrome Val13 bleed-free and
 ``0875-MVAC`` louver grilles clean (<= 2 pt FP on ``E155``) with **strictly ZERO PDF OCG layer usage**
@@ -1064,7 +1064,7 @@ def l1_affinity_loss(
     yi, yj = y[i0], y[j0]
     active = m[i0] & m[j0] & (yi | yj)
     if z0 is not None and z0.ndim in (2, 3):
-        # OpenStroke54 (F291) / OpenStroke59-Line (F305): background-background links where the stage-1 foreground
+        # OpenStroke54-Poly (F291) / OpenStroke58-Line (F305): background-background links where the stage-1 foreground
         # score of either end is already high get target 0 (works for both binary (B,N) and multi-class (B,N,C)!),
         # so belief does not spread along background dim chains, table frames, parking stripes, or grille slats.
         z0f = z0.detach().float()
@@ -1554,7 +1554,7 @@ class OpenStroke51(OpenStroke48):
         self.last_l1_affinity: tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor] | None = None
 
         self.config.update(
-            arch="openstroke51",
+            arch="openstroke51-poly",
             exact_ep_v51=self.exact_ep_v51,
             l1_ep_gat=self.l1_ep_gat,
             l1_belief_v51=self.l1_belief_v51,

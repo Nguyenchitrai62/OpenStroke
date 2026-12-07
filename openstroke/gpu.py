@@ -540,9 +540,15 @@ def compile_os48_49(model, device, mode: str | None = None, *, train: bool = Fal
     info = gpu_info(dev)
     if info is None or not info.compile_ok:
         return False
+    from .models import canonical_arch
+
     cfg = getattr(model, "config", None) or {}
-    arch = str(cfg.get("arch") or "")
-    if arch not in ("openstroke48", "openstroke49", "openstroke51", "openstroke52", "openstroke53", "openstroke54", "openstroke55", "openstroke56", "openstroke57", "openstroke58", "openstroke59-line"):
+    arch = canonical_arch(cfg.get("arch") or "")
+    if arch not in (
+        "openstroke48", "openstroke49",
+        *(f"openstroke{n}-poly" for n in range(51, 59)),
+        "openstroke58-line",
+    ):
         return False
     try:
         img = getattr(model, "img", None)

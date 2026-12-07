@@ -1,7 +1,7 @@
-# OpenStroke51: OpenStroke48 + khôi phục đầu mút thật + GAT 2 đầu mút theo `layer_1` trực quan + tương đồng hình thái không confirmation bias + bộ tinh chỉnh belief lặp `K=6`
+# OpenStroke51-Poly: OpenStroke48 + khôi phục đầu mút thật + GAT 2 đầu mút theo `layer_1` trực quan + tương đồng hình thái không confirmation bias + bộ tinh chỉnh belief lặp `K=6`
 
 Sổ cái: F281–F282 (`E164`/`E164c`), **F283** (kiểm toán 5 nhóm lỗi + thiết kế + kỳ vọng ghi trước), F284 (OOM lần 1 + sửa recompute), F286–F288 (`E166` kết quả thật + giao thức chọn ngưỡng hậu kỳ). Giả thuyết: **H185** (`E166`), H186 (`E166b` ablation).
-Code: `openstroke/models/openstroke51.py` (`exact_endpoints_from_pts`, `ImageBranchV51`, `directed_junction_geometry_v51`, `GraphAttentionV51`, `Layer1EndpointBlock`, `Layer1AffinityNet`, `Layer1BeliefRefiner`, `l1_affinity_loss`, `OpenStroke51`, `grad_ckpt_on`, `maybe_checkpoint`). Test: `tests/test_os51.py` (7 test). Model: `model=openstroke51`.
+Code: `openstroke/models/openstroke51.py` (`exact_endpoints_from_pts`, `ImageBranchV51`, `directed_junction_geometry_v51`, `GraphAttentionV51`, `Layer1EndpointBlock`, `Layer1AffinityNet`, `Layer1BeliefRefiner`, `l1_affinity_loss`, `OpenStroke51`, `grad_ckpt_on`, `maybe_checkpoint`). Test: `tests/test_os51.py` (7 test). Model: `model=openstroke51-poly` *(bí danh tương thích cũ: `openstroke51`)*.
 
 Ký hiệu: **Val13** = 13 trang val đóng băng `e13_v7_clean` (`GT5` + `VW8`); **OOD5 / OOD7** = các PDF HVAC ngoài tập (`PDF da ghep (2)`, `0875-MVAC`, `9062`, `MB TH4`, `M-MH`, `VME p2/p3`); **`layer_1`** = nhóm kiểu nét trực quan tính động thuần từ `(màu nét, màu tô, độ dày, kiểu vẽ)` sau augmentation (**0 dùng trường `layer` OCG của PDF**); **POLY / POLY50** = F2 polygon IoU ≥ 0,5 đúng lớp sau hậu kỳ `hvac_faces.faces_first_hybrid`.
 
@@ -96,7 +96,7 @@ Cần thấy trong log: `inputs ... no_layers=True ... ribbon_canon=False`, `ada
 
 - **Toàn tập `ALL-201` Oracle GT (mốc trần hậu kỳ mới nhất, `80.792` object):** `POLY50 96,01%` (`Train-188: 96,11%` [`GT-Tr 97,14%` / `VW-Tr 96,05%`], `Val-13 Oracle: 93,83%` [`GT-Val 95,24%` / `VW-Val 92,78%`]).
 - **Kết luận H185 theo tiêu chí ghi trước:** đạt `Val13 ≥ 0,944` và `0875 *AG ≤ 500 pt`, nhưng **bác bỏ ở đúng 1 tiêu chí OOD mức nét** (`PDF da ghep bg_FP = 2.066 > 2.000 pt`, sát ngưỡng, do vạch kẻ ô đỗ xe). Không nới tiêu chí sau khi có số.
-- **Điểm yếu còn lại & hướng bản sau:** cổng `same_l1 ∧ chạm đầu–đầu` chỉ chạm `16–19%` cạnh bị sót của object thiếu cạnh trên Val13 (phần lớn là nét ngắn chạm chữ T / góc khác kiểu nét) → dẫn tới `OpenStroke52` ([OPENSTROKE52.md](OPENSTROKE52.md)).
+- **Điểm yếu còn lại & hướng bản sau:** cổng `same_l1 ∧ chạm đầu–đầu` chỉ chạm `16–19%` cạnh bị sót của object thiếu cạnh trên Val13 (phần lớn là nét ngắn chạm chữ T / góc khác kiểu nét) → dẫn tới `OpenStroke52` ([OPENSTROKE52_POLY.md](OPENSTROKE52_POLY.md)).
 
 ## 7. Phụ lục: kiến trúc theo lớp
 

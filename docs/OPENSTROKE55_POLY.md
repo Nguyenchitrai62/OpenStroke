@@ -1,14 +1,14 @@
-# OpenStroke55: OpenStroke54 + ngữ cảnh thứ tự vẽ trong thân model (attention theo `seqno` + gộp chuỗi vẽ cùng kiểu nét)
+# OpenStroke55-Poly: OpenStroke54-Poly + ngữ cảnh thứ tự vẽ trong thân model (attention theo `seqno` + gộp chuỗi vẽ cùng kiểu nét)
 
 Sổ cái: F285 (bằng chứng cũ), **F293** (probe + thiết kế). Giả thuyết: **H190** (E170).
 Code:
 - `openstroke/models/openstroke55.py`: `DrawOrderContext`, `OpenStroke55`.
 - `openstroke/models/openstroke51.py`: điểm móc `_after_trunk` giữa U-Net và các khối đồ thị (bản cũ: không làm gì).
 
-Test: `tests/test_os55.py`. Model: `model=openstroke55`. User 2026-12-03: "1 item vẽ 1 object, chuỗi item liền nhau có liên quan,
+Test: `tests/test_os55.py`. Model: `model=openstroke55-poly` *(bí danh cũ: `openstroke55`)*. User 2026-12-03: "1 item vẽ 1 object, chuỗi item liền nhau có liên quan,
 model phải học được để khai thác tối đa data kiểu seqno liên nhau, màu và nét"; làm sau v54, train sau E169.
 
-Ký hiệu như `docs/OPENSTROKE52.md`.
+Ký hiệu như `docs/OPENSTROKE52_POLY.md`.
 
 ## 1. Bằng chứng
 
@@ -116,7 +116,7 @@ Cần thấy trong log:
 
 ## 7. Phụ lục: kiến trúc theo lớp
 
-`OpenStroke55` kế thừa nguyên `OpenStroke54` ([OPENSTROKE54.md](OPENSTROKE54.md)) và chèn đúng một khối `DrawOrderContext` (`+29.504` tham số = `+0,17%`) tại điểm móc `_after_trunk` giữa bộ giải mã PTv3 U-Net và chuỗi khối đồ thị.
+`OpenStroke55` kế thừa nguyên `OpenStroke54` ([OPENSTROKE54_POLY.md](OPENSTROKE54_POLY.md)) và chèn đúng một khối `DrawOrderContext` (`+29.504` tham số = `+0,17%`) tại điểm móc `_after_trunk` giữa bộ giải mã PTv3 U-Net và chuỗi khối đồ thị.
 
 ### Luồng dữ liệu
 

@@ -1,4 +1,4 @@
-"""OpenStroke53 (docs/OPENSTROKE53.md, F289 / H188): contact (2.5 pt) + draw-order links for the rescue blocks only.
+"""OpenStroke53-Poly (docs/OPENSTROKE53_POLY.md, F289 / H188): contact (2.5 pt) + draw-order links for the rescue blocks only.
 
 1. ``shape_graph_from_arrays(contact=True)`` adds a 1.5 pt tee as contact (bit 16) and draw-order neighbours (bit 32) on top of g3.
 2. Every shared-graph reader (``flat_links``, ``link_context``, topology features) sees exactly the old graph.
@@ -88,7 +88,7 @@ def test_step0_parity_and_wider_rescue_links():
     r = m53._rescue_inputs(b_new, trunk, None, None, None, None)
     assert len(r[0][0]) > len(trunk[0]) and (r[0][2] >= CONTACT_BIT).any()
     rt = from_config(m53.config, weights_follow=True)
-    assert isinstance(rt, OpenStroke53) and rt.config["contact_links"] and rt.config["arch"] == "openstroke53"
+    assert isinstance(rt, OpenStroke53) and rt.config["contact_links"] and rt.config["arch"] == "openstroke53-poly"
 
 
 def test_grad_checkpoint_and_training_step(monkeypatch):

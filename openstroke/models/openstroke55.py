@@ -1,6 +1,6 @@
 """OpenStroke55: OpenStroke54 + drawing-order context in the trunk (F293).
 
-Research card: ``docs/OPENSTROKE55.md`` (hypothesis ``H190``).
+Research card: ``docs/OPENSTROKE55_POLY.md`` (hypothesis ``H190``).
 
 CAD draws a pipe network one item after another: on Val13 81 % of the GT objects lie entirely inside one run of consecutively drawn
 shapes of the same visual style (pen colour + width + fill + draw type), 0.944 of an object's length on average (F293). Up to v54 the
@@ -116,7 +116,7 @@ class OpenStroke55(OpenStroke54):
             dim = int(self.config["dims"][0])
             heads = max(dim // int(self.config.get("head_dim") or 16), 1)
             self.draw_ctx = DrawOrderContext(dim, heads, int(draw_patch))
-        self.config.update(arch="openstroke55", draw_order=self.draw_order, draw_patch=int(draw_patch))
+        self.config.update(arch="openstroke55-poly", draw_order=self.draw_order, draw_patch=int(draw_patch))
 
     def _after_trunk(self, h: torch.Tensor, b: dict) -> torch.Tensor:
         if self.draw_ctx is None:

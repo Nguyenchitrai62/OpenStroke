@@ -1,14 +1,14 @@
-# OpenStroke56: OpenStroke54 + loss đủ cạnh object (soft-min logit các nét của mỗi object GT)
+# OpenStroke56-Poly: OpenStroke54-Poly + loss đủ cạnh object (soft-min logit các nét của mỗi object GT)
 
 Sổ cái: F293 (gradient refiner), F295, **F296** (bằng chứng + thiết kế). Giả thuyết: **H191** (E171).
 Code:
 - `openstroke/models/openstroke56.py`: `object_completeness_loss`, `OpenStroke56`.
 - `openstroke/engine/trainer.py`: cộng loss khi model có `obj_complete`.
 
-Test: `tests/test_os56.py`. Model: `model=openstroke56`. User 2026-12-03: cần version kế tiếp để train ngay sau E170; lỗi user thấy nhiều nhất là
+Test: `tests/test_os56.py`. Model: `model=openstroke56-poly` *(bí danh cũ: `openstroke56`)*. User 2026-12-03: cần version kế tiếp để train ngay sau E170; lỗi user thấy nhiều nhất là
 object 4 cạnh chỉ bắt 1–3 cạnh.
 
-Ký hiệu như `docs/OPENSTROKE52.md`.
+Ký hiệu như `docs/OPENSTROKE52_POLY.md`.
 
 ## 1. Bằng chứng
 
@@ -102,12 +102,12 @@ Cần thấy trong log:
 | Fitness (ep 5) | `0,9055` | `0,8840` | Dừng sớm |
 
 - **Nguyên nhân (F301):** `v56` cộng chồng đồng thời `0,50 × closure` + `0,25 × oc(z_final)` + `0,25 × oc(z0)` ở `τ = 0,5` (tỉ lệ loss ép dương lên tới `71%` so với `main_loss`), trong khi gradient của `z_final` vẫn bị tách khỏi thân ở `Layer1BeliefRefiner` (F293).
-- **Quyết định:** dừng sớm `E171` (không đủ điều kiện chạy hết 15 epoch hay đo OOD), rút bài học hiệu chỉnh trọng số an toàn (`closure = 0,0`, `oc_final = 0,10 + oc_s1 = 0,05` tại `τ = 1,0`) kèm nối lại gradient thân sang `OpenStroke57` ([OPENSTROKE57.md](OPENSTROKE57.md)).
+- **Quyết định:** dừng sớm `E171` (không đủ điều kiện chạy hết 15 epoch hay đo OOD), rút bài học hiệu chỉnh trọng số an toàn (`closure = 0,0`, `oc_final = 0,10 + oc_s1 = 0,05` tại `τ = 1,0`) kèm nối lại gradient thân sang `OpenStroke57` ([OPENSTROKE57_POLY.md](OPENSTROKE57_POLY.md)).
 - *(Mốc trần hậu kỳ toàn tập `ALL-201` Oracle GT `80.792` object: `POLY50 96,01%` [`Train-188: 96,11%`, `Val-13 Oracle: 93,83%`].)*
 
 ## 7. Phụ lục: kiến trúc theo lớp
 
-`OpenStroke56` giữ nguyên `100%` mạng và `17.563.677` tham số của `OpenStroke54` ([OPENSTROKE54.md](OPENSTROKE54.md) mục 7); thay đổi duy nhất là hàm loss `object_completeness_loss` tính theo từng `oinst` GT trên cả `z0` lẫn `z_final`.
+`OpenStroke56` giữ nguyên `100%` mạng và `17.563.677` tham số của `OpenStroke54` ([OPENSTROKE54_POLY.md](OPENSTROKE54_POLY.md) mục 7); thay đổi duy nhất là hàm loss `object_completeness_loss` tính theo từng `oinst` GT trên cả `z0` lẫn `z_final`.
 
 ### Luồng dữ liệu
 

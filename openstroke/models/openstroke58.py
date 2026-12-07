@@ -1,6 +1,6 @@
 """OpenStroke58: Balanced Trunk-Refiner Gradient + Wide-Range Denoising + Style-Separated Rescue Channels + Template LOO Belief (F302 / H193).
 
-Research card: ``docs/OPENSTROKE58.md`` (hypothesis ``H193``, finding ``F302``).
+Research card: ``docs/OPENSTROKE58_POLY.md`` (hypothesis ``H193``, finding ``F302``).
 
 Root-cause diagnosis of E172 (``OpenStroke57 v0.57.1`` ep8, ``val_f2=0.9533, fitness=0.9193``) vs E169 (``OpenStroke54``)
 on 7 unseen OOD HVAC pages (``0875``, ``PDF da ghep``, ``M-MH``, ``VME p2/p3``, ``9062``, ``MB TH4``):
@@ -605,7 +605,7 @@ class OpenStroke58(OpenStroke57):
             self.belief_refiner = new_ref
 
         self.config.update(
-            arch="openstroke58",
+            arch="openstroke58-poly",
             bal_grad_v58=self.bal_grad_v58,
             split_chan_v58=self.split_chan_v58,
             tpl_belief_v58=self.tpl_belief_v58,

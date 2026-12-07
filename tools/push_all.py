@@ -33,11 +33,17 @@ GITLAB = "https://git.anybim.vn/CxDP/worker/modules/openanything/hicasstroke.git
 GITLAB_PIP = "git.anybim.vn/CxDP/worker/modules/openanything/hicasstroke.git"
 HICASOBB_PIP = "git.anybim.vn/CxDP/service/hicasai/openanything/hicasobb.git"
 CHECKOUT = ROOT / ".gitlab_export"                     # persistent working clone of GitLab (gitignored)
-ARCH_CARDS = [28, 29, 30, 31, 34, 41, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59]                  # research versions shipped as named architectures (models.ARCHS)
-ALLOW = ["openstroke", "tests", *[f"docs/OPENSTROKE{n}.md" for n in ARCH_CARDS],
+ARCH_CARDS = [28, 29, 30, 31, 34, 41, 44, 45, 46, 47, 48, 49, 50]                      # shared unified research cards
+POLY_CARDS = [51, 52, 53, 54, 55, 56, 57, 58]                                          # 2D polygon/block track (-poly)
+LINE_CARDS = [58]                                                                      # 1D pipe/wire track (-line)
+ALLOW = ["openstroke", "tests",
+         *[f"docs/OPENSTROKE{n}.md" for n in ARCH_CARDS],
+         *[f"docs/OPENSTROKE{n}_POLY.md" for n in POLY_CARDS],
+         *[f"docs/OPENSTROKE{n}_LINE.md" for n in LINE_CARDS],
          "app/hvac_app.py", "app/hvac_viewer.html", "run_app.bat", "tools/extract_payload.py", "tools/run_hvac_logic.py",
          "pyproject.toml"]                              # internal company repo: no licence files (user 2026-11-17)
-RETIRED = ["LICENSE", "LICENSES", "THIRD_PARTY_NOTICES.md"]   # paths of older layouts to remove from GitLab when present
+RETIRED = ["LICENSE", "LICENSES", "THIRD_PARTY_NOTICES.md",
+           *[f"docs/OPENSTROKE{n}.md" for n in range(51, 60)]]   # paths of older layouts / pre-split cards to remove from GitLab when present
 README_SRC = "tools/gitlab_README.md"                  # GitLab README (product wording), copied as README.md
 EXCLUDE_DIRS = ["openstroke/obb", "tests/obb"]          # version B: OpenOBB code (not a product part)
 EXCLUDE: set[str] = {"tests/test_thin1.py", "tests/test_split_aug.py", "tests/test_clean_hvac_gt.py", "tests/test_dataset_sync.py"}   # need research tools (not shipped to product repo)

@@ -40,25 +40,24 @@ from .openstroke55 import OPENSTROKE55_ARCH  # noqa: E402
 from .openstroke56 import OPENSTROKE56_ARCH  # noqa: E402
 from .openstroke57 import OPENSTROKE57_ARCH, OS57_OPTIONAL_PREFIXES  # noqa: E402
 from .openstroke58 import OPENSTROKE58_ARCH, OS58_OPTIONAL_PREFIXES  # noqa: E402
-from .openstroke59_line import OPENSTROKE59_LINE_ARCH, OS59_LINE_OPTIONAL_PREFIXES  # noqa: E402
+from .openstroke58_line import OPENSTROKE58_LINE_ARCH, OS58_LINE_OPTIONAL_PREFIXES  # noqa: E402
 
 ARCHS["openstroke48"] = dict(OPENSTROKE48_ARCH)
 ARCHS["openstroke49"] = dict(OPENSTROKE49_ARCH)
-ARCHS["openstroke51"] = dict(OPENSTROKE51_ARCH)
-ARCHS["openstroke52"] = dict(OPENSTROKE52_ARCH)
-ARCHS["openstroke53"] = dict(OPENSTROKE53_ARCH)
-ARCHS["openstroke54"] = dict(OPENSTROKE54_ARCH)
-ARCHS["openstroke55"] = dict(OPENSTROKE55_ARCH)
-ARCHS["openstroke56"] = dict(OPENSTROKE56_ARCH)
-ARCHS["openstroke57"] = dict(OPENSTROKE57_ARCH)
-ARCHS["openstroke58"] = dict(OPENSTROKE58_ARCH)
-ARCHS["openstroke59-line"] = dict(OPENSTROKE59_LINE_ARCH)
-#: YOLO-style task-variant aliases (2D polygon/block vs 1D pipe/wire) mapped cleanly to canonical ARCHS keys.
+ARCHS["openstroke51-poly"] = dict(OPENSTROKE51_ARCH)
+ARCHS["openstroke52-poly"] = dict(OPENSTROKE52_ARCH)
+ARCHS["openstroke53-poly"] = dict(OPENSTROKE53_ARCH)
+ARCHS["openstroke54-poly"] = dict(OPENSTROKE54_ARCH)
+ARCHS["openstroke55-poly"] = dict(OPENSTROKE55_ARCH)
+ARCHS["openstroke56-poly"] = dict(OPENSTROKE56_ARCH)
+ARCHS["openstroke57-poly"] = dict(OPENSTROKE57_ARCH)
+ARCHS["openstroke58-poly"] = dict(OPENSTROKE58_ARCH)
+ARCHS["openstroke58-line"] = dict(OPENSTROKE58_LINE_ARCH)
+#: Task-variant aliases (2D polygon/block `-poly` vs 1D pipe/wire `-line`) + backward-compatible legacy v51-v58 names.
 ARCH_ALIASES = {
-    "openstroke58-poly": "openstroke58",
-    "openstroke-poly": "openstroke58",
-    "openstroke-line": "openstroke59-line",
-    "openstroke59": "openstroke59-line",
+    **{f"openstroke{n}": f"openstroke{n}-poly" for n in range(51, 59)},
+    "openstroke-poly": "openstroke58-poly",
+    "openstroke-line": "openstroke58-line",
 }
 MODELS = ("openstroke1", "openstroke2", "openstroke3", "openstroke4", *ARCHS)
 
@@ -128,24 +127,24 @@ def build(name: str, n_features: int, **cfg) -> nn.Module:
         _OS51_FLAGS = ("exact_ep_v51", "l1_ep_gat", "l1_belief_v51")
         _OS57_FLAGS = ("grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57")
         _OS58_FLAGS = ("bal_grad_v58", "split_chan_v58", "tpl_belief_v58")
-        _OS59_LINE_FLAGS = ("line_refiner_v59", "hier_line_loss")
-        if name == "openstroke59-line" or any(cfg.get(k) for k in _OS59_LINE_FLAGS):
-            from .openstroke59_line import OpenStroke59Line
+        _OS58_LINE_FLAGS = ("line_refiner_v58", "hier_line_loss")
+        if name == "openstroke58-line" or any(cfg.get(k) for k in _OS58_LINE_FLAGS):
+            from .openstroke58_line import OpenStroke58Line
 
-            os59_keep = {
+            os58_line_keep = {
                 **keep,
                 **{
                     k: cfg[k]
                     for k in (*_OS48_FLAGS, *_OS49_FLAGS, *_OS51_FLAGS, "contact_v52", "contact_links", "aff_bg_pairs", "obj_complete",
-                              *_OS57_FLAGS, *_OS58_FLAGS, *_OS59_LINE_FLAGS, "tpl_drop_p", "edge_dim", "diff_steps",
+                              *_OS57_FLAGS, *_OS58_FLAGS, *_OS58_LINE_FLAGS, "tpl_drop_p", "edge_dim", "diff_steps",
                               "style_drop_p", "belief_mask_p", "belief_steps")
                     if k in cfg
                 },
             }
-            m = OpenStroke59Line(n_features, **os59_keep)
-            m.config = {"arch": "openstroke59-line", **m.config}
+            m = OpenStroke58Line(n_features, **os58_line_keep)
+            m.config = {"arch": "openstroke58-line", **m.config}
             return m
-        if name == "openstroke58" or any(cfg.get(k) for k in _OS58_FLAGS):
+        if name == "openstroke58-poly" or any(cfg.get(k) for k in _OS58_FLAGS):
             from .openstroke58 import OpenStroke58
 
             os58_keep = {
@@ -158,9 +157,9 @@ def build(name: str, n_features: int, **cfg) -> nn.Module:
                 },
             }
             m = OpenStroke58(n_features, **os58_keep)
-            m.config = {"arch": "openstroke58" if name == "openstroke58" else name, **m.config}
+            m.config = {"arch": "openstroke58-poly" if name == "openstroke58-poly" else name, **m.config}
             return m
-        if name == "openstroke57" or any(cfg.get(k) for k in _OS57_FLAGS):
+        if name == "openstroke57-poly" or any(cfg.get(k) for k in _OS57_FLAGS):
             from .openstroke57 import OpenStroke57
 
             os57_keep = {
@@ -173,9 +172,9 @@ def build(name: str, n_features: int, **cfg) -> nn.Module:
                 },
             }
             m = OpenStroke57(n_features, **os57_keep)
-            m.config = {"arch": "openstroke57" if name == "openstroke57" else name, **m.config}
+            m.config = {"arch": "openstroke57-poly" if name == "openstroke57-poly" else name, **m.config}
             return m
-        if name == "openstroke56" or cfg.get("obj_complete"):
+        if name == "openstroke56-poly" or cfg.get("obj_complete"):
             from .openstroke56 import OpenStroke56
 
             os56_keep = {
@@ -188,9 +187,9 @@ def build(name: str, n_features: int, **cfg) -> nn.Module:
                 },
             }
             m = OpenStroke56(n_features, **os56_keep)
-            m.config = {"arch": "openstroke56" if name == "openstroke56" else name, **m.config}
+            m.config = {"arch": "openstroke56-poly" if name == "openstroke56-poly" else name, **m.config}
             return m
-        if name == "openstroke55" or cfg.get("draw_order"):
+        if name == "openstroke55-poly" or cfg.get("draw_order"):
             from .openstroke55 import OpenStroke55
 
             os55_keep = {
@@ -203,9 +202,9 @@ def build(name: str, n_features: int, **cfg) -> nn.Module:
                 },
             }
             m = OpenStroke55(n_features, **os55_keep)
-            m.config = {"arch": "openstroke55" if name == "openstroke55" else name, **m.config}
+            m.config = {"arch": "openstroke55-poly" if name == "openstroke55-poly" else name, **m.config}
             return m
-        if name == "openstroke54" or cfg.get("aff_bg_pairs"):
+        if name == "openstroke54-poly" or cfg.get("aff_bg_pairs"):
             from .openstroke54 import OpenStroke54
 
             os54_keep = {
@@ -218,9 +217,9 @@ def build(name: str, n_features: int, **cfg) -> nn.Module:
                 },
             }
             m = OpenStroke54(n_features, **os54_keep)
-            m.config = {"arch": "openstroke54" if name == "openstroke54" else name, **m.config}
+            m.config = {"arch": "openstroke54-poly" if name == "openstroke54-poly" else name, **m.config}
             return m
-        if name == "openstroke53" or cfg.get("contact_links"):
+        if name == "openstroke53-poly" or cfg.get("contact_links"):
             from .openstroke53 import OpenStroke53
 
             os53_keep = {
@@ -233,9 +232,9 @@ def build(name: str, n_features: int, **cfg) -> nn.Module:
                 },
             }
             m = OpenStroke53(n_features, **os53_keep)
-            m.config = {"arch": "openstroke53" if name == "openstroke53" else name, **m.config}
+            m.config = {"arch": "openstroke53-poly" if name == "openstroke53-poly" else name, **m.config}
             return m
-        if name == "openstroke52" or cfg.get("contact_v52"):
+        if name == "openstroke52-poly" or cfg.get("contact_v52"):
             from .openstroke52 import OpenStroke52
 
             os52_keep = {
@@ -248,9 +247,9 @@ def build(name: str, n_features: int, **cfg) -> nn.Module:
                 },
             }
             m = OpenStroke52(n_features, **os52_keep)
-            m.config = {"arch": "openstroke52" if name == "openstroke52" else name, **m.config}
+            m.config = {"arch": "openstroke52-poly" if name == "openstroke52-poly" else name, **m.config}
             return m
-        if name == "openstroke51" or any(cfg.get(k) for k in _OS51_FLAGS):
+        if name == "openstroke51-poly" or any(cfg.get(k) for k in _OS51_FLAGS):
             from .openstroke51 import OpenStroke51
 
             os51_keep = {
@@ -262,7 +261,7 @@ def build(name: str, n_features: int, **cfg) -> nn.Module:
                 },
             }
             m = OpenStroke51(n_features, **os51_keep)
-            m.config = {"arch": "openstroke51" if name == "openstroke51" else name, **m.config}
+            m.config = {"arch": "openstroke51-poly" if name == "openstroke51-poly" else name, **m.config}
             return m
         if name == "openstroke49" or any(cfg.get(k) for k in _OS49_FLAGS):
             from .openstroke49 import OpenStroke49
@@ -303,11 +302,11 @@ def from_config(config: dict, weights_follow: bool = False) -> nn.Module:
 _OPTIONAL_HEAD_PREFIXES = ("layer_mlp.", "lh_name", "img.", "mode_embed.", "obj_mlp.", "gat.", "edge_mlp.",
                            "piece.", "continuation.", "group_head.", "topo_mlp.", "head.3.", "mask_token", "recon.",
                            *OS49_OPTIONAL_PREFIXES, *OS51_OPTIONAL_PREFIXES, "draw_ctx.", *OS57_OPTIONAL_PREFIXES,
-                           *OS58_OPTIONAL_PREFIXES, *OS59_LINE_OPTIONAL_PREFIXES)
+                           *OS58_OPTIONAL_PREFIXES, *OS58_LINE_OPTIONAL_PREFIXES)
 _DROPPABLE_SRC_PREFIXES = ("layer_mlp.", "lh_name", "mode_embed.", "obj_mlp.", "edge_mlp.",
                            "piece.", "continuation.", "group_head.", "mask_token", "recon.",
                            "img.cad_stem.", "topo_mlp.", *OS49_OPTIONAL_PREFIXES, *OS51_OPTIONAL_PREFIXES, "draw_ctx.",
-                           *OS57_OPTIONAL_PREFIXES, *OS58_OPTIONAL_PREFIXES, *OS59_LINE_OPTIONAL_PREFIXES)
+                           *OS57_OPTIONAL_PREFIXES, *OS58_OPTIONAL_PREFIXES, *OS58_LINE_OPTIONAL_PREFIXES)
 _RESIZE_HEAD_PREFIXES = ("head.3.", "topo_mlp.", "img.cad_stem.", "style_ctx.", "comp_ctx.")
 
 

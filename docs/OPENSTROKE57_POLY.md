@@ -1,11 +1,11 @@
-# OpenStroke57: OpenStroke56 + nối lại gradient thân + nhánh ảnh stride-2 tại đầu mút thật + mở kênh chạm hình kín + ngữ cảnh mẫu CAD lặp (`CongruentTemplateContext`)
+# OpenStroke57-Poly: OpenStroke56-Poly + nối lại gradient thân + nhánh ảnh stride-2 tại đầu mút thật + mở kênh chạm hình kín + ngữ cảnh mẫu CAD lặp (`CongruentTemplateContext`)
 
 Sổ cái: F293 (tách gradient thân), F296 (cạnh ngắn), F299 (`FULL`), F300 (A/B mù 0875 `EAG`), **F301** (probe giải phẫu lỗi + mẫu CAD lặp + thiết kế). Giả thuyết: **H192** (`E172`).
 Code:
 - `openstroke/models/openstroke57.py`: `ImageBranchV57`, `live_congruent_template_ids`, `CongruentTemplateContext`, `directed_junction_geometry_v57`, `Layer1BeliefRefinerV57`, `OpenStroke57`.
 - `openstroke/models/__init__.py`, `openstroke/train.py`, `openstroke/engine/trainer.py`, `openstroke/gpu.py`, `openstroke/__init__.py` (`0.57.1`).
 
-Test: `tests/test_os57.py` (7 test). Model: `model=openstroke57`.
+Test: `tests/test_os57.py` (7 test). Model: `model=openstroke57-poly` *(bí danh cũ: `openstroke57`)*.
 Ký hiệu: Val13 (5 GT + 8 Viewer), `POLY50`, `FULL` theo `docs/PRODUCT_EVALUATION.md` (F299); OOD mức object theo `tools/eval_ood_objects.py` (F297).
 
 ## 1. Bằng chứng
@@ -107,11 +107,11 @@ Cần thấy trong log:
 - **Kết luận H192 theo tiêu chí ghi trước:** lập kỷ lục mới về `POLY50` (`92,16%`), `POLY75` (`90,96%`), sạch FP Val13 (`347 FP`, `-44%` F303) và triệt tiêu hoàn toàn `0875 EAG` (`0 pt` ngay ở `@0,15`), nhưng **bác bỏ ở tiêu chí `Val13 FULL` (`0,645 < 0,705`) và recall cạnh ngắn (`0,564 < 0,72`)**.
 - **Chẩn đoán nhân quả cho `v58` (F302–F303):**
   1. Riêng thân `E172 Z0_ONLY` thắng `E169 Z0_ONLY` trên mọi trang OOD (`VME p2 +173 pt`, `VME p3 +67 pt`, `0875 +0,013 R`, `EAG = 0 pt`), và `tpl_ctx` cải thiện cả `P` lẫn `short`.
-  2. Tuy nhiên: (a) che bất đối xứng trong `Layer1BeliefRefinerV57` + không hãm trần `z0` đẩy `91,7–97,5%` nét ống OOD xuống `z0 < -4,5` ngoài dải `fake_neg` nên refiner không chịu cứu (`VME 51/44`, `PDF ghép R 0,377`); (b) hạ 5× `closure 0,50 → oc_final 0,10` làm tụt `short_recall` và `FULL`. Dẫn trực tiếp sang `OpenStroke58` ([OPENSTROKE58.md](OPENSTROKE58.md)).
+  2. Tuy nhiên: (a) che bất đối xứng trong `Layer1BeliefRefinerV57` + không hãm trần `z0` đẩy `91,7–97,5%` nét ống OOD xuống `z0 < -4,5` ngoài dải `fake_neg` nên refiner không chịu cứu (`VME 51/44`, `PDF ghép R 0,377`); (b) hạ 5× `closure 0,50 → oc_final 0,10` làm tụt `short_recall` và `FULL`. Dẫn trực tiếp sang `OpenStroke58` ([OPENSTROKE58_POLY.md](OPENSTROKE58_POLY.md)).
 
 ## 7. Phụ lục: kiến trúc theo lớp
 
-Kích thước ghi cho cấu hình HVAC chuẩn (`dims=(64,96,128,192,256)`, `1` lớp + `edge_head` + `group_head`, `N ≤ 65.536`). Toàn bộ phần nền kế thừa từ `OpenStroke54/56` ([OPENSTROKE54.md](OPENSTROKE54.md), `17.563.677` tham số); dưới đây là luồng dữ liệu đầy đủ và 4 phần đổi mới (`+29.848` tham số).
+Kích thước ghi cho cấu hình HVAC chuẩn (`dims=(64,96,128,192,256)`, `1` lớp + `edge_head` + `group_head`, `N ≤ 65.536`). Toàn bộ phần nền kế thừa từ `OpenStroke54/56` ([OPENSTROKE54_POLY.md](OPENSTROKE54_POLY.md), `17.563.677` tham số); dưới đây là luồng dữ liệu đầy đủ và 4 phần đổi mới (`+29.848` tham số).
 
 ### Luồng dữ liệu
 

@@ -1,4 +1,4 @@
-# OpenStroke54: OpenStroke53 + chặn độ tin cậy lan trên nền (cặp nền–nền trong loss liên kết + mẫu âm dãy ô đỗ xe)
+# OpenStroke54-Poly: OpenStroke53-Poly + chặn độ tin cậy lan trên nền (cặp nền–nền trong loss liên kết + mẫu âm dãy ô đỗ xe)
 
 Sổ cái: F287, F290 (bằng chứng), **F291** (thiết kế). Giả thuyết: **H189** (E169).
 Code:
@@ -6,9 +6,9 @@ Code:
 - `openstroke/models/openstroke51.py`: `l1_affinity_loss(z0=...)`.
 - `openstroke/data.py`: `inject_parking_rows`, `Augment.neg_parking`.
 
-Test: `tests/test_os54.py`. Model: `model=openstroke54`. User 2026-12-03: cần bản kế tiếp để train ngay sau E168 (giữ phiên GPU Colab).
+Test: `tests/test_os54.py`. Model: `model=openstroke54-poly` *(bí danh cũ: `openstroke54`)*. User 2026-12-03: cần bản kế tiếp để train ngay sau E168 (giữ phiên GPU Colab).
 
-Ký hiệu như `docs/OPENSTROKE52.md` và `docs/OPENSTROKE53.md`.
+Ký hiệu như `docs/OPENSTROKE52_POLY.md` và `docs/OPENSTROKE53_POLY.md`.
 
 ## 1. Bằng chứng
 
@@ -130,7 +130,7 @@ sản phẩm E169 ≈ E166 trên bản vẽ lạ. Chọn theo TTA ×1 như app: 
 
 ## 7. Phụ lục: kiến trúc theo lớp
 
-`OpenStroke54` giữ nguyên `100%` mạng và `17.563.677` tham số của `OpenStroke53` ([OPENSTROKE53.md](OPENSTROKE53.md) mục 7); thay đổi nằm ở bước tăng cường mẫu âm `inject_parking_rows` khi train và bổ sung cặp nền–nền có `z0 ≥ 0,5` trong `l1_affinity_loss(z0)`.
+`OpenStroke54` giữ nguyên `100%` mạng và `17.563.677` tham số của `OpenStroke53` ([OPENSTROKE53_POLY.md](OPENSTROKE53_POLY.md) mục 7); thay đổi nằm ở bước tăng cường mẫu âm `inject_parking_rows` khi train và bổ sung cặp nền–nền có `z0 ≥ 0,5` trong `l1_affinity_loss(z0)`.
 
 ### Luồng dữ liệu
 

@@ -1,4 +1,4 @@
-"""OpenStroke55 (docs/OPENSTROKE55.md, F293 / H190): drawing-order attention + style-run pooling between the U-Net and the graph blocks."""
+"""OpenStroke55-Poly (docs/OPENSTROKE55_POLY.md, F293 / H190): drawing-order attention + style-run pooling between the U-Net and the graph blocks."""
 from __future__ import annotations
 
 import argparse
@@ -49,7 +49,7 @@ def test_step0_parity_with_v48_and_v54_weights(tmp_path):
     extra = set(m55.state_dict()) - set(m54.state_dict())
     assert extra and all(k.startswith("draw_ctx.") for k in extra)
     rt = from_config(m55.config, weights_follow=True)
-    assert isinstance(rt, OpenStroke55) and rt.config["arch"] == "openstroke55" and rt.config["draw_order"]
+    assert isinstance(rt, OpenStroke55) and rt.config["arch"] == "openstroke55-poly" and rt.config["draw_order"]
 
 
 def test_draw_block_learns_and_moves_output():

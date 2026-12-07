@@ -1,4 +1,4 @@
-"""OpenStroke56 (docs/OPENSTROKE56.md, F296 / H191): object-completeness loss on top of OpenStroke54."""
+"""OpenStroke56-Poly (docs/OPENSTROKE56_POLY.md, F296 / H191): object-completeness loss on top of OpenStroke54-Poly."""
 from __future__ import annotations
 
 import argparse
@@ -49,7 +49,7 @@ def test_same_network_as_v54_and_step0(tmp_path):
     with torch.inference_mode():
         assert float((m48(b) - m56(b)).abs().max()) < 1e-5
     rt = from_config(m56.config, weights_follow=True)
-    assert isinstance(rt, OpenStroke56) and rt.config["arch"] == "openstroke56"
+    assert isinstance(rt, OpenStroke56) and rt.config["arch"] == "openstroke56-poly"
 
 
 def test_cli_preset_and_build_from_e155(tmp_path):

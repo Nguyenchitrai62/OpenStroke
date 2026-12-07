@@ -1,6 +1,6 @@
 """OpenStroke53: OpenStroke52 whose rescue blocks read every vector relation the page offers (F289).
 
-Research card: ``docs/OPENSTROKE53.md`` (hypothesis ``H188``).
+Research card: ``docs/OPENSTROKE53_POLY.md`` (hypothesis ``H188``).
 
 The shared link graph (g3: endpoint / dash gap / tee within 0.5 pt) is kept exactly for the trunk (GraphAttention, EdgeGatedDiffusion,
 topology features, edge head), so Step 0 equals E155 and the trunk sees what E155 learned on. Only the OpenStroke51/52 rescue blocks
@@ -41,7 +41,7 @@ class OpenStroke53(OpenStroke52):
         if self.contact_links and self.l1_aff is not None:
             self.l1_aff.kind_emb = nn.Embedding(RESCUE_KINDS, self.l1_aff.kind_emb.embedding_dim)
             nn.init.normal_(self.l1_aff.kind_emb.weight, std=0.02)
-        self.config.update(arch="openstroke53", contact_links=self.contact_links)
+        self.config.update(arch="openstroke53-poly", contact_links=self.contact_links)
 
     def _junction_geometry(self, b: dict, links):
         """The trunk needs only geo6 / geo_ext / geo_dir / geo_l1 (identical in v51 and v52): skip the end slots, the rescue blocks

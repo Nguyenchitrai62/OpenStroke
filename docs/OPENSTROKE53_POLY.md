@@ -1,4 +1,4 @@
-# OpenStroke53: OpenStroke52 + khối cứu nét đọc mọi quan hệ vector của trang (chạm 2,5 pt + thứ tự vẽ)
+# OpenStroke53-Poly: OpenStroke52-Poly + khối cứu nét đọc mọi quan hệ vector của trang (chạm 2,5 pt + thứ tự vẽ)
 
 Sổ cái: F284–F288 (bằng chứng), **F289** (thiết kế + probe). Giả thuyết: **H188** (E168).
 Code:
@@ -8,9 +8,9 @@ Code:
 - `openstroke/models/openstroke51.py`: `_rescue_inputs`.
 - `openstroke/models/openstroke53.py`: `OpenStroke53`.
 
-Test: `tests/test_os53.py`. Model: `model=openstroke53`. User 2026-12-03: "tạo một version kiến trúc khai thác triệt để data vector".
+Test: `tests/test_os53.py`. Model: `model=openstroke53-poly` *(bí danh cũ: `openstroke53`)*. User 2026-12-03: "tạo một version kiến trúc khai thác triệt để data vector".
 
-Ký hiệu như `docs/OPENSTROKE52.md`: Val13, object thiếu cạnh, POLY (F2 polygon sau `faces_first_hybrid`).
+Ký hiệu như `docs/OPENSTROKE52_POLY.md`: Val13, object thiếu cạnh, POLY (F2 polygon sau `faces_first_hybrid`).
 
 ## 1. Bằng chứng
 
@@ -65,7 +65,7 @@ Sơ đồ và bảng từng lớp: mục 7 (cuối file).
 ## 4. Chỉ số kỳ vọng (ghi TRƯỚC khi train)
 
 Khởi tạo `E155/fold0/best.pt`, **15 epoch** (cùng E166), `e13_v7_clean`, preset `openstroke53`. Chọn epoch và ngưỡng theo giao thức F288
-(`tools/select_by_product.py`, mục 4b của `docs/OPENSTROKE52.md`).
+(`tools/select_by_product.py`, mục 4b của `docs/OPENSTROKE52_POLY.md`).
 
 | | E166 (v51) | E167 (v52) | **Kỳ vọng E168 (v53)** |
 |---|---|---|---|
@@ -160,7 +160,7 @@ và E167 (v52, 10 epoch). Val13; POLY = F2 polygon sau hậu kỳ (`faces_first_
 
 ## 7. Phụ lục: kiến trúc theo lớp
 
-Thân PTv3 U-Net, nhánh ảnh `ImageBranchV51`, `GraphAttentionV51 × 4`, `StyleGlobal`, `CompBridge`, `EdgeGatedDiffusion`, đầu cạnh/cụm giữ nguyên đồ thị `g3` của `OpenStroke52` ([OPENSTROKE52.md](OPENSTROKE52.md)). Khác biệt là mở rộng đồ thị `g5c1` riêng cho các khối cứu nét và mở rộng bảng nhúng loại liên kết trong `Layer1AffinityNet` (`+448` tham số).
+Thân PTv3 U-Net, nhánh ảnh `ImageBranchV51`, `GraphAttentionV51 × 4`, `StyleGlobal`, `CompBridge`, `EdgeGatedDiffusion`, đầu cạnh/cụm giữ nguyên đồ thị `g3` của `OpenStroke52` ([OPENSTROKE52_POLY.md](OPENSTROKE52_POLY.md)). Khác biệt là mở rộng đồ thị `g5c1` riêng cho các khối cứu nét và mở rộng bảng nhúng loại liên kết trong `Layer1AffinityNet` (`+448` tham số).
 
 ### Luồng dữ liệu
 

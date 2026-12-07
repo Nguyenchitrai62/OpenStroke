@@ -1,11 +1,11 @@
-# OpenStroke58: Cân bằng gradient thân–refiner + khử nhiễu biên độ rộng + tách kênh cứu nét theo kiểu nét + ngữ cảnh mẫu CAD lặp trong refiner
+# OpenStroke58-Poly: Cân bằng gradient thân–refiner + khử nhiễu biên độ rộng + tách kênh cứu nét theo kiểu nét + ngữ cảnh mẫu CAD lặp trong refiner
 
 Sổ cái: F300 (A/B mù 0875 `EAG`), F301 (`OpenStroke57`), **F302** (chẩn đoán trực tiếp `E172` ep8 `hvac.pt` so với `E169` trên 7 trang OOD & phân rã `Z0_ONLY` vs `FULL`). Giả thuyết: **H193** (`E173`).
 Code:
 - `openstroke/models/openstroke58.py`: `stage1_logit_cal_loss`, `directed_junction_geometry_v58`, `Layer1BeliefRefinerV58`, `OpenStroke58`.
 - `openstroke/models/__init__.py`, `openstroke/train.py`, `openstroke/engine/trainer.py`, `openstroke/gpu.py`, `openstroke/__init__.py` (`0.58.0`).
 
-Test: `tests/test_os58.py` (6 test). Model: `model=openstroke58`.
+Test: `tests/test_os58.py` (6 test). Model: `model=openstroke58-poly` *(bí danh `openstroke-poly`, tương thích cũ `openstroke58`; bản tuyến nét 1D cùng khung v58: [OPENSTROKE58_LINE.md](OPENSTROKE58_LINE.md))*.
 Ký hiệu: Val13 (5 GT + 8 Viewer), `POLY50`, `FULL` theo `docs/PRODUCT_EVALUATION.md` (F299); OOD mức object theo `tools/eval_ood_objects.py` (F297).
 
 ## 1. Bằng chứng (F302: đo trực tiếp `E172 ep8 / hvac.pt` vs `E169` trên 7 trang OOD)
@@ -105,7 +105,7 @@ Cần thấy trong log: `trains openstroke58 ... (new: ..., bal_grad_v58, split_
 
 ## 7. Phụ lục: kiến trúc theo lớp
 
-Kích thước ghi cho cấu hình HVAC chuẩn (`dims=(64,96,128,192,256)`, `1` lớp + `edge_head` + `group_head`, `N ≤ 65.536`). Toàn bộ thân mạng kế thừa nguyên `OpenStroke57` ([OPENSTROKE57.md](OPENSTROKE57.md) mục 7, `17.593.525` tham số); `OpenStroke58` chỉ thêm **`+256` tham số (`+0,0015%`)** cho `belief_refiner.tpl_step` cùng 2 cơ chế không tham số (`bal_grad_v58` + `split_chan_v58`).
+Kích thước ghi cho cấu hình HVAC chuẩn (`dims=(64,96,128,192,256)`, `1` lớp + `edge_head` + `group_head`, `N ≤ 65.536`). Toàn bộ thân mạng kế thừa nguyên `OpenStroke57` ([OPENSTROKE57_POLY.md](OPENSTROKE57_POLY.md) mục 7, `17.593.525` tham số); `OpenStroke58` chỉ thêm **`+256` tham số (`+0,0015%`)** cho `belief_refiner.tpl_step` cùng 2 cơ chế không tham số (`bal_grad_v58` + `split_chan_v58`).
 
 ### Luồng dữ liệu
 

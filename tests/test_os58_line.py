@@ -1,24 +1,24 @@
-"""Comprehensive unit tests for OpenStroke59-Line (docs/OPENSTROKE59.md, F305 / H194).
+"""Comprehensive unit tests for OpenStroke58-Line (docs/OPENSTROKE58_LINE.md, F305 / H194).
 
 Verifies all architectural, mathematical, and data guarantees on CPU (OMP_NUM_THREADS=1):
   1. Exact Step-0 warm-start parity (max|diff| < 1e-5) from OpenStroke49 (3-class synthetic + real E162
      checkpoint when present on disk), with 100% of v49 weights matched and zero shape mismatches.
   2. Hard Worst-Case Foreground Recall Invariance Theorem:
-     - Perturbing LineBeliefRefinerV59's conditional role channel (role_out) arbitrarily so main vs branch
+     - Perturbing LineBeliefRefinerV58's conditional role channel (role_out) arbitrarily so main vs branch
        flips completely leaves P(pipe) = 1 - softmax(z_final)[..., 0] invariant to < 1e-6!
      - hierarchical_line_loss: L_role has exact zero gradient w.r.t. uniform shifts of z[..., 1:] (z_pipe),
        while L_pipe maintains strong recall-biased gradient even when z_main == z_branch, and handles all-negative
        windows cleanly with finite top-32 FP suppression.
-  3. Exact 8-fold dihedral & path-reversal invariance of directed_junction_geometry_v59_line, ImageBranchV59,
-     LineBeliefRefinerV59, and full OpenStroke59Line.
+  3. Exact 8-fold dihedral & path-reversal invariance of directed_junction_geometry_v58_line, ImageBranchV58Line,
+     LineBeliefRefinerV58, and full OpenStroke58Line.
   4. Multi-class aff_bg_pairs fix in l1_affinity_loss (3D (B, N, C) stage-1 logits activate bg-bg target 0).
   5. Both 3-class FIRE and binary 1D line (PLUMBING/RC/ELC) forward + backward training step with finite grads
      across all new blocks (proj_hi_tep, tpl_ctx, l1_ep_blk, l1_aff, belief_refiner.role_step/role_out/tpl_step).
   6. 1D data augmentations: inject_neg_dims_and_frames (same-pipe-style CAD dimension chains & table grids) +
      restyle_robust pipe-mode background-style collision.
-  7. YOLO-style task-variant registry & CLI presets: openstroke58-poly / openstroke-poly -> openstroke58,
-     openstroke59-line / openstroke-line / openstroke59 -> openstroke59-line, canonical_arch round-trip,
-     Trainer.build_model warm-start from v49 checkpoint, param_groups lr_scale, and ribbon.resolve == False.
+  7. Track-separated task-variant registry & CLI presets: openstroke51-poly..openstroke58-poly (legacy openstroke51..58
+     aliases), openstroke-poly -> openstroke58-poly, openstroke58-line / openstroke-line -> openstroke58-line,
+     canonical_arch round-trip, Trainer.build_model warm-start from v49, param_groups lr_scale, ribbon.resolve == False.
 """
 from __future__ import annotations
 
@@ -38,11 +38,11 @@ from openstroke.models.openstroke2 import flat_links
 from openstroke.models.openstroke49 import LearnedComponentBridgeV49, StyleGlobalV49, fg_boundary_loss, page_gate_loss
 from openstroke.models.openstroke51 import l1_affinity_loss
 from openstroke.models.openstroke58 import OpenStroke58, stage1_logit_cal_loss
-from openstroke.models.openstroke59_line import (
-    ImageBranchV59,
-    LineBeliefRefinerV59,
-    OpenStroke59Line,
-    directed_junction_geometry_v59_line,
+from openstroke.models.openstroke58_line import (
+    ImageBranchV58Line,
+    LineBeliefRefinerV58,
+    OpenStroke58Line,
+    directed_junction_geometry_v58_line,
     hierarchical_line_loss,
 )
 from openstroke.train import adapt_dataset_heads, add_args, arch_name, describe_arch, finalize
@@ -81,45 +81,52 @@ def _make_fire3_page(stem: str = "fire3_syn", seed: int = 11) -> Page:
 
 
 def test_task_variant_registry_and_aliases():
-    assert "openstroke59-line" in ARCHS
-    assert canonical_arch("openstroke58-poly") == "openstroke58"
-    assert canonical_arch("openstroke-poly") == "openstroke58"
-    assert canonical_arch("hicasstroke58-poly") == "openstroke58"
-    assert canonical_arch("openstroke-line") == "openstroke59-line"
-    assert canonical_arch("openstroke59") == "openstroke59-line"
-    assert canonical_arch("hicasstroke59-line") == "openstroke59-line"
-    assert canonical_arch("hicasstroke-line") == "openstroke59-line"
+    assert "openstroke58-line" in ARCHS
+    assert "openstroke59-line" not in ARCHS
+    for n in range(51, 59):
+        assert f"openstroke{n}-poly" in ARCHS
+        assert canonical_arch(f"openstroke{n}") == f"openstroke{n}-poly"
+        assert canonical_arch(f"hicasstroke{n}") == f"openstroke{n}-poly"
+        assert canonical_arch(f"hicasstroke{n}-poly") == f"openstroke{n}-poly"
+    assert canonical_arch("openstroke-poly") == "openstroke58-poly"
+    assert canonical_arch("hicasstroke-poly") == "openstroke58-poly"
+    assert canonical_arch("openstroke-line") == "openstroke58-line"
+    assert canonical_arch("hicasstroke58-line") == "openstroke58-line"
+    assert canonical_arch("hicasstroke-line") == "openstroke58-line"
 
     m_poly = build("openstroke58-poly", N_FEATURES, stroke_classes=1, **SMALL)
-    assert isinstance(m_poly, OpenStroke58) and not isinstance(m_poly, OpenStroke59Line)
-    assert m_poly.config["arch"] == "openstroke58"
+    assert isinstance(m_poly, OpenStroke58) and not isinstance(m_poly, OpenStroke58Line)
+    assert m_poly.config["arch"] == "openstroke58-poly"
+    m_poly_leg = build("openstroke58", N_FEATURES, stroke_classes=1, **SMALL)
+    assert isinstance(m_poly_leg, OpenStroke58) and not isinstance(m_poly_leg, OpenStroke58Line)
+    assert m_poly_leg.config["arch"] == "openstroke58-poly"
 
     m_line = build("openstroke-line", N_FEATURES, stroke_classes=3, **SMALL_LINE)
-    assert isinstance(m_line, OpenStroke59Line)
-    assert isinstance(m_line.img, ImageBranchV59)
+    assert isinstance(m_line, OpenStroke58Line)
+    assert isinstance(m_line.img, ImageBranchV58Line)
     assert isinstance(m_line.style_ctx, StyleGlobalV49)
     assert isinstance(m_line.comp_ctx, LearnedComponentBridgeV49)
-    assert isinstance(m_line.belief_refiner, LineBeliefRefinerV59)
-    assert m_line.config["arch"] == "openstroke59-line"
-    assert arch_name(m_line.config) == "openstroke59-line"
-    assert describe_arch(m_line.config) == "openstroke59-line + stroke_classes=3"
-    assert describe_arch(build("openstroke59-line", N_FEATURES, stroke_classes=1, **SMALL_LINE).config) == "openstroke59-line"
+    assert isinstance(m_line.belief_refiner, LineBeliefRefinerV58)
+    assert m_line.config["arch"] == "openstroke58-line"
+    assert arch_name(m_line.config) == "openstroke58-line"
+    assert describe_arch(m_line.config) == "openstroke58-line + stroke_classes=3"
+    assert describe_arch(build("openstroke58-line", N_FEATURES, stroke_classes=1, **SMALL_LINE).config) == "openstroke58-line"
     assert ribbon.resolve(m_line.config) is False
 
     rt = from_config(m_line.config, weights_follow=True)
-    assert isinstance(rt, OpenStroke59Line) and rt.config["arch"] == "openstroke59-line"
+    assert isinstance(rt, OpenStroke58Line) and rt.config["arch"] == "openstroke58-line"
 
 
 def test_step0_parity_from_v49_multiclass():
     torch.manual_seed(23)
     m49 = build("openstroke49", N_FEATURES, stroke_classes=3, **SMALL_LINE).eval()
-    m59 = build("openstroke59-line", N_FEATURES, stroke_classes=3, **SMALL_LINE).eval()
+    m59 = build("openstroke58-line", N_FEATURES, stroke_classes=3, **SMALL_LINE).eval()
 
     sd49 = m49.state_dict()
     sd59 = m59.state_dict()
-    # Every single OpenStroke49 parameter must exist in OpenStroke59Line with identical shape!
+    # Every single OpenStroke49 parameter must exist in OpenStroke58Line with identical shape!
     for k, v in sd49.items():
-        assert k in sd59, f"missing v49 key in OpenStroke59Line: {k}"
+        assert k in sd59, f"missing v49 key in OpenStroke58Line: {k}"
         assert tuple(v.shape) == tuple(sd59[k].shape), f"shape mismatch on {k}: {v.shape} vs {sd59[k].shape}"
 
     load_weights(m59, sd49, new_heads=True)
@@ -145,11 +152,11 @@ def test_real_v49_fire3_checkpoint_step0_parity_if_present():
     m49 = from_config(cfg, weights_follow=True).eval()
     load_weights(m49, ck["model"], new_heads=False)
 
-    cfg59 = {**cfg, **ARCHS["openstroke59-line"], "arch": "openstroke59-line", "stroke_classes": cfg["stroke_classes"]}
+    cfg59 = {**cfg, **ARCHS["openstroke58-line"], "arch": "openstroke58-line", "stroke_classes": cfg["stroke_classes"]}
     m59 = from_config(cfg59, weights_follow=True).eval()
     sd59 = m59.state_dict()
     for k, v in ck["model"].items():
-        assert k in sd59, f"real v49 key missing in OpenStroke59Line: {k}"
+        assert k in sd59, f"real v49 key missing in OpenStroke58Line: {k}"
         assert tuple(v.shape) == tuple(sd59[k].shape), f"shape mismatch on {k}: {v.shape} vs {sd59[k].shape}"
     load_weights(m59, ck["model"], new_heads=True)
 
@@ -159,13 +166,13 @@ def test_real_v49_fire3_checkpoint_step0_parity_if_present():
         z49 = m49(b)
         z59 = m59(b)
         diff = float((z49 - z59).abs().max())
-        assert diff < 1e-5, f"Real v49 -> OpenStroke59Line Step-0 drift: max|diff|={diff}"
+        assert diff < 1e-5, f"Real v49 -> OpenStroke58Line Step-0 drift: max|diff|={diff}"
 
 
 def test_worst_case_foreground_invariance_theorem():
     """HARD GUARANTEE: Arbitrary main/branch role perturbation MUST NOT alter P(pipe) = 1 - softmax(z_final)[..., 0]!"""
     torch.manual_seed(31)
-    m59 = build("openstroke59-line", N_FEATURES, stroke_classes=3, **SMALL_LINE).eval()
+    m59 = build("openstroke58-line", N_FEATURES, stroke_classes=3, **SMALL_LINE).eval()
     page = _make_fire3_page("fg_inv", seed=3)
     b = collate([window(page, 0, 48)], n_levels=3, topo_mode="uni")
 
@@ -236,7 +243,7 @@ def test_hierarchical_line_loss_decoupling_and_edge_cases():
 
 def test_dihedral_and_reversal_invariance():
     torch.manual_seed(41)
-    m59 = build("openstroke59-line", N_FEATURES, stroke_classes=3, **SMALL_LINE).eval()
+    m59 = build("openstroke58-line", N_FEATURES, stroke_classes=3, **SMALL_LINE).eval()
     # Activate all zero-init projections with non-zero weights to truly test invariance of every new path!
     with torch.no_grad():
         for name, p in m59.named_parameters():
@@ -251,16 +258,16 @@ def test_dihedral_and_reversal_invariance():
     b_rev = {k: (v.clone() if torch.is_tensor(v) else v) for k, v in b0.items()}
     b_rev["pts"] = b0["pts"].flip(-2)
     links0 = flat_links(b0, full=True)
-    g0 = directed_junction_geometry_v59_line(b0, links0[0], links0[1], links0[2], b0["x"])
-    gr = directed_junction_geometry_v59_line(b_rev, links0[0], links0[1], links0[2], b_rev["x"])
+    g0 = directed_junction_geometry_v58_line(b0, links0[0], links0[1], links0[2], b0["x"])
+    gr = directed_junction_geometry_v58_line(b_rev, links0[0], links0[1], links0[2], b_rev["x"])
     assert float((g0[0] - gr[0]).abs().max()) < 1e-4
     assert float((g0[1][:, 1:] - gr[1][:, 1:]).abs().max()) < 1e-4
     assert float((g0[2] - gr[2]).abs().max()) < 1e-4
     assert float((g0[3] - gr[3]).abs().max()) < 1e-4
 
-    # Exact path-reversal invariance of LineBeliefRefinerV59 (Channel 1 + Channel 2) & true-endpoint sampling
+    # Exact path-reversal invariance of LineBeliefRefinerV58 (Channel 1 + Channel 2) & true-endpoint sampling
     with torch.inference_mode():
-        # Verify LineBeliefRefinerV59 is strictly path-reversal invariant (< 1e-5) with active role_out + tpl_step + step_out
+        # Verify LineBeliefRefinerV58 is strictly path-reversal invariant (< 1e-5) with active role_out + tpl_step + step_out
         from openstroke.models.openstroke48 import live_visual_style_ids
 
         sid, S = live_visual_style_ids(b0["x"], b0["length"], b0["mask0"], max_styles=128)
@@ -278,14 +285,14 @@ def test_dihedral_and_reversal_invariance():
         )
         assert float((zf0 - zf_lay).abs().max()) == 0.0
 
-        # 2. Exact 8-fold dihedral invariance (k = 1..7) of directed_junction_geometry_v59_line & LineBeliefRefinerV59!
+        # 2. Exact 8-fold dihedral invariance (k = 1..7) of directed_junction_geometry_v58_line & LineBeliefRefinerV58!
         pos0 = b0["pos"][0].numpy()
         inv0 = np.argsort(pos0)
         ca0, cb0, ct0 = int(g0[4]["chan_a"].sum()), int(g0[4]["chan_b"].sum()), int(g0[4]["chan_t"].sum())
         for k_d in range(1, 8):
             bk = collate([dihedral(w0, k_d)], n_levels=3, topo_mode="uni")
             lk = flat_links(bk, full=True)
-            gk = directed_junction_geometry_v59_line(bk, lk[0], lk[1], lk[2], bk["x"])
+            gk = directed_junction_geometry_v58_line(bk, lk[0], lk[1], lk[2], bk["x"])
             assert int(gk[4]["chan_a"].sum()) == ca0
             assert int(gk[4]["chan_b"].sum()) == cb0
             assert int(gk[4]["chan_t"].sum()) == ct0
@@ -300,13 +307,13 @@ def test_dihedral_and_reversal_invariance():
             ak = torch.full((len(lk[0]),), 0.8)
             zfk, _ = m59.belief_refiner(z_in_k, bk, lk, ak, gk[4], morph_k, sid_k, Sk, stroke_classes=3)
             diff_k = float((zf0[0, inv0] - zfk[0, np.argsort(posk)]).abs().max())
-            assert diff_k < 1e-4, f"LineBeliefRefinerV59 dihedral k={k_d} drift: {diff_k}"
+            assert diff_k < 1e-4, f"LineBeliefRefinerV58 dihedral k={k_d} drift: {diff_k}"
 
 
 def test_multiclass_aff_bg_pairs_and_train_steps():
     torch.manual_seed(13)
     for n_cls in (3, 1):
-        m59 = build("openstroke59-line", N_FEATURES, stroke_classes=n_cls, **SMALL_LINE).train()
+        m59 = build("openstroke58-line", N_FEATURES, stroke_classes=n_cls, **SMALL_LINE).train()
         page = _make_fire3_page(f"tr_{n_cls}", seed=12 + n_cls)
         if n_cls == 1:
             page.label = (page.label > 0).astype(np.uint8)
@@ -366,14 +373,14 @@ def test_cli_preset_and_trainer_warmstart_from_v49(tmp_path):
     ck_path = tmp_path / "v49_fire3.pt"
     torch.save({"model": m49.state_dict(), "config": m49.config, "epoch": 9, "val_f2": 0.957}, ck_path)
 
-    # 2. Finalize CLI args for model=openstroke59-line weights=<v49_fire3.pt>
+    # 2. Finalize CLI args for model=openstroke58-line weights=<v49_fire3.pt>
     ap = argparse.ArgumentParser()
     add_args(ap)
-    args = ap.parse_args(["--model", "openstroke59-line", "--weights", str(ck_path), "--epochs", "20"])
+    args = ap.parse_args(["--model", "openstroke58-line", "--weights", str(ck_path), "--epochs", "20"])
     args._explicit = {"model", "weights", "epochs"}
     args = finalize(args)
-    assert args.model == "openstroke59-line"
-    assert args.line_refiner_v59 is True and args.hier_line_loss is True
+    assert args.model == "openstroke58-line"
+    assert args.line_refiner_v58 is True and args.hier_line_loss is True
     assert args.style_v49 is True and args.cc_v49 is True and args.page_gate is True and args.poly_tee_v49 is True
     assert args.neg_dims == pytest.approx(0.35)
     assert args.restyle_mode == "line"
@@ -386,17 +393,17 @@ def test_cli_preset_and_trainer_warmstart_from_v49(tmp_path):
     # 3. Trainer.build_model warm-start -> exact Step-0 parity with m49!
     tr = Trainer(args, log=lambda *_: None, say=lambda *_: None)
     m59 = tr.build_model([page], init=ck_path).eval()
-    assert isinstance(m59, OpenStroke59Line)
-    assert arch_name(m59.config) == "openstroke59-line"
+    assert isinstance(m59, OpenStroke58Line)
+    assert arch_name(m59.config) == "openstroke58-line"
 
     b = collate([window(page, 0, 48)], n_levels=3, topo_mode="uni")
     with torch.inference_mode():
         diff = float((m49(b) - m59(b)).abs().max())
         assert diff < 1e-5, f"Trainer.build_model warm-start Step-0 drift: {diff}"
 
-    # 4. Also check YOLO-style poly alias resolves cleanly to openstroke58
-    args_p = ap.parse_args(["--model", "openstroke58-poly"])
+    # 4. Also check legacy poly alias resolves cleanly to openstroke58-poly
+    args_p = ap.parse_args(["--model", "openstroke58"])
     args_p._explicit = {"model"}
     args_p = finalize(args_p)
-    assert args_p.model == "openstroke58"
+    assert args_p.model == "openstroke58-poly"
     assert args_p.select_by == "object"

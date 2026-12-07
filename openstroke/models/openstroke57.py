@@ -1,6 +1,6 @@
 """OpenStroke57: Unblocked trunk gradient + Stride-2 CAD detail at true endpoints + Closed-shape contact unlock + Congruent CAD Template Context (F301 / H192).
 
-Research card: ``docs/OPENSTROKE57.md`` (hypothesis ``H192``, finding ``F301``).
+Research card: ``docs/OPENSTROKE57_POLY.md`` (hypothesis ``H192``, finding ``F301``).
 
 Four verified 0-GPU diagnostic findings on Val13 (1,280 multi-stroke GT objects) and unseen OOD drawings
 (``0875-MVAC`` grille boxes ``EAG``, ``PDF da ghep`` parking stripes ``ke vach``):
@@ -688,7 +688,7 @@ class OpenStroke57(OpenStroke56):
         self.tpl_ctx = CongruentTemplateContext(d0, tpl_drop_p=self.tpl_drop_p) if self.tpl_ctx_v57 else None
 
         self.config.update(
-            arch="openstroke57",
+            arch="openstroke57-poly",
             grad_belief_v57=self.grad_belief_v57,
             img_hi_v57=self.img_hi_v57,
             closed_contact_v57=self.closed_contact_v57,

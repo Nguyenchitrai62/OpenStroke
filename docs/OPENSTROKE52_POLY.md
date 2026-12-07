@@ -1,11 +1,11 @@
-# OpenStroke52: OpenStroke51 + kênh cứu nét theo điểm chạm đầu nét (mọi kiểu nét) + che nét ngắn khi train
+# OpenStroke52-Poly: OpenStroke51-Poly + kênh cứu nét theo điểm chạm đầu nét (mọi kiểu nét) + che nét ngắn khi train
 
 Sổ cái: F283 (thiết kế v51), **F284** (đánh giá v51, đo nhóm cạnh bị sót, đo VRAM, thiết kế v52). Giả thuyết: **H187** (E167). E166 (v51,
 H185) chạy lại được nhờ phần sửa VRAM của F284.
 Code: `openstroke/models/openstroke52.py` (`end_contacts`, `directed_junction_geometry_v52`, `Layer1BeliefRefinerV52`, `OpenStroke52`),
 `openstroke/models/openstroke51.py` (`grad_ckpt_on`, `maybe_checkpoint`, kênh `chan_a/chan_b/chan_t`, khe đầu nét `a_*_end*`).
 Test: `tests/test_os52.py`. Probe: `research/probes/object_completeness_probe.py`, `research/probes/os51_memory_probe.py`.
-Model: `model=openstroke52`.
+Model: `model=openstroke52-poly` *(bí danh tương thích cũ: `openstroke52`)*.
 
 Ký hiệu: **Val13** = 13 trang val `e13_v7_clean` (GT5 + VW8). **Object thiếu cạnh** = object GT (`oinst`) có ít nhất một shape được
 chọn và ít nhất một shape không được chọn ở ngưỡng của checkpoint. **POLY** = F2 polygon (IoU ≥ 0,5, đúng lớp) sau hậu kỳ sản phẩm
@@ -186,7 +186,7 @@ vạch ô đỗ xe). Cần đo ở mức object sau hậu kỳ trên bộ OOD c�
 
 ## 7. Phụ lục: kiến trúc theo lớp
 
-Thân PTv3 U-Net, nhánh ảnh `ImageBranchV51`, `GraphAttentionV51 × 4`, `StyleGlobal`, `CompBridge`, `EdgeGatedDiffusion`, `Layer1AffinityNet`, đầu cạnh/cụm: giữ nguyên `OpenStroke51` ([OPENSTROKE51.md](OPENSTROKE51.md) mục 7). Dưới đây là luồng dữ liệu và phần đổi mới ở v52 (`0` tham số thêm).
+Thân PTv3 U-Net, nhánh ảnh `ImageBranchV51`, `GraphAttentionV51 × 4`, `StyleGlobal`, `CompBridge`, `EdgeGatedDiffusion`, `Layer1AffinityNet`, đầu cạnh/cụm: giữ nguyên `OpenStroke51` ([OPENSTROKE51_POLY.md](OPENSTROKE51_POLY.md) mục 7). Dưới đây là luồng dữ liệu và phần đổi mới ở v52 (`0` tham số thêm).
 
 ### Luồng dữ liệu
 

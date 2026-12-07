@@ -1,6 +1,6 @@
 """OpenStroke56: OpenStroke54 trained to find every side of an object (F296).
 
-Research card: ``docs/OPENSTROKE56.md`` (hypothesis ``H191``).
+Research card: ``docs/OPENSTROKE56_POLY.md`` (hypothesis ``H191``).
 
 E166-E169 leave about one GT object in ten with a side missing (0.098-0.108 at 0.95, F287 / F290 / F295 / F296); four versions of
 link-based rescue (v51-v54) did not move it. The missed sides are the short members of their object: on Val13 (E169 last, 0.50) the
@@ -58,4 +58,4 @@ class OpenStroke56(OpenStroke54):
     def __init__(self, n_features: int, *args, obj_complete: bool = True, **kwargs):
         super().__init__(n_features, *args, **kwargs)
         self.obj_complete = bool(obj_complete)
-        self.config.update(arch="openstroke56", obj_complete=self.obj_complete)
+        self.config.update(arch="openstroke56-poly", obj_complete=self.obj_complete)

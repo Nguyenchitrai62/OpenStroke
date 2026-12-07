@@ -459,7 +459,7 @@ class Augment:
     #: OpenStroke54 (F291): probability of injecting 1-3 synthetic parking-stall rows (label 0) drawn in a duct's own style, with
     #: their contact / draw-order links (E166-E168 picked parking stripes on unseen drawings)
     neg_parking: float = 0.0
-    #: OpenStroke59-Line (F305): probability of injecting same-pipe-style CAD dimension chains (with extension bars & 45-deg ticks)
+    #: OpenStroke58-Line (F305): probability of injecting same-pipe-style CAD dimension chains (with extension bars & 45-deg ticks)
     #: and repeated parallel table/frame grids (label 0) — targets the top 64% FP source on FIRE drawings!
     neg_dims: float = 0.0
 
@@ -1654,7 +1654,7 @@ def inject_parking_rows(w: dict, rng: np.random.Generator) -> dict:
 
 
 def inject_neg_dims_and_frames(w: dict, rng: np.random.Generator) -> dict:
-    """OpenStroke59-Line (F305): inject synthetic same-pipe-style CAD dimension chains & repeated table/frame
+    """OpenStroke58-Line (F305): inject synthetic same-pipe-style CAD dimension chains & repeated table/frame
     grids (``label=0``) placed clear of GT pipes, with realistic graph links and recomputed cKDTree context.
 
     Directly targets the #1 FIRE FP failure mode (64% of Val13 FP: ``IFE-DIM`` / ``KT-Dim`` dim chains and

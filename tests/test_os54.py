@@ -1,4 +1,4 @@
-"""OpenStroke54 (docs/OPENSTROKE54.md, F291 / H189): background-background affinity supervision + synthetic parking-stall negatives."""
+"""OpenStroke54-Poly (docs/OPENSTROKE54_POLY.md, F291 / H189): background-background affinity supervision + synthetic parking-stall negatives."""
 from __future__ import annotations
 
 import argparse
@@ -77,7 +77,7 @@ def test_step0_parity_cli_and_v53_weights(tmp_path):
     assert set(m53.state_dict()) == set(m54.state_dict())
     m54.load_state_dict(m53.state_dict())
     rt = from_config(m54.config, weights_follow=True)
-    assert isinstance(rt, OpenStroke54) and rt.config["arch"] == "openstroke54"
+    assert isinstance(rt, OpenStroke54) and rt.config["arch"] == "openstroke54-poly"
 
     from openstroke.engine.trainer import Trainer
     from openstroke.train import adapt_dataset_heads, add_args, describe_arch, finalize

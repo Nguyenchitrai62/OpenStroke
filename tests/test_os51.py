@@ -1,4 +1,4 @@
-"""Comprehensive unit tests for OpenStroke51 (docs/OPENSTROKE51.md).
+"""Comprehensive unit tests for OpenStroke51-Poly (docs/OPENSTROKE51_POLY.md).
 
 Verifies all architectural guarantees on CPU (OMP_NUM_THREADS=1):
   1. ``exact_endpoints_from_pts`` recovers true open endpoints to < 1e-4 pt (fixing L/32 offset),
@@ -560,7 +560,7 @@ def test_openstroke51_params_cli_trainer_param_groups_and_ribbon(tmp_path):
     torch.save({"model": built48.state_dict(), "config": built48.config, "epoch": 14, "threshold": 0.65}, raw_ck)
     strip(raw_ck, dep_ck, half=True)
     dck = torch.load(dep_ck, map_location="cpu", weights_only=False)
-    assert dck["config"]["arch"] == "openstroke51" and dck["config"]["ribbon_canon"] is False
+    assert dck["config"]["arch"] == "openstroke51-poly" and dck["config"]["ribbon_canon"] is False
     m_dep = from_config(dck["config"], weights_follow=True).eval()
     load_weights(m_dep, dck["model"], new_heads=False)
 

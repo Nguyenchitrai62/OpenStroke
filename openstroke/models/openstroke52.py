@@ -1,6 +1,6 @@
 """OpenStroke52: end-contact completion. OpenStroke51 with its rescue channel opened to how the missed sides actually touch.
 
-Research card: ``docs/OPENSTROKE52.md`` (hypothesis ``H187``, finding ``F284``).
+Research card: ``docs/OPENSTROKE52_POLY.md`` (hypothesis ``H187``, finding ``F284``).
 
 F284 (research/probes/object_completeness_probe.py, Val13, 0 GPU): E155 / E164 leave 10.8 % / 12.1 % of the GT objects partial (some
 member shapes picked, some not). Of the missed members, 79 % are short (< 0.35 x the object's longest member), 84-87 % have an end on
@@ -168,7 +168,7 @@ class OpenStroke52(OpenStroke51):
                                          belief_mask_p=old.belief_mask_p)
             new.load_state_dict(old.state_dict())
             self.belief_refiner = new
-        self.config.update(arch="openstroke52", contact_v52=self.contact_v52)
+        self.config.update(arch="openstroke52-poly", contact_v52=self.contact_v52)
 
     def _junction_geometry(self, b: dict, links):
         if not self.contact_v52:

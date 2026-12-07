@@ -1,6 +1,6 @@
 """OpenStroke54: OpenStroke53 trained against background spread on unseen drawings (F291).
 
-Research card: ``docs/OPENSTROKE54.md`` (hypothesis ``H189``).
+Research card: ``docs/OPENSTROKE54_POLY.md`` (hypothesis ``H189``).
 
 E166-E168 pick parking stripes and air-grille slats on unseen drawings, and far more at the low thresholds the post-processed object
 F2 prefers (F290: E167 @0.50 picks 3.7k pt of parking stripes and 3.7k pt of 0875 grille slats; @0.95 280 / 190 pt). Runs of
@@ -28,4 +28,4 @@ class OpenStroke54(OpenStroke53):
     def __init__(self, n_features: int, *args, aff_bg_pairs: bool = True, **kwargs):
         super().__init__(n_features, *args, **kwargs)
         self.aff_bg_pairs = bool(aff_bg_pairs)
-        self.config.update(arch="openstroke54", aff_bg_pairs=self.aff_bg_pairs)
+        self.config.update(arch="openstroke54-poly", aff_bg_pairs=self.aff_bg_pairs)

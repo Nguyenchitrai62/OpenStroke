@@ -1,4 +1,4 @@
-"""Comprehensive unit tests for OpenStroke57 (docs/OPENSTROKE57.md, F301 / H192).
+"""Comprehensive unit tests for OpenStroke57-Poly (docs/OPENSTROKE57_POLY.md, F301 / H192).
 
 Verifies all architectural and training guarantees on CPU (OMP_NUM_THREADS=1):
   1. Exact Step-0 warm-start parity (max|diff| < 1e-5) from OpenStroke48 (synthetic + real E155 checkpoint
@@ -174,7 +174,7 @@ def test_step0_parity_from_v48_and_load_from_v54_and_v49():
     load_weights(m57_from49, m49.state_dict(), new_heads=True)
 
     rt = from_config(m57.config, weights_follow=True)
-    assert isinstance(rt, OpenStroke57) and rt.config["arch"] == "openstroke57"
+    assert isinstance(rt, OpenStroke57) and rt.config["arch"] == "openstroke57-poly"
     assert ribbon.resolve(m57.config) is False   # must NOT trigger legacy openstroke49 ribbon_canon=True!
 
 
@@ -185,7 +185,7 @@ def test_real_e155_step0_parity_if_present():
     ck = torch.load(ck_path, map_location="cpu", weights_only=False)
     m48 = from_config(ck["config"], weights_follow=True).eval()
     load_weights(m48, ck["model"])
-    cfg57 = {**ck["config"], **ARCHS["openstroke57"], "arch": "openstroke57"}
+    cfg57 = {**ck["config"], **ARCHS["openstroke57-poly"], "arch": "openstroke57-poly"}
     m57 = from_config(cfg57, weights_follow=True).eval()
     load_weights(m57, ck["model"], new_heads=True)
     b = collate([window(_make_closed_and_template_page("e155_p", seed=5), 0, 48)], n_levels=5, topo_mode="uni")

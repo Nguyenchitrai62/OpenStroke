@@ -1,12 +1,12 @@
-"""OpenStroke59-Line: Task-Specialized 1D Pipe/Wire Network Architecture (FIRE / PLUMBING / RC / ELC) with
+"""OpenStroke58-Line: Task-Specialized 1D Pipe/Wire Network Architecture (FIRE / PLUMBING / RC / ELC) with
 Dual-Channel Foreground-Protected Belief Refinement & Hierarchical Recall-Floor Loss (F305 / H194).
 
-Research card: ``docs/OPENSTROKE59.md`` (hypothesis ``H194``, finding ``F305``).
+Research card: ``docs/OPENSTROKE58_LINE.md`` (hypothesis ``H194``, finding ``F305``).
 
 YOLO-style task-variant family sharing one unified 17.5M CAD backbone:
-  - ``openstroke58-poly`` (alias ``openstroke-poly`` -> ``openstroke58``): 2D polygon / block objects
+  - ``openstroke58-poly`` (alias ``openstroke-poly``, legacy ``openstroke58``): 2D polygon / block objects
     (HVAC ducts, fittings, grilles, ELC/ELV cable trays).
-  - ``openstroke59-line`` (alias ``openstroke-line``): 1D pipe & wire networks (starting with 3-class FIRE
+  - ``openstroke58-line`` (alias ``openstroke-line``): 1D pipe & wire networks (starting with 3-class FIRE
     ``other / main / branch``, directly supporting binary or K-class PLUMBING, RC, and ELC/ELV wires).
 
 Root-cause diagnosis of E162 (``OpenStroke49`` on ``fire_3cls_v5``, Val13 raw ``pipe F2=0.957``, ``main F2=0.882``,
@@ -32,15 +32,15 @@ Root-cause diagnosis of E162 (``OpenStroke49`` on ``fire_3cls_v5``, Val13 raw ``
 
 Four targeted, zero-data-rebuild upgrades preserving **100% of E162's 762 weights & exact Step-0 parity (< 1e-5)**:
 
-  1. **Unified v49 + v58 1D Trunk (`OpenStroke59Line`)**:
+  1. **Unified v49 + v58 1D Trunk (`OpenStroke58Line`)**:
      - Keeps E162's ``StyleGlobalV49`` (2-prototype impurity gate + 6D whole-page context + ``PageGate``),
        ``LearnedComponentBridgeV49`` (FAGCN edge-gated CC + ``fg_boundary_loss``), ``directed_junction_geometry_v49``
        (exact 16-pt polyline T-junction geometry), and ``cad_hi`` stride-2 stem verbatim, PLUS adds zero-init
        ``proj_hi_tep`` (stride-2 at exact recovered true endpoints), ``CongruentTemplateContext``,
        ``GraphAttentionV51``, ``Layer1EndpointBlock``, ``Layer1AffinityNet`` (with fixed multi-class ``aff_bg_pairs``),
-       and ``directed_junction_geometry_v59_line`` (style-separated ``chan_a`` / ``chan_b`` including ``kind & 2``
+       and ``directed_junction_geometry_v58_line`` (style-separated ``chan_a`` / ``chan_b`` including ``kind & 2``
        collinear dash-gap links up to 24 pt and closed-ribbon half-perimeter contacts).
-  2. **Dual-Channel Foreground-Protected Belief Refiner (`LineBeliefRefinerV59`, +~3.6K new params, zero-init)**:
+  2. **Dual-Channel Foreground-Protected Belief Refiner (`LineBeliefRefinerV58`, +~3.6K new params, zero-init)**:
      - **Channel 1 (`b_pipe`, 6 steps)**: Any-pipe foreground log-odds with balanced 50/50 window gradient
        (``bal_grad_v58``), wide ``fake_neg ~ Uniform(-7.5, -0.5)``, 1D connected-run & random-dash masking, and
        live Congruent Template LOO Belief (``tpl_step``).
@@ -114,8 +114,8 @@ from .openstroke58 import (
     directed_junction_geometry_v58,
 )
 
-#: Architecture switches defining OpenStroke59-Line in ``openstroke.models.ARCHS``.
-OPENSTROKE59_LINE_ARCH = {
+#: Architecture switches defining OpenStroke58-Line in ``openstroke.models.ARCHS``.
+OPENSTROKE58_LINE_ARCH = {
     **OPENSTROKE58_ARCH,
     "obj_complete": False,
     "poly_tee_v49": True,
@@ -124,12 +124,12 @@ OPENSTROKE59_LINE_ARCH = {
     "cc_v49": True,
     "page_gate": True,
     "style_drop_p": 0.45,
-    "line_refiner_v59": True,
+    "line_refiner_v58": True,
     "hier_line_loss": True,
 }
 
 #: Optional state-dict prefixes for seamless warm-start from v48/v49/v54/v57/v58 via ``load_weights(..., new_heads=True)``.
-OS59_LINE_OPTIONAL_PREFIXES = (
+OS58_LINE_OPTIONAL_PREFIXES = (
     *OS58_OPTIONAL_PREFIXES,
     "img.proj_hi_tep.",
     "belief_refiner.role_step.",
@@ -137,7 +137,7 @@ OS59_LINE_OPTIONAL_PREFIXES = (
 )
 
 #: Newly initialized parameter prefixes that receive ``lr_scale = 2.0`` in ``trainer.param_groups``.
-OS59_LINE_NEW_PARAM_PREFIXES = (
+OS58_LINE_NEW_PARAM_PREFIXES = (
     *OS58_NEW_PARAM_PREFIXES,
     "img.proj_hi_tep.",
     "belief_refiner.role_step.",
@@ -146,11 +146,11 @@ OS59_LINE_NEW_PARAM_PREFIXES = (
 
 
 # ---------------------------------------------------------------------------
-# 1. ImageBranchV59: Exact E162 (v49) Stride-2 Parity + Exact True-Endpoint /2 Residual
+# 1. ImageBranchV58Line: Exact E162 (v49) Stride-2 Parity + Exact True-Endpoint /2 Residual
 # ---------------------------------------------------------------------------
 
 
-class ImageBranchV59(ImageBranchV57):
+class ImageBranchV58Line(ImageBranchV57):
     """Subclass of ``ImageBranchV57`` guaranteeing bit-exact Step-0 parity with ``ImageBranchV49`` (E162)
     while also fusing stride-2 high-res CAD features at exact recovered true endpoints (``proj_hi_tep``, zero-init).
 
@@ -318,7 +318,7 @@ class ImageBranchV59(ImageBranchV57):
 
 
 @torch.no_grad()
-def directed_junction_geometry_v59_line(
+def directed_junction_geometry_v58_line(
     b: dict,
     i: torch.Tensor,
     j: torch.Tensor,
@@ -344,11 +344,11 @@ def directed_junction_geometry_v59_line(
 
 
 # ---------------------------------------------------------------------------
-# 3. Dual-Channel Foreground-Protected Belief Refiner (LineBeliefRefinerV59)
+# 3. Dual-Channel Foreground-Protected Belief Refiner (LineBeliefRefinerV58)
 # ---------------------------------------------------------------------------
 
 
-class LineBeliefRefinerV59(Layer1BeliefRefinerV58):
+class LineBeliefRefinerV58(Layer1BeliefRefinerV58):
     """Dual-Channel Foreground-Protected K-Step Belief Refiner for 1D Pipe/Wire Networks (F305 / H194).
 
     Extends ``Layer1BeliefRefinerV58`` while preserving 100% of its parameter names verbatim and adding only
@@ -1028,19 +1028,19 @@ def hierarchical_line_loss(
 
 
 # ---------------------------------------------------------------------------
-# 5. Full OpenStroke59Line Model
+# 5. Full OpenStroke58Line Model
 # ---------------------------------------------------------------------------
 
 
-class OpenStroke59Line(OpenStroke58):
-    """Task-specialized 1D pipe/wire variant unifying E162 (``OpenStroke49``) + ``OpenStroke58`` + ``LineBeliefRefinerV59``.
+class OpenStroke58Line(OpenStroke58):
+    """Task-specialized 1D pipe/wire variant unifying E162 (``OpenStroke49``) + ``OpenStroke58`` + ``LineBeliefRefinerV58``.
 
     Warm-starts 100% of E162's 762 weights with **exact Step-0 parity (`max|diff| < 1e-5`)** while adding:
-      - ``ImageBranchV59`` (exact E162 ``cad_hi`` + zero-init ``proj_hi_tep`` at exact recovered endpoints),
+      - ``ImageBranchV58Line`` (exact E162 ``cad_hi`` + zero-init ``proj_hi_tep`` at exact recovered endpoints),
       - ``StyleGlobalV49`` (2-proto impurity-gated style pooling + 6D ``page_ctx`` + ``PageGate``),
       - ``LearnedComponentBridgeV49`` (FAGCN edge-gated CC + ``fg_boundary_loss``),
       - ``CongruentTemplateContext`` + ``GraphAttentionV51`` + ``Layer1EndpointBlock`` + ``Layer1AffinityNet``,
-      - ``LineBeliefRefinerV59`` (dual-channel foreground-protected ``b_pipe`` + conditional ``u_role``).
+      - ``LineBeliefRefinerV58`` (dual-channel foreground-protected ``b_pipe`` + conditional ``u_role``).
     """
 
     def __init__(
@@ -1052,7 +1052,7 @@ class OpenStroke59Line(OpenStroke58):
         style_v49: bool = True,
         cc_v49: bool = True,
         page_gate: bool = True,
-        line_refiner_v59: bool = True,
+        line_refiner_v58: bool = True,
         hier_line_loss: bool = True,
         style_drop_p: float = 0.45,
         **kwargs,
@@ -1065,16 +1065,16 @@ class OpenStroke59Line(OpenStroke58):
         self.style_v49 = bool(style_v49 and self.style_global)
         self.cc_v49 = bool(cc_v49 and self.topo_diffuse)
         self.page_gate = bool(page_gate and self.style_v49)
-        self.line_refiner_v59 = bool(line_refiner_v59)
+        self.line_refiner_v58 = bool(line_refiner_v58)
         self.hier_line_loss = bool(hier_line_loss)
 
         d0 = int(self.config["dims"][0])
         gat_heads = max(min(4, d0 // 4), 1) if d0 < 16 else 4
 
-        # 1. Upgrade ImageBranchV57 -> ImageBranchV59 (exact E162 cad_hi parity + zero-init proj_hi_tep)
+        # 1. Upgrade ImageBranchV57 -> ImageBranchV58Line (exact E162 cad_hi parity + zero-init proj_hi_tep)
         if self.img_hi_v49 and self.img is not None and bool(self.config.get("img_fpn", False)):
             old_img = self.img
-            self.img = ImageBranchV59(
+            self.img = ImageBranchV58Line(
                 d0,
                 pretrained=False,
                 lum=bool(self.config.get("img_lum", False)),
@@ -1109,10 +1109,10 @@ class OpenStroke59Line(OpenStroke58):
         if self.cc_v49:
             self.comp_ctx = LearnedComponentBridgeV49(d0, edge_dim=self.edge_dim)
 
-        # 4. Upgrade Layer1BeliefRefinerV58 -> LineBeliefRefinerV59 (dual-channel foreground-protected refiner)
-        if self.line_refiner_v59 and self.belief_refiner is not None:
+        # 4. Upgrade Layer1BeliefRefinerV58 -> LineBeliefRefinerV58 (dual-channel foreground-protected refiner)
+        if self.line_refiner_v58 and self.belief_refiner is not None:
             old_ref = self.belief_refiner
-            new_ref = LineBeliefRefinerV59(
+            new_ref = LineBeliefRefinerV58(
                 dim=old_ref.dim,
                 morph_dim=old_ref.morph_dim,
                 steps=old_ref.steps,
@@ -1130,19 +1130,19 @@ class OpenStroke59Line(OpenStroke58):
         self.last_edge_gate: tuple[torch.Tensor, torch.Tensor, torch.Tensor] | None = None
 
         self.config.update(
-            arch="openstroke59-line",
+            arch="openstroke58-line",
             poly_tee_v49=self.poly_tee_v49,
             img_hi_v49=self.img_hi_v49,
             style_v49=self.style_v49,
             cc_v49=self.cc_v49,
             page_gate=self.page_gate,
-            line_refiner_v59=self.line_refiner_v59,
+            line_refiner_v58=self.line_refiner_v58,
             hier_line_loss=self.hier_line_loss,
             style_drop_p=float(style_drop_p),
         )
 
     def _junction_geometry(self, b: dict, links):
-        return directed_junction_geometry_v59_line(
+        return directed_junction_geometry_v58_line(
             b, links[0], links[1], links[2], b["x"], style=self.edge_style, poly_tee_v49=self.poly_tee_v49
         )
 
@@ -1152,7 +1152,7 @@ class OpenStroke59Line(OpenStroke58):
         full = flat_links(b, full=True)
         if full is None:
             return links, link_geo, link_ext, geo_l1, ep_meta
-        g6, ext, _, gl1, meta = directed_junction_geometry_v59_line(
+        g6, ext, _, gl1, meta = directed_junction_geometry_v58_line(
             b, full[0], full[1], full[2], b["x"], style=self.edge_style, poly_tee_v49=self.poly_tee_v49
         )
         if not self.edge_geo_v2:
