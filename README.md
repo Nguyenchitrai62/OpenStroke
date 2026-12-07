@@ -7,7 +7,9 @@ cùng một đối tượng nếu checkpoint có đầu ra đó. Train, predict 
 - Model chỉ trả kết quả raw; dựng đối tượng từ các nét (polygon, tuyến ống...) là bước hậu kỳ riêng, không chạy trong `predict`.
 - Ảnh cho nhánh ảnh do model tự vẽ lại từ vector: không cần file PDF hay ảnh trang khi suy luận.
 - Không phụ thuộc Ultralytics, package không import PyMuPDF (AGPL); chỉ dùng thành phần MIT / BSD / Apache-2.0.
-- Kiến trúc mới nhất đã kiểm chứng đầy đủ trên GPU: **`openstroke58`** (**bản khuyến nghị cho HVAC**, cân bằng tốt nhất giữa độ chính xác và khả năng tổng quát trên bản vẽ mới), **`openstroke57`** (tỉ lệ nhiễu thấp nhất trên tập Val), cùng chuỗi nâng cấp **`openstroke51`–`openstroke56`**, **`openstroke49`** (bản đang dùng cho **FIRE 3 lớp** và mốc **PLUMBING**), **`openstroke48`**, và kiến trúc nền thống nhất **`openstroke46`** / **`openstroke47`**. Xem chi tiết ở bảng Kết quả bên dưới.
+- Kiến trúc chia thành **hai biến thể theo hình học bài toán (dùng chung một thân 17,5M)**:
+  - **Biến thể khối đa giác 2D (`openstroke58` / `openstroke58-poly` / `openstroke-poly`)**: **bản khuyến nghị cho HVAC** (ống gió, phụ kiện, miệng gió, máng cáp 2D), cân bằng tốt nhất giữa độ chính xác và khả năng tổng quát trên bản vẽ mới; song hành cùng `openstroke57` (tỉ lệ nhiễu thấp nhất trên tập Val) và chuỗi `openstroke51`–`openstroke56`.
+  - **Biến thể tuyến nét 1D (`openstroke59-line` / `openstroke-line`)**: kiến trúc chuyên biệt cho mạng ống và dây 1D (**FIRE 3 lớp**, **PLUMBING**, **RC**, dây điện) với bộ tinh chỉnh 2 kênh bảo vệ sàn recall (đảm bảo trường hợp tệ nhất vẫn giữ đủ nét ống kể cả khi mập mờ lớp phụ) và loss phân cấp; nâng cấp trực tiếp từ mốc **`openstroke49`** đang chạy ổn định trên FIRE 3 lớp và PLUMBING. Xem chi tiết ở bảng Kết quả bên dưới.
 
 ## Kết quả
 
@@ -49,7 +51,8 @@ Các chỉ số đánh giá tách bạch hai tầng để phản ánh đúng ch�
 
 | Kiến trúc | Quy mô huấn luyện | F2 nét raw trên Val (Toàn ống / Chính / Nhánh) | Tuyến ống sau hậu kỳ — **Train** (Toàn bộ / Chính / Nhánh / Phụ kiện) | Tuyến ống sau hậu kỳ — **Val** (Toàn bộ / Chính / Nhánh / Phụ kiện) | Tập Test âm (`31` trang) | Tài liệu |
 |---|---:|---:|---:|---:|---:|---|
-| **`openstroke49`** *(mới nhất)* | `140` trang | **`95,7% / 88,2% / 92,7%`** | **`98,0% / 93,5% / 95,1% / 90,3%`** | **`95,2% / 93,0% / 93,3% / 86,7%`** (`0/13` trang hỏng) | **`31 / 31` sạch** (`0` nét thừa) | [OPENSTROKE49](docs/OPENSTROKE49.md) |
+| **`openstroke59-line`** *(chờ huấn luyện GPU)* | `140` trang | *Đang huấn luyện (nâng cấp từ mốc `openstroke49`)* | — | — | — | [OPENSTROKE59](docs/OPENSTROKE59.md) |
+| **`openstroke49`** *(mốc đang dùng)* | `140` trang | **`95,7% / 88,2% / 92,7%`** | **`98,0% / 93,5% / 95,1% / 90,3%`** | **`95,2% / 93,0% / 93,3% / 86,7%`** (`0/13` trang hỏng) | **`31 / 31` sạch** (`0` nét thừa) | [OPENSTROKE49](docs/OPENSTROKE49.md) |
 | `openstroke47` *(thân `openstroke46`)* | `140` trang | `93,2% / 85,3% / 90,5%` | — | `94,7% / 94,3% / 91,5% / 85,2%` (`0/13` trang hỏng) | `31 / 31` sạch | [OPENSTROKE47](docs/OPENSTROKE47.md) |
 | `openstroke47` *(bản dữ liệu nhỏ hơn)* | `80` trang | `91,9% / 83,3% / 88,8%` | — | `91,6% / 76,2% / 88,2% / —` (`1/13` trang hỏng) | — | [OPENSTROKE47](docs/OPENSTROKE47.md) |
 
@@ -57,7 +60,7 @@ Các chỉ số đánh giá tách bạch hai tầng để phản ánh đúng ch�
 
 | Kiến trúc | Tập Val | F2 nét raw (Val) | Tuyến ống / Phụ kiện sau hậu kỳ (Val) | Trần hậu kỳ trên nét chuẩn | Trạng thái | Tài liệu |
 |---|---:|---:|---:|---:|---|---|
-| **`openstroke49`** | `39` trang giữ ngoài | **`74,8%`** | **`77,5%`** / **`47,4%`** | **`98,5%`** | Mốc nền, dự kiến nâng cấp lên `openstroke58` | [OPENSTROKE49](docs/OPENSTROKE49.md) |
+| **`openstroke49`** | `39` trang giữ ngoài | **`74,8%`** | **`77,5%`** / **`47,4%`** | **`98,5%`** | Mốc nền, dự kiến nâng cấp lên `openstroke59-line` | [OPENSTROKE49](docs/OPENSTROKE49.md) |
 
 
 ## Cài đặt
@@ -115,7 +118,7 @@ openstroke train data=datasets/my_data model=openstroke46 epochs=20 name=run1   
 
 - `data=`: thư mục dataset gồm mỗi trang một file `.npz` (shape + nhãn), `folds.json` (chia train / val theo PDF) và
   `manifest.json` (tên lớp). Số lớp đầu ra lấy từ dataset.
-- `model=<tên kiến trúc>` (`openstroke28` … `openstroke58`): khởi tạo mới theo công thức mặc định của kiến trúc đó.
+- `model=<tên kiến trúc>` (`openstroke28` … `openstroke58-poly`, `openstroke59-line`): khởi tạo mới theo công thức mặc định của kiến trúc đó (`openstroke-poly` cho khối đa giác 2D, `openstroke-line` cho mạng ống/dây 1D).
 - `model=<file.pt>`: fine-tune; kiến trúc và công thức train lấy từ checkpoint, cờ trên dòng lệnh được ưu tiên.
 - Khung train kiểu YOLO: EMA, warmup + cosine LR, AMP, resume, patience, `results.csv` / `results.png`. `best.pt` chọn theo F2 trên val.
 - Cuối train tự tạo `best_deploy.pt` / `last_deploy.pt` (chỉ trọng số EMA, fp16, ~35 MB) và in tốc độ deploy với `compile`
@@ -197,7 +200,8 @@ python tools/bench_cpu_compile.py --model best_deploy.pt --pages small.json.gz l
 
 | `model=` | Kiến trúc | Tài liệu |
 |---|---|---|
-| **`openstroke58`** *(khuyến nghị HVAC)* | `openstroke57` + cân bằng gradient thân–refiner theo cửa sổ & khử nhiễu biên độ rộng + tách kênh cùng/chéo kiểu nét + ngữ cảnh mẫu CAD lặp trong refiner | [OPENSTROKE58](docs/OPENSTROKE58.md) |
+| **`openstroke59-line`** *(mạng ống/dây 1D)* | Hợp nhất thân `openstroke49` + khối cứu nét & mẫu lặp `openstroke58` + bộ tinh chỉnh 2 kênh bảo vệ tiền cảnh (`LineBeliefRefinerV59`: `P(pipe)` bất biến trước mập mờ lớp phụ) + loss phân cấp sàn recall + tăng cường dim/khung nền 1D | [OPENSTROKE59](docs/OPENSTROKE59.md) |
+| **`openstroke58`** (`openstroke58-poly`, *khuyến nghị HVAC*) | `openstroke57` + cân bằng gradient thân–refiner theo cửa sổ & khử nhiễu biên độ rộng + tách kênh cùng/chéo kiểu nét + ngữ cảnh mẫu CAD lặp trong refiner | [OPENSTROKE58](docs/OPENSTROKE58.md) |
 | **`openstroke57`** | `openstroke56` + nối lại gradient thân qua belief refiner + nhánh ảnh stride-2 tại đầu mút thật + mở kênh chạm hình kín + ngữ cảnh mẫu CAD lặp đồng dạng | [OPENSTROKE57](docs/OPENSTROKE57.md) |
 | `openstroke56` | `openstroke54` + loss đủ cạnh đối tượng (tối ưu cạnh ngắn hay bị sót) | [OPENSTROKE56](docs/OPENSTROKE56.md) |
 | `openstroke55` | `openstroke54` + attention theo thứ tự vẽ và gộp chuỗi vẽ cùng kiểu nét trong thân | [OPENSTROKE55](docs/OPENSTROKE55.md) |

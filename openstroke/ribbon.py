@@ -79,6 +79,9 @@ def resolve(config: dict | None) -> bool:
     cfg = config or {}
     if "ribbon_canon" in cfg and cfg["ribbon_canon"] is not None:
         return bool(cfg["ribbon_canon"])
+    # F279: OpenStroke51+ (including OpenStroke59-Line) default to lossless input (ribbon_canon=False) + ribbon_aug.
+    if any(bool(cfg.get(k)) for k in ("exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "line_refiner_v59", "hier_line_loss")):
+        return False
     return str(cfg.get("arch", "")) == "openstroke49" or any(
         bool(cfg.get(k)) for k in ("poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate"))
 

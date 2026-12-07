@@ -38,7 +38,7 @@ def param_groups(model, weight_decay, slow_image=True):
             continue
         nd = p.ndim < 2 or "norm" in n or n.endswith(".bias")
         slow = slow_image and n.startswith("img.") and not n.startswith(("img.proj", "img.stroke_context.", "img.cad_stem.", "img.cad_hi."))
-        fast = n.startswith(("img.proj_true_ep_", "img.cad_hi.", "img.proj_hi_", "l1_ep_blk.", "l1_aff.", "belief_refiner.", "draw_ctx.", "tpl_ctx.")) or ".geo_l1_" in n   # OpenStroke51/52/55/57
+        fast = n.startswith(("img.proj_true_ep_", "img.cad_hi.", "img.proj_hi_", "l1_ep_blk.", "l1_aff.", "belief_refiner.", "draw_ctx.", "tpl_ctx.")) or ".geo_l1_" in n   # OpenStroke51/52/55/57/58/59-line
         lr_scale = 0.1 if slow else (2.0 if fast else 1.0)
         groups.setdefault((nd, lr_scale), []).append(p)
     return [{"params": ps, "weight_decay": 0.0 if nd else weight_decay, "lr_scale": lr_scale}
@@ -1068,10 +1068,11 @@ class Trainer:
                          "poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate",
                          "exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete",
                          "grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57",
-                         "bal_grad_v58", "split_chan_v58", "tpl_belief_v58"):
+                         "bal_grad_v58", "split_chan_v58", "tpl_belief_v58",
+                         "line_refiner_v59", "hier_line_loss"):
                 if getattr(c, ok48, False) and not cfg.get(ok48):
                     extra[ok48] = True
-            if any(getattr(c, k51, False) for k51 in ("exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete", "grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57", "bal_grad_v58", "split_chan_v58", "tpl_belief_v58")):
+            if any(getattr(c, k51, False) for k51 in ("exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete", "grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57", "bal_grad_v58", "split_chan_v58", "tpl_belief_v58", "line_refiner_v59", "hier_line_loss")):
                 for k49 in ("poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate"):
                     if cfg.get(k49) and not getattr(c, k49, False):
                         extra[k49] = False
@@ -1081,7 +1082,7 @@ class Trainer:
                 extra["belief_mask_p"] = float(getattr(c, "belief_mask_p"))
             if getattr(c, "tpl_drop_p", None) is not None and float(getattr(c, "tpl_drop_p")) != float(cfg.get("tpl_drop_p", 0.25)):
                 extra["tpl_drop_p"] = float(getattr(c, "tpl_drop_p"))
-            for hk in ("edge_head", "edge_pairs", "group_head", "obj_head", "piece_head", "region_head"):
+            for hk in ("edge_head", "edge_pairs", "group_head", "obj_head", "piece_head", "region_head", "obj_complete"):
                 if cfg.get(hk) and not getattr(c, hk, False):
                     extra[hk] = False
             sc_req = max(int(getattr(c, "stroke_classes", 1) or 1), 1)
@@ -1179,6 +1180,8 @@ class Trainer:
                       bal_grad_v58=bool(getattr(c, "bal_grad_v58", False)),
                       split_chan_v58=bool(getattr(c, "split_chan_v58", False)),
                       tpl_belief_v58=bool(getattr(c, "tpl_belief_v58", False)),
+                      line_refiner_v59=bool(getattr(c, "line_refiner_v59", False)),
+                      hier_line_loss=bool(getattr(c, "hier_line_loss", False)),
                       tpl_drop_p=float(getattr(c, "tpl_drop_p", 0.25) if getattr(c, "tpl_drop_p", None) is not None else 0.25),
                       style_drop_p=float(getattr(c, "style_drop_p", 0.30) if getattr(c, "style_drop_p", None) is not None else 0.30),
                       belief_mask_p=float(getattr(c, "belief_mask_p", 0.50) if getattr(c, "belief_mask_p", None) is not None else 0.50),
@@ -1313,12 +1316,13 @@ class Trainer:
                       sparse_bg=float(getattr(c, "sparse_bg", 0.0) or 0.0),
                       neg_boxes=float(getattr(c, "neg_boxes", 0.0) or 0.0),
                       neg_parking=float(getattr(c, "neg_parking", 0.0) or 0.0),
+                      neg_dims=float(getattr(c, "neg_dims", 0.0) or 0.0),
                       rot_free=float(getattr(c, "rot_free", 0.0) or 0.0),
                       ribbon_aug=float(getattr(c, "ribbon_aug", 0.0) or 0.0),
                       heavy_pen=float(getattr(c, "heavy_pen", 0.0) or 0.0))
         gpu_batch = (use_gpu_batch(c, device) and getattr(model, "piece", None) is None
-                     and aug.sparse_bg <= 0 and aug.neg_boxes <= 0 and aug.neg_parking <= 0 and aug.rot_free <= 0
-                     and aug.ribbon_aug <= 0 and aug.heavy_pen <= 0)   # pieces / sparse_bg / neg_boxes / rot_free run in numpy (data.augment)
+                     and aug.sparse_bg <= 0 and aug.neg_boxes <= 0 and aug.neg_parking <= 0 and aug.neg_dims <= 0 and aug.rot_free <= 0
+                     and aug.ribbon_aug <= 0 and aug.heavy_pen <= 0)   # pieces / sparse_bg / neg_boxes / neg_dims / rot_free run in numpy (data.augment)
         co = float(getattr(c, "coincide", 0) or 0)
         clean_iso = bool(getattr(c, "viewer_clean_iso", False))
         for p in train_pages:  # E36 coincide + OpenStroke42 Viewer V1 isolated-object hygiene (train pages only; val untouched)
@@ -1385,6 +1389,12 @@ class Trainer:
             eff_pw, bin_ls, pi_tr = binary_pos_weight(train_pages, c.pos_weight)
             if bin_ls > 0.0 or eff_pw != float(c.pos_weight):
                 self.say(f"binary_imbalance  train true_len={pi_tr:.2%} -> auto pos_weight={eff_pw:.2f}, label_smoothing={bin_ls:.3f}")
+        use_hier_line = bool(mae_ratio <= 0 and getattr(model, "hier_line_loss", False))
+        if use_hier_line:
+            from ..models.openstroke59_line import hierarchical_line_loss
+
+            if int(getattr(model, "stroke_classes", 1)) > 1:
+                cols = cols + ["pipe", "role"]
         if hard_pairs:
             cols = cols + ["rank"]
         if mae_ratio <= 0 and getattr(c, "layer_head", False):
@@ -1548,8 +1558,14 @@ class Trainer:
                     total = err[b["mae"]].mean()
                     parts = {"mse": total}
                 else:
-                    total, parts = loss_fn(c.arch, logits, b, eff_pw, c.alpha, c.lovasz, float(getattr(c, "poly", 0.0) or 0.0),
-                                           class_weights=scw, label_smoothing=bin_ls)
+                    if use_hier_line:
+                        total, parts = hierarchical_line_loss(
+                            logits, b, eff_pw, c.alpha, c.lovasz, float(getattr(c, "poly", 0.0) or 0.0),
+                            class_weights=scw,
+                        )
+                    else:
+                        total, parts = loss_fn(c.arch, logits, b, eff_pw, c.alpha, c.lovasz, float(getattr(c, "poly", 0.0) or 0.0),
+                                               class_weights=scw, label_smoothing=bin_ls)
                     if hard_pairs:
                         rank, step_pairs = rank_loss(logits, b)
                         total = total + LOSS_WEIGHT * rank
@@ -1597,8 +1613,14 @@ class Trainer:
                             total = total + fg_bnd_w * lfb
                             parts = {**parts, "fgb": lfb}
                     if stage1_w > 0 and getattr(model, "last_stage1_logit", None) is not None:
-                        ls1, _ = loss_fn(c.arch, model.last_stage1_logit, b, eff_pw, c.alpha, c.lovasz, float(getattr(c, "poly", 0.0) or 0.0),
-                                         class_weights=scw, label_smoothing=bin_ls)
+                        if use_hier_line:
+                            ls1, _ = hierarchical_line_loss(
+                                model.last_stage1_logit, b, eff_pw, c.alpha, c.lovasz, float(getattr(c, "poly", 0.0) or 0.0),
+                                class_weights=scw,
+                            )
+                        else:
+                            ls1, _ = loss_fn(c.arch, model.last_stage1_logit, b, eff_pw, c.alpha, c.lovasz, float(getattr(c, "poly", 0.0) or 0.0),
+                                             class_weights=scw, label_smoothing=bin_ls)
                         total = total + stage1_w * ls1
                         if s1_cal_w > 0:
                             total = total + s1_cal_w * stage1_logit_cal_loss(model.last_stage1_logit, b, margin=s1_cal_margin)

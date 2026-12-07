@@ -173,19 +173,39 @@ PRESETS = {
                                      "restyle_mode": "robust", "restyle": 0.7, "paste": 0.5, "paste_mode": "fg",
                                      "neg_boxes": 0.45, "neg_parking": 0.35, "ribbon_canon": False, "ribbon_aug": 0.25,
                                      "heavy_pen": 0.0, "lr0": 0.001, "warmup_epochs": 1.0, "epochs": 15}),
+    # OpenStroke59-Line (docs/OPENSTROKE59.md, F305 / H194): Task-specialized 1D pipe/wire variant (FIRE / PLUMBING / RC / ELC)
+    # unifying E162 (OpenStroke49 v49 modules + PageGate + FAGCN CC) + OpenStroke58 (CongruentTemplateContext + split-chan
+    # rescue + balanced wide denoising) + LineBeliefRefinerV59 (dual-channel foreground-protected b_pipe & conditional u_role)
+    # + hierarchical_line_loss (worst-case any-pipe recall floor) + neg_dims=0.35 synthetic dim/frame negatives.
+    "openstroke59-line": ("openstroke2", {**ARCHS["openstroke59-line"], **_RECIPE,
+                                          "edge_head": False, "edge_pairs": False, "group_head": False,
+                                          "closure": 0.0, "select_by": "stroke", "stroke_classes": 0,
+                                          "restyle_mode": "line", "restyle": 0.75, "scale": 1.0, "rot_free": 0.35,
+                                          "paste": 0.35, "paste_mode": "both", "pdf_balance": True,
+                                          "neg_boxes": 0.30, "neg_dims": 0.35, "neg_parking": 0.0,
+                                          "ribbon_canon": False, "ribbon_aug": 0.25, "heavy_pen": 0.0,
+                                          "lr0": 0.0005, "warmup_epochs": 1.0, "epochs": 20}),
 }
-ALIASES = {"openstroke-v1": "openstroke28", "openstroke-v2": "openstroke30", "openstroke_fire3": "openstroke47"}   # names used in earlier commands
+ALIASES = {
+    "openstroke-v1": "openstroke28",
+    "openstroke-v2": "openstroke30",
+    "openstroke_fire3": "openstroke47",
+    "openstroke58-poly": "openstroke58",
+    "openstroke-poly": "openstroke58",
+    "openstroke-line": "openstroke59-line",
+    "openstroke59": "openstroke59-line",
+}   # YOLO-style task-variant aliases (poly / line) + earlier names
 #: Training recipe a checkpoint passes on when a run starts from it (its args.json values; the command line still wins). Paths, epochs,
 #: run names, the device and pretraining are never inherited.
 INHERIT = ("batch", "window", "val_batch", "lr0", "lrf", "cos_lr", "warmup_epochs", "weight_decay", "clip", "ema", "patience", "steps",
            "tta", "amp", "pos_weight", "poly", "alpha", "lovasz", "fliplr", "rot90", "rot_free", "scale", "color", "gray", "restyle", "restyle_mode",
-           "drop_tokens", "paste", "paste_mode", "sparse_bg", "neg_boxes", "neg_parking", "viewer_clean_iso", "pdf_balance",
+           "drop_tokens", "paste", "paste_mode", "sparse_bg", "neg_boxes", "neg_parking", "neg_dims", "viewer_clean_iso", "pdf_balance",
            "modes", "no_layers", "viewer_share", "plumbing_share", "feature_drop", "pool_by", "layer_loss", "obj_loss", "edge_loss", "piece_loss", "group_loss", "select_by", "closure",
            "coincide", "img_ppt", "img_max_px", "img_aux", "mode_input", "drop_path", "style_drop_p", "belief_mask_p", "tpl_drop_p", "ribbon_aug", "heavy_pen")
 #: Architecture switches read back from a checkpoint's config (what the network really is), for the log and args.json.
 ARCH_KEYS = ("image_branch", "img_lum", "img_fpn", "img_cad", "img_cad_v2", "img_backbone", "no_layers", "layer_head", "obj_head", "mode_input", "layer_names",
-             "group_context", "relations", "pool_by", "rel_attn", "edge_head", "edge_pairs", "piece_head", "region_head", "continuation", "stroke_context", "group_head", "facing_edges", "graph_topo", "graph_topo_v2", "graph_topo_v3", "graph_topo_fire", "graph_topo_uni", "edge_style", "path_conv", "ep_img", "edge_geo_v2", "edge_evol", "style_global", "topo_diffuse", "poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate", "exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete", "grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57", "bal_grad_v58", "split_chan_v58", "tpl_belief_v58", "style_drop_p", "belief_mask_p", "tpl_drop_p", "stroke_classes")
-MODEL_HELP = ("a research version (openstroke28 | openstroke29 | openstroke30 | openstroke31 | openstroke34 | openstroke35 | openstroke41 | openstroke42 | openstroke43 | openstroke44 | openstroke45 | openstroke46 | openstroke47 | openstroke48 | openstroke49 | openstroke51 | openstroke52 | openstroke53 | openstroke54 | openstroke55 | openstroke56 | openstroke57 | openstroke58), a .pt or a run folder to start from (architecture and training "
+             "group_context", "relations", "pool_by", "rel_attn", "edge_head", "edge_pairs", "piece_head", "region_head", "continuation", "stroke_context", "group_head", "facing_edges", "graph_topo", "graph_topo_v2", "graph_topo_v3", "graph_topo_fire", "graph_topo_uni", "edge_style", "path_conv", "ep_img", "edge_geo_v2", "edge_evol", "style_global", "topo_diffuse", "poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate", "exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete", "grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57", "bal_grad_v58", "split_chan_v58", "tpl_belief_v58", "line_refiner_v59", "hier_line_loss", "style_drop_p", "belief_mask_p", "tpl_drop_p", "stroke_classes")
+MODEL_HELP = ("a research version (openstroke28 | openstroke29 | openstroke30 | openstroke31 | openstroke34 | openstroke35 | openstroke41 | openstroke42 | openstroke43 | openstroke44 | openstroke45 | openstroke46 | openstroke47 | openstroke48 | openstroke49 | openstroke51 | openstroke52 | openstroke53 | openstroke54 | openstroke55 | openstroke56 | openstroke57 | openstroke58 | openstroke58-poly | openstroke59-line | openstroke-poly | openstroke-line), a .pt or a run folder to start from (architecture and training "
               "recipe come from it; each fold of a run folder starts from its fold<k>/best.pt), or an old research name: openstroke1 | 2 | 3 | 4")
 
 
@@ -194,7 +214,7 @@ def describe_arch(config: dict) -> str:
     (checkpoints saved as "openstroke2"), also when a named version carries a newer version's switches; switches beyond that version
     follow (+ obj_head ...)."""
     net = ("image_branch", "img_lum", "img_fpn", "img_cad", "img_cad_v2", "no_layers", "layer_head", "obj_head", "mode_input", "layer_names", "group_context", "relations",
-           "rel_attn", "edge_head", "edge_pairs", "piece_head", "region_head", "continuation", "stroke_context", "group_head", "facing_edges", "graph_topo", "graph_topo_v2", "graph_topo_v3", "graph_topo_fire", "graph_topo_uni", "edge_style", "path_conv", "ep_img", "edge_geo_v2", "edge_evol", "style_global", "topo_diffuse", "poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate", "exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete", "grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57", "bal_grad_v58", "split_chan_v58", "tpl_belief_v58", "stroke_classes")
+           "rel_attn", "edge_head", "edge_pairs", "piece_head", "region_head", "continuation", "stroke_context", "group_head", "facing_edges", "graph_topo", "graph_topo_v2", "graph_topo_v3", "graph_topo_fire", "graph_topo_uni", "edge_style", "path_conv", "ep_img", "edge_geo_v2", "edge_evol", "style_global", "topo_diffuse", "poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate", "exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete", "grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57", "bal_grad_v58", "split_chan_v58", "tpl_belief_v58", "line_refiner_v59", "hier_line_loss", "stroke_classes")
 
     def label(k, v):
         return k if v is True else f"{k}={int(v)}"   # counts, e.g. rel_attn=2 (OpenStroke30)
@@ -237,7 +257,7 @@ def run_version(args) -> str:
     """Research version of the network this run trains (the name its checkpoints save), e.g. openstroke30 when E114 (openstroke28) is
     fine-tuned with rel_attn=2 + edge_head; user 2026-11-18: the log must name the run's version, not the source's or the backbone's."""
     keys = ("image_branch", "img_lum", "img_fpn", "img_cad", "img_cad_v2", "no_layers", "layer_head", "obj_head", "mode_input", "layer_names", "group_context", "relations",
-            "rel_attn", "edge_head", "edge_pairs", "piece_head", "region_head", "continuation", "stroke_context", "group_head", "facing_edges", "graph_topo", "graph_topo_v2", "graph_topo_v3", "graph_topo_fire", "graph_topo_uni", "edge_style", "path_conv", "ep_img", "edge_geo_v2", "edge_evol", "style_global", "topo_diffuse", "poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate", "exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete", "grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57", "bal_grad_v58", "split_chan_v58", "tpl_belief_v58", "stroke_classes")
+            "rel_attn", "edge_head", "edge_pairs", "piece_head", "region_head", "continuation", "stroke_context", "group_head", "facing_edges", "graph_topo", "graph_topo_v2", "graph_topo_v3", "graph_topo_fire", "graph_topo_uni", "edge_style", "path_conv", "ep_img", "edge_geo_v2", "edge_evol", "style_global", "topo_diffuse", "poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate", "exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete", "grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57", "bal_grad_v58", "split_chan_v58", "tpl_belief_v58", "line_refiner_v59", "hier_line_loss", "stroke_classes")
     return describe_arch({"arch": args.arch, **{k: _switch(getattr(args, k, None)) for k in keys}})
 
 
@@ -390,9 +410,12 @@ def add_args(ap) -> None:
     a("--bal-grad-v58", default="false", help="OpenStroke58: balanced window-level trunk/refiner gradient + wide-range denoising ([-7.5,-0.5]) + stage-1 soft-ceiling calibration")
     a("--split-chan-v58", default="false", help="OpenStroke58: split physical contact rescue into same-style chan_a and cross-style chan_b (prevents cross-style grille bleed)")
     a("--tpl-belief-v58", default="false", help="OpenStroke58: live Congruent CAD Template LOO Belief inside Layer1BeliefRefiner (zero-init, +256 params)")
+    a("--line-refiner-v59", default="false", help="OpenStroke59-Line: dual-channel foreground-protected belief refiner (any-pipe b_pipe + conditional sub-class u_role)")
+    a("--hier-line-loss", default="false", help="OpenStroke59-Line: decoupled hierarchical recall-floor loss (0.65 any-pipe floor + 0.35 conditional sub-class role)")
     a("--tpl-drop-p", type=float, default=None, help="OpenStroke57: stochastic template-context dropout probability during training (default 0.25)")
     a("--draw-order", default="false", help="OpenStroke55: drawing-order attention + style-run pooling between the U-Net and the graph blocks")
     a("--neg-parking", type=float, default=None, help="OpenStroke54: probability of injecting synthetic parking-stall rows (label 0) into a training window")
+    a("--neg-dims", type=float, default=None, help="OpenStroke59-Line: probability of injecting same-pipe-style CAD dimension chains & repeated table/frame grids (label 0)")
     a("--contact-links", default="false", help="OpenStroke53: contact (2.5 pt) + draw-order links read by the rescue blocks only")
     a("--contact-v52", default="false", help="OpenStroke52: end-contact rescue channel (end on the other stroke's polyline, any visual style) + short-member belief masking")
     a("--style-drop-p", type=float, default=None, help="OpenStroke48/49/51: stochastic style-cohort drop/merge regularization probability")
@@ -517,7 +540,7 @@ def finalize(args):
                                 "graph_topo", "graph_topo_v2", "graph_topo_v3", "graph_topo_fire", "graph_topo_uni",
                                 "edge_style", "path_conv", "ep_img", "edge_geo_v2", "edge_evol", "style_global",
                                 "topo_diffuse", "poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate",
-                                "exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete", "grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57", "bal_grad_v58", "split_chan_v58", "tpl_belief_v58", "stroke_classes")
+                                "exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete", "grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57", "bal_grad_v58", "split_chan_v58", "tpl_belief_v58", "line_refiner_v59", "hier_line_loss", "stroke_classes")
                     if _switch(getattr(args, k, None)) and (
                         (_switch(getattr(args, k, None)) > int(cfg.get(k) or 0))
                         if k in ("rel_attn", "stroke_classes")
@@ -550,14 +573,14 @@ def finalize(args):
         args.start = {"checkpoint": str(ck_path), "architecture": describe_arch(cfg), "run": Path(prev.get("out") or prev.get("name") or "").name or None,
                       "epoch": None if ck.get("epoch") is None else int(ck["epoch"]) + 1, "val_f2": ck.get("val_f2") or ck.get("best"),
                       "threshold": ck.get("threshold"), "recipe": took,
-                      "new_heads": [k for k in ("obj_head", "layer_head", "edge_head", "rel_attn", "piece_head", "region_head", "continuation", "stroke_context", "group_head", "facing_edges", "img_cad", "img_cad_v2", "graph_topo", "graph_topo_v2", "graph_topo_v3", "graph_topo_fire", "graph_topo_uni", "edge_style", "path_conv", "ep_img", "edge_geo_v2", "edge_evol", "style_global", "topo_diffuse", "poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate", "exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete", "grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57", "bal_grad_v58", "split_chan_v58", "tpl_belief_v58", "stroke_classes") if k in explicit and _switch(getattr(args, k, None)) and ((_switch(getattr(args, k, None)) > int(cfg.get(k) or 0)) if k in ("rel_attn", "stroke_classes") else (not cfg.get(k)))]}
+                      "new_heads": [k for k in ("obj_head", "layer_head", "edge_head", "rel_attn", "piece_head", "region_head", "continuation", "stroke_context", "group_head", "facing_edges", "img_cad", "img_cad_v2", "graph_topo", "graph_topo_v2", "graph_topo_v3", "graph_topo_fire", "graph_topo_uni", "edge_style", "path_conv", "ep_img", "edge_geo_v2", "edge_evol", "style_global", "topo_diffuse", "poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate", "exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete", "grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57", "bal_grad_v58", "split_chan_v58", "tpl_belief_v58", "line_refiner_v59", "hier_line_loss", "stroke_classes") if k in explicit and _switch(getattr(args, k, None)) and ((_switch(getattr(args, k, None)) > int(cfg.get(k) or 0)) if k in ("rel_attn", "stroke_classes") else (not cfg.get(k)))]}
     for k, v in DEFAULTS[arch].items():
         if getattr(args, k, None) is None:
             setattr(args, k, v)
     args.arch = arch
     if not isinstance(args.feature_drop, list):
         args.feature_drop = [f.strip() for f in str(args.feature_drop or "").split(",") if f.strip()]
-    for k in ("gt_only", "pdf_balance", "hard_pairs", "region_recoverable", "cos_lr", "tta", "amp", "rot90", "layer_pool", "mode_input", "layer_names", "group_context", "layer_head", "layer_head_names", "image_branch", "img_pretrained", "img_lum", "img_fpn", "img_cad", "img_cad_v2", "obj_head", "no_layers", "edge_head", "edge_pairs", "piece_head", "region_head", "continuation", "stroke_context", "group_head", "facing_edges", "graph_topo", "graph_topo_v2", "graph_topo_v3", "graph_topo_fire", "graph_topo_uni", "edge_style", "path_conv", "ep_img", "edge_geo_v2", "edge_evol", "style_global", "topo_diffuse", "poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate", "exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete", "grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57", "bal_grad_v58", "split_chan_v58", "tpl_belief_v58", "viewer_clean_iso", "ribbon_canon"):
+    for k in ("gt_only", "pdf_balance", "hard_pairs", "region_recoverable", "cos_lr", "tta", "amp", "rot90", "layer_pool", "mode_input", "layer_names", "group_context", "layer_head", "layer_head_names", "image_branch", "img_pretrained", "img_lum", "img_fpn", "img_cad", "img_cad_v2", "obj_head", "no_layers", "edge_head", "edge_pairs", "piece_head", "region_head", "continuation", "stroke_context", "group_head", "facing_edges", "graph_topo", "graph_topo_v2", "graph_topo_v3", "graph_topo_fire", "graph_topo_uni", "edge_style", "path_conv", "ep_img", "edge_geo_v2", "edge_evol", "style_global", "topo_diffuse", "poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate", "exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete", "grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57", "bal_grad_v58", "split_chan_v58", "tpl_belief_v58", "line_refiner_v59", "hier_line_loss", "viewer_clean_iso", "ribbon_canon"):
         setattr(args, k, _bool(getattr(args, k)))
     args.stroke_classes = _parse_stroke_classes(getattr(args, "stroke_classes", "auto"))
     if isinstance(getattr(args, "class_names", None), str):
@@ -646,6 +669,7 @@ def init_checkpoint(model_arg: str, fold: int, weights: str | None = None) -> Pa
     that saw its validation pages."""
 
     src = weights or model_arg
+    src = ALIASES.get(str(src), src) if isinstance(src, str) else src
     if src in DEFAULTS or src in PRESETS:
         return None
     p = Path(src)
@@ -668,7 +692,7 @@ def _child_args(args):
     ap = argparse.ArgumentParser()
     add_args(ap)
     ns = argparse.Namespace(**{**vars(ap.parse_args([])), **prev})
-    for k in ("gt_only", "pdf_balance", "hard_pairs", "region_recoverable", "cos_lr", "tta", "amp", "rot90", "layer_pool", "mode_input", "layer_names", "group_context", "layer_head", "layer_head_names", "image_branch", "img_pretrained", "img_lum", "img_fpn", "img_cad", "img_cad_v2", "obj_head", "no_layers", "edge_head", "edge_pairs", "piece_head", "region_head", "continuation", "stroke_context", "group_head", "facing_edges", "graph_topo", "graph_topo_v2", "graph_topo_v3", "graph_topo_fire", "graph_topo_uni", "edge_style", "path_conv", "ep_img", "edge_geo_v2", "edge_evol", "style_global", "topo_diffuse", "poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate", "exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete", "grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57", "bal_grad_v58", "split_chan_v58", "tpl_belief_v58", "viewer_clean_iso", "ribbon_canon"):
+    for k in ("gt_only", "pdf_balance", "hard_pairs", "region_recoverable", "cos_lr", "tta", "amp", "rot90", "layer_pool", "mode_input", "layer_names", "group_context", "layer_head", "layer_head_names", "image_branch", "img_pretrained", "img_lum", "img_fpn", "img_cad", "img_cad_v2", "obj_head", "no_layers", "edge_head", "edge_pairs", "piece_head", "region_head", "continuation", "stroke_context", "group_head", "facing_edges", "graph_topo", "graph_topo_v2", "graph_topo_v3", "graph_topo_fire", "graph_topo_uni", "edge_style", "path_conv", "ep_img", "edge_geo_v2", "edge_evol", "style_global", "topo_diffuse", "poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate", "exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete", "grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57", "bal_grad_v58", "split_chan_v58", "tpl_belief_v58", "line_refiner_v59", "hier_line_loss", "viewer_clean_iso", "ribbon_canon"):
         setattr(ns, k, _bool(getattr(ns, k)))
     ns.stroke_classes = _parse_stroke_classes(getattr(ns, "stroke_classes", 1))
     ns.child, ns.fold, ns.parallel, ns.workers = args.child, str(args.child), 1, args.workers
@@ -879,7 +903,7 @@ def adapt_dataset_heads(args, manifest: dict, pages: dict, say) -> None:
             args.class_names = list(m_names)
 
     prim = dataset_primitive(manifest, pages)
-    is_uni = bool(getattr(args, "graph_topo_uni", False)) or str(getattr(args, "model", "")) in ("openstroke46", "openstroke47", "openstroke48", "openstroke49", "openstroke51", "openstroke52", "openstroke53", "openstroke54", "openstroke55", "openstroke56", "openstroke57", "openstroke58", "openstroke_fire3")
+    is_uni = bool(getattr(args, "graph_topo_uni", False)) or str(getattr(args, "model", "")) in ("openstroke46", "openstroke47", "openstroke48", "openstroke49", "openstroke51", "openstroke52", "openstroke53", "openstroke54", "openstroke55", "openstroke56", "openstroke57", "openstroke58", "openstroke58-poly", "openstroke59-line", "openstroke-poly", "openstroke-line", "openstroke59", "openstroke_fire3")
     adapted = []
     if args.stroke_classes > 1 or (is_uni and prim == "line"):
         for k, off_val in (("edge_head", False), ("edge_pairs", False), ("group_head", False), ("closure", 0.0), ("viewer_clean_iso", False)):
@@ -1083,6 +1107,7 @@ def main_train(args) -> int:
         + (f" | sparse_bg {args.sparse_bg}" if getattr(args, "sparse_bg", 0) else "")
         + (f" | neg_boxes {args.neg_boxes}" if getattr(args, "neg_boxes", 0) else "")
         + (f" | neg_parking {args.neg_parking}" if getattr(args, "neg_parking", 0) else "")
+        + (f" | neg_dims {args.neg_dims}" if getattr(args, "neg_dims", 0) else "")
         + (f" | ribbon_aug {args.ribbon_aug}" if getattr(args, "ribbon_aug", 0) else "")
         + (f" | heavy_pen {args.heavy_pen}" if getattr(args, "heavy_pen", 0) else "")
         + (" | viewer_clean_iso" if getattr(args, "viewer_clean_iso", False) else "")

@@ -1063,10 +1063,13 @@ def l1_affinity_loss(
         m = m & (b["lw"].reshape(B * N) > 0)
     yi, yj = y[i0], y[j0]
     active = m[i0] & m[j0] & (yi | yj)
-    if z0 is not None and z0.ndim == 2:
-        # OpenStroke54 (F291): background-background links where the stage-1 score of either end is already high get target 0, so
-        # belief does not spread along runs of background lines (parking stripes, grille slats) that the model starts to pick
-        hi = torch.sigmoid(z0.detach().float()).reshape(B * N) >= bg_hard_thr
+    if z0 is not None and z0.ndim in (2, 3):
+        # OpenStroke54 (F291) / OpenStroke59-Line (F305): background-background links where the stage-1 foreground
+        # score of either end is already high get target 0 (works for both binary (B,N) and multi-class (B,N,C)!),
+        # so belief does not spread along background dim chains, table frames, parking stripes, or grille slats.
+        z0f = z0.detach().float()
+        b0 = (torch.logsumexp(z0f[..., 1:], dim=-1) - z0f[..., 0]) if z0f.ndim == 3 else z0f
+        hi = torch.sigmoid(b0).reshape(B * N) >= bg_hard_thr
         active = active | (m[i0] & m[j0] & ~yi & ~yj & (hi[i0] | hi[j0]))
     gl = aff_logit[active].float()
     tgt = (yi[active] & yj[active]).float()

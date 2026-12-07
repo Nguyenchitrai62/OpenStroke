@@ -40,6 +40,7 @@ from .openstroke55 import OPENSTROKE55_ARCH  # noqa: E402
 from .openstroke56 import OPENSTROKE56_ARCH  # noqa: E402
 from .openstroke57 import OPENSTROKE57_ARCH, OS57_OPTIONAL_PREFIXES  # noqa: E402
 from .openstroke58 import OPENSTROKE58_ARCH, OS58_OPTIONAL_PREFIXES  # noqa: E402
+from .openstroke59_line import OPENSTROKE59_LINE_ARCH, OS59_LINE_OPTIONAL_PREFIXES  # noqa: E402
 
 ARCHS["openstroke48"] = dict(OPENSTROKE48_ARCH)
 ARCHS["openstroke49"] = dict(OPENSTROKE49_ARCH)
@@ -51,13 +52,22 @@ ARCHS["openstroke55"] = dict(OPENSTROKE55_ARCH)
 ARCHS["openstroke56"] = dict(OPENSTROKE56_ARCH)
 ARCHS["openstroke57"] = dict(OPENSTROKE57_ARCH)
 ARCHS["openstroke58"] = dict(OPENSTROKE58_ARCH)
+ARCHS["openstroke59-line"] = dict(OPENSTROKE59_LINE_ARCH)
+#: YOLO-style task-variant aliases (2D polygon/block vs 1D pipe/wire) mapped cleanly to canonical ARCHS keys.
+ARCH_ALIASES = {
+    "openstroke58-poly": "openstroke58",
+    "openstroke-poly": "openstroke58",
+    "openstroke-line": "openstroke59-line",
+    "openstroke59": "openstroke59-line",
+}
 MODELS = ("openstroke1", "openstroke2", "openstroke3", "openstroke4", *ARCHS)
 
 
 def canonical_arch(name) -> str:
     """A checkpoint's arch name -> this code's name: the research and the product (renamed) copies of the package save their own prefix,
     and a checkpoint of either loads in both. ``None`` (first trainer) -> openstroke1."""
-    return re.sub(r"^(?:open|hicas)stroke", "openstroke", str(name or "openstroke1"))
+    s = re.sub(r"^(?:open|hicas)stroke", "openstroke", str(name or "openstroke1"))
+    return ARCH_ALIASES.get(s, s)
 
 
 def base_arch(name) -> str:
@@ -118,6 +128,23 @@ def build(name: str, n_features: int, **cfg) -> nn.Module:
         _OS51_FLAGS = ("exact_ep_v51", "l1_ep_gat", "l1_belief_v51")
         _OS57_FLAGS = ("grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57")
         _OS58_FLAGS = ("bal_grad_v58", "split_chan_v58", "tpl_belief_v58")
+        _OS59_LINE_FLAGS = ("line_refiner_v59", "hier_line_loss")
+        if name == "openstroke59-line" or any(cfg.get(k) for k in _OS59_LINE_FLAGS):
+            from .openstroke59_line import OpenStroke59Line
+
+            os59_keep = {
+                **keep,
+                **{
+                    k: cfg[k]
+                    for k in (*_OS48_FLAGS, *_OS49_FLAGS, *_OS51_FLAGS, "contact_v52", "contact_links", "aff_bg_pairs", "obj_complete",
+                              *_OS57_FLAGS, *_OS58_FLAGS, *_OS59_LINE_FLAGS, "tpl_drop_p", "edge_dim", "diff_steps",
+                              "style_drop_p", "belief_mask_p", "belief_steps")
+                    if k in cfg
+                },
+            }
+            m = OpenStroke59Line(n_features, **os59_keep)
+            m.config = {"arch": "openstroke59-line", **m.config}
+            return m
         if name == "openstroke58" or any(cfg.get(k) for k in _OS58_FLAGS):
             from .openstroke58 import OpenStroke58
 
@@ -275,10 +302,12 @@ def from_config(config: dict, weights_follow: bool = False) -> nn.Module:
 #: Optional task-specific heads that may be added or dropped during cross-system / dynamic-class transfer learning
 _OPTIONAL_HEAD_PREFIXES = ("layer_mlp.", "lh_name", "img.", "mode_embed.", "obj_mlp.", "gat.", "edge_mlp.",
                            "piece.", "continuation.", "group_head.", "topo_mlp.", "head.3.", "mask_token", "recon.",
-                           *OS49_OPTIONAL_PREFIXES, *OS51_OPTIONAL_PREFIXES, "draw_ctx.", *OS57_OPTIONAL_PREFIXES, *OS58_OPTIONAL_PREFIXES)
+                           *OS49_OPTIONAL_PREFIXES, *OS51_OPTIONAL_PREFIXES, "draw_ctx.", *OS57_OPTIONAL_PREFIXES,
+                           *OS58_OPTIONAL_PREFIXES, *OS59_LINE_OPTIONAL_PREFIXES)
 _DROPPABLE_SRC_PREFIXES = ("layer_mlp.", "lh_name", "mode_embed.", "obj_mlp.", "edge_mlp.",
                            "piece.", "continuation.", "group_head.", "mask_token", "recon.",
-                           "img.cad_stem.", "topo_mlp.", *OS49_OPTIONAL_PREFIXES, *OS51_OPTIONAL_PREFIXES, "draw_ctx.", *OS57_OPTIONAL_PREFIXES, *OS58_OPTIONAL_PREFIXES)
+                           "img.cad_stem.", "topo_mlp.", *OS49_OPTIONAL_PREFIXES, *OS51_OPTIONAL_PREFIXES, "draw_ctx.",
+                           *OS57_OPTIONAL_PREFIXES, *OS58_OPTIONAL_PREFIXES, *OS59_LINE_OPTIONAL_PREFIXES)
 _RESIZE_HEAD_PREFIXES = ("head.3.", "topo_mlp.", "img.cad_stem.", "style_ctx.", "comp_ctx.")
 
 

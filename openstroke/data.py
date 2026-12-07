@@ -459,6 +459,9 @@ class Augment:
     #: OpenStroke54 (F291): probability of injecting 1-3 synthetic parking-stall rows (label 0) drawn in a duct's own style, with
     #: their contact / draw-order links (E166-E168 picked parking stripes on unseen drawings)
     neg_parking: float = 0.0
+    #: OpenStroke59-Line (F305): probability of injecting same-pipe-style CAD dimension chains (with extension bars & 45-deg ticks)
+    #: and repeated parallel table/frame grids (label 0) — targets the top 64% FP source on FIRE drawings!
+    neg_dims: float = 0.0
 
 
 def _page_ctx_6d(page: Page, sl: slice) -> np.ndarray:
@@ -915,7 +918,7 @@ def restyle_robust(x: np.ndarray, rng: np.random.Generator, *, flat_p: float = 0
             # Dominant-style width/colour merge: simulates impure single-pen monochrome CAD drawings where ducts/pipes
             # share exact width+colour with the dominant background pen (e.g. NOCOLOR HVAC / Whitex, F270/F271/F273).
             # In 2D region mode, strictly monotonic (only snaps thicker groups DOWN to dom_lw, never inverting thick < thin!).
-            dom_merge_p = 0.35 if is_pipe_mode else 0.12
+            dom_merge_p = 0.55 if is_pipe_mode else 0.12
             if rng.random() < dom_merge_p:
                 idx = np.flatnonzero(hs)
                 wq = np.rint(np.clip(x[idx, LOG_WIDTH], 0.0, 10.0) * 100.0).astype(np.int64)
@@ -935,7 +938,7 @@ def restyle_robust(x: np.ndarray, rng: np.random.Generator, *, flat_p: float = 0
                         snap = np.isin(inv_w, picked)
                         if snap.any():
                             x[idx[snap], LOG_WIDTH] = np.float32(dom_lw)
-                            if rng.random() < 0.55:
+                            if rng.random() < (0.75 if is_pipe_mode else 0.55):
                                 x[idx[snap], _STROKE_SL] = x[dom_idx0, _STROKE_SL]
                                 collapsed_c = True
                             collapsed_w = True
@@ -1650,6 +1653,192 @@ def inject_parking_rows(w: dict, rng: np.random.Generator) -> dict:
     return out
 
 
+def inject_neg_dims_and_frames(w: dict, rng: np.random.Generator) -> dict:
+    """OpenStroke59-Line (F305): inject synthetic same-pipe-style CAD dimension chains & repeated table/frame
+    grids (``label=0``) placed clear of GT pipes, with realistic graph links and recomputed cKDTree context.
+
+    Directly targets the #1 FIRE FP failure mode (64% of Val13 FP: ``IFE-DIM`` / ``KT-Dim`` dim chains and
+    repeated ``layer '0'`` parallel frame/table lines drawn in the exact same pen as fire pipes):
+      - Family A (2-4 CAD dimension chains): 2-5 collinear dimension spans (20-110 pt) + perpendicular
+        extension bars (8-26 pt) + 45-deg architectural tick slashes (3.0-6.5 pt) at every joint.
+      - Family B (1-2 repeated table / frame grids): 4-10 identical-length parallel rails (60-260 pt,
+        spacing 12-42 pt) bounded by 2 perpendicular edge bars (exact congruent CAD template cohorts!).
+    70% copy a real positive pipe's exact ``(rgb, log_width)`` so pen alone cannot reject them; 30% use thin pens.
+    """
+    from scipy.spatial import cKDTree
+
+    tru = np.flatnonzero(w["label"] > 0)
+    if len(tru) < 4 or not len(w["x"]):
+        return w
+    tru_xy = w["xy"][tru]
+    tree = cKDTree(tru_xy)
+    n_pts = w["pts"].shape[1]
+    tru_st = tru[w["x"][tru, HAS_STROKE] > 0.5]
+    style_pool = tru_st if len(tru_st) else tru
+    has_style_arr = "style" in w and len(w["style"]) == len(w["x"])
+
+    rows_x, rows_xy, rows_pts, rows_len, rows_style = [], [], [], [], []
+    links: list[tuple[int, int, int]] = []
+
+    def _add(seg: np.ndarray, rgb, log_w, ref_row, ref_st) -> int:
+        rx, rxy, rpts, rl = _synth_shape_row(seg[None, :], rgb, log_w, False, n_pts)
+        rx[_I["style_shape_share"]] = ref_row[_I["style_shape_share"]]
+        rx[_I["style_len_share"]] = ref_row[_I["style_len_share"]]
+        rx[_I["seqno_rank"]] = float(np.clip(float(ref_row[_I["seqno_rank"]]) + rng.uniform(-0.05, 0.05), 0.0, 1.0))
+        rows_x.append(rx); rows_xy.append(rxy); rows_pts.append(rpts); rows_len.append(rl); rows_style.append(ref_st)
+        return len(rows_x) - 1
+
+    # Family A: 2-4 CAD dimension chains (collinear dim spans + extension lines + 45-deg tick slashes)
+    for _ in range(int(rng.integers(2, 5))):
+        ref = int(rng.choice(style_pool))
+        ref_row = w["x"][ref]
+        ref_st = int(w["style"][ref]) if has_style_arr else 0
+        rgb = ref_row[STROKE].copy()
+        log_w = float(ref_row[LOG_WIDTH])
+        if log_w > 0.15 and rng.random() < 0.30:
+            log_w = float(np.log1p(np.expm1(log_w) * float(rng.uniform(0.35, 0.65))))
+        n_sp = int(rng.integers(2, 6))
+        spans = rng.uniform(18.0, 95.0, size=n_sp)
+        tot_l = float(spans.sum())
+        ext_l = float(rng.uniform(8.0, 26.0))
+        tick_h = float(rng.uniform(1.8, 3.8))
+        half_d = 0.5 * float(np.hypot(tot_l, ext_l + 2.0 * tick_h))
+        anchor = tru_xy[int(rng.integers(0, len(tru_xy)))]
+        placed = None
+        for _try in range(6):
+            ang_p = float(rng.uniform(0.0, 2.0 * np.pi))
+            cand = anchor + (half_d + float(rng.uniform(8.0, 75.0))) * np.array([np.cos(ang_p), np.sin(ang_p)])
+            if float(tree.query(cand)[0]) >= half_d + 5.0:
+                placed = cand
+                break
+        if placed is None:
+            continue
+        theta = float(rng.choice([0.0, 0.5 * np.pi])) if rng.random() < 0.85 else float(rng.uniform(0.0, np.pi))
+        c, s_ = np.cos(theta), np.sin(theta)
+        rot = lambda q: np.stack([q[:, 0] * c - q[:, 1] * s_, q[:, 0] * s_ + q[:, 1] * c], axis=1) + placed
+        xs = np.concatenate([[0.0], np.cumsum(spans)]) - 0.5 * tot_l
+        ext_sgn = 1.0 if rng.random() < 0.5 else -1.0
+        ext_ids = []
+        tick_ids = []
+        for k, xk in enumerate(xs):
+            e_pts = rot(np.array([[xk, -ext_sgn * 2.5], [xk, ext_sgn * ext_l]]))
+            ei = _add(np.r_[e_pts[0], e_pts[1]], rgb, log_w, ref_row, ref_st)
+            ext_ids.append(ei)
+            t_pts = rot(np.array([[xk - tick_h, -tick_h], [xk + tick_h, tick_h]]))
+            ti = _add(np.r_[t_pts[0], t_pts[1]], rgb, log_w, ref_row, ref_st)
+            tick_ids.append(ti)
+            links.append((ei, ti, 4 | 16))
+            if k > 0:
+                links.append((ext_ids[k - 1], ei, 32))
+                links.append((tick_ids[k - 1], ti, 32))
+        prev_d = None
+        for k in range(n_sp):
+            d_pts = rot(np.array([[xs[k], 0.0], [xs[k + 1], 0.0]]))
+            di = _add(np.r_[d_pts[0], d_pts[1]], rgb, log_w, ref_row, ref_st)
+            links.append((di, ext_ids[k], 4 | 16))
+            links.append((di, ext_ids[k + 1], 4 | 16))
+            links.append((di, tick_ids[k], 4 | 16))
+            links.append((di, tick_ids[k + 1], 4 | 16))
+            if prev_d is not None:
+                links.append((prev_d, di, 1 | 16 | 32))
+            prev_d = di
+
+    # Family B: 1-2 repeated parallel table / titleblock frame grids (identical-length rows + 2 vertical rails)
+    for _ in range(int(rng.integers(1, 3))):
+        ref = int(rng.choice(style_pool))
+        ref_row = w["x"][ref]
+        ref_st = int(w["style"][ref]) if has_style_arr else 0
+        rgb = ref_row[STROKE].copy()
+        log_w = float(ref_row[LOG_WIDTH])
+        if log_w > 0.15 and rng.random() < 0.30:
+            log_w = float(np.log1p(np.expm1(log_w) * float(rng.uniform(0.35, 0.65))))
+        n_rows = int(rng.integers(4, 11))
+        row_l = float(rng.uniform(55.0, 240.0))
+        sp = float(rng.uniform(10.0, 38.0))
+        tot_h = (n_rows - 1) * sp
+        half_d = 0.5 * float(np.hypot(row_l, tot_h))
+        anchor = tru_xy[int(rng.integers(0, len(tru_xy)))]
+        placed = None
+        for _try in range(6):
+            ang_p = float(rng.uniform(0.0, 2.0 * np.pi))
+            cand = anchor + (half_d + float(rng.uniform(10.0, 85.0))) * np.array([np.cos(ang_p), np.sin(ang_p)])
+            if float(tree.query(cand)[0]) >= half_d + 6.0:
+                placed = cand
+                break
+        if placed is None:
+            continue
+        theta = float(rng.choice([0.0, 0.5 * np.pi])) if rng.random() < 0.9 else float(rng.uniform(0.0, np.pi))
+        c, s_ = np.cos(theta), np.sin(theta)
+        rot = lambda q: np.stack([q[:, 0] * c - q[:, 1] * s_, q[:, 0] * s_ + q[:, 1] * c], axis=1) + placed
+        r_left = rot(np.array([[-0.5 * row_l, -0.5 * tot_h], [-0.5 * row_l, 0.5 * tot_h]]))
+        r_right = rot(np.array([[0.5 * row_l, -0.5 * tot_h], [0.5 * row_l, 0.5 * tot_h]]))
+        il = _add(np.r_[r_left[0], r_left[1]], rgb, log_w, ref_row, ref_st)
+        ir = _add(np.r_[r_right[0], r_right[1]], rgb, log_w, ref_row, ref_st)
+        prev_r = None
+        for k in range(n_rows):
+            yk = -0.5 * tot_h + k * sp
+            rp = rot(np.array([[-0.5 * row_l, yk], [0.5 * row_l, yk]]))
+            ri = _add(np.r_[rp[0], rp[1]], rgb, log_w, ref_row, ref_st)
+            k_end = (1 | 16) if k in (0, n_rows - 1) else (4 | 16)
+            links.append((ri, il, k_end))
+            links.append((ri, ir, k_end))
+            if prev_r is not None:
+                links.append((prev_r, ri, 32))
+            prev_r = ri
+
+    n_added = len(rows_x)
+    if n_added == 0:
+        return w
+    new_x = np.stack(rows_x, axis=0).astype(w["x"].dtype)
+    new_xy = np.stack(rows_xy, axis=0).astype(w["xy"].dtype)
+    new_pts = np.stack(rows_pts, axis=0).astype(w["pts"].dtype)
+    new_len = np.asarray(rows_len, dtype=w["length"].dtype)
+    base_pos = int(w["pos"].max()) + 1 if len(w["pos"]) else 0
+    out = dict(w)
+    out["xy"] = np.concatenate([w["xy"], new_xy], axis=0)
+    out["pts"] = np.concatenate([w["pts"], new_pts], axis=0)
+    out["length"] = np.concatenate([w["length"], new_len], axis=0)
+    out["pos"] = np.concatenate([w["pos"], base_pos + np.arange(n_added, dtype=w["pos"].dtype)], axis=0)
+    out["label"] = np.concatenate([w["label"], np.zeros(n_added, dtype=w["label"].dtype)], axis=0)
+    out["layer"] = np.concatenate([w["layer"], np.zeros(n_added, dtype=w["layer"].dtype)], axis=0)
+    for key, fill in (("ylayer", 0), ("lw", 1), ("ocls", 0), ("oinst", -1), ("pair_teacher", -1.0)):
+        if key in w:
+            out[key] = np.concatenate([w[key], np.full(n_added, fill, dtype=w[key].dtype)], axis=0)
+    if "mode" in w:
+        out["mode"] = np.concatenate([w["mode"], np.full(n_added, w["mode"][0] if len(w["mode"]) else 0, dtype=w["mode"].dtype)], axis=0)
+    if "octr" in w:
+        out["octr"] = np.concatenate([w["octr"], np.full((n_added, 2), np.nan, dtype=w["octr"].dtype)], axis=0)
+    new_st = np.asarray(rows_style, dtype=w["style"].dtype if has_style_arr else np.int64)
+    if has_style_arr:
+        out["style"] = np.concatenate([w["style"], new_st], axis=0)
+    all_xy = out["xy"].astype(np.float64)
+    n_tot = len(all_xy)
+    if n_tot > 1:
+        all_tree = cKDTree(all_xy)
+        nb10 = np.maximum(np.asarray(all_tree.query_ball_point(new_xy.astype(np.float64), r=10.0, return_length=True), np.float64) - 1.0, 0.0)
+        k_q = min(17, n_tot)
+        dq, jq = all_tree.query(new_xy.astype(np.float64), k=k_q)
+        dq, jq = (dq[:, None], jq[:, None]) if k_q == 1 else (dq, jq)
+        within = dq[:, 1:] <= 50.0
+        jj = jq[:, 1:]
+        safe = np.maximum(within.sum(axis=1), 1)
+        new_x[:, _I["nb10_log"]] = np.log1p(nb10)
+        new_x[:, _I["nb50_log"]] = np.log1p(within.sum(axis=1))
+        new_x[:, _I["nb50_same_layer"]] = ((out["layer"][jj] == 0) & within).sum(axis=1) / safe if jj.shape[1] else 0.0
+        new_x[:, _I["nb50_same_style"]] = (((out["style"][jj] == new_st[:, None]) & within).sum(axis=1) / safe
+                                           if has_style_arr and jj.shape[1] else 0.0)
+        new_x[:, _I["nb50_mean_log_len"]] = ((np.log1p(out["length"].astype(np.float64)[jj]) * within).sum(axis=1) / safe
+                                             if jj.shape[1] else 0.0)
+        new_x[:, _I["nn_dist_log"]] = np.log1p(dq[:, 1]) if k_q > 1 else 0.0
+    out["x"] = np.concatenate([w["x"], new_x], axis=0)
+    if "edges" in w and links:
+        ne = np.asarray([[base_pos + a, base_pos + b] for a, b, _ in links], dtype=np.int64)
+        nk = np.asarray([k for _, _, k in links], dtype=np.int64)
+        out["edges"] = np.concatenate([w["edges"], ne], axis=0)
+        out["ekind"] = np.concatenate([w["ekind"], nk], axis=0)
+    return out
+
+
 #: F279: columns ``_synth_shape_row`` computes from the new geometry (everything else -- draw order, page / style / neighbour
 #: context -- stays the shape's own)
 _RIBBON_COLS = np.array(sorted({_I[k] for k in (
@@ -1949,6 +2138,8 @@ def augment(w: dict, aug: Augment, rng: np.random.Generator) -> dict:
         w = inject_neg_boxes(w, rng)
     if getattr(aug, "neg_parking", 0.0) > 0 and rng.random() < aug.neg_parking:
         w = inject_parking_rows(w, rng)
+    if getattr(aug, "neg_dims", 0.0) > 0 and rng.random() < aug.neg_dims:
+        w = inject_neg_dims_and_frames(w, rng)
     if aug.drop_tokens > 0 and len(w["x"]) > 16:
         keep = rng.random(len(w["x"])) >= rng.uniform(0, aug.drop_tokens)
         w = {k: (v if k in WINDOW_TABLES else v[keep]) for k, v in w.items()}
