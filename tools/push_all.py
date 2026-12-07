@@ -17,6 +17,7 @@ GitLab main (never a force-push), and nothing is pushed unless the GitLab copy p
 If GitLab main is protected, the release goes to a branch release/vX.Y.Z for a merge request.
 """
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import os
 import re
 import shutil
@@ -24,6 +25,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -138,12 +140,94 @@ def rebrand(dst):
             d.rmdir()
 
 
-def run(cmd, cwd=ROOT, check=True, capture=False):
-    env = dict(os.environ, GIT_TERMINAL_PROMPT="0", OMP_NUM_THREADS="1", PYTHONIOENCODING="utf-8")
+def run(cmd, cwd=ROOT, check=True, capture=False, extra_env=None):
+    env = dict(os.environ, GIT_TERMINAL_PROMPT="0", OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1",
+               MKL_NUM_THREADS="1", PYTHONIOENCODING="utf-8")
+    if extra_env:
+        env.update(extra_env)
     r = subprocess.run(cmd, cwd=cwd, env=env, text=True, capture_output=capture, encoding="utf-8", errors="replace")
     if check and r.returncode:
         sys.exit(f"failed ({r.returncode}): {' '.join(map(str, cmd))}\n{(r.stdout or '')[-2000:]}{(r.stderr or '')[-2000:]}")
     return r
+
+
+PRE_PUSH_HOOK = """#!/bin/sh
+# Installed by tools/push_all.py to prevent GitHub / GitLab (HicasStroke) version drift.
+if [ "${OPENSTROKE_PUSH_ALL:-0}" = "1" ]; then
+    exit 0
+fi
+while read local_ref local_sha remote_ref remote_sha; do
+    if [ "$remote_ref" = "refs/heads/main" ]; then
+        echo "" >&2
+        echo "BLOCKED: direct 'git push' to GitHub main would desync GitLab (HicasStroke)." >&2
+        echo "Run: py -3.12 tools/push_all.py" >&2
+        echo "(Emergency bypass: OPENSTROKE_PUSH_ALL=1 git push ...)" >&2
+        exit 1
+    fi
+done
+exit 0
+"""
+
+
+def install_pre_push_hook():
+    hook_dir = ROOT / ".git" / "hooks"
+    if not hook_dir.is_dir():
+        return
+    hook = hook_dir / "pre-push"
+    if hook.exists() and hook.read_text(encoding="utf-8", errors="replace") == PRE_PUSH_HOOK:
+        return
+    hook.write_text(PRE_PUSH_HOOK, encoding="utf-8", newline="\n")
+    try:
+        os.chmod(hook, 0o755)
+    except OSError:
+        pass
+    print("== installed .git/hooks/pre-push (enforces push_all.py for GitHub+GitLab sync)", flush=True)
+
+
+def run_parallel_pytest(checkout, test_files, workers=6, timeout_s=300):
+    """Run pytest per test file in parallel with live progress and per-file timeout."""
+    if not test_files:
+        return
+    n = len(test_files)
+    workers = max(1, min(workers, n))
+    print(f"== GitLab copy: pytest ({n} files, {workers} workers)", flush=True)
+    t0_all = time.perf_counter()
+    env = dict(os.environ, GIT_TERMINAL_PROMPT="0", OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1",
+               MKL_NUM_THREADS="1", PYTHONIOENCODING="utf-8")
+
+    def _run_one(tf):
+        t0 = time.perf_counter()
+        try:
+            r = subprocess.run(
+                [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", tf],
+                cwd=checkout, env=env, text=True, capture_output=True, encoding="utf-8", errors="replace",
+                timeout=timeout_s,
+            )
+            dt = time.perf_counter() - t0
+            lines = [ln for ln in (r.stdout or "").strip().splitlines() if ln.strip()]
+            summary = lines[-1] if lines else (r.stderr or "").strip().splitlines()[-1] if r.stderr else f"rc={r.returncode}"
+            return tf, r.returncode, dt, summary, r.stdout or "", r.stderr or ""
+        except subprocess.TimeoutExpired as exc:
+            dt = time.perf_counter() - t0
+            return tf, 124, dt, f"TIMEOUT after {timeout_s}s", str(exc.stdout or ""), str(exc.stderr or "")
+
+    failed = []
+    done = 0
+    with ThreadPoolExecutor(max_workers=workers) as ex:
+        futs = [ex.submit(_run_one, tf) for tf in test_files]
+        for fut in as_completed(futs):
+            tf, rc, dt, summary, out, err = fut.result()
+            done += 1
+            tag = "PASS" if rc == 0 else "FAIL"
+            print(f"   [{done:2d}/{n:2d}] {tag} {dt:5.1f}s  {tf}  ({summary})", flush=True)
+            if rc != 0:
+                failed.append((tf, rc, out, err))
+    total_dt = time.perf_counter() - t0_all
+    if failed:
+        for tf, rc, out, err in failed[:3]:
+            print(f"\n--- FAILED: {tf} (rc={rc}) ---\n{out[-2500:]}\n{err[-1000:]}", flush=True)
+        sys.exit(f"tests failed on the GitLab copy ({len(failed)}/{n} files failed in {total_dt:.1f}s): NOTHING pushed to GitHub or GitLab")
+    print(f"   all {n} test files passed in {total_dt:.1f}s", flush=True)
 
 
 def build_tree(dst):
@@ -213,33 +297,34 @@ def next_version(kind, dry_run):
     return new
 
 
-def ensure_tag(tag, cwd):
+def ensure_tag(tag, cwd, extra_env=None):
     """Tag HEAD of `cwd` as `tag` and push it, unless the remote already has that tag."""
     if run(["git", "ls-remote", "--tags", "origin", f"refs/tags/{tag}"], cwd=cwd, capture=True).stdout.strip():
         return
     run(["git", "tag", "-f", tag], cwd=cwd, capture=True)
-    run(["git", "push", "-q", "origin", f"refs/tags/{tag}"], cwd=cwd)
-    print(f"   tagged {tag}")
+    run(["git", "push", "-q", "origin", f"refs/tags/{tag}"], cwd=cwd, extra_env=extra_env)
+    print(f"   tagged {tag}", flush=True)
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--no-test", action="store_true")
+    ap.add_argument("--fast", action="store_true", help="only run tests matching changed files + smoke/import checks")
+    ap.add_argument("--workers", type=int, default=min(6, max(1, os.cpu_count() or 4)), help="parallel pytest workers")
     ap.add_argument("--minor", action="store_true", help="bump the minor version instead of the patch number")
+    ap.add_argument("--install-hook", action="store_true", help="only install .git/hooks/pre-push and exit")
     a = ap.parse_args()
+    install_pre_push_hook()
+    if a.install_hook:
+        return
     dirty = run(["git", "status", "--porcelain", "--", *ALLOW], capture=True).stdout.strip()
     if dirty:
-        print("note: uncommitted changes are NOT synced:\n" + dirty)
+        print("note: uncommitted changes are NOT synced:\n" + dirty, flush=True)
     version = next_version("minor" if a.minor else "patch", a.dry_run)
     tag = "v" + ".".join(map(str, version))
 
-    if not a.dry_run:
-        print(f"== GitHub: git push ({tag})")
-        run(["git", "push", "origin", "HEAD:main"])
-        ensure_tag(tag, ROOT)
-
-    print("== GitLab: update the working clone")
+    print("== GitLab: update the working clone", flush=True)
     if (CHECKOUT / ".git").exists():
         url = run(["git", "remote", "get-url", "origin"], cwd=CHECKOUT, capture=True).stdout.strip()
         if url != GITLAB:
@@ -274,46 +359,58 @@ def main():
     if missing:
         sys.exit(f"refusing to push: package files not tracked on GitLab (ignore rule?): {missing[:5]}")
     diff = run(["git", "diff", "--cached", "--stat"], cwd=CHECKOUT, capture=True).stdout.strip()
+    changed_gl = run(["git", "diff", "--cached", "--name-only"], cwd=CHECKOUT, capture=True).stdout.splitlines()
     if not diff:
-        print("GitLab already up to date.")
+        print("GitLab already up to date.", flush=True)
         if not a.dry_run:
+            push_env = {"OPENSTROKE_PUSH_ALL": "1"}
+            print(f"== GitHub: git push ({tag})", flush=True)
+            run(["git", "push", "origin", "HEAD:main"], extra_env=push_env)
+            ensure_tag(tag, ROOT, extra_env=push_env)
             ensure_tag(tag, CHECKOUT)
         return
-    print(diff.splitlines()[-1] if diff else "")
+    print(diff.splitlines()[-1] if diff else "", flush=True)
     if a.dry_run:
         print(diff)
         print("(dry run: nothing pushed)")
         return
     if not a.no_test:
-        print("== GitLab copy: pytest")
         tfiles = sorted(f.relative_to(CHECKOUT).as_posix() for f in (CHECKOUT / "tests").glob("test_*.py"))
-        mid = max(1, len(tfiles) // 2)
-        batches = [tfiles[:mid], tfiles[mid:]] if len(tfiles) > 1 else [tfiles]
-        for bi, grp in enumerate(batches, 1):
-            if not grp:
-                continue
-            r = run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", *grp], cwd=CHECKOUT, check=False, capture=True)
-            tail_line = (r.stdout or "").strip().splitlines()[-1] if r.stdout else (r.stderr or "")[-500:]
-            print(f"   batch {bi}/{len(batches)}: {tail_line}")
-            if r.returncode:
-                print((r.stdout or "")[-3000:])
-                if r.stderr:
-                    print("--- stderr ---\n" + r.stderr[-1500:])
-                sys.exit(f"tests failed on the GitLab copy (batch {bi}, rc={r.returncode}): nothing pushed to GitLab (GitHub already pushed)")
+        if a.fast:
+            # Always run lightweight core/deploy/torch-free tests + any changed test file or matching module test
+            changed_set = set(changed_gl)
+            only_docs = all(p.endswith(".md") for p in changed_set)
+            if only_docs:
+                tfiles = [f for f in tfiles if any(k in f for k in ("deploy_api", "torch_free"))]
+            else:
+                pick = {f for f in tfiles if f in changed_set or any(k in f for k in ("deploy_api", "torch_free", "os58", "hvac_faces"))}
+                for p in changed_set:
+                    stem = Path(p).stem.lstrip("_")
+                    for f in tfiles:
+                        if stem and stem in f:
+                            pick.add(f)
+                tfiles = sorted(pick) or tfiles
+        run_parallel_pytest(CHECKOUT, tfiles, workers=a.workers)
         run(["git", "clean", "-qfdX"], cwd=CHECKOUT)
     whl = build_wheel(CHECKOUT)
-    print(f"   product wheel {whl.name} ({whl.stat().st_size / 1024:.0f} KB) kept in {LOCAL_WHEELS}")
+    print(f"   product wheel {whl.name} ({whl.stat().st_size / 1024:.0f} KB) kept in {LOCAL_WHEELS}", flush=True)
     msg = f"chore(release): {tag}\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n"   # Conventional Commits (team rule)
     subprocess.run(["git", "commit", "-q", "-F", "-"], cwd=CHECKOUT, input=msg, text=True, check=True)
+    # Atomic dual-push: only push GitHub + GitLab AFTER all tests and wheel build passed!
+    push_env = {"OPENSTROKE_PUSH_ALL": "1"}
+    print(f"== GitHub: git push ({tag})", flush=True)
+    run(["git", "push", "origin", "HEAD:main"], extra_env=push_env)
+    ensure_tag(tag, ROOT, extra_env=push_env)
+    print(f"== GitLab: git push ({tag})", flush=True)
     r = run(["git", "push", "-q", "origin", "HEAD:main"], cwd=CHECKOUT, check=False, capture=True)
     if r.returncode:                                       # protected main: hand the release over as a branch for a merge request
         branch = f"release/{tag}"
-        print(f"   main refused ({(r.stderr or '').strip()[-200:]}); pushing {branch} for a merge request")
+        print(f"   main refused ({(r.stderr or '').strip()[-200:]}); pushing {branch} for a merge request", flush=True)
         run(["git", "push", "-q", "origin", f"HEAD:refs/heads/{branch}"], cwd=CHECKOUT)
-        print(f"GitLab: branch {branch} pushed; open a merge request into main, then tag {tag} on the merge commit")
+        print(f"GitLab: branch {branch} pushed; open a merge request into main, then tag {tag} on the merge commit", flush=True)
         return
     ensure_tag(tag, CHECKOUT)
-    print("GitLab:", run(["git", "log", "--oneline", "-1"], cwd=CHECKOUT, capture=True).stdout.strip())
+    print("GitLab:", run(["git", "log", "--oneline", "-1"], cwd=CHECKOUT, capture=True).stdout.strip(), flush=True)
 
 
 if __name__ == "__main__":
