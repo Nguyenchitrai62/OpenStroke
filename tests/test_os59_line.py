@@ -50,12 +50,12 @@ from test_os58_line import SMALL_LINE, _make_fire3_page
 
 def test_registry_param_budget_and_aliases():
     assert "openstroke59-line" in ARCHS
-    assert canonical_arch("openstroke-line") == "openstroke59-line"
-    assert canonical_arch("hicasstroke-line") == "openstroke59-line"
+    assert canonical_arch("openstroke-line") == "openstroke60-line"
+    assert canonical_arch("hicasstroke-line") == "openstroke60-line"
     assert canonical_arch("hicasstroke59-line") == "openstroke59-line"
 
     m58 = build("openstroke58-line", N_FEATURES, stroke_classes=3, **SMALL_LINE)
-    m59 = build("openstroke-line", N_FEATURES, stroke_classes=3, **SMALL_LINE)
+    m59 = build("openstroke59-line", N_FEATURES, stroke_classes=3, **SMALL_LINE)
     assert isinstance(m59, OpenStroke59Line)
     assert isinstance(m59.belief_refiner, LineBeliefRefinerV59)
     assert isinstance(m59.style_ctx, StyleGlobalV49) and m59.style_ctx.page_gate_drop_p == pytest.approx(0.25)

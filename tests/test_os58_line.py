@@ -90,10 +90,11 @@ def test_task_variant_registry_and_aliases():
         assert canonical_arch(f"hicasstroke{n}-poly") == f"openstroke{n}-poly"
     assert canonical_arch("openstroke-poly") == "openstroke58-poly"
     assert canonical_arch("hicasstroke-poly") == "openstroke58-poly"
-    assert canonical_arch("openstroke-line") == "openstroke59-line"
+    assert canonical_arch("openstroke-line") == "openstroke60-line"
     assert canonical_arch("hicasstroke58-line") == "openstroke58-line"
     assert canonical_arch("hicasstroke59-line") == "openstroke59-line"
-    assert canonical_arch("hicasstroke-line") == "openstroke59-line"
+    assert canonical_arch("hicasstroke60-line") == "openstroke60-line"
+    assert canonical_arch("hicasstroke-line") == "openstroke60-line"
 
     m_poly = build("openstroke58-poly", N_FEATURES, stroke_classes=1, **SMALL)
     assert isinstance(m_poly, OpenStroke58) and not isinstance(m_poly, OpenStroke58Line)

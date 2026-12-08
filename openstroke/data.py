@@ -1786,6 +1786,48 @@ def inject_neg_dims_and_frames(w: dict, rng: np.random.Generator) -> dict:
                 links.append((prev_r, ri, 32))
             prev_r = ri
 
+    # Family C (OpenStroke60-Line, F308): 1 orthogonal structural column-grid / axis-grid matrix (220-880 pt)
+    # drawn in a real pipe's exact pen (label=0, crossing over/near the plan with kind=4|16 grid crossings and
+    # kind=32 parallel links, 0 pipe endpoints) — directly targets doc000164's 5x14 structural gridline FP!
+    if rng.random() < 0.65:
+        ref = int(rng.choice(style_pool))
+        ref_row = w["x"][ref]
+        ref_st = int(w["style"][ref]) if has_style_arr else 0
+        rgb = ref_row[STROKE].copy()
+        log_w = float(ref_row[LOG_WIDTH])
+        n_h = int(rng.integers(3, 7))
+        n_v = int(rng.integers(5, 13))
+        gw = float(rng.uniform(220.0, 860.0))
+        gh = float(rng.uniform(180.0, 560.0))
+        # Center near the pipe cloud (simulating real building column grids running across the floor plan!)
+        center = tru_xy.mean(axis=0) + rng.uniform(-80.0, 80.0, size=2)
+        theta = float(rng.choice([0.0, 0.5 * np.pi])) if rng.random() < 0.92 else float(rng.uniform(0.0, np.pi))
+        c, s_ = np.cos(theta), np.sin(theta)
+        rot = lambda q: np.stack([q[:, 0] * c - q[:, 1] * s_, q[:, 0] * s_ + q[:, 1] * c], axis=1) + center
+        # Non-uniform architectural bay spacings (like real column grids: e.g. 19pt, 46pt, 60pt, 168pt bays)
+        hs_raw = np.cumsum(rng.uniform(0.4, 1.8, size=n_h))
+        hs_y = (hs_raw / max(float(hs_raw[-1]), 1e-6) - 0.5) * gh
+        vs_raw = np.cumsum(rng.uniform(0.3, 1.8, size=n_v))
+        vs_x = (vs_raw / max(float(vs_raw[-1]), 1e-6) - 0.5) * gw
+        # Slightly extend past outer intersections like CAD structural axis lines
+        over_x, over_y = float(rng.uniform(8.0, 28.0)), float(rng.uniform(8.0, 28.0))
+        h_ids = []
+        for k, yk in enumerate(hs_y):
+            hp = rot(np.array([[-0.5 * gw - over_x, yk], [0.5 * gw + over_x, yk]]))
+            hi = _add(np.r_[hp[0], hp[1]], rgb, log_w, ref_row, ref_st)
+            if k > 0:
+                links.append((h_ids[-1], hi, 32))
+            h_ids.append(hi)
+        v_ids = []
+        for k, xk in enumerate(vs_x):
+            vp = rot(np.array([[xk, -0.5 * gh - over_y], [xk, 0.5 * gh + over_y]]))
+            vi = _add(np.r_[vp[0], vp[1]], rgb, log_w, ref_row, ref_st)
+            if k > 0:
+                links.append((v_ids[-1], vi, 32))
+            for hi in h_ids:
+                links.append((vi, hi, 4 | 16))
+            v_ids.append(vi)
+
     n_added = len(rows_x)
     if n_added == 0:
         return w

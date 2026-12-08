@@ -83,7 +83,19 @@ Cần thấy trong log: `start .../e174_os58_line_fire3_v52/fold0/best.pt`, `wei
 
 ## 6. Kết quả thật
 
-Chưa chạy GPU — đang chờ log huấn luyện `E175` trên Colab và đánh giá đầy đủ **Train + Val13 + Tập âm 31 trang**.
+Đã chạy GPU (`E175`, `e175_os59_line_fire3_v5`, warm-start từ `E174/fold0/best.pt`, `15 ep / 1,61 h` RTX PRO 6000, xem F307):
+
+- **Val13 raw (TTA ×8) — `last.pt` (ep 15 EMA) PHÁ KỶ LỤC TOÀN DỰ ÁN VỀ `main`, `branch`, `macro`, `fitness` VÀ `Pipe R`:**
+  - `best.pt` (ep 10 `@0,15`): `Pipe F2 = 0,9500` (`P 0,922`, `R 0,957`), `main = 0,889` (`P 0,925`, `R 0,880`), `branch = 0,931` (`P 0,869`, `R 0,947`), `macro = 0,910`, `fitness = 0,9260`; `@0,50`: `F2 = 0,940` (`P 0,951`, `R 0,938`).
+  - **`last.pt` (ep 15 EMA `@0,10`):** **`Pipe F2 = 0,9532`** (`P 0,931`, **`R = 0,959`** vượt `E162 0,957`!), **`main = 0,907`** (`+0,018` so với `E162 last 0,889`, `+0,033` so với `E174`!), **`branch = 0,934`** (kỷ lục mới), **`macro = 0,921`**, **`fitness = 0,9339`** (`+0,0073` vượt đỉnh cũ `E162 last 0,9266`!).
+- **4 trang mục tiêu (raw `best.pt @0,15`, so `E174 → E175b` vs `E162`):**
+  - **`doc000162` (đột phá):** **`0,496 → 0,861`** (`R 0,449 → 0,850`, `P 0,907`, **`main 0,000 → 1,000`**, vượt `E162 0,817` và cắt `-88 %` FP so với `E162 3.037 → 357 pt`)!
+  - `doc000164`: `0,710 → 0,728 @0,15` (`0,788 @0,50`, FP `@0,50` giảm `10.580 → 6.961 pt`). Trên `last.pt` (`Z0` vs `FULL`): refiner đã **hết hẳn loang** (`16/21` thanh dài về `p = 0,0024`, `n(p_s1>=0,15) = n(p_fin>=0,15) = 5/21`), chỉ còn ~5 thanh viền rất dài có `b_s1 = +9,65`.
+  - `lan_fp_0875_p003`: `0,780 → 0,786` (`main` vẫn `0,000` ở `best.pt`; trên `last.pt` `a_ij->TP` chéo màu chỉ đạt trung vị `0,248` và `b_s1 = -6,44`).
+  - `lan_jrp_0913`: `0,866 → 0,861` (`a_ij->self = 0,936` nhưng `a_ij->TP` chéo màu chỉ `med = 0,147, max = 0,215`).
+- **Sau hậu kỳ FIRE (`eval_fire_postproc_all.py`, Val13 — chưa chạy full Train + 31 trang âm, chưa tải `val_scores_last.npz`):**
+  - `best.pt @0,15`: `Line F2 = 0,9415` (`P 0,9079`, `R 0,9502`), **`main = 0,9013`** (`+0,0274` so với `E174`), `branch = 0,9271`, `Fit typed = 0,8499` (`+0,0197`), **`worst page = 0,7184`** (`+0,2320` so với `E174 0,4864`!).
+- **Đánh giá giả thuyết H195:** **Đạt vượt kỳ vọng về `main` (`0,907`), `branch` (`0,934`), `macro` (`0,921`), `fitness` (`0,9339`) và sửa triệt để `doc000162` + chặn loang refiner `doc000164`**, nhưng **chưa đạt đủ mọi ngưỡng gắt ghi trước** (`Pipe F2 0,9532 < 0,962`, `doc000164` còn ~5 thanh khung `b_s1=+9,65`, `lan_fp_0875_p003` & `lan_jrp_0913` bị `l1_aff` dìm cạnh chéo màu `a_ij = 0,147–0,248`). Cần chấm nốt `last.pt` trên đủ **Train + Val13 + 31 trang âm** và nhắm đúng 2 nút thắt còn lại cho `v60-line`.
 
 ## 7. Phụ lục: kiến trúc theo lớp
 

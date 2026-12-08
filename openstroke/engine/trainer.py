@@ -1020,6 +1020,9 @@ class Trainer:
         c = self.cfg
         if init is not None:
             ck = torch.load(init, map_location="cpu", weights_only=False)
+            # Prefer smooth EMA weights when warm-starting from a training last.pt checkpoint (F308)
+            if isinstance(ck.get("ema"), dict) and isinstance(ck["ema"].get("module"), dict):
+                ck["model"] = ck["ema"]["module"]
             cfg = dict(ck["config"])
             # heads asked for on the command line but absent from the checkpoint start fresh (E26: pretrained -> two heads)
             extra = {k: True for k in ("layer_head", "layer_head_names", "image_branch", "img_lum", "obj_head", "edge_head", "group_head", "facing_edges")
@@ -1069,10 +1072,10 @@ class Trainer:
                          "exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete",
                          "grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57",
                          "bal_grad_v58", "split_chan_v58", "tpl_belief_v58",
-                         "line_refiner_v58", "hier_line_loss", "line_v59"):
+                         "line_refiner_v58", "hier_line_loss", "line_v59", "line_v60"):
                 if getattr(c, ok48, False) and not cfg.get(ok48):
                     extra[ok48] = True
-            if any(getattr(c, k51, False) for k51 in ("exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete", "grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57", "bal_grad_v58", "split_chan_v58", "tpl_belief_v58", "line_refiner_v58", "hier_line_loss", "line_v59")):
+            if any(getattr(c, k51, False) for k51 in ("exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete", "grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57", "bal_grad_v58", "split_chan_v58", "tpl_belief_v58", "line_refiner_v58", "hier_line_loss", "line_v59", "line_v60")):
                 for k49 in ("poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate"):
                     if cfg.get(k49) and not getattr(c, k49, False):
                         extra[k49] = False
@@ -1185,6 +1188,7 @@ class Trainer:
                       line_refiner_v58=bool(getattr(c, "line_refiner_v58", False)),
                       hier_line_loss=bool(getattr(c, "hier_line_loss", False)),
                       line_v59=bool(getattr(c, "line_v59", False)),
+                      line_v60=bool(getattr(c, "line_v60", False)),
                       page_gate_drop_p=float(getattr(c, "page_gate_drop_p", 0.0) if getattr(c, "page_gate_drop_p", None) is not None else 0.0),
                       tpl_drop_p=float(getattr(c, "tpl_drop_p", 0.25) if getattr(c, "tpl_drop_p", None) is not None else 0.25),
                       style_drop_p=float(getattr(c, "style_drop_p", 0.30) if getattr(c, "style_drop_p", None) is not None else 0.30),
@@ -1395,6 +1399,7 @@ class Trainer:
                 self.say(f"binary_imbalance  train true_len={pi_tr:.2%} -> auto pos_weight={eff_pw:.2f}, label_smoothing={bin_ls:.3f}")
         use_hier_line = bool(mae_ratio <= 0 and getattr(model, "hier_line_loss", False))
         use_line_v59 = bool(mae_ratio <= 0 and getattr(model, "line_v59", False))
+        use_line_v60 = bool(mae_ratio <= 0 and getattr(model, "line_v60", False))
         if use_hier_line:
             if use_line_v59:
                 from ..models.openstroke59_line import hierarchical_line_loss_v59 as hierarchical_line_loss
@@ -1436,7 +1441,7 @@ class Trainer:
         page_gate_w = 0.15 if (mae_ratio <= 0 and bool(getattr(model, "page_gate", False))) else 0.0
         fg_bnd_w = 0.15 if (mae_ratio <= 0 and bool(getattr(model, "cc_v49", False))) else 0.0
         stage1_w = 0.35 if (mae_ratio <= 0 and bool(getattr(model, "l1_belief_v51", False))) else 0.0
-        l1_aff_w = 0.15 if (mae_ratio <= 0 and bool(getattr(model, "l1_belief_v51", False))) else 0.0
+        l1_aff_w = (0.25 if use_line_v60 else 0.15) if (mae_ratio <= 0 and bool(getattr(model, "l1_belief_v51", False))) else 0.0
         if page_gate_w > 0:
             cols = cols + ["pg"]
         if fg_bnd_w > 0:
@@ -1470,8 +1475,15 @@ class Trainer:
                 oc_final_w = oc_s1_w = OBJ_COMPLETE_W
                 oc_tau = OBJ_COMPLETE_TAU
             cols = cols + ["oc"]
-        if mae_ratio <= 0 and bool(getattr(model, "bal_grad_v58", False)):   # OpenStroke58 (F302): soft-ceiling calibration on z0
-            from ..models.openstroke58 import STAGE1_LOGIT_CAL_MARGIN, STAGE1_LOGIT_CAL_W, stage1_logit_cal_loss
+        if mae_ratio <= 0 and bool(getattr(model, "bal_grad_v58", False)):   # OpenStroke58 (F302) / OpenStroke60-Line (F308): soft-ceiling calibration on z0
+            if use_line_v60:
+                from ..models.openstroke60_line import (
+                    STAGE1_LOGIT_CAL_V60_MARGIN as STAGE1_LOGIT_CAL_MARGIN,
+                    STAGE1_LOGIT_CAL_V60_W as STAGE1_LOGIT_CAL_W,
+                    stage1_logit_cal_loss_v60 as stage1_logit_cal_loss,
+                )
+            else:
+                from ..models.openstroke58 import STAGE1_LOGIT_CAL_MARGIN, STAGE1_LOGIT_CAL_W, stage1_logit_cal_loss
 
             s1_cal_w, s1_cal_margin = STAGE1_LOGIT_CAL_W, STAGE1_LOGIT_CAL_MARGIN
         if mae_ratio > 0:
@@ -1639,7 +1651,10 @@ class Trainer:
                             total = total + s1_cal_w * stage1_logit_cal_loss(model.last_stage1_logit, b, margin=s1_cal_margin)
                         parts = {**parts, "s1": ls1}
                     if l1_aff_w > 0:
-                        from ..models.openstroke51 import l1_affinity_loss
+                        if use_line_v60:
+                            from ..models.openstroke60_line import l1_affinity_loss_v60 as l1_affinity_loss
+                        else:
+                            from ..models.openstroke51 import l1_affinity_loss
 
                         laff = l1_affinity_loss(getattr(model, "last_l1_affinity", None), b,
                                                 z0=model.last_stage1_logit if getattr(model, "aff_bg_pairs", False) else None)
