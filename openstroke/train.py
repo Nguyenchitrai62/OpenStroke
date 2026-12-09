@@ -343,8 +343,8 @@ def add_args(ap) -> None:
     a("--val-every", type=int, default=1)
     a("--tta", default="true", help="final validation of best.pt with the 8 flips / quarter turns")
     a("--amp", default="true")
-    a("--compile", default="auto",
-      help="torch.compile hot submodules on CUDA sm_70+: 'auto' (default: benchmark vs eager on Linux CUDA runs >= 3 epochs and fallback if slower/failing), 'default'/'reduce-overhead'/'max-autotune', or 'off'")
+    a("--compile", default="off",
+      help="optional torch.compile for CNN/embed frontend on CUDA sm_70+: 'off' (default: instant start for 15-20ep fine-tunes), 'auto' (benchmark vs eager with auto-fallback), or 'default'")
     a("--workers", type=int, default=8)
     a("--gpu-batch", default="false",
       help="build batches on the GPU (true / false / auto). Off by default: on G4 it was slower (LEDGER F28)")

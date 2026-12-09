@@ -536,7 +536,11 @@ def _is_compile_error(exc: BaseException) -> bool:
 
 
 def _iter_compile_targets(model):
-    """Yield hot fixed/clean-graph submodules of OpenStroke48+ for ``torch.compile``."""
+    """Yield clean CNN/path-conv frontend submodules of OpenStroke48+ for ``torch.compile``.
+
+    Excludes ``enc``/``dec`` (16 separate blocks that already invoke FlashAttention-2 CUDA kernels and otherwise
+    add 5-7 min of Inductor startup compile time on 15-epoch fine-tunes).
+    """
     img = getattr(model, "img", None)
     if img is not None:
         for nm in ("stem", "layer2", "layer3", "layer4", "cad_stem", "cad_hi", "smooth"):
@@ -546,13 +550,6 @@ def _iter_compile_targets(model):
     embed = getattr(model, "embed", None)
     if embed is not None:
         yield model, "embed", embed
-    for attr in ("enc", "dec"):
-        stages = getattr(model, attr, None)
-        if stages is None:
-            continue
-        for stage in stages:
-            for idx, blk in enumerate(stage):
-                yield stage, idx, blk
 
 
 def uncompile_os48_49(model) -> bool:

@@ -53,11 +53,9 @@ def test_ema_clean_state_dict_and_load_weights_with_orig_mod():
     opt = torch.optim.AdamW(m.parameters(), lr=1e-2)
     orig_params = [p for p in m.parameters()]
 
-    # Simulate compile_os48_49 wrapping submodules after EMA & optimizer creation
+    # Simulate compile_os48_49 wrapping CNN/embed frontend submodules after EMA & optimizer creation
     m.img.stem = _TinyCompiledBox(m.img.stem)
     m.embed = _TinyCompiledBox(m.embed)
-    m.enc[0][0] = _TinyCompiledBox(m.enc[0][0])
-    m.dec[0][0] = _TinyCompiledBox(m.dec[0][0])
     m._openstroke_compiled = True
 
     # Raw state_dict has _orig_mod., clean_state_dict strips it cleanly
@@ -169,11 +167,11 @@ def test_cli_defaults_compile_auto_and_workers_8():
     ap = argparse.ArgumentParser()
     add_args(ap)
     ns = ap.parse_args([])
-    assert ns.compile == "auto"
+    assert ns.compile == "off"
     assert ns.workers == 8
 
-    ns2 = ap.parse_args(["--compile", "off", "--workers", "4"])
-    assert ns2.compile == "off"
+    ns2 = ap.parse_args(["--compile", "auto", "--workers", "4"])
+    assert ns2.compile == "auto"
     assert ns2.workers == 4
 
 
@@ -213,7 +211,7 @@ def test_real_os59_os60_compiled_forward_backward_and_uncompile(arch_name):
         sub._openstroke_orig_forward = orig_fwd
         n_compiled += 1
     model._openstroke_compiled = True
-    assert n_compiled >= 10
+    assert n_compiled >= 6
     assert not any("_orig_mod" in k for k in model.state_dict())
 
     model.train()
