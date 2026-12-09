@@ -1071,11 +1071,11 @@ class Trainer:
                          "poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate",
                          "exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete",
                          "grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57",
-                         "bal_grad_v58", "split_chan_v58", "tpl_belief_v58",
+                         "bal_grad_v58", "split_chan_v58", "tpl_belief_v58", "poly_v59",
                          "line_refiner_v58", "hier_line_loss", "line_v59", "line_v60"):
                 if getattr(c, ok48, False) and not cfg.get(ok48):
                     extra[ok48] = True
-            if any(getattr(c, k51, False) for k51 in ("exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete", "grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57", "bal_grad_v58", "split_chan_v58", "tpl_belief_v58", "line_refiner_v58", "hier_line_loss", "line_v59", "line_v60")):
+            if any(getattr(c, k51, False) for k51 in ("exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete", "grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57", "bal_grad_v58", "split_chan_v58", "tpl_belief_v58", "poly_v59", "line_refiner_v58", "hier_line_loss", "line_v59", "line_v60")):
                 for k49 in ("poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate"):
                     if cfg.get(k49) and not getattr(c, k49, False):
                         extra[k49] = False
@@ -1185,6 +1185,7 @@ class Trainer:
                       bal_grad_v58=bool(getattr(c, "bal_grad_v58", False)),
                       split_chan_v58=bool(getattr(c, "split_chan_v58", False)),
                       tpl_belief_v58=bool(getattr(c, "tpl_belief_v58", False)),
+                      poly_v59=bool(getattr(c, "poly_v59", False)),
                       line_refiner_v58=bool(getattr(c, "line_refiner_v58", False)),
                       hier_line_loss=bool(getattr(c, "hier_line_loss", False)),
                       line_v59=bool(getattr(c, "line_v59", False)),
@@ -1327,10 +1328,11 @@ class Trainer:
                       neg_dims=float(getattr(c, "neg_dims", 0.0) or 0.0),
                       rot_free=float(getattr(c, "rot_free", 0.0) or 0.0),
                       ribbon_aug=float(getattr(c, "ribbon_aug", 0.0) or 0.0),
+                      dash_aug=float(getattr(c, "dash_aug", 0.0) or 0.0),
                       heavy_pen=float(getattr(c, "heavy_pen", 0.0) or 0.0))
         gpu_batch = (use_gpu_batch(c, device) and getattr(model, "piece", None) is None
                      and aug.sparse_bg <= 0 and aug.neg_boxes <= 0 and aug.neg_parking <= 0 and aug.neg_dims <= 0 and aug.rot_free <= 0
-                     and aug.ribbon_aug <= 0 and aug.heavy_pen <= 0)   # pieces / sparse_bg / neg_boxes / neg_dims / rot_free run in numpy (data.augment)
+                     and aug.ribbon_aug <= 0 and aug.dash_aug <= 0 and aug.heavy_pen <= 0)   # pieces / sparse_bg / neg_boxes / neg_dims / rot_free / dash_aug run in numpy (data.augment)
         co = float(getattr(c, "coincide", 0) or 0)
         clean_iso = bool(getattr(c, "viewer_clean_iso", False))
         for p in train_pages:  # E36 coincide + OpenStroke42 Viewer V1 isolated-object hygiene (train pages only; val untouched)
@@ -1457,7 +1459,14 @@ class Trainer:
         if mae_ratio <= 0 and bool(getattr(model, "obj_complete", False)):   # OpenStroke56 (F296) / OpenStroke57 (F301) / OpenStroke58 (F302)
             from ..models.openstroke56 import OBJ_COMPLETE_TAU, OBJ_COMPLETE_W, object_completeness_loss
 
-            if bool(getattr(model, "bal_grad_v58", False)):
+            if bool(getattr(model, "poly_v59", False)):
+                from ..models.openstroke59_poly import (
+                    OBJ_COMPLETE_V59_POLY_FINAL_W,
+                    OBJ_COMPLETE_V59_POLY_S1_W,
+                    OBJ_COMPLETE_V59_POLY_TAU,
+                )
+                oc_final_w, oc_s1_w, oc_tau = OBJ_COMPLETE_V59_POLY_FINAL_W, OBJ_COMPLETE_V59_POLY_S1_W, OBJ_COMPLETE_V59_POLY_TAU
+            elif bool(getattr(model, "bal_grad_v58", False)):
                 from ..models.openstroke58 import (
                     OBJ_COMPLETE_V58_FINAL_W,
                     OBJ_COMPLETE_V58_S1_W,

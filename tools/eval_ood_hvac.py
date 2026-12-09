@@ -78,8 +78,8 @@ def parse_model(spec: str) -> tuple[str, str, bool | None]:
 
 
 def stress_payload(payload: dict, mode: str, duct_re, ign_re, seed: int = 0) -> dict:
-    """F279 invariance probes (see module doc); shapes keep their order so indices stay aligned."""
-    from openstroke.data import triangulated_ribbon
+    """F279 / F309 invariance probes (see module doc)."""
+    from openstroke.data import dash_split_line, triangulated_ribbon
 
     rng = np.random.default_rng(seed)
     shapes = [dict(s) for s in payload["shapes"]]
@@ -104,6 +104,36 @@ def stress_payload(payload: dict, mode: str, duct_re, ign_re, seed: int = 0) -> 
             segs = triangulated_ribbon(np.asarray(v, np.float64), 0.5 * float(rng.uniform(0.6, 1.2)))
             col = list(s.get("color") or [0, 0, 0])
             s.update(type="fs", width=0.0, fill=col, color=col, items=[["l", [a[0], a[1]], [a[2], a[3]]] for a in segs])
+    elif mode in ("dash", "micro_dash"):
+        # F309: explode straight duct walls into CAD dashes (4.0/2.0 pt) or micro-dashes (0.36/0.18 pt like NOXH1)
+        # while keeping curved elbows/arcs solid — directly probes mixed dashed-duct + solid-elbow generalization.
+        d_len, g_len = (0.36, 0.18) if mode == "micro_dash" else (4.0, 2.0)
+        new_shapes = []
+        seq_next = max((int(s.get("seqno") or 0) for s in shapes), default=0) + 1
+        for s in shapes:
+            items = s.get("items") or []
+            if kind(s) != "duct" or s.get("type") != "s" or len(items) != 1 or items[0][0] != "l":
+                new_shapes.append(s)
+                continue
+            a = np.asarray(items[0][1], dtype=np.float64)
+            b = np.asarray(items[0][2], dtype=np.float64)
+            L = float(np.hypot(b[0] - a[0], b[1] - a[1]))
+            if L < max(10.0, 3.0 * (d_len + g_len)):
+                new_shapes.append(s)
+                continue
+            segs = dash_split_line(a, b, d_len, g_len, phase=float(rng.uniform(0.0, d_len + g_len)), max_dashes=160)
+            if len(segs) < 2:
+                new_shapes.append(s)
+                continue
+            for seg in segs:
+                child = dict(s)
+                child["items"] = [["l", [float(seg[0]), float(seg[1])], [float(seg[2]), float(seg[3])]]]
+                child["dashes"] = "[] 0"
+                child["closePath"] = False
+                child["seqno"] = seq_next
+                seq_next += 1
+                new_shapes.append(child)
+        shapes = new_shapes
     elif mode == "heavy":
         dw = [float(s.get("width") or 0) for s in shapes if kind(s) == "duct" and s.get("type") in ("s", "fs")]
         heavy = 2.0 * max(max(dw) if dw else 0.5, 0.25)
@@ -131,7 +161,7 @@ def main() -> int:
     ap.add_argument("--out", type=Path, default=ROOT / "runs_ood" / time.strftime("%Y%m%d_%H%M"))
     ap.add_argument("--threads", type=int, default=8)
     ap.add_argument("--top", type=int, default=6)
-    ap.add_argument("--stress", choices=("none", "ribbon", "heavy"), default="none")
+    ap.add_argument("--stress", choices=("none", "ribbon", "heavy", "dash", "micro_dash"), default="none")
     a = ap.parse_args()
 
     from openstroke.geometry import canonicalize_shapes

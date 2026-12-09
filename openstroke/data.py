@@ -462,6 +462,10 @@ class Augment:
     #: OpenStroke58-Line (F305): probability of injecting same-pipe-style CAD dimension chains (with extension bars & 45-deg ticks)
     #: and repeated parallel table/frame grids (label 0) — targets the top 64% FP source on FIRE drawings!
     neg_dims: float = 0.0
+    #: OpenStroke59-Poly (F309 / H197): probability of exploding straight strokes into real CAD dashed / micro-dashed
+    #: chains (standard 1.8-8.5 pt dashes AND 0.30-1.40 pt micro-dashes like LTSCALE-small drawings), covering mixed
+    #: dashed-duct + solid-elbow runs while remaining balanced with dashed background strokes (zero label shortcut).
+    dash_aug: float = 0.0
 
 
 def _page_ctx_6d(page: Page, sl: slice) -> np.ndarray:
@@ -2083,6 +2087,439 @@ def ribbonize_window(w: dict, rng: np.random.Generator, *, max_shapes: int = 400
     return w
 
 
+def dash_split_line(
+    a: np.ndarray,
+    b: np.ndarray,
+    dash_len: float,
+    gap_len: float,
+    *,
+    phase: float = 0.0,
+    max_dashes: int = 160,
+) -> np.ndarray:
+    """Split a straight segment ``a -> b`` into CAD exploded dashes ``(M, 4)`` float64 ``[x0, y0, x1, y1]``.
+
+    Used by both training-time ``dashize_window`` (F309 / H197) and inference stress-probes
+    (``tools/eval_ood_hvac.py --stress dash | micro_dash``) so train and stress geometry match exactly.
+    """
+    d = b - a
+    L = float(np.hypot(d[0], d[1]))
+    pitch = float(dash_len + gap_len)
+    if L < 1e-6 or dash_len <= 1e-4 or pitch <= 1e-4:
+        return np.zeros((0, 4), dtype=np.float64)
+    if L / pitch > max_dashes:
+        # Preserve exact dash/gap ratio while keeping token count bounded on ultra-long segments
+        scale = (L / max_dashes) / pitch
+        dash_len = float(dash_len * scale)
+        gap_len = float(gap_len * scale)
+        pitch = dash_len + gap_len
+    u = d / L
+    t0 = float(phase % pitch)
+    starts = np.arange(t0, L - 1e-4, pitch, dtype=np.float64)
+    if t0 > gap_len + 0.25 * dash_len:
+        # Partial leading dash before first phase boundary (realistic CAD dash phase)
+        starts = np.r_[0.0, starts]
+        ends = np.r_[min(t0 - gap_len, L), np.minimum(starts[1:] + dash_len, L)]
+    else:
+        ends = np.minimum(starts + dash_len, L)
+    keep = (ends - starts) >= max(0.12, 0.20 * dash_len)
+    starts, ends = starts[keep], ends[keep]
+    if len(starts) < 2:
+        return np.zeros((0, 4), dtype=np.float64)
+    p0 = a[None, :] + starts[:, None] * u[None, :]
+    p1 = a[None, :] + ends[:, None] * u[None, :]
+    return np.concatenate([p0, p1], axis=1)
+
+
+def dashize_window(
+    w: dict,
+    rng: np.random.Generator,
+    *,
+    max_added: int = 2800,
+    max_dashes_per_shape: int = 128,
+) -> dict:
+    """OpenStroke59-Poly (F309 / H197): explode a subset of straight strokes into CAD dashed / micro-dashed shape chains.
+
+    Directly addresses the F309 finding where real CAD PDFs explode duct walls into either standard dashes
+    (``2-8 pt``) or ultra-short ``0.30-0.40 pt`` micro-dashes (``gap = 0.18 pt``, ``width = 1.14 pt``) while keeping
+    connected elbows/fittings solid.
+
+    Three anti-shortcut sampling modes (randomly chosen per triggered window):
+      - **Mode 1 (45%, mixed duct-dash + solid-fitting + matched BG dash)**: explodes 20-60% of foreground ``Duct``
+        instances (``ocls == 1``, leaving Elbows/Reducers/Take-offs solid!) AND an equal-regime cohort of straight
+        background strokes (``label == 0``) with the exact same ``(dash_len, gap_len)``.
+      - **Mode 2 (35%, label-blind by visual style)**: explodes 15-45% of visual style groups regardless of label.
+      - **Mode 3 (20%, pure-BG dashed negative)**: explodes only straight background strokes so the model never
+        learns a ``dashed => duct`` shortcut and stays clean on dashed architectural/grid lines.
+
+    Both standard CAD dashes (55%: ``dash 1.8-8.5 pt, gap 0.35-0.90x``) and micro-dashes (45%: ``dash 0.30-1.40 pt,
+    gap 0.35-0.75x``) are generated with exact 47D vector features, 16-pt arc-length samples, cKDTree neighbourhood
+    features, and remapped + internal collinear link-graph edges (``kind = 1|16|32`` for ``gap <= 0.5 pt`` plus
+    ``2|16|32`` skip/dash bridges matching ``g5c1``).
+    """
+    from scipy.spatial import cKDTree
+
+    x, xy, pts = w["x"], w["xy"], w["pts"]
+    n_orig = len(x)
+    if n_orig < 8 or max_added < 16:
+        return w
+
+    # Eligible straight open stroked shapes (length >= 4.0 pt)
+    cand = (
+        (x[:, TYPE_COLS[0]] > 0.5)
+        & (x[:, HAS_STROKE] > 0.5)
+        & (x[:, HAS_FILL] < 0.5)
+        & (x[:, _I["frac_l"]] > 0.95)
+        & (x[:, _I["closed_ends"]] < 0.5)
+        & (x[:, _I["log_len"]] >= np.log1p(4.0))
+    )
+    cand_idx = np.flatnonzero(cand)
+    if len(cand_idx) < 4:
+        return w
+
+    # Fast vectorized straightness check on the 16 arc-length samples (same test as ribbonize_window)
+    n_pts = pts.shape[1]
+    P = xy[cand_idx].astype(np.float64)[:, None, :] + pts[cand_idx].astype(np.float64)
+    d_vec = P[:, -1] - P[:, 0]
+    nd = np.hypot(d_vec[:, 0], d_vec[:, 1])
+    u_vec = d_vec / np.maximum(nd, 1e-9)[:, None]
+    off_line = np.abs(
+        (P[..., 0] - P[:, :1, 0]) * u_vec[:, None, 1] - (P[..., 1] - P[:, :1, 1]) * u_vec[:, None, 0]
+    ).max(1)
+    arc_all = np.expm1(np.clip(x[cand_idx, _I["log_len"]].astype(np.float64), 0.0, 12.0))
+    # Require straight single-line span consistent with arc length (excludes hairpins / zigzags)
+    straight_ok = (nd >= 3.5) & (off_line < 0.08) & (arc_all <= nd * 1.15 + 1.0)
+    if int(straight_ok.sum()) < 4:
+        return w
+
+    cand_idx = cand_idx[straight_ok]
+    P = P[straight_ok]
+    u_vec = u_vec[straight_ok]
+    arc_all = arc_all[straight_ok]
+    half_step = 0.5 * arc_all / float(n_pts)
+    ep_a = P[:, 0] - u_vec * half_step[:, None]
+    ep_b = P[:, -1] + u_vec * half_step[:, None]
+
+    # Sample dash regime: 55% standard CAD dash, 45% micro-dash (0.30-1.40 pt like LTSCALE-small PDFs)
+    is_micro = bool(rng.random() < 0.45)
+    if is_micro:
+        dash_len = float(np.exp(rng.uniform(np.log(0.30), np.log(1.40))))
+        gap_len = float(dash_len * rng.uniform(0.35, 0.75))
+    else:
+        dash_len = float(np.exp(rng.uniform(np.log(1.80), np.log(8.50))))
+        gap_len = float(min(6.5, dash_len * rng.uniform(0.35, 0.90)))
+    pitch = dash_len + gap_len
+
+    # Select subset of candidates across 3 balanced anti-shortcut modes
+    lab = w["label"]
+    has_fg = bool((lab[cand_idx] > 0).any())
+    has_bg = bool((lab[cand_idx] == 0).any())
+    mode_u = float(rng.random())
+
+    sel_local: np.ndarray
+    if mode_u < 0.45 and has_fg:
+        # Mode 1: mixed duct-dash + solid-elbow/fitting + matched straight BG dashes
+        fg_loc = np.flatnonzero(lab[cand_idx] > 0)
+        ocls_w = w.get("ocls")
+        oinst_w = w.get("oinst")
+        if ocls_w is not None and oinst_w is not None:
+            # Prefer exploding Duct instances (ocls == 1) while leaving Elbows/Reducers solid!
+            duct_loc = fg_loc[(ocls_w[cand_idx[fg_loc]] == 1) & (oinst_w[cand_idx[fg_loc]] >= 0)]
+            if len(duct_loc) >= 2:
+                u_inst = np.unique(oinst_w[cand_idx[duct_loc]])
+                k_inst = max(1, int(round(len(u_inst) * float(rng.uniform(0.20, 0.60)))))
+                pick_inst = rng.choice(u_inst, size=min(k_inst, len(u_inst)), replace=False)
+                fg_pick = duct_loc[np.isin(oinst_w[cand_idx[duct_loc]], pick_inst)]
+            else:
+                k_fg = max(1, int(round(len(fg_loc) * float(rng.uniform(0.20, 0.55)))))
+                fg_pick = rng.choice(fg_loc, size=min(k_fg, len(fg_loc)), replace=False)
+        else:
+            k_fg = max(1, int(round(len(fg_loc) * float(rng.uniform(0.20, 0.55)))))
+            fg_pick = rng.choice(fg_loc, size=min(k_fg, len(fg_loc)), replace=False)
+
+        # Pair with matched straight background strokes so dashed != foreground shortcut
+        bg_pick = np.zeros(0, dtype=np.int64)
+        if has_bg:
+            bg_loc = np.flatnonzero(lab[cand_idx] == 0)
+            n_bg_tgt = min(len(bg_loc), max(len(fg_pick), int(round(len(bg_loc) * float(rng.uniform(0.08, 0.25))))))
+            if n_bg_tgt > 0:
+                bg_pick = rng.choice(bg_loc, size=n_bg_tgt, replace=False)
+        sel_local = np.unique(np.concatenate([fg_pick, bg_pick]))
+    elif mode_u < 0.80:
+        # Mode 2: strictly label-blind selection by visual style group
+        sid = style_ids(x[cand_idx])
+        groups = np.unique(sid)
+        k_g = max(1, int(round(len(groups) * float(rng.uniform(0.15, 0.45)))))
+        chosen_g = rng.choice(groups, size=min(k_g, len(groups)), replace=False)
+        sel_local = np.flatnonzero(np.isin(sid, chosen_g))
+    else:
+        # Mode 3: pure background dashed negatives (architectural / grid / hidden lines)
+        bg_loc = np.flatnonzero(lab[cand_idx] == 0)
+        if len(bg_loc) < 2:
+            return w
+        sid_bg = style_ids(x[cand_idx[bg_loc]])
+        groups = np.unique(sid_bg)
+        k_g = max(1, int(round(len(groups) * float(rng.uniform(0.15, 0.45)))))
+        chosen_g = rng.choice(groups, size=min(k_g, len(groups)), replace=False)
+        sel_local = bg_loc[np.isin(sid_bg, chosen_g)]
+
+    if len(sel_local) == 0:
+        return w
+
+    # Shuffle selected shapes so token-budget truncation is unbiased across fg/bg and locations;
+    # in micro-dash mode prefer moderate-length walls first so each chain gets realistic 0.30-1.40 pt dashes.
+    order = rng.permutation(len(sel_local))
+    if is_micro:
+        # Keep moderate walls (<= 90 pt) before ultra-long borders so max_dashes_per_shape rarely rescales pitch
+        lens_s = arc_all[sel_local[order]]
+        mod_m = lens_s <= 90.0
+        order = np.concatenate([order[mod_m], order[~mod_m]])
+    sel_local = sel_local[order]
+
+    # Build exploded dash segments under strict token budget ``max_added``
+    # Optionally thicken micro-dash pen slightly (50% of micro runs) so raster image renders solid while vector is dashed
+    boost_micro_w = is_micro and bool(rng.random() < 0.50)
+    micro_w_log = float(np.log1p(10.0 * float(rng.uniform(0.55, 1.35)))) if boost_micro_w else 0.0
+
+    replaced_orig: list[int] = []
+    replaced_a: list[np.ndarray] = []
+    replaced_b: list[np.ndarray] = []
+    seg_chunks: list[np.ndarray] = []
+    counts: list[int] = []
+    eff_gaps: list[tuple[float, float]] = []
+    tot_new = 0
+
+    for loc in sel_local:
+        if tot_new >= max_added:
+            break
+        L_i = float(arc_all[loc])
+        if L_i < 2.2 * pitch:
+            continue
+        rem = max_added - tot_new
+        if rem < 2:
+            break
+        cap_i = min(max_dashes_per_shape, rem)
+        segs_i = dash_split_line(
+            ep_a[loc], ep_b[loc], dash_len, gap_len,
+            phase=float(rng.uniform(0.0, pitch)),
+            max_dashes=cap_i,
+        )
+        m = len(segs_i)
+        if m < 2:
+            continue
+        d_eff = float(np.hypot(segs_i[0, 2] - segs_i[0, 0], segs_i[0, 3] - segs_i[0, 1]))
+        g_eff = float(np.hypot(segs_i[1, 0] - segs_i[0, 2], segs_i[1, 1] - segs_i[0, 3]))
+        replaced_orig.append(int(cand_idx[loc]))
+        replaced_a.append(ep_a[loc])
+        replaced_b.append(ep_b[loc])
+        seg_chunks.append(segs_i)
+        counts.append(m)
+        eff_gaps.append((d_eff, g_eff))
+        tot_new += m
+
+    if tot_new == 0:
+        return w
+
+    rep_idx = np.asarray(replaced_orig, dtype=np.int64)
+    cnt_arr = np.asarray(counts, dtype=np.int64)
+    src_for_new = np.repeat(rep_idx, cnt_arr)  # (tot_new,) original row index for each dash child
+    all_segs = np.concatenate(seg_chunks, axis=0)  # (tot_new, 4) float64
+
+    # Vectorized exact geometry + 16-pt samples + 47D feature update for all tot_new single-segment dashes (< 1 ms)
+    p0 = all_segs[:, :2]
+    p1 = all_segs[:, 2:]
+    dv = p1 - p0
+    sl = np.hypot(dv[:, 0], dv[:, 1])
+    new_xy = (0.5 * (p0 + p1)).astype(xy.dtype)
+    # 16 evenly spaced arc-length samples at (k + 0.5) / P relative to midpoint new_xy
+    t_s = ((np.arange(n_pts, dtype=np.float64) + 0.5) / float(n_pts) - 0.5)  # (P,)
+    new_pts = (t_s[None, :, None] * dv[:, None, :]).astype(pts.dtype)
+    bw = np.abs(dv[:, 0])
+    bh = np.abs(dv[:, 1])
+    diag = np.hypot(bw, bh)
+    ang = np.arctan2(dv[:, 1], dv[:, 0])
+
+    new_x = x[src_for_new].copy()
+    new_x[:, _I["log_len"]] = np.log1p(sl).astype(x.dtype)
+    new_x[:, _I["log_bbox_w"]] = np.log1p(bw).astype(x.dtype)
+    new_x[:, _I["log_bbox_h"]] = np.log1p(bh).astype(x.dtype)
+    new_x[:, _I["log_bbox_diag"]] = np.log1p(diag).astype(x.dtype)
+    new_x[:, _I["elong"]] = (np.minimum(bw, bh) / np.maximum(np.maximum(bw, bh), 1e-6)).astype(x.dtype)
+    new_x[:, _I["fill_ratio"]] = (sl / np.maximum(diag, 1e-6) / 10.0).astype(x.dtype)
+    new_x[:, _I["dir_cos2"]] = np.cos(2.0 * ang).astype(x.dtype)
+    new_x[:, _I["dir_sin2"]] = np.sin(2.0 * ang).astype(x.dtype)
+    new_x[:, _I["dir_coherence"]] = 1.0
+    new_x[:, _I["log_nseg"]] = np.float32(np.log1p(1.0))
+    new_x[:, _I["frac_l"]] = 1.0
+    new_x[:, _I["frac_c"]] = 0.0
+    new_x[:, _I["frac_re"]] = 0.0
+    new_x[:, _I["frac_qu"]] = 0.0
+    new_x[:, _I["closed_ends"]] = 0.0
+    new_x[:, _I["close_path"]] = 0.0
+    new_x[:, _I["dashed"]] = 0.0
+    if boost_micro_w:
+        # Keep existing thicker pens, lift hairline micro-dashes so image branch sees solid wall like NOXH1
+        new_x[:, LOG_WIDTH] = np.maximum(new_x[:, LOG_WIDTH], np.float32(micro_w_log))
+    # Monotonic tiny seqno_rank progression along each exploded chain (realistic CAD draw-order)
+    child_off = np.concatenate([np.arange(c, dtype=np.float64) for c in counts])
+    new_x[:, _I["seqno_rank"]] = np.clip(new_x[:, _I["seqno_rank"]].astype(np.float64) + child_off * 1e-5, 0.0, 1.0).astype(x.dtype)
+
+    # Assemble updated window (drop replaced solid parents, append exploded dash children)
+    keep_orig = np.ones(n_orig, dtype=bool)
+    keep_orig[rep_idx] = False
+    base_pos = int(w["pos"].max()) + 1 if n_orig else 0
+    new_pos = base_pos + np.arange(tot_new, dtype=w["pos"].dtype)
+    new_len = sl.astype(w["length"].dtype)
+
+    out = dict(w)
+    out["xy"] = np.concatenate([xy[keep_orig], new_xy], axis=0)
+    out["pts"] = np.concatenate([pts[keep_orig], new_pts], axis=0)
+    out["length"] = np.concatenate([w["length"][keep_orig], new_len], axis=0)
+    out["pos"] = np.concatenate([w["pos"][keep_orig], new_pos], axis=0)
+    for rk in ("label", "layer", "ylayer", "lw", "mode", "style", "ocls", "octr", "oinst", "pair_teacher"):
+        if rk in w:
+            out[rk] = np.concatenate([w[rk][keep_orig], w[rk][src_for_new]], axis=0)
+
+    # Recompute exact cKDTree neighbourhood features for the new dash tokens (< 2 ms)
+    n_tot = len(out["xy"])
+    if n_tot > 1:
+        all_xy = out["xy"].astype(np.float64)
+        all_tree = cKDTree(all_xy)
+        q_xy = new_xy.astype(np.float64)
+        nb10 = np.maximum(np.asarray(all_tree.query_ball_point(q_xy, r=10.0, return_length=True), dtype=np.float64) - 1.0, 0.0)
+        k_q = min(17, n_tot)
+        dq, jq = all_tree.query(q_xy, k=k_q)
+        if k_q == 1:
+            dq, jq = dq[:, None], jq[:, None]
+        nn = dq[:, 1] if k_q > 1 else np.zeros(tot_new, dtype=np.float64)
+        jj = jq[:, 1:] if k_q > 1 else np.zeros((tot_new, 0), dtype=np.int64)
+        within = dq[:, 1:] <= 50.0 if k_q > 1 else np.zeros((tot_new, 0), dtype=bool)
+        cnt_nb = within.sum(axis=1)
+        safe = np.maximum(cnt_nb, 1)
+        all_layer = out["layer"]
+        all_len = out["length"].astype(np.float64)
+        new_layer = out["layer"][len(out["layer"]) - tot_new :]
+        same_l = ((all_layer[jj] == new_layer[:, None]) & within).sum(axis=1) / safe if jj.shape[1] else np.zeros(tot_new)
+        if "style" in out and jj.shape[1]:
+            all_st = out["style"]
+            new_st = out["style"][len(all_st) - tot_new :]
+            same_s = ((all_st[jj] == new_st[:, None]) & within).sum(axis=1) / safe
+        else:
+            same_s = np.zeros(tot_new)
+        nb_len = (np.log1p(all_len[jj]) * within).sum(axis=1) / safe if jj.shape[1] else np.zeros(tot_new)
+        new_x[:, _I["nb10_log"]] = np.log1p(nb10).astype(x.dtype)
+        new_x[:, _I["nb50_log"]] = np.log1p(cnt_nb).astype(x.dtype)
+        new_x[:, _I["nb50_same_layer"]] = same_l.astype(x.dtype)
+        new_x[:, _I["nb50_same_style"]] = same_s.astype(x.dtype)
+        new_x[:, _I["nb50_mean_log_len"]] = nb_len.astype(x.dtype)
+        new_x[:, _I["nn_dist_log"]] = np.log1p(nn).astype(x.dtype)
+
+    out["x"] = np.concatenate([x[keep_orig], new_x], axis=0)
+    # Refresh style_shape_share & style_len_share so non-restyled windows also have zero shortcut drift
+    s_all = style_ids(out["x"])
+    ns_all = int(s_all.max()) + 1
+    L_all = np.expm1(np.clip(out["x"][:, _I["log_len"]].astype(np.float64), 0.0, 12.0))
+    scnt_all = np.bincount(s_all, minlength=ns_all).astype(np.float64)
+    slen_all = np.bincount(s_all, weights=L_all, minlength=ns_all)
+    out["x"][:, _I["style_shape_share"]] = (scnt_all[s_all] / max(len(out["x"]), 1)).astype(x.dtype)
+    out["x"][:, _I["style_len_share"]] = (slen_all[s_all] / max(float(L_all.sum()), 1e-6)).astype(x.dtype)
+
+    # Update link graph: remap parent-to-neighbour edges onto nearest child dash + add internal dash-chain links
+    if "edges" in w:
+        e_old = w["edges"]
+        k_old = w["ekind"]
+        n_rep = len(rep_idx)
+        starts_c = np.zeros(n_rep, dtype=np.int64)
+        if n_rep > 1:
+            starts_c[1:] = np.cumsum(cnt_arr[:-1])
+
+        # Fast pos -> orig_row lookup and replaced-parent lookup
+        old_pos = w["pos"]
+        p_min = int(old_pos.min())
+        p_span = int(old_pos.max()) - p_min + 1
+        use_dense = p_span <= max(len(old_pos) * 4, 262144)
+
+        if len(e_old):
+            if use_dense:
+                p2row = np.full(p_span, -1, dtype=np.int64)
+                p2row[old_pos - p_min] = np.arange(n_orig, dtype=np.int64)
+                p2rep = np.full(p_span, -1, dtype=np.int64)
+                p2rep[old_pos[rep_idx] - p_min] = np.arange(n_rep, dtype=np.int64)
+                in0 = (e_old[:, 0] >= p_min) & (e_old[:, 0] < p_min + p_span)
+                in1 = (e_old[:, 1] >= p_min) & (e_old[:, 1] < p_min + p_span)
+                valid_e = in0 & in1
+                e_cur = e_old[valid_e].copy()
+                k_cur = k_old[valid_e].copy()
+                r0 = p2rep[e_cur[:, 0] - p_min]
+                r1 = p2rep[e_cur[:, 1] - p_min]
+                row0 = p2row[e_cur[:, 0] - p_min]
+                row1 = p2row[e_cur[:, 1] - p_min]
+            else:
+                pos_to_row = {int(pv): ri for ri, pv in enumerate(old_pos)}
+                pos_to_rep = {int(old_pos[ri]): j for j, ri in enumerate(rep_idx)}
+                e_cur = e_old.copy()
+                k_cur = k_old.copy()
+                r0 = np.array([pos_to_rep.get(int(v), -1) for v in e_cur[:, 0]], dtype=np.int64)
+                r1 = np.array([pos_to_rep.get(int(v), -1) for v in e_cur[:, 1]], dtype=np.int64)
+                row0 = np.array([pos_to_row.get(int(v), -1) for v in e_cur[:, 0]], dtype=np.int64)
+                row1 = np.array([pos_to_row.get(int(v), -1) for v in e_cur[:, 1]], dtype=np.int64)
+
+            rep_a_arr = np.stack(replaced_a, axis=0)
+            rep_b_arr = np.stack(replaced_b, axis=0)
+            rep_d_arr = rep_b_arr - rep_a_arr
+            rep_l2 = np.maximum((rep_d_arr * rep_d_arr).sum(axis=1), 1e-9)
+
+            # Project the other endpoint's midpoint onto the parent line [A, B] -> exact nearest child dash in O(1)
+            m0 = (r0 >= 0) & (row1 >= 0)
+            if m0.any():
+                ri = r0[m0]
+                other_xy = xy[row1[m0]].astype(np.float64)
+                proj = ((other_xy - rep_a_arr[ri]) * rep_d_arr[ri]).sum(axis=1) / rep_l2[ri]
+                ci = np.clip((proj * cnt_arr[ri]).astype(np.int64), 0, cnt_arr[ri] - 1)
+                e_cur[m0, 0] = base_pos + starts_c[ri] + ci
+                k_cur[m0] |= 16  # ensure physical contact bit survives tiny dash-phase offset at ends
+
+            m1 = (r1 >= 0) & (row0 >= 0)
+            if m1.any():
+                ri = r1[m1]
+                other_xy = xy[row0[m1]].astype(np.float64)
+                proj = ((other_xy - rep_a_arr[ri]) * rep_d_arr[ri]).sum(axis=1) / rep_l2[ri]
+                ci = np.clip((proj * cnt_arr[ri]).astype(np.int64), 0, cnt_arr[ri] - 1)
+                e_cur[m1, 1] = base_pos + starts_c[ri] + ci
+                k_cur[m1] |= 16
+
+            # Keep only edges whose remapped endpoints both exist in out["pos"] and are distinct
+            alive = (row0 >= 0) & (row1 >= 0) & (e_cur[:, 0] != e_cur[:, 1])
+            e_cur, k_cur = e_cur[alive], k_cur[alive]
+        else:
+            e_cur = np.zeros((0, 2), dtype=np.int64)
+            k_cur = np.zeros(0, dtype=np.int64)
+
+        # Internal collinear dash-chain edges matching real graph.py / g5c1 semantics per exploded shape:
+        #   - adjacent (c, c+1): endpoint+contact+draw (1|16|32=49) if eff_gap <= 0.5 pt else dash+contact+draw (2|16|32=50)
+        #   - skip-1 (c, c+2): dash+contact+draw (2|16|32=50) when span in (0.5, 8.0] pt (matches NOXH1 & survives drop_tokens!)
+        add_e = []
+        add_k = []
+        for sc, mc, (d_eff, g_eff) in zip(starts_c, cnt_arr, eff_gaps):
+            adj_kind = np.int64(49 if g_eff <= 0.5 else 50)
+            if mc >= 2:
+                idx_a = base_pos + sc + np.arange(mc - 1, dtype=np.int64)
+                add_e.append(np.stack([idx_a, idx_a + 1], axis=1))
+                add_k.append(np.full(mc - 1, adj_kind, dtype=np.int64))
+            skip_span = d_eff + 2.0 * g_eff
+            if mc >= 3 and 0.5 < skip_span <= 8.0:
+                idx_s = base_pos + sc + np.arange(mc - 2, dtype=np.int64)
+                add_e.append(np.stack([idx_s, idx_s + 2], axis=1))
+                add_k.append(np.full(mc - 2, np.int64(50), dtype=np.int64))
+        if add_e:
+            out["edges"] = np.concatenate([e_cur, *add_e], axis=0)
+            out["ekind"] = np.concatenate([k_cur, *add_k], axis=0)
+        else:
+            out["edges"] = e_cur
+            out["ekind"] = k_cur
+
+    return out
+
+
 def heavy_pen_window(x: np.ndarray, rng: np.random.Generator) -> None:
     """F279 (label-blind, in place): 1-2 random stroke styles become the heaviest pen of the window (1.15-2.5x the current
     maximum width). ``restyle_robust`` keeps duct >= background width order in 2D region mode, so a model trained only on it
@@ -2143,6 +2580,9 @@ def augment(w: dict, aug: Augment, rng: np.random.Generator) -> dict:
         x[:, LOG_WIDTH] = np.log1p(np.expm1(x[:, LOG_WIDTH]) * s)
     if aug.ribbon_aug > 0 and rng.random() < aug.ribbon_aug:   # F279: before colours / widths, so restyle treats ribbons like any shape
         w = ribbonize_window(w, rng)
+        x, xy, pts = w["x"], w["xy"], w["pts"]
+    if getattr(aug, "dash_aug", 0.0) > 0 and rng.random() < aug.dash_aug:   # F309: before restyle so duct+elbow share restyled pens
+        w = dashize_window(w, rng)
         x, xy, pts = w["x"], w["xy"], w["pts"]
     if rng.random() < aug.color:
         perm = rng.permutation(3)

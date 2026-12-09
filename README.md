@@ -8,7 +8,7 @@ cùng một đối tượng nếu checkpoint có đầu ra đó. Train, predict 
 - Ảnh cho nhánh ảnh do model tự vẽ lại từ vector: không cần file PDF hay ảnh trang khi suy luận.
 - Không phụ thuộc Ultralytics, package không import PyMuPDF (AGPL); chỉ dùng thành phần MIT / BSD / Apache-2.0.
 - Kiến trúc chia thành **hai nhánh phiên bản độc lập theo hình học bài toán (dùng chung khung thân 17,5M từ đời `58` trở đi)**:
-  - **Nhánh khối đa giác 2D (`openstroke51-poly` … `openstroke58-poly`, bí danh `openstroke-poly`)**: **bản khuyến nghị cho HVAC** (ống gió, phụ kiện, miệng gió, máng cáp 2D), cân bằng tốt nhất giữa độ chính xác và khả năng tổng quát trên bản vẽ mới; tên cũ `openstroke51`–`openstroke58` vẫn được giữ làm bí danh tương thích ngược cho toàn bộ checkpoint cũ.
+  - **Nhánh khối đa giác 2D (`openstroke51-poly` … `openstroke59-poly`, bí danh `openstroke-poly`)**: **nhánh chuyên biệt cho HVAC** (ống gió, phụ kiện, miệng gió, máng cáp 2D), cân bằng tốt nhất giữa độ chính xác và khả năng tổng quát trên bản vẽ mới (mốc đã huấn luyện khuyến nghị hiện tại là `openstroke58-poly`; `openstroke59-poly` bổ sung bảo vệ chuỗi nét đứt thẳng hàng, lan truyền hạt giống toàn chuỗi nét đứt và tăng cường nét đứt 2D — chờ huấn luyện GPU); tên cũ `openstroke51`–`openstroke58` vẫn được giữ làm bí danh tương thích ngược cho toàn bộ checkpoint cũ.
   - **Nhánh tuyến nét 1D (`openstroke58-line`, bí danh `openstroke-line`)**: đồng khung thân đời `58` với `openstroke58-poly` và chuyên biệt hóa cho mạng ống/dây 1D (**FIRE 3 lớp**, **PLUMBING**, **RC**, dây điện) với bộ tinh chỉnh 2 kênh bảo vệ sàn recall (đảm bảo trường hợp tệ nhất vẫn giữ đủ nét ống kể cả khi mập mờ lớp phụ) và loss phân cấp; nâng cấp trực tiếp từ mốc **`openstroke49`** đang chạy ổn định trên FIRE 3 lớp và PLUMBING. Từ đời `58` trở đi, hai nhánh `-poly` và `-line` tăng version độc lập nhau. Xem chi tiết ở bảng Kết quả bên dưới.
 
 ## Kết quả
@@ -118,7 +118,7 @@ openstroke train data=datasets/my_data model=openstroke46 epochs=20 name=run1   
 
 - `data=`: thư mục dataset gồm mỗi trang một file `.npz` (shape + nhãn), `folds.json` (chia train / val theo PDF) và
   `manifest.json` (tên lớp). Số lớp đầu ra lấy từ dataset.
-- `model=<tên kiến trúc>` (`openstroke28` … `openstroke49`, `openstroke51-poly` … `openstroke58-poly`, `openstroke58-line`): khởi tạo mới theo công thức mặc định của kiến trúc đó (`openstroke-poly` cho khối đa giác 2D, `openstroke-line` cho mạng ống/dây 1D; các tên cũ `openstroke51`–`openstroke58` vẫn hoạt động như bí danh).
+- `model=<tên kiến trúc>` (`openstroke28` … `openstroke49`, `openstroke51-poly` … `openstroke59-poly`, `openstroke58-line` … `openstroke60-line`): khởi tạo mới theo công thức mặc định của kiến trúc đó (`openstroke-poly` cho khối đa giác 2D, `openstroke-line` cho mạng ống/dây 1D; các tên cũ `openstroke51`–`openstroke58` vẫn hoạt động như bí danh).
 - `model=<file.pt>`: fine-tune; kiến trúc và công thức train lấy từ checkpoint, cờ trên dòng lệnh được ưu tiên.
 - Khung train kiểu YOLO: EMA, warmup + cosine LR, AMP, resume, patience, `results.csv` / `results.png`. `best.pt` chọn theo F2 trên val.
 - Cuối train tự tạo `best_deploy.pt` / `last_deploy.pt` (chỉ trọng số EMA, fp16, ~35 MB) và in tốc độ deploy với `compile`
@@ -201,7 +201,8 @@ python tools/bench_cpu_compile.py --model best_deploy.pt --pages small.json.gz l
 | `model=` | Kiến trúc | Tài liệu |
 |---|---|---|
 | **`openstroke58-line`** *(mạng ống/dây 1D, bí danh `openstroke-line`)* | Đồng khung thân v58 với `openstroke58-poly`: hợp nhất nền `openstroke49` + khối cứu nét & mẫu lặp `openstroke58-poly` + bộ tinh chỉnh 2 kênh bảo vệ tiền cảnh (`LineBeliefRefinerV58`: `P(pipe)` bất biến trước mập mờ lớp phụ) + loss phân cấp sàn recall + tăng cường dim/khung nền 1D | [OPENSTROKE58_LINE](docs/OPENSTROKE58_LINE.md) |
-| **`openstroke58-poly`** *(khuyến nghị HVAC, bí danh `openstroke-poly`)* | `openstroke57-poly` + cân bằng gradient thân–refiner theo cửa sổ & khử nhiễu biên độ rộng + tách kênh cùng/chéo kiểu nét + ngữ cảnh mẫu CAD lặp trong refiner | [OPENSTROKE58_POLY](docs/OPENSTROKE58_POLY.md) |
+| **`openstroke59-poly`** *(mới, chờ huấn luyện GPU, bí danh `openstroke-poly`)* | `openstroke58-poly` + tách chuỗi nét đứt thẳng hàng khỏi mẫu lưới lặp (`tpl_dash_proj`) + lan truyền hạt giống toàn chuỗi nét đứt tức thì trong refiner (`v59_step`, chống giới hạn bước cục bộ) + tăng cường dữ liệu nét đứt & vi-nét đứt cân bằng nền (`dash_aug`) | [OPENSTROKE59_POLY](docs/OPENSTROKE59_POLY.md) |
+| **`openstroke58-poly`** *(mốc HVAC đang dùng)* | `openstroke57-poly` + cân bằng gradient thân–refiner theo cửa sổ & khử nhiễu biên độ rộng + tách kênh cùng/chéo kiểu nét + ngữ cảnh mẫu CAD lặp trong refiner | [OPENSTROKE58_POLY](docs/OPENSTROKE58_POLY.md) |
 | **`openstroke57-poly`** | `openstroke56-poly` + nối lại gradient thân qua belief refiner + nhánh ảnh stride-2 tại đầu mút thật + mở kênh chạm hình kín + ngữ cảnh mẫu CAD lặp đồng dạng | [OPENSTROKE57_POLY](docs/OPENSTROKE57_POLY.md) |
 | `openstroke56-poly` | `openstroke54-poly` + loss đủ cạnh đối tượng (tối ưu cạnh ngắn hay bị sót) | [OPENSTROKE56_POLY](docs/OPENSTROKE56_POLY.md) |
 | `openstroke55-poly` | `openstroke54-poly` + attention theo thứ tự vẽ và gộp chuỗi vẽ cùng kiểu nét trong thân | [OPENSTROKE55_POLY](docs/OPENSTROKE55_POLY.md) |
