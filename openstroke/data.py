@@ -2337,8 +2337,8 @@ def dashize_window(
     w: dict,
     rng: np.random.Generator,
     *,
-    max_added: int = 2800,
-    max_dashes_per_shape: int = 128,
+    max_added: int = 3600,
+    max_dashes_per_shape: int = 160,
 ) -> dict:
     """OpenStroke59-Poly (F309 / H197): explode a subset of straight strokes into CAD dashed / micro-dashed shape chains.
 
@@ -2402,10 +2402,10 @@ def dashize_window(
     ep_a = P[:, 0] - u_vec * half_step[:, None]
     ep_b = P[:, -1] + u_vec * half_step[:, None]
 
-    # Sample dash regime: 55% standard CAD dash, 45% micro-dash (0.30-1.40 pt like LTSCALE-small PDFs)
-    is_micro = bool(rng.random() < 0.45)
+    # Sample dash regime: 45% standard CAD dash, 55% micro-dash (0.28-1.35 pt like LTSCALE-small PDFs)
+    is_micro = bool(rng.random() < 0.55)
     if is_micro:
-        dash_len = float(np.exp(rng.uniform(np.log(0.30), np.log(1.40))))
+        dash_len = float(np.exp(rng.uniform(np.log(0.28), np.log(1.35))))
         gap_len = float(dash_len * rng.uniform(0.35, 0.75))
     else:
         dash_len = float(np.exp(rng.uniform(np.log(1.80), np.log(8.50))))
@@ -2559,16 +2559,24 @@ def dashize_window(
     new_x[:, _I["closed_ends"]] = 0.0
     new_x[:, _I["close_path"]] = 0.0
     new_x[:, _I["dashed"]] = 0.0
+    keep_orig = np.ones(n_orig, dtype=bool)
+    keep_orig[rep_idx] = False
+    kept_x = x[keep_orig].copy() if boost_micro_w else x[keep_orig]
     if boost_micro_w:
-        # Keep existing thicker pens, lift hairline micro-dashes so image branch sees solid wall like NOXH1
-        new_x[:, LOG_WIDTH] = np.maximum(new_x[:, LOG_WIDTH], np.float32(micro_w_log))
+        # F314 fix: lift LOG_WIDTH across the ENTIRE original visual style group (both exploded dashes AND
+        # untouched same-style solid elbows/fittings!) BEFORE restyle_robust so they keep identical LOG_WIDTH
+        # and stay 100% same_l1=True (matching real NOXH1 where 98.8% of micro-dash <-> elbow links are same_l1).
+        orig_sid = style_ids(x)
+        boost_sids = np.unique(orig_sid[rep_idx])
+        boost_kept = np.isin(orig_sid[keep_orig], boost_sids)
+        w_floor = np.float32(micro_w_log)
+        new_x[:, LOG_WIDTH] = np.maximum(new_x[:, LOG_WIDTH], w_floor)
+        kept_x[boost_kept, LOG_WIDTH] = np.maximum(kept_x[boost_kept, LOG_WIDTH], w_floor)
     # Monotonic tiny seqno_rank progression along each exploded chain (realistic CAD draw-order)
     child_off = np.concatenate([np.arange(c, dtype=np.float64) for c in counts])
     new_x[:, _I["seqno_rank"]] = np.clip(new_x[:, _I["seqno_rank"]].astype(np.float64) + child_off * 1e-5, 0.0, 1.0).astype(x.dtype)
 
     # Assemble updated window (drop replaced solid parents, append exploded dash children)
-    keep_orig = np.ones(n_orig, dtype=bool)
-    keep_orig[rep_idx] = False
     base_pos = int(w["pos"].max()) + 1 if n_orig else 0
     new_pos = base_pos + np.arange(tot_new, dtype=w["pos"].dtype)
     new_len = sl.astype(w["length"].dtype)
@@ -2587,7 +2595,7 @@ def dashize_window(
     new_st = out["style"][len(out["style"]) - tot_new :] if "style" in out else None
     _fill_nb_features_fast(new_x, out, new_xy, new_layer, new_st)
 
-    out["x"] = np.concatenate([x[keep_orig], new_x], axis=0)
+    out["x"] = np.concatenate([kept_x, new_x], axis=0)
     # Refresh style_shape_share & style_len_share so non-restyled windows also have zero shortcut drift
     s_all = style_ids(out["x"])
     ns_all = int(s_all.max()) + 1

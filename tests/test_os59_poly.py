@@ -400,7 +400,7 @@ def test_training_sanity_param_budget_cli_and_trainer_wiring():
 
     args_alias = ap.parse_args(["--model", "openstroke-poly", "--data", "dummy"])
     finalize(args_alias)
-    assert args_alias.poly_v59 is True and abs(float(args_alias.dash_aug) - 0.35) < 1e-6
+    assert args_alias.poly_v59 is True and args_alias.poly_v60 is True and abs(float(args_alias.dash_aug) - 0.45) < 1e-6
 
     # 4. CPU multi-step training sanity check: gradients flow into both tpl_dash_proj & v59_step
     torch.manual_seed(3)

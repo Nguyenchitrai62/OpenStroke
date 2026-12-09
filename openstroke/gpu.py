@@ -621,7 +621,7 @@ def compile_os48_49(model, device, mode: str | bool | None = None, *, train: boo
     arch = canonical_arch(cfg.get("arch") or "")
     if arch not in (
         "openstroke48", "openstroke49",
-        *(f"openstroke{n}-poly" for n in range(51, 60)),
+        *(f"openstroke{n}-poly" for n in range(51, 61)),
         "openstroke58-line",
         "openstroke59-line",
         "openstroke60-line",

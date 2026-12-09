@@ -39,7 +39,7 @@ def param_groups(model, weight_decay, slow_image=True):
             continue
         nd = p.ndim < 2 or "norm" in n or n.endswith(".bias")
         slow = slow_image and n.startswith("img.") and not n.startswith(("img.proj", "img.stroke_context.", "img.cad_stem.", "img.cad_hi."))
-        fast = n.startswith(("img.proj_true_ep_", "img.cad_hi.", "img.proj_hi_", "l1_ep_blk.", "l1_aff.", "belief_refiner.", "draw_ctx.", "tpl_ctx.", "tpl_dash_proj.")) or ".geo_l1_" in n   # OpenStroke51-58-Poly / OpenStroke58-59-Line
+        fast = n.startswith(("img.proj_true_ep_", "img.cad_hi.", "img.proj_hi_", "l1_ep_blk.", "l1_aff.", "belief_refiner.", "draw_ctx.", "tpl_ctx.", "tpl_dash_proj.", "tpl_trunk_gate.")) or ".geo_l1_" in n   # OpenStroke51-60-Poly / OpenStroke58-60-Line
         lr_scale = 0.1 if slow else (2.0 if fast else 1.0)
         groups.setdefault((nd, lr_scale), []).append(p)
     return [{"params": ps, "weight_decay": 0.0 if nd else weight_decay, "lr_scale": lr_scale}
@@ -1179,11 +1179,11 @@ class Trainer:
                          "poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate",
                          "exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete",
                          "grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57",
-                         "bal_grad_v58", "split_chan_v58", "tpl_belief_v58", "poly_v59",
+                         "bal_grad_v58", "split_chan_v58", "tpl_belief_v58", "poly_v59", "poly_v60",
                          "line_refiner_v58", "hier_line_loss", "line_v59", "line_v60"):
                 if getattr(c, ok48, False) and not cfg.get(ok48):
                     extra[ok48] = True
-            if any(getattr(c, k51, False) for k51 in ("exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete", "grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57", "bal_grad_v58", "split_chan_v58", "tpl_belief_v58", "poly_v59", "line_refiner_v58", "hier_line_loss", "line_v59", "line_v60")):
+            if any(getattr(c, k51, False) for k51 in ("exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete", "grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57", "bal_grad_v58", "split_chan_v58", "tpl_belief_v58", "poly_v59", "poly_v60", "line_refiner_v58", "hier_line_loss", "line_v59", "line_v60")):
                 for k49 in ("poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate"):
                     if cfg.get(k49) and not getattr(c, k49, False):
                         extra[k49] = False
@@ -1294,6 +1294,7 @@ class Trainer:
                       split_chan_v58=bool(getattr(c, "split_chan_v58", False)),
                       tpl_belief_v58=bool(getattr(c, "tpl_belief_v58", False)),
                       poly_v59=bool(getattr(c, "poly_v59", False)),
+                      poly_v60=bool(getattr(c, "poly_v60", False)),
                       line_refiner_v58=bool(getattr(c, "line_refiner_v58", False)),
                       hier_line_loss=bool(getattr(c, "hier_line_loss", False)),
                       line_v59=bool(getattr(c, "line_v59", False)),
@@ -1526,6 +1527,7 @@ class Trainer:
         use_hier_line = bool(mae_ratio <= 0 and getattr(model, "hier_line_loss", False))
         use_line_v59 = bool(mae_ratio <= 0 and getattr(model, "line_v59", False))
         use_line_v60 = bool(mae_ratio <= 0 and getattr(model, "line_v60", False))
+        use_poly_v60 = bool(mae_ratio <= 0 and getattr(model, "poly_v60", False))
         if use_hier_line:
             if use_line_v59:
                 from ..models.openstroke59_line import hierarchical_line_loss_v59 as hierarchical_line_loss
@@ -1567,7 +1569,7 @@ class Trainer:
         page_gate_w = 0.15 if (mae_ratio <= 0 and bool(getattr(model, "page_gate", False))) else 0.0
         fg_bnd_w = 0.15 if (mae_ratio <= 0 and bool(getattr(model, "cc_v49", False))) else 0.0
         stage1_w = 0.35 if (mae_ratio <= 0 and bool(getattr(model, "l1_belief_v51", False))) else 0.0
-        l1_aff_w = (0.25 if use_line_v60 else 0.15) if (mae_ratio <= 0 and bool(getattr(model, "l1_belief_v51", False))) else 0.0
+        l1_aff_w = (0.25 if use_line_v60 else (0.20 if use_poly_v60 else 0.15)) if (mae_ratio <= 0 and bool(getattr(model, "l1_belief_v51", False))) else 0.0
         if page_gate_w > 0:
             cols = cols + ["pg"]
         if fg_bnd_w > 0:
@@ -1583,7 +1585,14 @@ class Trainer:
         if mae_ratio <= 0 and bool(getattr(model, "obj_complete", False)):   # OpenStroke56 (F296) / OpenStroke57 (F301) / OpenStroke58 (F302)
             from ..models.openstroke56 import OBJ_COMPLETE_TAU, OBJ_COMPLETE_W, object_completeness_loss
 
-            if bool(getattr(model, "poly_v59", False)):
+            if use_poly_v60:
+                from ..models.openstroke60_poly import (
+                    OBJ_COMPLETE_V60_POLY_FINAL_W,
+                    OBJ_COMPLETE_V60_POLY_S1_W,
+                    OBJ_COMPLETE_V60_POLY_TAU,
+                )
+                oc_final_w, oc_s1_w, oc_tau = OBJ_COMPLETE_V60_POLY_FINAL_W, OBJ_COMPLETE_V60_POLY_S1_W, OBJ_COMPLETE_V60_POLY_TAU
+            elif bool(getattr(model, "poly_v59", False)):
                 from ..models.openstroke59_poly import (
                     OBJ_COMPLETE_V59_POLY_FINAL_W,
                     OBJ_COMPLETE_V59_POLY_S1_W,
@@ -1835,6 +1844,8 @@ class Trainer:
                     if l1_aff_w > 0:
                         if use_line_v60:
                             from ..models.openstroke60_line import l1_affinity_loss_v60 as l1_affinity_loss
+                        elif use_poly_v60:
+                            from ..models.openstroke60_poly import l1_affinity_loss_v60_poly as l1_affinity_loss
                         else:
                             from ..models.openstroke51 import l1_affinity_loss
 
