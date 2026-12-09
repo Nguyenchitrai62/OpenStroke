@@ -29,7 +29,7 @@ MODULES = {"geometry": "_geometry", "labels": "_labels", "build": "_attributes",
            "hvac_cycles": "_cycles", "hvac_faces": "_faces"}
 #: what the module calls
 ENTRY = {
-    "geometry": ["page_segments", "PageSegments"],
+    "geometry": ["page_segments", "PageSegments", "canonicalize_shapes"],
     "build": ["shape_attributes"],
     "hvac_faces": ["detect_inner_mieng_gio", "faces_first_hybrid", "hybrid_group_objects", "segment_objects",
                    "load_classifier"],
@@ -154,8 +154,8 @@ def export(out: Path) -> dict[str, str]:
                     "from ._attributes import shape_attributes\n"
                     "from ._faces import (detect_inner_mieng_gio, faces_first_hybrid, hybrid_group_objects, "
                     "load_classifier, segment_objects)\n"
-                    "from ._geometry import PageSegments, page_segments\n\n"
-                    '__all__ = ["PageSegments", "detect_inner_mieng_gio", "faces_first_hybrid", "hybrid_group_objects", '
+                    "from ._geometry import PageSegments, canonicalize_shapes, page_segments\n\n"
+                    '__all__ = ["PageSegments", "canonicalize_shapes", "detect_inner_mieng_gio", "faces_first_hybrid", "hybrid_group_objects", '
                     '"load_classifier", "page_segments", "segment_objects", "shape_attributes"]\n', encoding="utf-8")
     from openstroke import __version__
 
