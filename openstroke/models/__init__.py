@@ -373,6 +373,8 @@ def load_weights(model: nn.Module, state: dict, new_heads: bool = False) -> None
     ``kind`` 8->16), changing dynamic output head classes (``head.3.*``), and transferring the unified backbone
     across systems with different optional auxiliary heads (e.g. HVAC ``group_head``/``edge_mlp`` -> multi-class FIRE)."""
 
+    if any("._orig_mod." in k or k.startswith("_orig_mod.") for k in state):
+        state = {k.replace("._orig_mod.", ".").removeprefix("_orig_mod."): v for k, v in state.items()}
     if isinstance(model, OpenStroke1Batch) and not any(k.startswith("net.") for k in state):
         model.net.load_state_dict(state)
         return

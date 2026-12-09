@@ -1628,7 +1628,7 @@ class Trainer:
                     and getattr(model, "_openstroke_plan", None) is None
                     and not getattr(model, "_openstroke_compiled", False)
                 ):
-                    from ..gpu import compile_os48_49, plan_for
+                    from ..gpu import COMPILE_ENV, benchmark_compile_os48_49, plan_for
                     from ..models.image_branch import set_image_channels_last
 
                     cpu_rng = torch.random.get_rng_state()
@@ -1650,10 +1650,47 @@ class Trainer:
                     amp = bool(amp_dtype is not None)
                     set_image_channels_last(ema.module, tr_plan.channels_last)
                     scaler = torch.amp.GradScaler("cuda", enabled=amp and amp_dtype == torch.float16)
-                    compile_os48_49(model, device, train=True)
+                    explicit_args = getattr(c, "_explicit", None) or ()
+                    env_compile = os.environ.get(COMPILE_ENV, "").strip()
+                    if "compile" in explicit_args:
+                        compile_mode = getattr(c, "compile", "auto")
+                    elif env_compile:
+                        compile_mode = env_compile
+                    else:
+                        compile_mode = getattr(c, "compile", "auto")
+                    if str(compile_mode).strip().lower() == "auto" and ((c.epochs - start_epoch) < 3 or c.steps < 20):
+                        compile_mode = "off"
+
+                    def _bench_compile_step():
+                        model.zero_grad(set_to_none=True)
+                        with torch.autocast(device_type=device.type, dtype=amp_dtype, enabled=amp):
+                            z_t = model(b)
+                        z_t.float().sum().backward()
+                        model.zero_grad(set_to_none=True)
+                        return z_t.detach()
+
+                    benchmark_compile_os48_49(
+                        model,
+                        device,
+                        _bench_compile_step,
+                        mode=compile_mode,
+                        train=True,
+                        say=self.say,
+                    )
                     opt.zero_grad(set_to_none=True)
-                with torch.autocast(device_type=device.type, dtype=amp_dtype, enabled=amp):
-                    logits = model(b)
+                try:
+                    with torch.autocast(device_type=device.type, dtype=amp_dtype, enabled=amp):
+                        logits = model(b)
+                except Exception as exc:  # noqa: BLE001
+                    from ..gpu import _is_compile_error, uncompile_os48_49
+
+                    if getattr(model, "_openstroke_compiled", False) and _is_compile_error(exc):
+                        uncompile_os48_49(model)
+                        self.say(f"WARNING: torch.compile runtime error ({type(exc).__name__}: {exc}) -> fallback eager")
+                        with torch.autocast(device_type=device.type, dtype=amp_dtype, enabled=amp):
+                            logits = model(b)
+                    else:
+                        raise
                 if mae_ratio > 0:
                     err = ((logits.float() - model.target_features(b)) ** 2).mean(-1)
                     total = err[b["mae"]].mean()
@@ -1761,7 +1798,18 @@ class Trainer:
                 cycle_finite_t = cycle_finite_t & torch.isfinite(total.detach())
                 cycle_count += 1
                 loss_scaled = total / float(accum) if accum > 1 else total
-                scaler.scale(loss_scaled).backward()
+                try:
+                    scaler.scale(loss_scaled).backward()
+                except Exception as exc:  # noqa: BLE001
+                    from ..gpu import _is_compile_error, uncompile_os48_49
+
+                    if getattr(model, "_openstroke_compiled", False) and _is_compile_error(exc):
+                        uncompile_os48_49(model)
+                        self.say(f"WARNING: torch.compile backward error ({type(exc).__name__}: {exc}) -> fallback eager")
+                        opt.zero_grad(set_to_none=True)
+                        cycle_finite_t = torch.zeros((), device=device, dtype=torch.bool)
+                    else:
+                        raise
                 for k, v in parts.items():
                     vd = v.detach().float()
                     cycle_parts[k] = vd if k not in cycle_parts else (cycle_parts[k] + vd)
@@ -1991,9 +2039,11 @@ class Trainer:
                         best, best_epoch = fitness, epoch
                         torch.save(checkpoint, out / "best.pt")
                         self.log(f"best.pt <- epoch {epoch + 1} (val F2 {bst['f2']:.4f} @ {bst['threshold']:.2f}, fitness {best:.4f})")
+            from ..gpu import clean_state_dict
+
             epochs_trained = epoch + 1
             rng = {"rng": torch.get_rng_state(), "cuda_rng": torch.cuda.get_rng_state(device) if device.type == "cuda" else None} if fixed_schedule else {}
-            torch.save({"model": model.state_dict(), "ema": ema.state_dict(), "opt": opt.state_dict(), "scaler": scaler.state_dict(), **rng, "epoch": epoch,
+            torch.save({"model": clean_state_dict(model), "ema": ema.state_dict(), "opt": opt.state_dict(), "scaler": scaler.state_dict(), **rng, "epoch": epoch,
                         "iter": it, "best": best, "best_epoch": best_epoch, "config": model.config, "args": vars(c)}, last)
             history.append(rec)
             append_results(out, rec)

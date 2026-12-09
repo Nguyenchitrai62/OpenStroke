@@ -521,18 +521,71 @@ def cpu_bf16_ok() -> bool:
         return False
 
 
-def compile_os48_49(model, device, mode: str | None = None, *, train: bool = False) -> bool:
-    """Selectively ``torch.compile`` hot fixed/clean-graph submodules of OpenStroke48/49 on sm_70+ GPUs."""
-    import torch
+def clean_state_dict(model) -> dict:
+    """Return ``model.state_dict()`` with any ``torch.compile`` ``_orig_mod.`` prefixes stripped."""
+    return {k.replace("._orig_mod.", ".").removeprefix("_orig_mod."): v for k, v in model.state_dict().items()}
 
+
+def _is_compile_error(exc: BaseException) -> bool:
+    """Return True if ``exc`` looks like a TorchDynamo / TorchInductor / Triton compile/runtime failure."""
+    mod = f"{type(exc).__module__}.{type(exc).__name__}".lower()
+    if any(tok in mod for tok in ("dynamo", "inductor", "triton", "backendcompilerfailed", "torchruntimeerror")):
+        return True
+    msg = str(exc).lower()
+    return any(tok in msg for tok in ("torch._dynamo", "torch._inductor", "triton", "backendcompilerfailed", "inductorerror"))
+
+
+def uncompile_os48_49(model) -> bool:
+    """Unwrap submodules compiled by ``compile_os48_49`` back to their eager ``_orig_mod`` instances."""
+    restored = False
+    img = getattr(model, "img", None)
+    if img is not None:
+        for nm in ("stem", "layer2", "layer3", "layer4", "cad_stem", "cad_hi", "smooth"):
+            sub = getattr(img, nm, None)
+            if sub is not None and hasattr(sub, "_orig_mod"):
+                setattr(img, nm, sub._orig_mod)
+                restored = True
+    embed = getattr(model, "embed", None)
+    if embed is not None and hasattr(embed, "_orig_mod"):
+        model.embed = embed._orig_mod
+        restored = True
+    for attr in ("enc", "dec"):
+        stages = getattr(model, attr, None)
+        if stages is None:
+            continue
+        for stage in stages:
+            for idx, blk in enumerate(stage):
+                if hasattr(blk, "_orig_mod"):
+                    stage[idx] = blk._orig_mod
+                    restored = True
+    model._openstroke_compiled = False
+    return restored
+
+
+def _resolve_compile_mode(mode: str | bool | None) -> tuple[str | None, bool]:
+    """Resolve ``(compile_mode_or_None, is_auto)`` from CLI/env setting."""
     if mode is None:
         mode = os.environ.get(COMPILE_ENV, "")
     if isinstance(mode, bool):
-        mode_s = "default" if mode else None
-    else:
-        v = str(mode).strip().lower()
-        mode_s = None if v in ("", "0", "false", "no", "off", "none") else ("default" if v in ("1", "true", "yes", "on") else v)
+        return ("default", False) if mode else (None, False)
+    v = str(mode).strip().lower()
+    if v in ("", "0", "false", "no", "off", "none"):
+        return None, False
+    if v == "auto":
+        return "default", True
+    if v in ("1", "true", "yes", "on"):
+        return "default", False
+    return v, False
+
+
+def compile_os48_49(model, device, mode: str | bool | None = None, *, train: bool = False) -> bool:
+    """Selectively ``torch.compile`` hot fixed/clean-graph submodules of OpenStroke48+ on sm_70+ GPUs."""
+    import torch
+
+    mode_s, is_auto = _resolve_compile_mode(mode)
     if mode_s is None or not hasattr(torch, "compile"):
+        return False
+    if is_auto and os.name != "posix":
         return False
     dev = torch.device(device)
     if dev.type != "cuda":
@@ -573,5 +626,112 @@ def compile_os48_49(model, device, mode: str | None = None, *, train: bool = Fal
         model._openstroke_compiled = True
         return True
     except Exception as exc:  # noqa: BLE001
+        uncompile_os48_49(model)
         warnings.warn(f"compile_os48_49={mode_s!r} failed ({type(exc).__name__}: {exc}); running eager", stacklevel=2)
         return False
+
+
+def benchmark_compile_os48_49(
+    model,
+    device,
+    bench_fn,
+    mode: str | bool | None = "auto",
+    *,
+    train: bool = True,
+    min_speedup: float = 1.03,
+    say=print,
+) -> bool:
+    """Enable ``compile_os48_49`` with automatic warmup error-fallback and (in ``auto`` mode) eager-vs-compiled check.
+
+    Saves and restores RNG + BatchNorm running stats so benchmarking has zero side effects on training.
+    Falls back cleanly to eager (unwrapping every ``_orig_mod``) if compilation raises any exception (including
+    Triton/Inductor/OOM errors) or if ``auto`` mode measures less than ``min_speedup`` over eager.
+    """
+    import torch
+
+    mode_s, is_auto = _resolve_compile_mode(mode)
+    if mode_s is None or not hasattr(torch, "compile"):
+        return False
+    if is_auto and os.name != "posix":
+        return False
+    dev = torch.device(device)
+    if dev.type != "cuda":
+        return False
+    info = gpu_info(dev)
+    if info is None or not info.compile_ok:
+        return False
+
+    def _sync() -> None:
+        if dev.type == "cuda":
+            torch.cuda.synchronize(dev)
+
+    def _time_steps(n_steps: int = 2) -> float:
+        ts = []
+        for _ in range(n_steps):
+            _sync()
+            t0 = time.perf_counter()
+            bench_fn()
+            _sync()
+            ts.append(time.perf_counter() - t0)
+        ts.sort()
+        return ts[len(ts) // 2]
+
+    cpu_rng = torch.random.get_rng_state()
+    gpu_rng = torch.cuda.get_rng_state(dev) if dev.type == "cuda" else None
+    bn_state = [
+        (
+            m,
+            m.running_mean.clone() if m.running_mean is not None else None,
+            m.running_var.clone() if m.running_var is not None else None,
+            m.num_batches_tracked.clone() if m.num_batches_tracked is not None else None,
+        )
+        for m in model.modules()
+        if isinstance(m, torch.nn.modules.batchnorm._BatchNorm)
+    ]
+    try:
+        t_eager = None
+        if is_auto:
+            bench_fn()
+            t_eager = _time_steps(2)
+        if not compile_os48_49(model, dev, mode=mode_s, train=train):
+            return False
+        t_c0 = time.perf_counter()
+        bench_fn()   # triggers Inductor compilation + verifies forward/backward work end-to-end
+        _sync()
+        warmup_s = time.perf_counter() - t_c0
+        if is_auto and t_eager is not None:
+            t_comp = _time_steps(2)
+            speedup = t_eager / max(t_comp, 1e-9)
+            if speedup < float(min_speedup):
+                uncompile_os48_49(model)
+                say(
+                    f"torch.compile({mode_s}): no gain ({speedup:.2f}x; eager {t_eager:.3f}s vs "
+                    f"compiled {t_comp:.3f}s/step, warmup {warmup_s:.1f}s) -> fallback eager"
+                )
+                return False
+            say(
+                f"torch.compile({mode_s}): {speedup:.2f}x faster (eager {t_eager:.3f}s -> "
+                f"compiled {t_comp:.3f}s/step, warmup {warmup_s:.1f}s), enabled"
+            )
+            return True
+        say(f"torch.compile({mode_s}): enabled (warmup {warmup_s:.1f}s)")
+        return True
+    except Exception as exc:  # noqa: BLE001
+        uncompile_os48_49(model)
+        model.zero_grad(set_to_none=True)
+        if dev.type == "cuda":
+            torch.cuda.empty_cache()
+        say(f"torch.compile({mode_s}) failed ({type(exc).__name__}: {exc}) -> fallback eager")
+        return False
+    finally:
+        model.zero_grad(set_to_none=True)
+        for m, rm, rv, nb in bn_state:
+            if rm is not None and m.running_mean is not None:
+                m.running_mean.copy_(rm)
+            if rv is not None and m.running_var is not None:
+                m.running_var.copy_(rv)
+            if nb is not None and m.num_batches_tracked is not None:
+                m.num_batches_tracked.copy_(nb)
+        torch.random.set_rng_state(cpu_rng)
+        if gpu_rng is not None:
+            torch.cuda.set_rng_state(gpu_rng, dev)

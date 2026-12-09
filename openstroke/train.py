@@ -343,6 +343,8 @@ def add_args(ap) -> None:
     a("--val-every", type=int, default=1)
     a("--tta", default="true", help="final validation of best.pt with the 8 flips / quarter turns")
     a("--amp", default="true")
+    a("--compile", default="auto",
+      help="torch.compile hot submodules on CUDA sm_70+: 'auto' (default: benchmark vs eager on Linux CUDA runs >= 3 epochs and fallback if slower/failing), 'default'/'reduce-overhead'/'max-autotune', or 'off'")
     a("--workers", type=int, default=8)
     a("--gpu-batch", default="false",
       help="build batches on the GPU (true / false / auto). Off by default: on G4 it was slower (LEDGER F28)")
@@ -1042,7 +1044,7 @@ def main_train(args) -> int:
         # every option of the run being resumed (an option newer than the run keeps its default = old behaviour);
         # only how this session runs it may change
         for k, v in prev.items():
-            if k not in ("resume", "parallel", "child", "workers", "device", "out", "exist_ok", "val_batch", "grad_accum"):
+            if k not in ("resume", "parallel", "child", "workers", "device", "out", "exist_ok", "val_batch", "grad_accum", "compile"):
                 setattr(args, k, v)
         args.region_recoverable = prev.get("region_recoverable", False)
         if "ribbon_canon" not in prev:   # F279: runs older than the setting read pages as their architecture did
