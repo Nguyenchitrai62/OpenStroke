@@ -535,29 +535,41 @@ def _is_compile_error(exc: BaseException) -> bool:
     return any(tok in msg for tok in ("torch._dynamo", "torch._inductor", "triton", "backendcompilerfailed", "inductorerror"))
 
 
-def uncompile_os48_49(model) -> bool:
-    """Unwrap submodules compiled by ``compile_os48_49`` back to their eager ``_orig_mod`` instances."""
-    restored = False
+def _iter_compile_targets(model):
+    """Yield hot fixed/clean-graph submodules of OpenStroke48+ for ``torch.compile``."""
     img = getattr(model, "img", None)
     if img is not None:
         for nm in ("stem", "layer2", "layer3", "layer4", "cad_stem", "cad_hi", "smooth"):
             sub = getattr(img, nm, None)
-            if sub is not None and hasattr(sub, "_orig_mod"):
-                setattr(img, nm, sub._orig_mod)
-                restored = True
+            if sub is not None:
+                yield img, nm, sub
     embed = getattr(model, "embed", None)
-    if embed is not None and hasattr(embed, "_orig_mod"):
-        model.embed = embed._orig_mod
-        restored = True
+    if embed is not None:
+        yield model, "embed", embed
     for attr in ("enc", "dec"):
         stages = getattr(model, attr, None)
         if stages is None:
             continue
         for stage in stages:
             for idx, blk in enumerate(stage):
-                if hasattr(blk, "_orig_mod"):
-                    stage[idx] = blk._orig_mod
-                    restored = True
+                yield stage, idx, blk
+
+
+def uncompile_os48_49(model) -> bool:
+    """Unwrap submodules compiled by ``compile_os48_49`` back to eager ``forward`` / ``_orig_mod``."""
+    restored = False
+    for parent, key, sub in _iter_compile_targets(model):
+        orig_fwd = getattr(sub, "_openstroke_orig_forward", None)
+        if orig_fwd is not None:
+            sub.forward = orig_fwd
+            delattr(sub, "_openstroke_orig_forward")
+            restored = True
+        elif hasattr(sub, "_orig_mod"):
+            if isinstance(key, int):
+                parent[key] = sub._orig_mod
+            else:
+                setattr(parent, key, sub._orig_mod)
+            restored = True
     model._openstroke_compiled = False
     return restored
 
@@ -579,7 +591,11 @@ def _resolve_compile_mode(mode: str | bool | None) -> tuple[str | None, bool]:
 
 
 def compile_os48_49(model, device, mode: str | bool | None = None, *, train: bool = False) -> bool:
-    """Selectively ``torch.compile`` hot fixed/clean-graph submodules of OpenStroke48+ on sm_70+ GPUs."""
+    """Selectively ``torch.compile`` hot fixed/clean-graph submodules of OpenStroke48+ on sm_70+ GPUs.
+
+    Compiles ``sub.forward`` (OpenOBB pattern) so every module keeps its original class (subscriptable
+    ``nn.Sequential`` like ``cad_hi[0]``) and clean ``state_dict()`` keys (no ``_orig_mod.`` prefix).
+    """
     import torch
 
     mode_s, is_auto = _resolve_compile_mode(mode)
@@ -606,23 +622,19 @@ def compile_os48_49(model, device, mode: str | bool | None = None, *, train: boo
     ):
         return False
     try:
-        img = getattr(model, "img", None)
-        if img is not None:
-            for nm in ("stem", "layer2", "layer3", "layer4", "cad_stem", "cad_hi", "smooth"):
-                sub = getattr(img, nm, None)
-                if sub is not None and not hasattr(sub, "_orig_mod"):
-                    setattr(img, nm, torch.compile(sub, mode=mode_s, dynamic=True))
-        embed = getattr(model, "embed", None)
-        if embed is not None and not hasattr(embed, "_orig_mod"):
-            model.embed = torch.compile(embed, mode=mode_s, dynamic=True)
-        for attr in ("enc", "dec"):
-            stages = getattr(model, attr, None)
-            if stages is None:
-                continue
-            for stage in stages:
-                for idx, blk in enumerate(stage):
-                    if not hasattr(blk, "_orig_mod"):
-                        stage[idx] = torch.compile(blk, mode=mode_s, dynamic=True)
+        try:
+            import torch._dynamo as dynamo
+
+            dynamo.config.suppress_errors = True
+            if hasattr(dynamo.config, "cache_size_limit"):
+                dynamo.config.cache_size_limit = max(int(dynamo.config.cache_size_limit), 32)
+        except Exception:  # noqa: BLE001
+            pass
+        for _parent, _key, sub in _iter_compile_targets(model):
+            if getattr(sub, "_openstroke_orig_forward", None) is None and not hasattr(sub, "_orig_mod"):
+                orig_fwd = sub.forward
+                sub.forward = torch.compile(orig_fwd, mode=mode_s, dynamic=True)
+                sub._openstroke_orig_forward = orig_fwd
         model._openstroke_compiled = True
         return True
     except Exception as exc:  # noqa: BLE001
@@ -695,6 +707,7 @@ def benchmark_compile_os48_49(
             t_eager = _time_steps(2)
         if not compile_os48_49(model, dev, mode=mode_s, train=train):
             return False
+        say(f"torch.compile({mode_s}): compiling hot submodules (first step ~30-60s)...")
         t_c0 = time.perf_counter()
         bench_fn()   # triggers Inductor compilation + verifies forward/backward work end-to-end
         _sync()

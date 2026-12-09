@@ -432,7 +432,7 @@ class ImageBranchV49(ImageBranchV48):
                 hi_in = torch.cat([ink, w_map, f_map], dim=1)
             else:
                 hi_in = ink
-            hi_in = hi_in.to(self.cad_hi[0].weight.dtype)
+            hi_in = hi_in.to(getattr(self.cad_hi, "_orig_mod", self.cad_hi)[0].weight.dtype)
             if use_cl:
                 hi_in = hi_in.contiguous(memory_format=torch.channels_last)
             hi_map = self.cad_hi(hi_in).float()  # (B, 32, S/2, S/2)

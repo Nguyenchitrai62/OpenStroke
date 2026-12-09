@@ -175,3 +175,59 @@ def test_cli_defaults_compile_auto_and_workers_8():
     ns2 = ap.parse_args(["--compile", "off", "--workers", "4"])
     assert ns2.compile == "off"
     assert ns2.workers == 4
+
+
+@pytest.mark.parametrize("arch_name", ["openstroke59-poly", "openstroke60-line"])
+def test_real_os59_os60_compiled_forward_backward_and_uncompile(arch_name):
+    """End-to-end Dynamo + AOTAutograd forward/backward/EMA check on real OpenStroke59-Poly & OpenStroke60-Line.
+
+    Catches submodule subscript bugs (e.g. ``cad_hi[0]``), ``_orig_mod.`` state_dict pollution, and uncompile identity.
+    """
+    from openstroke.data import collate, window
+    from openstroke.features import N_FEATURES
+    from openstroke.gpu import _iter_compile_targets
+    from openstroke.models import build
+    from test_os57 import SMALL, _make_closed_and_template_page
+
+    page = _make_closed_and_template_page(stem=f"comp_{arch_name}")
+    cfg = dict(SMALL)
+    cfg["stroke_classes"] = 3 if "line" in arch_name else 1
+    if "line" in arch_name:
+        cfg["edge_head"] = False
+        cfg["edge_pairs"] = False
+        cfg["group_head"] = False
+    model = build(arch_name, N_FEATURES, **cfg)
+    ema = ModelEMA(model, decay=0.9, warmups=1)
+    opt = torch.optim.AdamW(model.parameters(), lr=1e-4)
+
+    w = window(page, 0, 256)
+    b = collate([w], topo_mode="uni")
+    if "line" in arch_name:
+        b["label"] = (b["label"] > 0).long()
+
+    # Compile using the exact same _iter_compile_targets + sub.forward pattern (aot_eager runs Dynamo + AOTAutograd on CPU)
+    n_compiled = 0
+    for _parent, _key, sub in _iter_compile_targets(model):
+        orig_fwd = sub.forward
+        sub.forward = torch.compile(orig_fwd, backend="aot_eager", dynamic=True)
+        sub._openstroke_orig_forward = orig_fwd
+        n_compiled += 1
+    model._openstroke_compiled = True
+    assert n_compiled >= 10
+    assert not any("_orig_mod" in k for k in model.state_dict())
+
+    model.train()
+    z = model(b)
+    assert torch.isfinite(z).all()
+    loss = z.float().pow(2).mean()
+    loss.backward()
+    opt.step()
+    ema.update(model)
+    opt.zero_grad(set_to_none=True)
+
+    # Uncompile restores every original forward and runs clean eager step
+    assert uncompile_os48_49(model) is True
+    assert model._openstroke_compiled is False
+    z2 = model(b)
+    assert torch.isfinite(z2).all()
+

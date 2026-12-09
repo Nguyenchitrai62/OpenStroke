@@ -146,10 +146,16 @@ def fuse_image_branch(model: nn.Module, channels_last: bool = False) -> nn.Modul
         return model
     if not getattr(img, "_fused", False) and img.backbone_name != "hgnetv2_b5":
         # Stem: [conv1, bn1, relu, maxpool, layer1]
-        if isinstance(img.stem[0], nn.Conv2d) and isinstance(img.stem[1], FrozenBatchNorm2d):
-            img.stem[0] = fuse_conv_frozen_bn(img.stem[0], img.stem[1])
-            img.stem[1] = nn.Identity()
-        for stage in (img.stem[4], img.layer2, img.layer3, img.layer4):
+        stem = getattr(img.stem, "_orig_mod", img.stem)
+        if isinstance(stem[0], nn.Conv2d) and isinstance(stem[1], FrozenBatchNorm2d):
+            stem[0] = fuse_conv_frozen_bn(stem[0], stem[1])
+            stem[1] = nn.Identity()
+        for stage in (
+            stem[4],
+            getattr(img.layer2, "_orig_mod", img.layer2),
+            getattr(img.layer3, "_orig_mod", img.layer3),
+            getattr(img.layer4, "_orig_mod", img.layer4),
+        ):
             if stage is None:
                 continue
             for blk in stage:
