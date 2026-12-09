@@ -327,7 +327,9 @@ def add_args(ap) -> None:
     # schedule
     a("--epochs", type=int, default=None)
     a("--steps", type=int, default=200, help="optimizer steps per epoch")
-    a("--batch", type=int, default=None, help="windows per step")
+    a("--batch", type=int, default=None, help="windows per step (micro-batch when grad_accum is an explicit int; effective batch when grad_accum=auto)")
+    a("--grad-accum", default="auto",
+      help="gradient accumulation micro-steps per optimizer step: 'auto' (splits batch on GPUs < 48 GiB to keep the same effective batch without OOM) or integer >= 1 (e.g. batch=4 grad_accum=1, or batch=2 grad_accum=2)")
     a("--window", type=int, default=None, help="shapes per window (train and val)")
     a("--val-batch", type=int, default=None)
     a("--lr0", "--lr", dest="lr0", type=float, default=None)
@@ -621,6 +623,17 @@ def finalize(args):
     for k in ("gt_only", "pdf_balance", "hard_pairs", "region_recoverable", "cos_lr", "tta", "amp", "rot90", "layer_pool", "mode_input", "layer_names", "group_context", "layer_head", "layer_head_names", "image_branch", "img_pretrained", "img_lum", "img_fpn", "img_cad", "img_cad_v2", "obj_head", "no_layers", "edge_head", "edge_pairs", "piece_head", "region_head", "continuation", "stroke_context", "group_head", "facing_edges", "graph_topo", "graph_topo_v2", "graph_topo_v3", "graph_topo_fire", "graph_topo_uni", "edge_style", "path_conv", "ep_img", "edge_geo_v2", "edge_evol", "style_global", "topo_diffuse", "poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate", "exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete", "grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57", "bal_grad_v58", "split_chan_v58", "tpl_belief_v58", "poly_v59", "line_refiner_v58", "hier_line_loss", "line_v59", "line_v60", "viewer_clean_iso", "ribbon_canon"):
         setattr(args, k, _bool(getattr(args, k)))
     args.stroke_classes = _parse_stroke_classes(getattr(args, "stroke_classes", "auto"))
+    ga = getattr(args, "grad_accum", "auto")
+    if ga is None or str(ga).strip().lower() in ("", "auto"):
+        args.grad_accum = "auto"
+    else:
+        try:
+            ga_i = int(str(ga).strip())
+        except ValueError as exc:
+            raise ValueError(f"grad_accum must be 'auto' or an integer >= 1, got {ga!r}") from exc
+        if ga_i < 1:
+            raise ValueError(f"grad_accum must be >= 1, got {ga_i}")
+        args.grad_accum = ga_i
     if isinstance(getattr(args, "class_names", None), str):
         cn = [x.strip() for x in args.class_names.split(",") if x.strip()]
         args.class_names = cn or None
@@ -1029,7 +1042,7 @@ def main_train(args) -> int:
         # every option of the run being resumed (an option newer than the run keeps its default = old behaviour);
         # only how this session runs it may change
         for k, v in prev.items():
-            if k not in ("resume", "parallel", "child", "workers", "device", "out", "exist_ok", "val_batch"):
+            if k not in ("resume", "parallel", "child", "workers", "device", "out", "exist_ok", "val_batch", "grad_accum"):
                 setattr(args, k, v)
         args.region_recoverable = prev.get("region_recoverable", False)
         if "ribbon_canon" not in prev:   # F279: runs older than the setting read pages as their architecture did
@@ -1136,7 +1149,7 @@ def main_train(args) -> int:
         say(f"WARNING: {len(dups)} pages with two GT versions skipped (no duplicate_choice): {', '.join(dups)}")
     for w in warn:
         log("WARNING: " + w)
-    say(f"train   epochs={args.epochs} steps={args.steps} batch={args.batch} window={args.window} lr0={args.lr0} "
+    say(f"train   epochs={args.epochs} steps={args.steps} batch={args.batch} grad_accum={getattr(args, 'grad_accum', 'auto')} window={args.window} lr0={args.lr0} "
         f"lrf={args.lrf} {'cos' if args.cos_lr else 'linear'} warmup={args.warmup_epochs}ep wd={args.weight_decay} "
         f"ema={args.ema} clip={args.clip} patience={args.patience} amp={args.amp}"
         + (f" select_by={args.select_by}" if getattr(args, "select_by", "stroke") != "stroke" else ""))

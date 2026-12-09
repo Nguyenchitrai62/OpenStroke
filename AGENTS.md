@@ -1,14 +1,24 @@
 # AGENTS.md: OpenStroke - model phân loại nét vector cho mạng ống MEP
 
-## 0. Quy tắc ưu tiên mới nhất — user 2026-11-11 .. 2026-12-07
+## 0. Quy tắc ưu tiên mới nhất — user 2026-11-11 .. 2026-12-09
 
-### Quy tắc cố định bắt buộc (user chốt 2026-12-07 — không được bỏ qua)
+### Quy tắc cố định bắt buộc (user chốt 2026-12-07 .. 2026-12-09 — không được bỏ qua)
 
 1. **Quy tắc báo cáo độ chính xác & viết README tổng quát (2026-12-07 — tuyệt đối không lặp lại lỗi cũ):**
    - Độ chính xác nét (raw model) chấm trên tập **Val** và **Test (OOD)**; **độ chính xác đối tượng cuối sau hậu kỳ BẮT BUỘC đánh giá và báo đủ trên toàn bộ Train + Val + Test (OOD)** (không bao giờ chỉ đưa kết quả trên 13 trang Val như đánh giá tổng quát; phần nào chưa chạy chấm LIVE trên GPU cho toàn bộ tập Train phải ghi trung thực là chưa chạy, không mập mờ).
    - **Ngôn ngữ trong `README.md` và `tools/gitlab_README.md` PHẢI viết tổng quát, phổ thông để bất kỳ ai không trực tiếp làm dự án đều đọc hiểu ngay:** **TUYỆT ĐỐI KHÔNG** đưa tên file nội bộ, mã bản vẽ, mã thí nghiệm hay viết tắt đặc thù (`0875`, `EAG`, `VME`, `9062`, `M-MH`, `MB TH4`, `PDF da ghep`, `C3-CH01`, `GT5/VW8`, `SQL4`, `E173`, `E172`, `H190`, `F302`, `e13_v7_clean`, `fire_3cls_v5`...) vào `README.md` hay `tools/gitlab_README.md`. Chỉ gọi chung là **tập Train**, **tập Val**, **toàn tập (Train + Val)** và **tập Test (OOD — bản vẽ thực tế ngoài tập huấn luyện)**. Các tên file/mã run cụ thể chỉ lưu trong thẻ nghiên cứu `docs/OPENSTROKE*.md` và sổ cái `research/`.
 2. **Quy tắc thẻ nghiên cứu chuẩn OpenOBB (2026-12-07):** Mọi thẻ `docs/OPENSTROKE<N>.md` mới BẮT BUỘC theo đúng **7 mục chuẩn** giống `OpenOBB/docs/OPENOBB24.md` (`1. Bằng chứng`, `2. Bài học → cơ chế → kỳ vọng → điều chứng minh sai`, `3. Chi tiết`, `4. Chỉ số kỳ vọng (ghi TRƯỚC khi train)`, `5. Lệnh`, `6. Kết quả thật`, `7. Phụ lục: kiến trúc theo lớp`), **luôn có `## 7. Phụ lục: kiến trúc theo lớp` gồm biểu đồ Mermaid `flowchart TB` 4 màu chuẩn (`borrowed` / `own` / `newv` / `io`), bảng từng khối mới (`Khối | Lớp | Ra | Tham số`) và bảng tổng hợp tham số (`Phần | Tham số | Tỉ lệ | Nguồn`)**. Xem khuôn mẫu tại `docs/RESEARCH_CARD_TEMPLATE.md`.
 3. **Quy tắc đồng bộ GitHub + GitLab (2026-12-07):** **Không chạy `git push origin main` lẻ**; mọi lần push `OpenStroke` bắt buộc đi qua `py -3.12 tools/push_all.py` (đã khóa bằng `.git/hooks/pre-push`) để GitHub (`OpenStroke`) và GitLab (`HicasStroke`) luôn cùng version và đồng bộ sạch không lọt tên nghiên cứu (`LEAK`).
+4. **Quy tắc bảo toàn & lưu vết mọi lần sửa dataset vào repo (user chốt 2026-12-09 — bắt buộc):**
+   - **Tuyệt đối không để quyết định duyệt nhãn, luật sửa GT hay bản vá dataset chỉ nằm trong thư mục tạm (`scratch/`) hoặc chỉ trong `datasets/` (vốn bị gitignore).**
+   - Mỗi khi tạo mới hoặc chỉnh sửa bất kỳ dataset nào (duyệt nhãn thủ công, thêm/xóa/sửa lớp GT, áp luật hình học như tam giác vuông-tròn, tái tạo đa giác CAD, đồng bộ target):
+     1. **Giữ nguyên bản đóng băng cũ**, ghi ra phiên bản mới rõ tên trên đĩa (`datasets/<tên>_v<N>_verified`, `datasets/score_pack_v<N>_verified`) để đối chứng.
+     2. **Đồng bộ trọn bộ 100% trước khi đóng gói/dùng:** mọi thay đổi ở `gt/*.json` BẮT BUỘC phải đồng bộ lại `label`, `ocls`, `oinst`, `octr`, `pc_cls` vào toàn bộ `*.npz` liên quan (và bộ feature hậu kỳ nếu có), chạy kiểm tra xác minh **`0` lệch giữa `gt/*.json` và `.npz`** trên toàn bộ các trang rồi mới nén `.zip`.
+     3. **Lưu vết tái tạo gọn nhẹ vào chính repo Git tại `research/dataset_history/<phiên_bản>/`** (được whitelist trong `.gitignore` cho text/JSON/Markdown/script `.py`, cấm commit nhị phân `.npz`/`.zip`/ảnh/weights; thư mục này nằm ngoài `ALLOW` của `tools/push_all.py` nên không bao giờ lọt sang GitLab):
+        - `README.md`: bản gốc xuất phát, danh sách luật/quyết định đã áp, bảng đếm số trang/object thay đổi, kết quả xác minh `0` lệch và tên thư mục/file zip đầu ra.
+        - Toàn bộ file quyết định duyệt nhãn của user (`*decisions*.json`, `*cases*.json` không nhúng ảnh base64) và nhật ký chi tiết (`*changelog*.json`).
+        - Script tái tạo/đồng bộ (`*.py` đặt trong thư mục đó hoặc `tools/`) để khi cần rebuild dataset từ nguồn gốc hoặc chuyển sang máy khác vẫn áp lại đủ 100% nhãn đã duyệt.
+     4. Ghi 1 mục ngắn trong `research/LEDGER.md` trỏ về `research/dataset_history/<phiên_bản>/` để mọi phiên agent sau đều thấy ngay và dùng đúng bản chuẩn mới nhất.
 
 ### Các quy tắc nền trước đó (user 2026-11-11 .. 2026-12-01)
 

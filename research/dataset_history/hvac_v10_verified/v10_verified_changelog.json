@@ -1,0 +1,6261 @@
+[
+  {
+    "case_id": "CLS_020",
+    "stem": "doc000180_p0001_gt114",
+    "action": "relabel",
+    "gt_idx": 211,
+    "old": "Eccentric Reducer",
+    "new": "Concentric Reducer",
+    "note": ""
+  },
+  {
+    "case_id": "FP_082",
+    "stem": "doc000180_p0001_gt114",
+    "action": "ai_error_logged",
+    "note": "ống bị vẽ dạng chống lấn nên sót nét nếu có thể nói nét rồi gộp chung với duct bên trên là tốt nhất"
+  },
+  {
+    "case_id": "FP_087",
+    "stem": "doc000180_p0001_gt114",
+    "action": "ai_error_logged",
+    "note": "ống bị vẽ dạng chống lấn nên sót nét nếu có thể nói nét rồi gộp chung với duct bên trên là tốt nhất"
+  },
+  {
+    "case_id": "FP_088",
+    "stem": "doc000180_p0001_gt114",
+    "action": "ai_error_logged",
+    "note": "ống bị vẽ dạng chống lấn nên sót nét nếu có thể nói nét rồi gộp chung với duct bên trên là tốt nhất"
+  },
+  {
+    "case_id": "FN_117",
+    "stem": "doc000180_p0001_gt114",
+    "action": "delete_gt",
+    "gt_idx": 71,
+    "old": "Duct",
+    "note": ""
+  },
+  {
+    "case_id": "CLS_001",
+    "stem": "doc000187_p0001_gt117",
+    "action": "relabel",
+    "gt_idx": 28,
+    "old": "Eccentric Reducer",
+    "new": "Concentric Reducer",
+    "note": ""
+  },
+  {
+    "case_id": "CLS_005",
+    "stem": "doc000187_p0001_gt117",
+    "action": "relabel",
+    "gt_idx": 282,
+    "old": "Eccentric Reducer",
+    "new": "Concentric Reducer",
+    "note": ""
+  },
+  {
+    "case_id": "CLS_053",
+    "stem": "doc000187_p0001_gt117",
+    "action": "relabel",
+    "gt_idx": 401,
+    "old": "Eccentric Reducer",
+    "new": "Concentric Reducer",
+    "note": ""
+  },
+  {
+    "case_id": "FP_061",
+    "stem": "doc000187_p0001_gt117",
+    "action": "add_gt",
+    "new": "Chân rẽ",
+    "bbox_iou": 0.9887,
+    "note": ""
+  },
+  {
+    "case_id": "FP_064",
+    "stem": "doc000187_p0001_gt117",
+    "action": "add_gt",
+    "new": "Chân rẽ",
+    "bbox_iou": 0.9879,
+    "note": ""
+  },
+  {
+    "case_id": "FP_065",
+    "stem": "doc000187_p0001_gt117",
+    "action": "add_gt",
+    "new": "Duct",
+    "bbox_iou": 0.9816,
+    "note": ""
+  },
+  {
+    "case_id": "FP_066",
+    "stem": "doc000187_p0001_gt117",
+    "action": "add_gt",
+    "new": "Duct",
+    "bbox_iou": 0.9729,
+    "note": ""
+  },
+  {
+    "case_id": "FP_068",
+    "stem": "doc000187_p0001_gt117",
+    "action": "add_gt",
+    "new": "Duct",
+    "bbox_iou": 0.9746,
+    "note": ""
+  },
+  {
+    "case_id": "FP_069",
+    "stem": "doc000187_p0001_gt117",
+    "action": "add_gt",
+    "new": "Chân rẽ",
+    "bbox_iou": 0.974,
+    "note": ""
+  },
+  {
+    "case_id": "FP_074",
+    "stem": "doc000187_p0001_gt117",
+    "action": "add_gt",
+    "new": "Duct",
+    "bbox_iou": 0.9944,
+    "note": ""
+  },
+  {
+    "case_id": "FP_077",
+    "stem": "doc000187_p0001_gt117",
+    "action": "add_gt",
+    "new": "Duct",
+    "bbox_iou": 0.9758,
+    "note": ""
+  },
+  {
+    "case_id": "FP_063",
+    "stem": "doc000200_p0001_gt126",
+    "action": "add_gt",
+    "new": "Duct",
+    "bbox_iou": 0.9944,
+    "note": ""
+  },
+  {
+    "case_id": "FP_079",
+    "stem": "doc000201_p0001_gt127",
+    "action": "ai_error_logged",
+    "note": "đây là duct và eccentric reducer bị dính vào nhau"
+  },
+  {
+    "case_id": "FP_070",
+    "stem": "vw_579f78f50745_p0002",
+    "action": "add_gt",
+    "new": "Concentric Reducer vuông tròn",
+    "bbox_iou": 0.9694,
+    "note": "Concentric Reducer vuông tròn mới đúng"
+  },
+  {
+    "case_id": "FP_062",
+    "stem": "vw_62b1ac808de5_p0003",
+    "action": "add_gt",
+    "new": "Chân rẽ",
+    "bbox_iou": 0.9697,
+    "note": ""
+  },
+  {
+    "case_id": "FP_067",
+    "stem": "vw_62b1ac808de5_p0003",
+    "action": "add_gt",
+    "new": "Duct",
+    "bbox_iou": 0.946,
+    "note": ""
+  },
+  {
+    "case_id": "FP_080",
+    "stem": "vw_e241de8b8f63_p0001",
+    "action": "add_gt",
+    "new": "Eccentric Reducer",
+    "bbox_iou": 0.974,
+    "note": ""
+  },
+  {
+    "case_id": "CLS_002",
+    "stem": "vw_e3fe1f60a5ca_p0002",
+    "action": "relabel",
+    "gt_idx": 281,
+    "old": "Eccentric Reducer",
+    "new": "Concentric Reducer",
+    "note": ""
+  },
+  {
+    "case_id": "CLS_060",
+    "stem": "vw_e3fe1f60a5ca_p0002",
+    "action": "relabel",
+    "gt_idx": 199,
+    "old": "Chân rẽ",
+    "new": "Concentric Reducer",
+    "note": ""
+  },
+  {
+    "case_id": "FP_075",
+    "stem": "vw_e3fe1f60a5ca_p0002",
+    "action": "ai_error_logged",
+    "note": "này là 1 nửa elbow vuông rồi phải bắt cả cụm"
+  },
+  {
+    "case_id": "FP_081",
+    "stem": "vw_e3fe1f60a5ca_p0002",
+    "action": "ai_error_logged",
+    "note": "này là 1 nửa elbow vuông rồi phải bắt cả cụm"
+  },
+  {
+    "case_id": "FP_089",
+    "stem": "vw_e3fe1f60a5ca_p0002",
+    "action": "add_gt",
+    "new": "Elbow vuông",
+    "bbox_iou": 0.9945,
+    "note": ""
+  },
+  {
+    "case_id": "FN_105",
+    "stem": "vw_e3fe1f60a5ca_p0002",
+    "action": "logged_only",
+    "gt_idx": 428,
+    "note": "này là 1 nữa elbow vuông rồi"
+  },
+  {
+    "case_id": "FP_076",
+    "stem": "vw_f4afa52daee9_p0004",
+    "action": "ai_error_logged",
+    "note": "này là 1 nửa elbow vuông rồi phải bắt cả cụm"
+  },
+  {
+    "case_id": "FP_078",
+    "stem": "vw_f4afa52daee9_p0004",
+    "action": "add_gt",
+    "new": "Duct",
+    "bbox_iou": 0.9909,
+    "note": ""
+  },
+  {
+    "case_id": "FP_083",
+    "stem": "vw_f4afa52daee9_p0004",
+    "action": "add_gt",
+    "new": "Elbow vuông",
+    "bbox_iou": 0.9966,
+    "note": ""
+  },
+  {
+    "case_id": "FP_084",
+    "stem": "vw_f4afa52daee9_p0004",
+    "action": "add_gt",
+    "new": "Duct",
+    "bbox_iou": 0.9981,
+    "note": ""
+  },
+  {
+    "case_id": "FP_085",
+    "stem": "vw_f4afa52daee9_p0004",
+    "action": "add_gt",
+    "new": "Duct",
+    "bbox_iou": 0.9981,
+    "note": ""
+  },
+  {
+    "case_id": "FP_086",
+    "stem": "vw_f4afa52daee9_p0004",
+    "action": "add_gt",
+    "new": "Elbow vuông",
+    "bbox_iou": 0.9966,
+    "note": ""
+  },
+  {
+    "case_id": "FN_137",
+    "stem": "vw_f4afa52daee9_p0004",
+    "action": "reconstruct_poly",
+    "gt_idx": 284,
+    "old_area": 11.6,
+    "new_area": 11.6,
+    "new": "Chân rẽ vuông tròn",
+    "note": "chân rẽ vuông tròn nhưng các cạnh bị bắt sai"
+  },
+  {
+    "case_id": "FN_138",
+    "stem": "vw_f4afa52daee9_p0004",
+    "action": "reconstruct_poly",
+    "gt_idx": 249,
+    "old_area": 11.4,
+    "new_area": 11.4,
+    "new": "Chân rẽ vuông tròn",
+    "note": "chân rẽ vuông tròn nhưng các cạnh bị bắt sai"
+  },
+  {
+    "case_id": "FN_139",
+    "stem": "vw_f4afa52daee9_p0004",
+    "action": "reconstruct_poly",
+    "gt_idx": 263,
+    "old_area": 11.3,
+    "new_area": 14.6,
+    "new": "Chân rẽ vuông tròn",
+    "note": "chân rẽ vuông tròn nhưng các cạnh bị bắt sai"
+  },
+  {
+    "case_id": "FN_140",
+    "stem": "vw_f4afa52daee9_p0004",
+    "action": "reconstruct_poly",
+    "gt_idx": 298,
+    "old_area": 11.3,
+    "new_area": 11.3,
+    "new": "Chân rẽ vuông tròn",
+    "note": "chân rẽ vuông tròn nhưng các cạnh bị bắt sai"
+  },
+  {
+    "case_id": "FN_141",
+    "stem": "vw_f4afa52daee9_p0004",
+    "action": "reconstruct_poly",
+    "gt_idx": 299,
+    "old_area": 11.3,
+    "new_area": 11.3,
+    "new": "Chân rẽ vuông tròn",
+    "note": "chân rẽ vuông tròn nhưng các cạnh bị bắt sai"
+  },
+  {
+    "case_id": "FN_142",
+    "stem": "vw_f4afa52daee9_p0004",
+    "action": "reconstruct_poly",
+    "gt_idx": 357,
+    "old_area": 11.3,
+    "new_area": 11.3,
+    "new": "Chân rẽ vuông tròn",
+    "note": "chân rẽ vuông tròn nhưng các cạnh bị bắt sai"
+  },
+  {
+    "case_id": "FN_149",
+    "stem": "vw_f4afa52daee9_p0004",
+    "action": "relabel_only_recon_none",
+    "gt_idx": 257,
+    "new": "Duct",
+    "note": "duct nhưng các cạnh bị bắt sai"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "doc000180_p0001_gt114",
+    "gt_idx": 296,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "val"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "doc000187_p0001_gt117",
+    "gt_idx": 372,
+    "old": "Duct",
+    "new": "Chân rẽ vuông tròn",
+    "split": "val"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "doc000190_p0001_gt119",
+    "gt_idx": 7,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "doc000190_p0001_gt119",
+    "gt_idx": 96,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "doc000190_p0001_gt119",
+    "gt_idx": 103,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "doc000190_p0001_gt119",
+    "gt_idx": 110,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "doc000190_p0001_gt119",
+    "gt_idx": 135,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "doc000190_p0001_gt119",
+    "gt_idx": 139,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "doc000190_p0001_gt119",
+    "gt_idx": 143,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "doc000190_p0001_gt119",
+    "gt_idx": 150,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "doc000190_p0001_gt119",
+    "gt_idx": 162,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "doc000190_p0001_gt119",
+    "gt_idx": 206,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "doc000190_p0001_gt119",
+    "gt_idx": 214,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "doc000190_p0001_gt119",
+    "gt_idx": 226,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "doc000190_p0001_gt119",
+    "gt_idx": 238,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "doc000190_p0001_gt119",
+    "gt_idx": 242,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "doc000190_p0001_gt119",
+    "gt_idx": 383,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "doc000190_p0001_gt119",
+    "gt_idx": 406,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "doc000190_p0001_gt119",
+    "gt_idx": 447,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "doc000190_p0001_gt119",
+    "gt_idx": 544,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "doc000190_p0001_gt119",
+    "gt_idx": 581,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "doc000190_p0001_gt119",
+    "gt_idx": 592,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "doc000190_p0001_gt119",
+    "gt_idx": 687,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "doc000191_p0001_gt120",
+    "gt_idx": 485,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "doc000191_p0001_gt120",
+    "gt_idx": 495,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "doc000191_p0001_gt120",
+    "gt_idx": 509,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "doc000191_p0001_gt120",
+    "gt_idx": 526,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "doc000194_p0001_gt121",
+    "gt_idx": 260,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "doc000194_p0001_gt121",
+    "gt_idx": 267,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "doc000194_p0001_gt121",
+    "gt_idx": 298,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "doc000194_p0001_gt121",
+    "gt_idx": 373,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "doc000194_p0001_gt121",
+    "gt_idx": 402,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "doc000194_p0001_gt121",
+    "gt_idx": 422,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "doc000194_p0001_gt121",
+    "gt_idx": 696,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "doc000198_p0001_gt124",
+    "gt_idx": 6,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "doc000198_p0001_gt124",
+    "gt_idx": 10,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "doc000198_p0001_gt124",
+    "gt_idx": 14,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "doc000198_p0001_gt124",
+    "gt_idx": 25,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "doc000198_p0001_gt124",
+    "gt_idx": 26,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "doc000198_p0001_gt124",
+    "gt_idx": 30,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "doc000198_p0001_gt124",
+    "gt_idx": 36,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "doc000198_p0001_gt124",
+    "gt_idx": 41,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "doc000198_p0001_gt124",
+    "gt_idx": 48,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "doc000198_p0001_gt124",
+    "gt_idx": 56,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "doc000198_p0001_gt124",
+    "gt_idx": 63,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "doc000198_p0001_gt124",
+    "gt_idx": 66,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "doc000199_p0001_gt125",
+    "gt_idx": 1,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "doc000199_p0001_gt125",
+    "gt_idx": 15,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "doc000199_p0001_gt125",
+    "gt_idx": 32,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "doc000199_p0001_gt125",
+    "gt_idx": 33,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "doc000199_p0001_gt125",
+    "gt_idx": 37,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "doc000199_p0001_gt125",
+    "gt_idx": 44,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "doc000199_p0001_gt125",
+    "gt_idx": 57,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_06605a55a6fc_p0002",
+    "gt_idx": 6,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_06605a55a6fc_p0002",
+    "gt_idx": 83,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_06605a55a6fc_p0002",
+    "gt_idx": 247,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_06605a55a6fc_p0003",
+    "gt_idx": 9,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_06605a55a6fc_p0003",
+    "gt_idx": 10,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_06605a55a6fc_p0003",
+    "gt_idx": 92,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_06605a55a6fc_p0003",
+    "gt_idx": 249,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_06605a55a6fc_p0004",
+    "gt_idx": 138,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_06605a55a6fc_p0004",
+    "gt_idx": 162,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_06605a55a6fc_p0004",
+    "gt_idx": 421,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_0b52e76afb2b_p0001",
+    "gt_idx": 36,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_0b52e76afb2b_p0001",
+    "gt_idx": 37,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_0b52e76afb2b_p0001",
+    "gt_idx": 38,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_0b52e76afb2b_p0003",
+    "gt_idx": 35,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_0b52e76afb2b_p0003",
+    "gt_idx": 36,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_0fdabe46be32_p0001",
+    "gt_idx": 4,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_0fdabe46be32_p0001",
+    "gt_idx": 6,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_0fdabe46be32_p0001",
+    "gt_idx": 29,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_0fdabe46be32_p0001",
+    "gt_idx": 31,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_10700a4ff313_p0001",
+    "gt_idx": 0,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_15d266bf7499_p0001",
+    "gt_idx": 19,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_15d266bf7499_p0001",
+    "gt_idx": 22,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_15d266bf7499_p0001",
+    "gt_idx": 25,
+    "old": "Duct",
+    "new": "Chân rẽ vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_15d266bf7499_p0001",
+    "gt_idx": 26,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_15d266bf7499_p0001",
+    "gt_idx": 27,
+    "old": "Duct",
+    "new": "Chân rẽ vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_15d266bf7499_p0001",
+    "gt_idx": 43,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_15d266bf7499_p0001",
+    "gt_idx": 45,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_15d266bf7499_p0001",
+    "gt_idx": 46,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_15d266bf7499_p0001",
+    "gt_idx": 47,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_15d266bf7499_p0001",
+    "gt_idx": 49,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_15d266bf7499_p0001",
+    "gt_idx": 53,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_15d266bf7499_p0001",
+    "gt_idx": 56,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_15d266bf7499_p0001",
+    "gt_idx": 59,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_15d266bf7499_p0001",
+    "gt_idx": 61,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_15d266bf7499_p0001",
+    "gt_idx": 62,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_15d266bf7499_p0001",
+    "gt_idx": 63,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_15d266bf7499_p0001",
+    "gt_idx": 71,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_15d266bf7499_p0001",
+    "gt_idx": 76,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_15d266bf7499_p0001",
+    "gt_idx": 80,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_15d266bf7499_p0001",
+    "gt_idx": 83,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_15d266bf7499_p0001",
+    "gt_idx": 84,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_15d266bf7499_p0001",
+    "gt_idx": 87,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_15d266bf7499_p0001",
+    "gt_idx": 95,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_15d266bf7499_p0001",
+    "gt_idx": 101,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_15d266bf7499_p0001",
+    "gt_idx": 102,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_15d266bf7499_p0001",
+    "gt_idx": 107,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_15d266bf7499_p0001",
+    "gt_idx": 116,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_15d266bf7499_p0001",
+    "gt_idx": 126,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_15d266bf7499_p0001",
+    "gt_idx": 134,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_15d266bf7499_p0001",
+    "gt_idx": 137,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_15d266bf7499_p0001",
+    "gt_idx": 138,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_15d266bf7499_p0002",
+    "gt_idx": 20,
+    "old": "Duct",
+    "new": "Chân rẽ vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_15d266bf7499_p0002",
+    "gt_idx": 35,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_15d266bf7499_p0002",
+    "gt_idx": 44,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_15d266bf7499_p0002",
+    "gt_idx": 63,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_15d266bf7499_p0002",
+    "gt_idx": 76,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_15d266bf7499_p0002",
+    "gt_idx": 81,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_15d266bf7499_p0002",
+    "gt_idx": 84,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_15d266bf7499_p0004",
+    "gt_idx": 19,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_15d266bf7499_p0004",
+    "gt_idx": 21,
+    "old": "Duct",
+    "new": "Chân rẽ vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_15d266bf7499_p0004",
+    "gt_idx": 24,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_15d266bf7499_p0004",
+    "gt_idx": 27,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_15d266bf7499_p0004",
+    "gt_idx": 38,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_15d266bf7499_p0004",
+    "gt_idx": 51,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_15d266bf7499_p0004",
+    "gt_idx": 68,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_15d266bf7499_p0004",
+    "gt_idx": 89,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_15d266bf7499_p0004",
+    "gt_idx": 99,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_1e5465ae868d_p0001",
+    "gt_idx": 21,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_1e5465ae868d_p0001",
+    "gt_idx": 22,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_1e5465ae868d_p0001",
+    "gt_idx": 25,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_1e5465ae868d_p0001",
+    "gt_idx": 27,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_1e5465ae868d_p0001",
+    "gt_idx": 32,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_1e5465ae868d_p0001",
+    "gt_idx": 103,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_1e5465ae868d_p0001",
+    "gt_idx": 337,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_1f643c5a4f2e_p0001",
+    "gt_idx": 32,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_1f643c5a4f2e_p0001",
+    "gt_idx": 60,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_1f643c5a4f2e_p0001",
+    "gt_idx": 101,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_1f643c5a4f2e_p0003",
+    "gt_idx": 13,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_1f643c5a4f2e_p0003",
+    "gt_idx": 43,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_1f643c5a4f2e_p0004",
+    "gt_idx": 11,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_1f643c5a4f2e_p0004",
+    "gt_idx": 43,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_1f643c5a4f2e_p0004",
+    "gt_idx": 45,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_1f643c5a4f2e_p0004",
+    "gt_idx": 69,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_1f643c5a4f2e_p0004",
+    "gt_idx": 120,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_24413c433811_p0004",
+    "gt_idx": 5,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_24413c433811_p0004",
+    "gt_idx": 14,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_24413c433811_p0004",
+    "gt_idx": 17,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_24413c433811_p0004",
+    "gt_idx": 18,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_24413c433811_p0004",
+    "gt_idx": 36,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_24413c433811_p0004",
+    "gt_idx": 37,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_24413c433811_p0004",
+    "gt_idx": 73,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_24413c433811_p0004",
+    "gt_idx": 75,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_24413c433811_p0004",
+    "gt_idx": 78,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_245a1322e536_p0003",
+    "gt_idx": 0,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_245a1322e536_p0003",
+    "gt_idx": 8,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_27a3f5c395d2_p0004",
+    "gt_idx": 46,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_2e1940c76803_p0001",
+    "gt_idx": 250,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_2e1940c76803_p0001",
+    "gt_idx": 426,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_2f3d386b8610_p0004",
+    "gt_idx": 25,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "val"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_2fa18a14966e_p0001",
+    "gt_idx": 48,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_2fa18a14966e_p0001",
+    "gt_idx": 69,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_2fa18a14966e_p0001",
+    "gt_idx": 83,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_300ed388bf48_p0004",
+    "gt_idx": 45,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_300ed388bf48_p0004",
+    "gt_idx": 46,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_300ed388bf48_p0004",
+    "gt_idx": 47,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_300ed388bf48_p0004",
+    "gt_idx": 48,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_300ed388bf48_p0004",
+    "gt_idx": 49,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_300ed388bf48_p0004",
+    "gt_idx": 50,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_300ed388bf48_p0004",
+    "gt_idx": 51,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_300ed388bf48_p0004",
+    "gt_idx": 52,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_300ed388bf48_p0004",
+    "gt_idx": 53,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_300ed388bf48_p0004",
+    "gt_idx": 54,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_300ed388bf48_p0004",
+    "gt_idx": 55,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_300ed388bf48_p0004",
+    "gt_idx": 56,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_300ed388bf48_p0004",
+    "gt_idx": 57,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_300ed388bf48_p0004",
+    "gt_idx": 58,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_300ed388bf48_p0004",
+    "gt_idx": 59,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_300ed388bf48_p0004",
+    "gt_idx": 60,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_300ed388bf48_p0004",
+    "gt_idx": 61,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_300ed388bf48_p0004",
+    "gt_idx": 62,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_300ed388bf48_p0004",
+    "gt_idx": 64,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_300ed388bf48_p0004",
+    "gt_idx": 65,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_300ed388bf48_p0004",
+    "gt_idx": 120,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_300ed388bf48_p0004",
+    "gt_idx": 121,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_300ed388bf48_p0004",
+    "gt_idx": 126,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_300ed388bf48_p0004",
+    "gt_idx": 127,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_300ed388bf48_p0004",
+    "gt_idx": 136,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_300ed388bf48_p0004",
+    "gt_idx": 139,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_300ed388bf48_p0004",
+    "gt_idx": 140,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_300ed388bf48_p0004",
+    "gt_idx": 141,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_300ed388bf48_p0004",
+    "gt_idx": 144,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_300ed388bf48_p0004",
+    "gt_idx": 185,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_301c05b4c792_p0003",
+    "gt_idx": 13,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_301c05b4c792_p0003",
+    "gt_idx": 14,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_301c05b4c792_p0003",
+    "gt_idx": 15,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_301c05b4c792_p0003",
+    "gt_idx": 20,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_301c05b4c792_p0003",
+    "gt_idx": 21,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_301c05b4c792_p0003",
+    "gt_idx": 23,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_301c05b4c792_p0003",
+    "gt_idx": 49,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_301c05b4c792_p0003",
+    "gt_idx": 52,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_301c05b4c792_p0003",
+    "gt_idx": 54,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_301c05b4c792_p0003",
+    "gt_idx": 58,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_301c05b4c792_p0003",
+    "gt_idx": 61,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_301c05b4c792_p0003",
+    "gt_idx": 62,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_301c05b4c792_p0003",
+    "gt_idx": 66,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_301c05b4c792_p0003",
+    "gt_idx": 69,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_301c05b4c792_p0003",
+    "gt_idx": 70,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_301c05b4c792_p0003",
+    "gt_idx": 72,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_34f18e15566b_p0001",
+    "gt_idx": 2,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_34f18e15566b_p0001",
+    "gt_idx": 3,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_34f18e15566b_p0001",
+    "gt_idx": 4,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_34f18e15566b_p0001",
+    "gt_idx": 8,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_34f18e15566b_p0001",
+    "gt_idx": 10,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_34f18e15566b_p0001",
+    "gt_idx": 11,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_34f18e15566b_p0001",
+    "gt_idx": 12,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_34f18e15566b_p0001",
+    "gt_idx": 13,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_34f18e15566b_p0001",
+    "gt_idx": 14,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_34f18e15566b_p0001",
+    "gt_idx": 15,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_34f18e15566b_p0001",
+    "gt_idx": 16,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_34f18e15566b_p0001",
+    "gt_idx": 17,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_34f18e15566b_p0001",
+    "gt_idx": 18,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_34f18e15566b_p0001",
+    "gt_idx": 20,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_34f18e15566b_p0001",
+    "gt_idx": 21,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_34f18e15566b_p0001",
+    "gt_idx": 22,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_34f18e15566b_p0001",
+    "gt_idx": 23,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_34f18e15566b_p0001",
+    "gt_idx": 24,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_34f18e15566b_p0001",
+    "gt_idx": 26,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_34f18e15566b_p0004",
+    "gt_idx": 1,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_34f18e15566b_p0004",
+    "gt_idx": 2,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_34f18e15566b_p0004",
+    "gt_idx": 4,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_34f18e15566b_p0004",
+    "gt_idx": 5,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_34f18e15566b_p0004",
+    "gt_idx": 8,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_34f18e15566b_p0004",
+    "gt_idx": 9,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_34f18e15566b_p0004",
+    "gt_idx": 10,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_34f18e15566b_p0004",
+    "gt_idx": 11,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_34f18e15566b_p0004",
+    "gt_idx": 12,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_34f18e15566b_p0004",
+    "gt_idx": 13,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_34f18e15566b_p0004",
+    "gt_idx": 14,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_34f18e15566b_p0004",
+    "gt_idx": 15,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_34f18e15566b_p0004",
+    "gt_idx": 16,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_34f18e15566b_p0004",
+    "gt_idx": 17,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_34f18e15566b_p0004",
+    "gt_idx": 22,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_34f18e15566b_p0004",
+    "gt_idx": 23,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_455966a3dbbe_p0001",
+    "gt_idx": 38,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_455966a3dbbe_p0001",
+    "gt_idx": 39,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_455966a3dbbe_p0004",
+    "gt_idx": 33,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_455966a3dbbe_p0004",
+    "gt_idx": 34,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_4b5e45b25899_p0003",
+    "gt_idx": 70,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_4b5e45b25899_p0003",
+    "gt_idx": 446,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_4b5e45b25899_p0003",
+    "gt_idx": 530,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_4b5e45b25899_p0004",
+    "gt_idx": 11,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_4b5e45b25899_p0004",
+    "gt_idx": 16,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_4b5e45b25899_p0004",
+    "gt_idx": 65,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_4b5e45b25899_p0004",
+    "gt_idx": 67,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_4b5e45b25899_p0004",
+    "gt_idx": 82,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_4cb13f59873d_p0001",
+    "gt_idx": 11,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_4cb13f59873d_p0001",
+    "gt_idx": 12,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_4cb13f59873d_p0001",
+    "gt_idx": 13,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_4cb13f59873d_p0001",
+    "gt_idx": 14,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_4cb13f59873d_p0001",
+    "gt_idx": 15,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_4cb13f59873d_p0001",
+    "gt_idx": 20,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_4cb13f59873d_p0001",
+    "gt_idx": 21,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_4cb13f59873d_p0001",
+    "gt_idx": 22,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_4cb13f59873d_p0001",
+    "gt_idx": 31,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_4cb13f59873d_p0001",
+    "gt_idx": 32,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_4cb13f59873d_p0001",
+    "gt_idx": 45,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_4cb13f59873d_p0001",
+    "gt_idx": 46,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_4cb13f59873d_p0001",
+    "gt_idx": 82,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_4cb13f59873d_p0001",
+    "gt_idx": 83,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_4cb13f59873d_p0001",
+    "gt_idx": 84,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_4cb13f59873d_p0001",
+    "gt_idx": 86,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_4cb13f59873d_p0001",
+    "gt_idx": 93,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_4cb13f59873d_p0001",
+    "gt_idx": 191,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_4cb13f59873d_p0002",
+    "gt_idx": 6,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_4cb13f59873d_p0002",
+    "gt_idx": 37,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_4cb13f59873d_p0003",
+    "gt_idx": 22,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_4cb13f59873d_p0003",
+    "gt_idx": 23,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_4cb13f59873d_p0003",
+    "gt_idx": 24,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_4cb13f59873d_p0003",
+    "gt_idx": 25,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_4cb13f59873d_p0003",
+    "gt_idx": 26,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_4cb13f59873d_p0003",
+    "gt_idx": 27,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_4cb13f59873d_p0003",
+    "gt_idx": 28,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_4cb13f59873d_p0003",
+    "gt_idx": 31,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_4cb13f59873d_p0003",
+    "gt_idx": 32,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_4cb13f59873d_p0003",
+    "gt_idx": 113,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_4cb13f59873d_p0003",
+    "gt_idx": 126,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_4cd825322a27_p0002",
+    "gt_idx": 263,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_4cd825322a27_p0002",
+    "gt_idx": 264,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_4cd825322a27_p0002",
+    "gt_idx": 265,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_4cd825322a27_p0002",
+    "gt_idx": 267,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_4cd825322a27_p0002",
+    "gt_idx": 269,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_4cd825322a27_p0002",
+    "gt_idx": 273,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_4cd825322a27_p0002",
+    "gt_idx": 520,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_4cd825322a27_p0002",
+    "gt_idx": 523,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_4f98ad567537_p0001",
+    "gt_idx": 35,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_4f98ad567537_p0001",
+    "gt_idx": 38,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_4f98ad567537_p0001",
+    "gt_idx": 43,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_4f98ad567537_p0001",
+    "gt_idx": 138,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_54cec3616b91_p0001",
+    "gt_idx": 44,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_54cec3616b91_p0001",
+    "gt_idx": 45,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_54cec3616b91_p0004",
+    "gt_idx": 38,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_579f78f50745_p0002",
+    "gt_idx": 50,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "val"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_62b1ac808de5_p0002",
+    "gt_idx": 72,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "val"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_62b1ac808de5_p0003",
+    "gt_idx": 74,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "val"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_62b1ac808de5_p0003",
+    "gt_idx": 92,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "val"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_68759fb0ddff_p0001",
+    "gt_idx": 1,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_68b136a48889_p0001",
+    "gt_idx": 134,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_6f3f707eff13_p0001",
+    "gt_idx": 15,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_6f3f707eff13_p0001",
+    "gt_idx": 19,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_6f3f707eff13_p0001",
+    "gt_idx": 22,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_6f3f707eff13_p0002",
+    "gt_idx": 2,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_6f3f707eff13_p0002",
+    "gt_idx": 3,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_6f3f707eff13_p0002",
+    "gt_idx": 4,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_6f3f707eff13_p0002",
+    "gt_idx": 8,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_6f3f707eff13_p0002",
+    "gt_idx": 9,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_6f3f707eff13_p0002",
+    "gt_idx": 10,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_6f3f707eff13_p0002",
+    "gt_idx": 11,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_6f3f707eff13_p0002",
+    "gt_idx": 12,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_6f3f707eff13_p0002",
+    "gt_idx": 13,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_6f3f707eff13_p0002",
+    "gt_idx": 14,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_6f3f707eff13_p0002",
+    "gt_idx": 15,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_6f3f707eff13_p0002",
+    "gt_idx": 16,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_6f3f707eff13_p0002",
+    "gt_idx": 17,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_6f3f707eff13_p0002",
+    "gt_idx": 18,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_6f3f707eff13_p0002",
+    "gt_idx": 19,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_6f3f707eff13_p0002",
+    "gt_idx": 20,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_6f3f707eff13_p0002",
+    "gt_idx": 21,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_747e487a7f53_p0001",
+    "gt_idx": 97,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_747e487a7f53_p0001",
+    "gt_idx": 98,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_7cbdb0730b5c_p0001",
+    "gt_idx": 1,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_7cbdb0730b5c_p0001",
+    "gt_idx": 3,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_7cbdb0730b5c_p0001",
+    "gt_idx": 7,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_7cbdb0730b5c_p0002",
+    "gt_idx": 2,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_7cbdb0730b5c_p0002",
+    "gt_idx": 3,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_7cbdb0730b5c_p0002",
+    "gt_idx": 5,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_7cbdb0730b5c_p0002",
+    "gt_idx": 6,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_7cbdb0730b5c_p0002",
+    "gt_idx": 9,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_7cbdb0730b5c_p0002",
+    "gt_idx": 10,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_7cbdb0730b5c_p0002",
+    "gt_idx": 11,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_7cbdb0730b5c_p0002",
+    "gt_idx": 12,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_7cbdb0730b5c_p0002",
+    "gt_idx": 13,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_7cbdb0730b5c_p0002",
+    "gt_idx": 14,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_7cbdb0730b5c_p0002",
+    "gt_idx": 15,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_7cbdb0730b5c_p0002",
+    "gt_idx": 16,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_7cbdb0730b5c_p0002",
+    "gt_idx": 17,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_7cbdb0730b5c_p0002",
+    "gt_idx": 18,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_7cbdb0730b5c_p0002",
+    "gt_idx": 19,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_7cbdb0730b5c_p0002",
+    "gt_idx": 24,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_7cbdb0730b5c_p0002",
+    "gt_idx": 25,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_7cbdb0730b5c_p0004",
+    "gt_idx": 4,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_7cbdb0730b5c_p0004",
+    "gt_idx": 9,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_7cbdb0730b5c_p0004",
+    "gt_idx": 13,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_7f29763200c7_p0002",
+    "gt_idx": 92,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_7f29763200c7_p0003",
+    "gt_idx": 14,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_7f29763200c7_p0003",
+    "gt_idx": 29,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_7f29763200c7_p0003",
+    "gt_idx": 31,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_7f29763200c7_p0003",
+    "gt_idx": 32,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_7f29763200c7_p0003",
+    "gt_idx": 33,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_7f29763200c7_p0004",
+    "gt_idx": 11,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_7f29763200c7_p0004",
+    "gt_idx": 57,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_7f29763200c7_p0004",
+    "gt_idx": 103,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_7f29763200c7_p0004",
+    "gt_idx": 104,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_7f29763200c7_p0004",
+    "gt_idx": 106,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_7f29763200c7_p0004",
+    "gt_idx": 109,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_816f47c192a7_p0001",
+    "gt_idx": 4,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_816f47c192a7_p0001",
+    "gt_idx": 7,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_816f47c192a7_p0001",
+    "gt_idx": 8,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_816f47c192a7_p0001",
+    "gt_idx": 10,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_816f47c192a7_p0001",
+    "gt_idx": 11,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_816f47c192a7_p0001",
+    "gt_idx": 13,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_816f47c192a7_p0001",
+    "gt_idx": 14,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_816f47c192a7_p0001",
+    "gt_idx": 15,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_816f47c192a7_p0001",
+    "gt_idx": 16,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_816f47c192a7_p0001",
+    "gt_idx": 17,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_816f47c192a7_p0001",
+    "gt_idx": 18,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_816f47c192a7_p0001",
+    "gt_idx": 21,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_816f47c192a7_p0001",
+    "gt_idx": 22,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_816f47c192a7_p0001",
+    "gt_idx": 106,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_816f47c192a7_p0001",
+    "gt_idx": 125,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_816f47c192a7_p0001",
+    "gt_idx": 152,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_816f47c192a7_p0002",
+    "gt_idx": 8,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_816f47c192a7_p0002",
+    "gt_idx": 10,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_840236ba53f1_p0002",
+    "gt_idx": 43,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_840236ba53f1_p0002",
+    "gt_idx": 45,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_840236ba53f1_p0002",
+    "gt_idx": 47,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_840236ba53f1_p0002",
+    "gt_idx": 49,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_840236ba53f1_p0002",
+    "gt_idx": 58,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_840236ba53f1_p0002",
+    "gt_idx": 62,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_840236ba53f1_p0002",
+    "gt_idx": 63,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_840236ba53f1_p0002",
+    "gt_idx": 67,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_840236ba53f1_p0002",
+    "gt_idx": 72,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_840236ba53f1_p0002",
+    "gt_idx": 73,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_840236ba53f1_p0002",
+    "gt_idx": 75,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_840236ba53f1_p0002",
+    "gt_idx": 86,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_840236ba53f1_p0002",
+    "gt_idx": 92,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_840236ba53f1_p0002",
+    "gt_idx": 117,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_840236ba53f1_p0002",
+    "gt_idx": 130,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_840236ba53f1_p0002",
+    "gt_idx": 173,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_840236ba53f1_p0002",
+    "gt_idx": 214,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_840236ba53f1_p0003",
+    "gt_idx": 58,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_840236ba53f1_p0003",
+    "gt_idx": 69,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_840236ba53f1_p0003",
+    "gt_idx": 74,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_840236ba53f1_p0003",
+    "gt_idx": 81,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_840236ba53f1_p0003",
+    "gt_idx": 91,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_840236ba53f1_p0003",
+    "gt_idx": 94,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_840236ba53f1_p0003",
+    "gt_idx": 98,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_840236ba53f1_p0003",
+    "gt_idx": 101,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_840236ba53f1_p0003",
+    "gt_idx": 105,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_840236ba53f1_p0003",
+    "gt_idx": 141,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_840236ba53f1_p0003",
+    "gt_idx": 184,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_840236ba53f1_p0003",
+    "gt_idx": 189,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_840236ba53f1_p0003",
+    "gt_idx": 228,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_840236ba53f1_p0004",
+    "gt_idx": 72,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_840236ba53f1_p0004",
+    "gt_idx": 75,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_840236ba53f1_p0004",
+    "gt_idx": 83,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_840236ba53f1_p0004",
+    "gt_idx": 97,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_840236ba53f1_p0004",
+    "gt_idx": 98,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_840236ba53f1_p0004",
+    "gt_idx": 99,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_840236ba53f1_p0004",
+    "gt_idx": 124,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_840236ba53f1_p0004",
+    "gt_idx": 161,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_840236ba53f1_p0004",
+    "gt_idx": 215,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_85299d1f0249_p0002",
+    "gt_idx": 5,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_85299d1f0249_p0002",
+    "gt_idx": 6,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_85299d1f0249_p0002",
+    "gt_idx": 123,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_859f5604571b_p0002",
+    "gt_idx": 21,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_859f5604571b_p0003",
+    "gt_idx": 21,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_859f5604571b_p0004",
+    "gt_idx": 0,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_859f5604571b_p0004",
+    "gt_idx": 1,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8778863db056_p0003",
+    "gt_idx": 18,
+    "old": "Duct",
+    "new": "Chân rẽ vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8778863db056_p0003",
+    "gt_idx": 22,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8778863db056_p0003",
+    "gt_idx": 23,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8778863db056_p0003",
+    "gt_idx": 25,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8778863db056_p0003",
+    "gt_idx": 29,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8778863db056_p0003",
+    "gt_idx": 36,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8778863db056_p0003",
+    "gt_idx": 38,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8778863db056_p0003",
+    "gt_idx": 40,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8778863db056_p0003",
+    "gt_idx": 52,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8778863db056_p0003",
+    "gt_idx": 58,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8778863db056_p0003",
+    "gt_idx": 68,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8778863db056_p0003",
+    "gt_idx": 69,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8778863db056_p0003",
+    "gt_idx": 70,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8778863db056_p0003",
+    "gt_idx": 72,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8778863db056_p0003",
+    "gt_idx": 80,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8778863db056_p0003",
+    "gt_idx": 89,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8778863db056_p0003",
+    "gt_idx": 96,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8778863db056_p0003",
+    "gt_idx": 97,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8778863db056_p0003",
+    "gt_idx": 99,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8778863db056_p0003",
+    "gt_idx": 103,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8778863db056_p0003",
+    "gt_idx": 119,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8778863db056_p0003",
+    "gt_idx": 124,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8778863db056_p0003",
+    "gt_idx": 125,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8778863db056_p0003",
+    "gt_idx": 130,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8778863db056_p0003",
+    "gt_idx": 131,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8778863db056_p0003",
+    "gt_idx": 331,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8778863db056_p0004",
+    "gt_idx": 24,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8778863db056_p0004",
+    "gt_idx": 25,
+    "old": "Duct",
+    "new": "Chân rẽ vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8778863db056_p0004",
+    "gt_idx": 33,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8778863db056_p0004",
+    "gt_idx": 34,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8778863db056_p0004",
+    "gt_idx": 47,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8778863db056_p0004",
+    "gt_idx": 60,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8778863db056_p0004",
+    "gt_idx": 62,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8778863db056_p0004",
+    "gt_idx": 69,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8778863db056_p0004",
+    "gt_idx": 89,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8778863db056_p0004",
+    "gt_idx": 90,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8778863db056_p0004",
+    "gt_idx": 92,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8778863db056_p0004",
+    "gt_idx": 106,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8778863db056_p0004",
+    "gt_idx": 114,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8778863db056_p0004",
+    "gt_idx": 122,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8778863db056_p0004",
+    "gt_idx": 131,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8778863db056_p0004",
+    "gt_idx": 134,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8778863db056_p0004",
+    "gt_idx": 135,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8778863db056_p0004",
+    "gt_idx": 335,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8778863db056_p0004",
+    "gt_idx": 336,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8778863db056_p0004",
+    "gt_idx": 337,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8778863db056_p0004",
+    "gt_idx": 338,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8b9da4f16d4b_p0002",
+    "gt_idx": 6,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8b9da4f16d4b_p0002",
+    "gt_idx": 7,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8b9da4f16d4b_p0002",
+    "gt_idx": 9,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8b9da4f16d4b_p0002",
+    "gt_idx": 10,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8b9da4f16d4b_p0002",
+    "gt_idx": 11,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8b9da4f16d4b_p0002",
+    "gt_idx": 12,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8b9da4f16d4b_p0002",
+    "gt_idx": 13,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8b9da4f16d4b_p0002",
+    "gt_idx": 15,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8b9da4f16d4b_p0002",
+    "gt_idx": 16,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8b9da4f16d4b_p0002",
+    "gt_idx": 17,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8b9da4f16d4b_p0002",
+    "gt_idx": 18,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8b9da4f16d4b_p0002",
+    "gt_idx": 19,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8b9da4f16d4b_p0002",
+    "gt_idx": 20,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8b9da4f16d4b_p0002",
+    "gt_idx": 21,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8b9da4f16d4b_p0002",
+    "gt_idx": 22,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8b9da4f16d4b_p0002",
+    "gt_idx": 23,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8b9da4f16d4b_p0002",
+    "gt_idx": 24,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8b9da4f16d4b_p0002",
+    "gt_idx": 25,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8b9da4f16d4b_p0002",
+    "gt_idx": 26,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8b9da4f16d4b_p0002",
+    "gt_idx": 27,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8b9da4f16d4b_p0002",
+    "gt_idx": 28,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8b9da4f16d4b_p0002",
+    "gt_idx": 30,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8b9da4f16d4b_p0002",
+    "gt_idx": 35,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8b9da4f16d4b_p0003",
+    "gt_idx": 5,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8b9da4f16d4b_p0003",
+    "gt_idx": 6,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8b9da4f16d4b_p0003",
+    "gt_idx": 7,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8b9da4f16d4b_p0003",
+    "gt_idx": 9,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8b9da4f16d4b_p0003",
+    "gt_idx": 10,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8b9da4f16d4b_p0003",
+    "gt_idx": 11,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8b9da4f16d4b_p0003",
+    "gt_idx": 12,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8b9da4f16d4b_p0003",
+    "gt_idx": 13,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8b9da4f16d4b_p0003",
+    "gt_idx": 16,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8b9da4f16d4b_p0003",
+    "gt_idx": 17,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8b9da4f16d4b_p0003",
+    "gt_idx": 18,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8b9da4f16d4b_p0003",
+    "gt_idx": 19,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8b9da4f16d4b_p0003",
+    "gt_idx": 20,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8b9da4f16d4b_p0003",
+    "gt_idx": 21,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8b9da4f16d4b_p0003",
+    "gt_idx": 22,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8b9da4f16d4b_p0003",
+    "gt_idx": 23,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8b9da4f16d4b_p0003",
+    "gt_idx": 24,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8b9da4f16d4b_p0003",
+    "gt_idx": 25,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8b9da4f16d4b_p0003",
+    "gt_idx": 26,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8b9da4f16d4b_p0003",
+    "gt_idx": 27,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8b9da4f16d4b_p0003",
+    "gt_idx": 28,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8b9da4f16d4b_p0003",
+    "gt_idx": 30,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_8b9da4f16d4b_p0003",
+    "gt_idx": 35,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_93193faf50bf_p0002",
+    "gt_idx": 128,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_93193faf50bf_p0003",
+    "gt_idx": 41,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_93193faf50bf_p0003",
+    "gt_idx": 42,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_93193faf50bf_p0004",
+    "gt_idx": 7,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_93193faf50bf_p0004",
+    "gt_idx": 103,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_95152c50bdd0_p0004",
+    "gt_idx": 21,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_98c2b1a31a4f_p0004",
+    "gt_idx": 146,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_98c2b1a31a4f_p0004",
+    "gt_idx": 207,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_98c2b1a31a4f_p0004",
+    "gt_idx": 237,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_98c2b1a31a4f_p0004",
+    "gt_idx": 310,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_98c2b1a31a4f_p0004",
+    "gt_idx": 346,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_98c2b1a31a4f_p0004",
+    "gt_idx": 347,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_994af8773864_p0002",
+    "gt_idx": 0,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_9ff2d1164e98_p0004",
+    "gt_idx": 18,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_9ff2d1164e98_p0004",
+    "gt_idx": 19,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_9ff2d1164e98_p0004",
+    "gt_idx": 20,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_9ff2d1164e98_p0004",
+    "gt_idx": 21,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_9ff2d1164e98_p0004",
+    "gt_idx": 23,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_9ff2d1164e98_p0004",
+    "gt_idx": 24,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_9ff2d1164e98_p0004",
+    "gt_idx": 44,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_9ff2d1164e98_p0004",
+    "gt_idx": 71,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_9ff2d1164e98_p0004",
+    "gt_idx": 72,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_9ff2d1164e98_p0004",
+    "gt_idx": 151,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_a8dcb1229a9e_p0001",
+    "gt_idx": 5,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_aaff15c4d4ce_p0001",
+    "gt_idx": 27,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_aaff15c4d4ce_p0001",
+    "gt_idx": 29,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_aaff15c4d4ce_p0001",
+    "gt_idx": 32,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_aaff15c4d4ce_p0001",
+    "gt_idx": 58,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_aaff15c4d4ce_p0001",
+    "gt_idx": 513,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_aaff15c4d4ce_p0001",
+    "gt_idx": 515,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ae80130b5a55_p0004",
+    "gt_idx": 4,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_b478c1c92ee4_p0001",
+    "gt_idx": 442,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_b478c1c92ee4_p0001",
+    "gt_idx": 443,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_b478c1c92ee4_p0001",
+    "gt_idx": 444,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_b478c1c92ee4_p0001",
+    "gt_idx": 445,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_b896e6fe5f8c_p0002",
+    "gt_idx": 94,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_b896e6fe5f8c_p0002",
+    "gt_idx": 102,
+    "old": "Duct",
+    "new": "Chân rẽ vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_b896e6fe5f8c_p0002",
+    "gt_idx": 110,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_b896e6fe5f8c_p0002",
+    "gt_idx": 113,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_b896e6fe5f8c_p0002",
+    "gt_idx": 119,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_b896e6fe5f8c_p0002",
+    "gt_idx": 123,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_b896e6fe5f8c_p0002",
+    "gt_idx": 179,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_b896e6fe5f8c_p0002",
+    "gt_idx": 216,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_b896e6fe5f8c_p0002",
+    "gt_idx": 220,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_b896e6fe5f8c_p0002",
+    "gt_idx": 258,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_b90d37bb2bba_p0002",
+    "gt_idx": 39,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_b90d37bb2bba_p0002",
+    "gt_idx": 57,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_b90d37bb2bba_p0002",
+    "gt_idx": 58,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_b90d37bb2bba_p0002",
+    "gt_idx": 73,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_b90d37bb2bba_p0003",
+    "gt_idx": 16,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_b90d37bb2bba_p0003",
+    "gt_idx": 62,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_b90d37bb2bba_p0003",
+    "gt_idx": 76,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_b90d37bb2bba_p0003",
+    "gt_idx": 100,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_be293cae71c9_p0001",
+    "gt_idx": 90,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_be293cae71c9_p0001",
+    "gt_idx": 94,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_c59922a8f3d8_p0001",
+    "gt_idx": 176,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_c70d07729a31_p0004",
+    "gt_idx": 59,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_c70d07729a31_p0004",
+    "gt_idx": 182,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_c75bc3f30f61_p0004",
+    "gt_idx": 14,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_c75bc3f30f61_p0004",
+    "gt_idx": 15,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_c75bc3f30f61_p0004",
+    "gt_idx": 156,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_c75bc3f30f61_p0004",
+    "gt_idx": 157,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_c7d5090b6b60_p0001",
+    "gt_idx": 4,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_c7d5090b6b60_p0001",
+    "gt_idx": 6,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_c7d5090b6b60_p0001",
+    "gt_idx": 7,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_c7d5090b6b60_p0001",
+    "gt_idx": 8,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_c7d5090b6b60_p0003",
+    "gt_idx": 22,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_c7d5090b6b60_p0004",
+    "gt_idx": 16,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_c94d81468c35_p0002",
+    "gt_idx": 95,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_c94d81468c35_p0004",
+    "gt_idx": 31,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_c94d81468c35_p0004",
+    "gt_idx": 91,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca584c447697_p0002",
+    "gt_idx": 69,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca584c447697_p0002",
+    "gt_idx": 70,
+    "old": "Duct",
+    "new": "Chân rẽ vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca584c447697_p0002",
+    "gt_idx": 72,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca584c447697_p0002",
+    "gt_idx": 73,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca584c447697_p0002",
+    "gt_idx": 74,
+    "old": "Duct",
+    "new": "Chân rẽ vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca584c447697_p0002",
+    "gt_idx": 75,
+    "old": "Duct",
+    "new": "Chân rẽ vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0001",
+    "gt_idx": 18,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0001",
+    "gt_idx": 20,
+    "old": "Duct",
+    "new": "Chân rẽ vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0001",
+    "gt_idx": 24,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0001",
+    "gt_idx": 33,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0001",
+    "gt_idx": 45,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0001",
+    "gt_idx": 46,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0001",
+    "gt_idx": 51,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0001",
+    "gt_idx": 53,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0001",
+    "gt_idx": 85,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0001",
+    "gt_idx": 88,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0001",
+    "gt_idx": 122,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0001",
+    "gt_idx": 124,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0001",
+    "gt_idx": 126,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0001",
+    "gt_idx": 326,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0002",
+    "gt_idx": 17,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0002",
+    "gt_idx": 20,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0002",
+    "gt_idx": 21,
+    "old": "Duct",
+    "new": "Chân rẽ vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0002",
+    "gt_idx": 27,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0002",
+    "gt_idx": 42,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0002",
+    "gt_idx": 49,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0002",
+    "gt_idx": 56,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0002",
+    "gt_idx": 63,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0002",
+    "gt_idx": 70,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0002",
+    "gt_idx": 78,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0002",
+    "gt_idx": 79,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0002",
+    "gt_idx": 93,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0002",
+    "gt_idx": 96,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0002",
+    "gt_idx": 98,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0002",
+    "gt_idx": 99,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0002",
+    "gt_idx": 103,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0002",
+    "gt_idx": 104,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0002",
+    "gt_idx": 109,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0002",
+    "gt_idx": 131,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0002",
+    "gt_idx": 328,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0003",
+    "gt_idx": 18,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0003",
+    "gt_idx": 20,
+    "old": "Duct",
+    "new": "Chân rẽ vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0003",
+    "gt_idx": 21,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0003",
+    "gt_idx": 24,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0003",
+    "gt_idx": 25,
+    "old": "Duct",
+    "new": "Chân rẽ vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0003",
+    "gt_idx": 31,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0003",
+    "gt_idx": 32,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0003",
+    "gt_idx": 47,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0003",
+    "gt_idx": 51,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0003",
+    "gt_idx": 53,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0003",
+    "gt_idx": 54,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0003",
+    "gt_idx": 66,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0003",
+    "gt_idx": 73,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0003",
+    "gt_idx": 77,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0003",
+    "gt_idx": 80,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0003",
+    "gt_idx": 82,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0003",
+    "gt_idx": 97,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0003",
+    "gt_idx": 110,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0003",
+    "gt_idx": 111,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0003",
+    "gt_idx": 112,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0003",
+    "gt_idx": 116,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0003",
+    "gt_idx": 117,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0003",
+    "gt_idx": 118,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0003",
+    "gt_idx": 128,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0004",
+    "gt_idx": 21,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0004",
+    "gt_idx": 24,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0004",
+    "gt_idx": 25,
+    "old": "Duct",
+    "new": "Chân rẽ vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0004",
+    "gt_idx": 33,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0004",
+    "gt_idx": 40,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0004",
+    "gt_idx": 51,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0004",
+    "gt_idx": 68,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0004",
+    "gt_idx": 70,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0004",
+    "gt_idx": 74,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0004",
+    "gt_idx": 93,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0004",
+    "gt_idx": 97,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0004",
+    "gt_idx": 103,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0004",
+    "gt_idx": 104,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0004",
+    "gt_idx": 105,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0004",
+    "gt_idx": 109,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0004",
+    "gt_idx": 115,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0004",
+    "gt_idx": 118,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0004",
+    "gt_idx": 119,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0004",
+    "gt_idx": 125,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0004",
+    "gt_idx": 132,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ca7c2d339ffc_p0004",
+    "gt_idx": 333,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_cce5b0246e30_p0001",
+    "gt_idx": 1,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_d2dff61c3b3b_p0001",
+    "gt_idx": 14,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_d2dff61c3b3b_p0001",
+    "gt_idx": 69,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_d2dff61c3b3b_p0001",
+    "gt_idx": 70,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_d2dff61c3b3b_p0001",
+    "gt_idx": 71,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_d2dff61c3b3b_p0002",
+    "gt_idx": 13,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_d2dff61c3b3b_p0002",
+    "gt_idx": 67,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_d2dff61c3b3b_p0002",
+    "gt_idx": 69,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_d2dff61c3b3b_p0003",
+    "gt_idx": 14,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_d2dff61c3b3b_p0004",
+    "gt_idx": 10,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_d2dff61c3b3b_p0004",
+    "gt_idx": 66,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_d2dff61c3b3b_p0004",
+    "gt_idx": 68,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_d2dff61c3b3b_p0004",
+    "gt_idx": 71,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_e3fe1f60a5ca_p0002",
+    "gt_idx": 155,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "val"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_e3fe1f60a5ca_p0002",
+    "gt_idx": 163,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "val"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_e4b9770b0915_p0004",
+    "gt_idx": 9,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_e4b9770b0915_p0004",
+    "gt_idx": 14,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_e4b9770b0915_p0004",
+    "gt_idx": 58,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_e4b9770b0915_p0004",
+    "gt_idx": 59,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_e4b9770b0915_p0004",
+    "gt_idx": 60,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_e4b9770b0915_p0004",
+    "gt_idx": 64,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_e4b9770b0915_p0004",
+    "gt_idx": 72,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_e4b9770b0915_p0004",
+    "gt_idx": 167,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ebc5f041942b_p0002",
+    "gt_idx": 41,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ecc8f8a7bda3_p0001",
+    "gt_idx": 30,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ecc8f8a7bda3_p0001",
+    "gt_idx": 159,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ecc8f8a7bda3_p0001",
+    "gt_idx": 160,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ecc8f8a7bda3_p0004",
+    "gt_idx": 2,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ecc8f8a7bda3_p0004",
+    "gt_idx": 3,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_ecc8f8a7bda3_p0004",
+    "gt_idx": 50,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_f43de572f99d_p0002",
+    "gt_idx": 2,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_f43de572f99d_p0002",
+    "gt_idx": 3,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_f43de572f99d_p0002",
+    "gt_idx": 96,
+    "old": "Duct",
+    "new": "Chân rẽ vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_f43de572f99d_p0002",
+    "gt_idx": 97,
+    "old": "Duct",
+    "new": "Chân rẽ vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_f43de572f99d_p0002",
+    "gt_idx": 98,
+    "old": "Duct",
+    "new": "Chân rẽ vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_f43de572f99d_p0002",
+    "gt_idx": 99,
+    "old": "Duct",
+    "new": "Chân rẽ vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_f43de572f99d_p0002",
+    "gt_idx": 100,
+    "old": "Duct",
+    "new": "Chân rẽ vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_f43de572f99d_p0002",
+    "gt_idx": 101,
+    "old": "Duct",
+    "new": "Chân rẽ vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_f43de572f99d_p0002",
+    "gt_idx": 102,
+    "old": "Duct",
+    "new": "Chân rẽ vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_f43de572f99d_p0002",
+    "gt_idx": 103,
+    "old": "Duct",
+    "new": "Chân rẽ vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_f43de572f99d_p0002",
+    "gt_idx": 104,
+    "old": "Duct",
+    "new": "Chân rẽ vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_f43de572f99d_p0002",
+    "gt_idx": 105,
+    "old": "Duct",
+    "new": "Chân rẽ vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_f43de572f99d_p0002",
+    "gt_idx": 106,
+    "old": "Duct",
+    "new": "Chân rẽ vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_f43de572f99d_p0002",
+    "gt_idx": 107,
+    "old": "Duct",
+    "new": "Chân rẽ vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_f43de572f99d_p0004",
+    "gt_idx": 2,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_f43de572f99d_p0004",
+    "gt_idx": 3,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_f43de572f99d_p0004",
+    "gt_idx": 96,
+    "old": "Duct",
+    "new": "Chân rẽ vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_f43de572f99d_p0004",
+    "gt_idx": 97,
+    "old": "Duct",
+    "new": "Chân rẽ vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_f43de572f99d_p0004",
+    "gt_idx": 98,
+    "old": "Duct",
+    "new": "Chân rẽ vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_f43de572f99d_p0004",
+    "gt_idx": 99,
+    "old": "Duct",
+    "new": "Chân rẽ vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_f43de572f99d_p0004",
+    "gt_idx": 100,
+    "old": "Duct",
+    "new": "Chân rẽ vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_f43de572f99d_p0004",
+    "gt_idx": 101,
+    "old": "Duct",
+    "new": "Chân rẽ vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_f43de572f99d_p0004",
+    "gt_idx": 102,
+    "old": "Duct",
+    "new": "Chân rẽ vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_f43de572f99d_p0004",
+    "gt_idx": 103,
+    "old": "Duct",
+    "new": "Chân rẽ vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_f43de572f99d_p0004",
+    "gt_idx": 104,
+    "old": "Duct",
+    "new": "Chân rẽ vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_f43de572f99d_p0004",
+    "gt_idx": 105,
+    "old": "Duct",
+    "new": "Chân rẽ vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_f43de572f99d_p0004",
+    "gt_idx": 106,
+    "old": "Duct",
+    "new": "Chân rẽ vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_f43de572f99d_p0004",
+    "gt_idx": 107,
+    "old": "Duct",
+    "new": "Chân rẽ vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_f4afa52daee9_p0004",
+    "gt_idx": 42,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "val"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_fcdf240ef63c_p0001",
+    "gt_idx": 3,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_fcdf240ef63c_p0001",
+    "gt_idx": 4,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_fcdf240ef63c_p0001",
+    "gt_idx": 6,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_fcdf240ef63c_p0001",
+    "gt_idx": 7,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_fcdf240ef63c_p0001",
+    "gt_idx": 50,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_fcdf240ef63c_p0001",
+    "gt_idx": 51,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_fcdf240ef63c_p0001",
+    "gt_idx": 208,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_fcdf240ef63c_p0002",
+    "gt_idx": 23,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_fcdf240ef63c_p0003",
+    "gt_idx": 31,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_fcdf240ef63c_p0003",
+    "gt_idx": 32,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_fd26ed90b9b8_p0001",
+    "gt_idx": 72,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  },
+  {
+    "case_id": "RULE_V_TRIANGLE",
+    "stem": "vw_fd26ed90b9b8_p0001",
+    "gt_idx": 77,
+    "old": "Duct",
+    "new": "Concentric Reducer vuông tròn",
+    "split": "train"
+  }
+]

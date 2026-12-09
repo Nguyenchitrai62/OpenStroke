@@ -1,0 +1,474 @@
+{
+  "items": {
+    "CLS_001": {
+      "choice": "ai_right"
+    },
+    "CLS_002": {
+      "choice": "ai_right"
+    },
+    "CLS_003": {
+      "choice": "gt_right"
+    },
+    "CLS_004": {
+      "choice": "gt_right"
+    },
+    "CLS_005": {
+      "choice": "ai_right"
+    },
+    "CLS_006": {
+      "choice": "gt_right"
+    },
+    "CLS_007": {
+      "choice": "gt_right"
+    },
+    "CLS_008": {
+      "choice": "gt_right"
+    },
+    "CLS_009": {
+      "choice": "gt_right"
+    },
+    "CLS_010": {
+      "choice": "gt_right"
+    },
+    "CLS_011": {
+      "choice": "gt_right"
+    },
+    "CLS_012": {
+      "choice": "gt_right"
+    },
+    "CLS_013": {
+      "choice": "gt_right"
+    },
+    "CLS_014": {
+      "choice": "gt_right"
+    },
+    "CLS_015": {
+      "choice": "gt_right"
+    },
+    "CLS_016": {
+      "choice": "gt_right"
+    },
+    "CLS_017": {
+      "choice": "gt_right"
+    },
+    "CLS_018": {
+      "choice": "gt_right"
+    },
+    "CLS_019": {
+      "choice": "gt_right"
+    },
+    "CLS_020": {
+      "choice": "ai_right"
+    },
+    "CLS_021": {
+      "choice": "gt_right"
+    },
+    "CLS_022": {
+      "choice": "gt_right"
+    },
+    "CLS_023": {
+      "choice": "gt_right"
+    },
+    "CLS_024": {
+      "choice": "gt_right"
+    },
+    "CLS_025": {
+      "choice": "gt_right"
+    },
+    "CLS_026": {
+      "choice": "gt_right"
+    },
+    "CLS_027": {
+      "choice": "gt_right"
+    },
+    "CLS_028": {
+      "choice": "gt_right"
+    },
+    "CLS_029": {
+      "choice": "gt_right"
+    },
+    "CLS_030": {
+      "choice": "gt_right"
+    },
+    "CLS_031": {
+      "choice": "gt_right"
+    },
+    "CLS_032": {
+      "choice": "gt_right"
+    },
+    "CLS_033": {
+      "choice": "gt_right"
+    },
+    "CLS_034": {
+      "choice": "gt_right"
+    },
+    "CLS_035": {
+      "choice": "gt_right"
+    },
+    "CLS_036": {
+      "choice": "gt_right"
+    },
+    "CLS_037": {
+      "choice": "gt_right"
+    },
+    "CLS_038": {
+      "choice": "gt_right"
+    },
+    "CLS_039": {
+      "choice": "gt_right"
+    },
+    "CLS_040": {
+      "choice": "gt_right"
+    },
+    "CLS_041": {
+      "choice": "gt_right"
+    },
+    "CLS_042": {
+      "choice": "gt_right"
+    },
+    "CLS_043": {
+      "choice": "gt_right"
+    },
+    "CLS_044": {
+      "choice": "gt_right"
+    },
+    "CLS_045": {
+      "choice": "gt_right"
+    },
+    "CLS_046": {
+      "choice": "gt_right"
+    },
+    "CLS_047": {
+      "choice": "gt_right"
+    },
+    "CLS_048": {
+      "choice": "gt_right"
+    },
+    "CLS_049": {
+      "choice": "gt_right"
+    },
+    "CLS_050": {
+      "choice": "gt_right"
+    },
+    "CLS_051": {
+      "choice": "gt_right"
+    },
+    "CLS_052": {
+      "choice": "gt_right"
+    },
+    "CLS_053": {
+      "choice": "ai_right"
+    },
+    "CLS_054": {
+      "choice": "gt_right"
+    },
+    "CLS_055": {
+      "choice": "gt_right"
+    },
+    "CLS_056": {
+      "choice": "gt_right"
+    },
+    "CLS_057": {
+      "choice": "gt_right"
+    },
+    "CLS_058": {
+      "choice": "gt_right"
+    },
+    "CLS_059": {
+      "choice": "gt_right"
+    },
+    "CLS_060": {
+      "choice": "ai_right"
+    },
+    "FP_061": {
+      "choice": "ai_right"
+    },
+    "FP_062": {
+      "choice": "ai_right"
+    },
+    "FP_063": {
+      "choice": "ai_right"
+    },
+    "FP_064": {
+      "choice": "ai_right"
+    },
+    "FP_065": {
+      "choice": "ai_right"
+    },
+    "FP_066": {
+      "choice": "ai_right"
+    },
+    "FP_067": {
+      "choice": "ai_right"
+    },
+    "FP_068": {
+      "choice": "ai_right"
+    },
+    "FP_069": {
+      "choice": "ai_right"
+    },
+    "FP_070": {
+      "choice": "custom",
+      "comment": "Concentric Reducer vuông tròn mới đúng"
+    },
+    "FP_071": {
+      "choice": "gt_right",
+      "comment": "này là phụ kiện ống gì đó nên bỏ đi ko nhận là object gì cả"
+    },
+    "FP_072": {
+      "choice": "gt_right"
+    },
+    "FP_073": {
+      "choice": "gt_right"
+    },
+    "FP_074": {
+      "choice": "ai_right"
+    },
+    "FP_075": {
+      "choice": "custom",
+      "comment": "này là 1 nửa elbow vuông rồi phải bắt cả cụm"
+    },
+    "FP_076": {
+      "choice": "custom",
+      "comment": "này là 1 nửa elbow vuông rồi phải bắt cả cụm"
+    },
+    "FP_077": {
+      "choice": "ai_right"
+    },
+    "FP_078": {
+      "choice": "ai_right"
+    },
+    "FP_079": {
+      "choice": "custom",
+      "comment": "đây là duct và eccentric reducer bị dính vào nhau"
+    },
+    "FP_080": {
+      "choice": "ai_right"
+    },
+    "FP_081": {
+      "choice": "custom",
+      "comment": "này là 1 nửa elbow vuông rồi phải bắt cả cụm"
+    },
+    "FP_082": {
+      "choice": "custom",
+      "comment": "ống bị vẽ dạng chống lấn nên sót nét nếu có thể nói nét rồi gộp chung với duct bên trên là tốt nhất"
+    },
+    "FP_083": {
+      "choice": "ai_right"
+    },
+    "FP_084": {
+      "choice": "ai_right"
+    },
+    "FP_085": {
+      "choice": "ai_right"
+    },
+    "FP_086": {
+      "choice": "ai_right"
+    },
+    "FP_087": {
+      "choice": "custom",
+      "comment": "ống bị vẽ dạng chống lấn nên sót nét nếu có thể nói nét rồi gộp chung với duct bên trên là tốt nhất"
+    },
+    "FP_088": {
+      "choice": "custom",
+      "comment": "ống bị vẽ dạng chống lấn nên sót nét nếu có thể nói nét rồi gộp chung với duct bên trên là tốt nhất"
+    },
+    "FP_089": {
+      "choice": "ai_right"
+    },
+    "FN_090": {
+      "choice": "gt_right"
+    },
+    "FN_091": {
+      "choice": "gt_right"
+    },
+    "FN_092": {
+      "choice": "gt_right",
+      "comment": "ống bị vẽ dạng chống lấn nên sót nét nếu có thể nói nét rồi gộp chung với duct bên trên là tốt nhất"
+    },
+    "FN_093": {
+      "choice": "gt_right"
+    },
+    "FN_094": {
+      "choice": "gt_right"
+    },
+    "FN_095": {
+      "choice": "gt_right"
+    },
+    "FN_096": {
+      "choice": "custom",
+      "comment": "sai đây là 1 nửa duct"
+    },
+    "FN_097": {
+      "choice": "custom",
+      "comment": "sai đây là 1 nửa duct"
+    },
+    "FN_098": {
+      "choice": "gt_right",
+      "comment": "hậu kì hơi sót góc của elbow nhưng đây đúng là elbow"
+    },
+    "FN_099": {
+      "choice": "gt_right"
+    },
+    "FN_100": {
+      "choice": "gt_right"
+    },
+    "FN_101": {
+      "choice": "gt_right"
+    },
+    "FN_102": {
+      "choice": "gt_right"
+    },
+    "FN_103": {
+      "choice": "gt_right"
+    },
+    "FN_104": {
+      "choice": "gt_right"
+    },
+    "FN_105": {
+      "choice": "custom",
+      "comment": "này là 1 nữa elbow vuông rồi"
+    },
+    "FN_106": {
+      "choice": "gt_right"
+    },
+    "FN_107": {
+      "choice": "gt_right"
+    },
+    "FN_108": {
+      "choice": "gt_right"
+    },
+    "FN_109": {
+      "choice": "gt_right"
+    },
+    "FN_110": {
+      "choice": "gt_right"
+    },
+    "FN_111": {
+      "choice": "gt_right"
+    },
+    "FN_112": {
+      "choice": "gt_right"
+    },
+    "FN_113": {
+      "choice": "gt_right"
+    },
+    "FN_114": {
+      "choice": "gt_right"
+    },
+    "FN_115": {
+      "choice": "gt_right"
+    },
+    "FN_116": {
+      "choice": "gt_right"
+    },
+    "FN_117": {
+      "choice": "ai_right"
+    },
+    "FN_118": {
+      "choice": "gt_right"
+    },
+    "FN_119": {
+      "choice": "gt_right"
+    },
+    "FN_120": {
+      "choice": "gt_right"
+    },
+    "FN_121": {
+      "choice": "gt_right"
+    },
+    "FN_122": {
+      "choice": "gt_right",
+      "comment": "trong trường hợp này lọc mất elbow và duct bị trùng ở dưới rồi, không phải cứ iou cao là lọc được"
+    },
+    "FN_123": {
+      "choice": "gt_right"
+    },
+    "FN_124": {
+      "choice": "gt_right"
+    },
+    "FN_125": {
+      "choice": "gt_right"
+    },
+    "FN_126": {
+      "choice": "gt_right"
+    },
+    "FN_127": {
+      "choice": "gt_right"
+    },
+    "FN_128": {
+      "choice": "gt_right"
+    },
+    "FN_129": {
+      "choice": "gt_right"
+    },
+    "FN_130": {
+      "choice": "gt_right"
+    },
+    "FN_131": {
+      "choice": "gt_right"
+    },
+    "FN_132": {
+      "choice": "gt_right"
+    },
+    "FN_133": {
+      "choice": "gt_right"
+    },
+    "FN_134": {
+      "choice": "gt_right"
+    },
+    "FN_135": {
+      "choice": "gt_right"
+    },
+    "FN_136": {
+      "choice": "gt_right"
+    },
+    "FN_137": {
+      "choice": "custom",
+      "comment": "chân rẽ vuông tròn nhưng các cạnh bị bắt sai"
+    },
+    "FN_138": {
+      "choice": "custom",
+      "comment": "chân rẽ vuông tròn nhưng các cạnh bị bắt sai"
+    },
+    "FN_139": {
+      "choice": "custom",
+      "comment": "chân rẽ vuông tròn nhưng các cạnh bị bắt sai"
+    },
+    "FN_140": {
+      "choice": "custom",
+      "comment": "chân rẽ vuông tròn nhưng các cạnh bị bắt sai"
+    },
+    "FN_141": {
+      "choice": "custom",
+      "comment": "chân rẽ vuông tròn nhưng các cạnh bị bắt sai"
+    },
+    "FN_142": {
+      "choice": "custom",
+      "comment": "chân rẽ vuông tròn nhưng các cạnh bị bắt sai"
+    },
+    "FN_143": {
+      "choice": "gt_right"
+    },
+    "FN_144": {
+      "choice": "gt_right"
+    },
+    "FN_145": {
+      "choice": "gt_right"
+    },
+    "FN_146": {
+      "choice": "gt_right"
+    },
+    "FN_147": {
+      "choice": "gt_right"
+    },
+    "FN_148": {
+      "choice": "gt_right"
+    },
+    "FN_149": {
+      "choice": "custom",
+      "comment": "duct nhưng các cạnh bị bắt sai"
+    }
+  },
+  "global_note": ""
+}

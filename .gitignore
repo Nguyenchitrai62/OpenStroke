@@ -14,9 +14,18 @@ runs_colab/
 /models/
 
 # research: the ledger, hypotheses and notes (*.md) are on GitHub (user 2026-11-23); probes, json and txt stay on this machine.
+# research/dataset_history/ tracks lightweight text/JSON/script dataset audit trails & user label reviews (user 2026-12-09).
 # The GitLab product copy never takes research/ (tools/push_all.py ALLOW list).
 research/*
 !research/*.md
+!research/dataset_history/
+!research/dataset_history/**
+research/dataset_history/**/*.npz
+research/dataset_history/**/*.zip
+research/dataset_history/**/*.png
+research/dataset_history/**/*.jpg
+research/dataset_history/**/*.pt
+research/dataset_history/**/*.joblib
 # GitLab product copy (tools/push_all.py) and its local wheels
 .gitlab_export/
 dist_hicasstroke/

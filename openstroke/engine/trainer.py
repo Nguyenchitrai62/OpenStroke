@@ -57,6 +57,51 @@ def use_gpu_batch(cfg, device) -> bool:
     return device.type == "cuda" if v == "auto" else v in ("1", "true", "yes")
 
 
+def resolve_micro_batch(
+    batch: int,
+    grad_accum: str | int | None,
+    gpu_mem_gb: float | None,
+    *,
+    window: int = 65536,
+    has_image: bool = True,
+) -> tuple[int, int, str | None]:
+    """Resolve ``(micro_batch, accum_steps, note)`` so ``micro_batch * accum_steps`` equals the effective batch.
+
+    - Explicit integer ``grad_accum >= 1`` (e.g. ``batch=4 grad_accum=1`` or ``batch=2 grad_accum=2``):
+      obeys the caller verbatim: ``micro_batch = batch``, ``accum_steps = int(grad_accum)``.
+    - ``grad_accum == "auto"`` (default): keeps ``(batch, 1)`` on CPU, small windows (< 32k), non-image models,
+      or GPUs with ``>= 48.0 GiB`` VRAM (A100 80GB, H100 80GB, RTX PRO 6000 96GB). On smaller GPUs
+      (e.g. A100 40GB -> ``max_mb=2``; L4/RTX 24GB -> ``max_mb=1``), splits ``batch`` into exact divisors
+      ``(mb, batch // mb)`` so effective batch, steps/epoch, LR schedule, and gradients stay identical while
+      cutting peak activation VRAM by ``accum_steps``x.
+    """
+    b = max(1, int(batch))
+    if grad_accum is not None and str(grad_accum).strip().lower() not in ("", "auto"):
+        a = int(grad_accum)
+        if a < 1:
+            raise ValueError(f"grad_accum must be >= 1, got {a}")
+        return b, a, None
+    if gpu_mem_gb is None or not has_image or int(window) < 32768 or b <= 1:
+        return b, 1, None
+    mem = float(gpu_mem_gb)
+    if mem >= 48.0:
+        return b, 1, None
+    max_mb = 2 if mem >= 30.0 else 1
+    if b <= max_mb:
+        return b, 1, None
+    mb = 1
+    for cand in range(min(max_mb, b), 0, -1):
+        if b % cand == 0:
+            mb = cand
+            break
+    accum = b // mb
+    note = (
+        f"auto VRAM guard ({mem:.1f} GiB < 48 GiB): "
+        f"batch={b} -> micro_batch={mb} x grad_accum={accum} (effective batch={b})"
+    )
+    return mb, accum, note
+
+
 def _worker_init_fn(_worker_id: int) -> None:
     """Prevent DataLoader CPU workers from spawning nested OpenMP/MKL thread pools that thrash the host CPU."""
     import torch
@@ -1350,7 +1395,23 @@ class Trainer:
             n0 = sum(float(p.length[(p.label > 0) & (p.lw == 0)].sum()) for p in vw_tr if p.lw is not None)
             n1 = sum(float(p.length[p.label > 0].sum()) for p in vw_tr)
             self.say(f"viewer_clean_iso: {n0 / max(n1, 1e-9):.2%} of Viewer train true length (isolated fittings / small boxes) ignored (lw=0)")
-        ds = WindowDataset(train_pages, c.steps * c.batch, c.window, aug, seed=c.seed + 1000 * fold,
+        gpu_mem_gb = (
+            float(torch.cuda.get_device_properties(device).total_memory) / (2 ** 30)
+            if device.type == "cuda" else None
+        )
+        micro_batch, accum, vram_note = resolve_micro_batch(
+            c.batch,
+            getattr(c, "grad_accum", "auto"),
+            gpu_mem_gb,
+            window=c.window,
+            has_image=getattr(model, "img", None) is not None,
+        )
+        eff_batch = micro_batch * accum
+        if vram_note:
+            self.say(vram_note)
+        elif accum > 1:
+            self.say(f"grad_accum={accum}: micro_batch={micro_batch} x {accum} (effective batch={eff_batch})")
+        ds = WindowDataset(train_pages, c.steps * eff_batch, c.window, aug, seed=c.seed + 1000 * fold,
                            plumbing_share=getattr(c, "plumbing_share", None), raw=gpu_batch,
                            viewer_share=getattr(c, "viewer_share", None),
                            pdf_by_stem=self.pdf_by_stem if getattr(c, "pdf_balance", False) else None,
@@ -1372,7 +1433,7 @@ class Trainer:
 
         t_mode = topo_mode_of(model)
         col_fn = raw_items if gpu_batch else (partial(collate, topo_mode=t_mode) if t_mode else collate)
-        dl = torch.utils.data.DataLoader(ds, batch_size=c.batch, shuffle=False, num_workers=c.workers,
+        dl = torch.utils.data.DataLoader(ds, batch_size=micro_batch, shuffle=False, num_workers=c.workers,
                                          collate_fn=col_fn,
                                          pin_memory=device.type == "cuda" and not gpu_batch,
                                          persistent_workers=c.workers > 0,
@@ -1537,11 +1598,22 @@ class Trainer:
             epoch_pairs = 0
             epoch_recovered, epoch_regions = 0, 0
             bar = EpochBar(epoch, c.epochs, c.steps, cols, c.window, header=True)
+            opt.zero_grad(set_to_none=True)
+            step_idx = 0
+            cycle_finite_t = torch.ones((), device=device, dtype=torch.bool)
+            cycle_count = 0
+            cycle_parts: dict[str, torch.Tensor] = {}
+            cycle_shapes_t = torch.zeros((), device=device, dtype=torch.int64)
+            cycle_pairs = 0
+            cycle_recovered = 0
+            cycle_regions = 0
+            n_dl = len(dl)
             for bi, b in enumerate(dl):
                 step_pairs = 0
                 recovered, regions = 0, 0
-                for g in opt.param_groups:
-                    g["lr"] = c.lr0 * lr_factor(it, total_iters, warmup, c.lrf, c.cos_lr) * g.get("lr_scale", 1.0)
+                if cycle_count == 0:
+                    for g in opt.param_groups:
+                        g["lr"] = c.lr0 * lr_factor(it, total_iters, warmup, c.lrf, c.cos_lr) * g.get("lr_scale", 1.0)
                 if gpu_batch:
                     b = build_batch([w for w, _ in b], device, aug, [s for _, s in b])
                 else:
@@ -1579,7 +1651,7 @@ class Trainer:
                     set_image_channels_last(ema.module, tr_plan.channels_last)
                     scaler = torch.amp.GradScaler("cuda", enabled=amp and amp_dtype == torch.float16)
                     compile_os48_49(model, device, train=True)
-                opt.zero_grad(set_to_none=True)
+                    opt.zero_grad(set_to_none=True)
                 with torch.autocast(device_type=device.type, dtype=amp_dtype, enabled=amp):
                     logits = model(b)
                 if mae_ratio > 0:
@@ -1685,32 +1757,63 @@ class Trainer:
                         img.last_aux = None
                         total = total + aux_w * la
                         parts = {**parts, "aux": la}
-                scaler.scale(total).backward()
+                is_step = ((bi + 1) % accum == 0) or (bi + 1 == n_dl)
+                cycle_finite_t = cycle_finite_t & torch.isfinite(total.detach())
+                cycle_count += 1
+                loss_scaled = total / float(accum) if accum > 1 else total
+                scaler.scale(loss_scaled).backward()
+                for k, v in parts.items():
+                    vd = v.detach().float()
+                    cycle_parts[k] = vd if k not in cycle_parts else (cycle_parts[k] + vd)
+                cycle_shapes_t = cycle_shapes_t + b["mask0"].sum()
+                cycle_pairs += step_pairs
+                cycle_recovered += recovered
+                cycle_regions += regions
+                if not is_step:
+                    continue
                 scaler.unscale_(opt)
                 gn = torch.nn.utils.clip_grad_norm_(model.parameters(), c.clip)
-                if not bool(torch.isfinite(total.detach()) & torch.isfinite(gn)):
+                if not bool(cycle_finite_t & torch.isfinite(gn)):
                     bad += 1
                     opt.zero_grad(set_to_none=True)
                     scaler.update()
                     it += 1
+                    step_idx += 1
+                    cycle_finite_t = torch.ones((), device=device, dtype=torch.bool)
+                    cycle_count = 0
+                    cycle_parts = {}
+                    cycle_shapes_t = torch.zeros((), device=device, dtype=torch.int64)
+                    cycle_pairs = 0
+                    cycle_recovered = 0
+                    cycle_regions = 0
                     continue
                 scaler.step(opt)
                 scaler.update()
                 ema.update(model)
-                epoch_pairs += step_pairs
-                epoch_recovered += recovered
-                epoch_regions += regions
-                # Accumulate losses & shape counts on device (zero GPU->CPU syncs on non-display steps!)
-                for k, v in parts.items():
-                    vd = v.detach().float()
-                    sums_t[k] = vd if k not in sums_t else (sums_t[k] + vd)
-                step_m = b["mask0"].sum()
-                shapes_t = shapes_t + step_m
+                opt.zero_grad(set_to_none=True)
+                epoch_pairs += cycle_pairs
+                epoch_recovered += cycle_recovered
+                epoch_regions += cycle_regions
+                # Accumulate per-step mean losses & shape counts on device (zero GPU->CPU syncs on non-display steps!)
+                inv_c = 1.0 / float(max(cycle_count, 1))
+                for k, vd in cycle_parts.items():
+                    v_mean = vd * inv_c if cycle_count > 1 else vd
+                    sums_t[k] = v_mean if k not in sums_t else (sums_t[k] + v_mean)
+                shapes_t = shapes_t + cycle_shapes_t
+                step_m_disp = cycle_shapes_t
                 n += 1
                 it += 1
-                is_last = (bi + 1 == c.steps)
+                step_idx += 1
+                cycle_finite_t = torch.ones((), device=device, dtype=torch.bool)
+                cycle_count = 0
+                cycle_parts = {}
+                cycle_shapes_t = torch.zeros((), device=device, dtype=torch.int64)
+                cycle_pairs = 0
+                cycle_recovered = 0
+                cycle_regions = 0
+                is_last = (step_idx >= c.steps) or (bi + 1 == n_dl)
                 if is_last or (time.time() - bar.last >= bar.every):
-                    bar.update(bi + 1, {k: float(sums_t[k]) / n for k in sums_t}, int(step_m),
+                    bar.update(step_idx, {k: float(sums_t[k]) / n for k in sums_t}, int(step_m_disp),
                                torch.cuda.max_memory_reserved() / 2**30 if device.type == "cuda" else None,
                                force=is_last)
             bar.close()

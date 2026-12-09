@@ -1,0 +1,686 @@
+{
+  "version": 1,
+  "updated_at": "2026-12-07 19:21:24",
+  "groups": {
+    "g01_sidewall_duct": {
+      "policy": "by_samples",
+      "relabel_class": "",
+      "note": ""
+    },
+    "g02_micro_sliver": {
+      "policy": "by_samples",
+      "relabel_class": "",
+      "note": ""
+    },
+    "g03_nested_dup": {
+      "policy": "by_samples",
+      "relabel_class": "",
+      "note": ""
+    },
+    "g04_partial_overlap": {
+      "policy": "by_samples",
+      "relabel_class": "",
+      "note": ""
+    },
+    "g05_cr_tri_curve": {
+      "policy": "by_samples",
+      "relabel_class": "",
+      "note": ""
+    },
+    "g06_red_triangle": {
+      "policy": "by_samples",
+      "relabel_class": "",
+      "note": ""
+    },
+    "g07_rect_red": {
+      "policy": "by_samples",
+      "relabel_class": "",
+      "note": ""
+    },
+    "g08_duct_nonrect": {
+      "policy": "by_samples",
+      "relabel_class": "",
+      "note": ""
+    },
+    "g09_duct_trap": {
+      "policy": "by_samples",
+      "relabel_class": "",
+      "note": ""
+    },
+    "g10_elbow_weird": {
+      "policy": "by_samples",
+      "relabel_class": "",
+      "note": ""
+    },
+    "g11_cr_rect_noduct": {
+      "policy": "by_samples",
+      "relabel_class": "",
+      "note": ""
+    },
+    "g12_hatched_duct": {
+      "policy": "by_samples",
+      "relabel_class": "",
+      "note": ""
+    },
+    "g13_isolated": {
+      "policy": "by_samples",
+      "relabel_class": "",
+      "note": ""
+    },
+    "g14_other_fittings": {
+      "policy": "by_samples",
+      "relabel_class": "",
+      "note": ""
+    }
+  },
+  "items": {
+    "g01_sidewall_duct__00__doc000195_p0001_gt122__334": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g01_sidewall_duct__01__vw_06605a55a6fc_p0002__288": {
+      "action": "drop",
+      "relabel_class": ""
+    },
+    "g01_sidewall_duct__02__vw_06605a55a6fc_p0004__0": {
+      "action": "drop",
+      "relabel_class": ""
+    },
+    "g01_sidewall_duct__03__vw_0b52e76afb2b_p0001__153": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g01_sidewall_duct__04__vw_0b52e76afb2b_p0003__149": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g01_sidewall_duct__05__vw_1f643c5a4f2e_p0001__178": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g01_sidewall_duct__06__vw_1f643c5a4f2e_p0002__117": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g01_sidewall_duct__07__vw_1f643c5a4f2e_p0004__125": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g01_sidewall_duct__08__vw_27a3f5c395d2_p0001__51": {
+      "action": "drop",
+      "relabel_class": ""
+    },
+    "g01_sidewall_duct__09__vw_27a3f5c395d2_p0004__38": {
+      "action": "drop",
+      "relabel_class": ""
+    },
+    "g02_micro_sliver__00__vw_e241de8b8f63_p0001__0": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g02_micro_sliver__01__vw_e241de8b8f63_p0001__1": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g02_micro_sliver__02__vw_e241de8b8f63_p0001__2": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g02_micro_sliver__03__doc000201_p0001_gt127__283": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g02_micro_sliver__04__doc000180_p0001_gt114__252": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g02_micro_sliver__05__vw_62b1ac808de5_p0003__68": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g02_micro_sliver__06__doc000187_p0001_gt117__373": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g02_micro_sliver__07__doc000189_p0001_gt118__141": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g02_micro_sliver__08__doc000180_p0001_gt114__163": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g02_micro_sliver__09__vw_62b1ac808de5_p0003__67": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g02_micro_sliver__10__vw_e241de8b8f63_p0001__39": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g02_micro_sliver__11__vw_e241de8b8f63_p0002__15": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g02_micro_sliver__12__vw_06605a55a6fc_p0002__802": {
+      "action": "drop",
+      "relabel_class": ""
+    },
+    "g02_micro_sliver__13__vw_62b1ac808de5_p0003__66": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g02_micro_sliver__14__doc000194_p0001_gt121__731": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g02_micro_sliver__15__doc000190_p0001_gt119__132": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g03_nested_dup__00__doc000187_p0001_gt117__160": {
+      "action": "drop",
+      "relabel_class": ""
+    },
+    "g03_nested_dup__01__vw_e3fe1f60a5ca_p0002__123": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g03_nested_dup__02__vw_f4afa52daee9_p0004__233": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g03_nested_dup__03__vw_f4afa52daee9_p0004__371": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g03_nested_dup__04__vw_f4afa52daee9_p0004__372": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g03_nested_dup__05__vw_f4afa52daee9_p0004__373": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g03_nested_dup__06__doc000190_p0001_gt119__46": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g03_nested_dup__07__doc000191_p0001_gt120__218": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g03_nested_dup__08__doc000194_p0001_gt121__45": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g03_nested_dup__09__doc000195_p0001_gt122__528": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g03_nested_dup__10__doc000198_p0001_gt124__48": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g03_nested_dup__11__vw_06605a55a6fc_p0002__672": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g04_partial_overlap__00__doc000187_p0001_gt117__244": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g04_partial_overlap__01__doc000189_p0001_gt118__46": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g04_partial_overlap__02__vw_2f3d386b8610_p0004__63": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g04_partial_overlap__03__vw_e3fe1f60a5ca_p0002__2": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g04_partial_overlap__04__vw_f4afa52daee9_p0004__67": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g04_partial_overlap__05__vw_e3fe1f60a5ca_p0002__40": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g04_partial_overlap__06__vw_f4afa52daee9_p0004__84": {
+      "action": "relabel",
+      "relabel_class": "Concentric Reducer vuông tròn"
+    },
+    "g04_partial_overlap__07__vw_e3fe1f60a5ca_p0002__170": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g04_partial_overlap__08__vw_f4afa52daee9_p0004__107": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g04_partial_overlap__09__vw_e3fe1f60a5ca_p0002__251": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g04_partial_overlap__10__vw_f4afa52daee9_p0004__108": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g04_partial_overlap__11__vw_e3fe1f60a5ca_p0002__272": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g05_cr_tri_curve__00__vw_f4afa52daee9_p0004__8": {
+      "action": "drop",
+      "relabel_class": ""
+    },
+    "g05_cr_tri_curve__01__vw_f4afa52daee9_p0004__9": {
+      "action": "drop",
+      "relabel_class": ""
+    },
+    "g05_cr_tri_curve__02__vw_f4afa52daee9_p0004__10": {
+      "action": "drop",
+      "relabel_class": ""
+    },
+    "g05_cr_tri_curve__03__vw_f4afa52daee9_p0004__11": {
+      "action": "drop",
+      "relabel_class": ""
+    },
+    "g05_cr_tri_curve__04__vw_f4afa52daee9_p0004__12": {
+      "action": "drop",
+      "relabel_class": ""
+    },
+    "g05_cr_tri_curve__05__vw_f4afa52daee9_p0004__13": {
+      "action": "drop",
+      "relabel_class": ""
+    },
+    "g05_cr_tri_curve__06__vw_f4afa52daee9_p0004__14": {
+      "action": "drop",
+      "relabel_class": ""
+    },
+    "g05_cr_tri_curve__07__vw_f4afa52daee9_p0004__15": {
+      "action": "drop",
+      "relabel_class": ""
+    },
+    "g06_red_triangle__00__doc000201_p0001_gt127__63": {
+      "action": "relabel",
+      "relabel_class": "Elbow"
+    },
+    "g06_red_triangle__01__doc000201_p0001_gt127__105": {
+      "action": "relabel",
+      "relabel_class": "Elbow"
+    },
+    "g06_red_triangle__02__doc000181_p0001_gt115__51": {
+      "action": "drop",
+      "relabel_class": ""
+    },
+    "g06_red_triangle__03__doc000183_p0001_gt170__281": {
+      "action": "drop",
+      "relabel_class": ""
+    },
+    "g06_red_triangle__04__vw_15d266bf7499_p0004__829": {
+      "action": "drop",
+      "relabel_class": ""
+    },
+    "g06_red_triangle__05__vw_2926977210d5_p0001__257": {
+      "action": "drop",
+      "relabel_class": ""
+    },
+    "g06_red_triangle__06__vw_2926977210d5_p0004__194": {
+      "action": "drop",
+      "relabel_class": ""
+    },
+    "g06_red_triangle__07__vw_2fa18a14966e_p0001__351": {
+      "action": "drop",
+      "relabel_class": ""
+    },
+    "g07_rect_red__00__doc000201_p0001_gt127__122": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g07_rect_red__01__vw_f4afa52daee9_p0004__286": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g07_rect_red__02__doc000190_p0001_gt119__67": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g07_rect_red__03__doc000194_p0001_gt121__123": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g07_rect_red__04__doc000196_p0001_gt123__2": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g07_rect_red__05__vw_15d266bf7499_p0001__581": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g07_rect_red__06__vw_15d266bf7499_p0002__600": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g07_rect_red__07__vw_15d266bf7499_p0004__578": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g08_duct_nonrect__00__doc000187_p0001_gt117__54": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g08_duct_nonrect__01__doc000187_p0001_gt117__158": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g08_duct_nonrect__02__doc000187_p0001_gt117__200": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g08_duct_nonrect__03__doc000187_p0001_gt117__312": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g08_duct_nonrect__04__doc000187_p0001_gt117__330": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g08_duct_nonrect__05__doc000187_p0001_gt117__333": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g08_duct_nonrect__06__doc000200_p0001_gt126__134": {
+      "action": "drop",
+      "relabel_class": ""
+    },
+    "g08_duct_nonrect__07__vw_2f3d386b8610_p0004__125": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g08_duct_nonrect__08__vw_2f3d386b8610_p0004__127": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g08_duct_nonrect__09__vw_579f78f50745_p0002__143": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g08_duct_nonrect__10__vw_f4afa52daee9_p0004__225": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g08_duct_nonrect__11__vw_f4afa52daee9_p0004__226": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g08_duct_nonrect__12__vw_f4afa52daee9_p0004__254": {
+      "action": "drop",
+      "relabel_class": ""
+    },
+    "g08_duct_nonrect__13__vw_f4afa52daee9_p0004__255": {
+      "action": "drop",
+      "relabel_class": ""
+    },
+    "g08_duct_nonrect__14__doc000183_p0001_gt170__6": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g08_duct_nonrect__15__doc000191_p0001_gt120__231": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g08_duct_nonrect__16__doc000194_p0001_gt121__309": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g08_duct_nonrect__17__doc000195_p0001_gt122__40": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g09_duct_trap__00__doc000187_p0001_gt117__106": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g09_duct_trap__01__vw_f4afa52daee9_p0004__144": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g09_duct_trap__02__vw_f4afa52daee9_p0004__248": {
+      "action": "drop",
+      "relabel_class": ""
+    },
+    "g09_duct_trap__03__vw_f4afa52daee9_p0004__302": {
+      "action": "drop",
+      "relabel_class": ""
+    },
+    "g09_duct_trap__04__vw_f4afa52daee9_p0004__311": {
+      "action": "drop",
+      "relabel_class": ""
+    },
+    "g09_duct_trap__05__vw_f4afa52daee9_p0004__339": {
+      "action": "drop",
+      "relabel_class": ""
+    },
+    "g09_duct_trap__06__vw_0b52e76afb2b_p0003__304": {
+      "action": "drop",
+      "relabel_class": ""
+    },
+    "g09_duct_trap__07__vw_0fdabe46be32_p0001__109": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g09_duct_trap__08__vw_15d266bf7499_p0001__274": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g09_duct_trap__09__vw_15d266bf7499_p0004__266": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g10_elbow_weird__00__doc000187_p0001_gt117__70": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g10_elbow_weird__01__doc000201_p0001_gt127__97": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g10_elbow_weird__02__doc000187_p0001_gt117__92": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g10_elbow_weird__03__doc000201_p0001_gt127__277": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g10_elbow_weird__04__vw_0b52e76afb2b_p0001__299": {
+      "action": "drop",
+      "relabel_class": ""
+    },
+    "g10_elbow_weird__05__vw_0b52e76afb2b_p0003__341": {
+      "action": "drop",
+      "relabel_class": ""
+    },
+    "g10_elbow_weird__06__vw_27a3f5c395d2_p0004__596": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g10_elbow_weird__07__vw_2926977210d5_p0001__305": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g10_elbow_weird__08__vw_06605a55a6fc_p0002__325": {
+      "action": "drop",
+      "relabel_class": ""
+    },
+    "g10_elbow_weird__09__vw_06605a55a6fc_p0003__318": {
+      "action": "drop",
+      "relabel_class": ""
+    },
+    "g10_elbow_weird__10__vw_06605a55a6fc_p0004__533": {
+      "action": "drop",
+      "relabel_class": ""
+    },
+    "g10_elbow_weird__11__vw_0b52e76afb2b_p0001__228": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g11_cr_rect_noduct__00__doc000201_p0001_gt127__231": {
+      "action": "drop",
+      "relabel_class": ""
+    },
+    "g11_cr_rect_noduct__01__vw_2f3d386b8610_p0004__2": {
+      "action": "drop",
+      "relabel_class": ""
+    },
+    "g11_cr_rect_noduct__02__vw_579f78f50745_p0002__28": {
+      "action": "drop",
+      "relabel_class": ""
+    },
+    "g11_cr_rect_noduct__03__vw_e3fe1f60a5ca_p0002__29": {
+      "action": "drop",
+      "relabel_class": ""
+    },
+    "g11_cr_rect_noduct__04__vw_2f3d386b8610_p0004__4": {
+      "action": "drop",
+      "relabel_class": ""
+    },
+    "g11_cr_rect_noduct__05__vw_579f78f50745_p0002__30": {
+      "action": "drop",
+      "relabel_class": ""
+    },
+    "g11_cr_rect_noduct__06__vw_e3fe1f60a5ca_p0002__30": {
+      "action": "drop",
+      "relabel_class": ""
+    },
+    "g11_cr_rect_noduct__07__vw_2f3d386b8610_p0004__17": {
+      "action": "drop",
+      "relabel_class": ""
+    },
+    "g11_cr_rect_noduct__08__vw_579f78f50745_p0002__38": {
+      "action": "drop",
+      "relabel_class": ""
+    },
+    "g11_cr_rect_noduct__09__vw_e3fe1f60a5ca_p0002__50": {
+      "action": "drop",
+      "relabel_class": ""
+    },
+    "g12_hatched_duct__00__doc000180_p0001_gt114__74": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g12_hatched_duct__01__doc000187_p0001_gt117__127": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g12_hatched_duct__02__doc000201_p0001_gt127__98": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g12_hatched_duct__03__vw_579f78f50745_p0002__122": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g12_hatched_duct__04__vw_62b1ac808de5_p0002__65": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g12_hatched_duct__05__doc000180_p0001_gt114__0": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g12_hatched_duct__06__doc000187_p0001_gt117__108": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g12_hatched_duct__07__doc000189_p0001_gt118__6": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g12_hatched_duct__08__doc000201_p0001_gt127__142": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g12_hatched_duct__09__vw_2f3d386b8610_p0004__63": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g13_isolated__01__doc000187_p0001_gt117__346": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g13_isolated__02__doc000200_p0001_gt126__132": {
+      "action": "drop",
+      "relabel_class": ""
+    },
+    "g13_isolated__03__doc000201_p0001_gt127__19": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g13_isolated__04__vw_e3fe1f60a5ca_p0002__229": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g13_isolated__05__vw_e3fe1f60a5ca_p0002__257": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g13_isolated__06__doc000198_p0001_gt124__82": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g13_isolated__07__doc000211_p0001_gt129__82": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g13_isolated__08__vw_27a3f5c395d2_p0001__433": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g13_isolated__09__vw_27a3f5c395d2_p0004__648": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g14_other_fittings__00__vw_27a3f5c395d2_p0004__125": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g14_other_fittings__01__vw_301c05b4c792_p0003__347": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g14_other_fittings__02__vw_7f29763200c7_p0004__229": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g14_other_fittings__03__doc000187_p0001_gt117__128": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g14_other_fittings__04__doc000187_p0001_gt117__144": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g14_other_fittings__05__doc000180_p0001_gt114__13": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g14_other_fittings__06__vw_f4afa52daee9_p0004__84": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g14_other_fittings__07__vw_579f78f50745_p0002__191": {
+      "action": "keep",
+      "relabel_class": ""
+    },
+    "g14_other_fittings__09__vw_4cb13f59873d_p0003__344": {
+      "action": "keep",
+      "relabel_class": ""
+    }
+  }
+}
