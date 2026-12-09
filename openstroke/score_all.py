@@ -49,7 +49,7 @@ def score_all(model: Path, data: Path, out: Path | None = None, folds: Path | No
 
     _ribbon_set(_ribbon_resolve(ck["config"]))   # F279: read pages exactly as the checkpoint was trained
     load_weights(m, (ck.get("ema") or {}).get("module") or ck["model"])   # best.pt: EMA weights; last.pt: its "ema" entry (the scored ones)
-    m.to(dev).eval()
+    m.to(dev).eval().requires_grad_(False)
     tta = int(tta or ck.get("tta") or 1)
     batch = int(batch or a.get("val_batch") or 2)
     window = int(a.get("window", 65536))

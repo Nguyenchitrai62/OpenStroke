@@ -25,6 +25,7 @@ import os
 import re
 import time
 import warnings
+from contextlib import nullcontext
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -386,25 +387,31 @@ def _finite(out) -> bool:
     return (not ts) or bool(torch.stack([torch.isfinite(t).all() for t in ts]).all())
 
 
-def _time_plan(model, plan: Plan, device, fn, warmup: int = 1, runs: int = 2, best_ms: float | None = None) -> float:
+def _time_plan(model, plan: Plan, device, fn, warmup: int = 1, runs: int = 2, best_ms: float | None = None,
+               *, train: bool = False) -> float:
     import torch
     from .models.image_branch import set_image_channels_last
 
     set_image_channels_last(model, plan.channels_last)
     out = None
-    with torch.autocast(device_type="cuda", dtype=plan.dtype or torch.float32, enabled=plan.dtype is not None):
+    grad_ctx = nullcontext() if train else torch.inference_mode()
+    with grad_ctx, torch.autocast(device_type="cuda", dtype=plan.dtype or torch.float32, enabled=plan.dtype is not None):
         for _ in range(warmup):
+            out = None
             out = fn()
         torch.cuda.synchronize(device)
         ts = []
         for _ in range(runs):
+            out = None
             t0 = time.perf_counter()
             out = fn()
             torch.cuda.synchronize(device)
             ts.append((time.perf_counter() - t0) * 1000.0)
             if best_ms is not None and ts[-1] > 1.5 * best_ms:
                 break
-    if out is not None and plan.dtype is not None and not _finite(out):
+    finite = (out is None) or (plan.dtype is None) or _finite(out)
+    out = None
+    if not finite:
         raise NonFiniteOutput("non-finite output during autotune")
     return sorted(ts)[len(ts) // 2]
 
@@ -447,10 +454,12 @@ def plan_for(model, device, fn=None, *, amp: bool = True, train: bool = False, v
             first = (rule.dtype, rule.channels_last)
             for c in sorted(cands, key=lambda c: (c.dtype, c.channels_last) != first):
                 try:
-                    times[c] = _time_plan(model, c, dev, fn, best_ms=min(times.values()) if times else None)
+                    times[c] = _time_plan(model, c, dev, fn, best_ms=min(times.values()) if times else None, train=train)
                 except Exception as exc:  # noqa: BLE001
                     if not (isinstance(exc, NonFiniteOutput) or is_precision_error(exc)):
                         raise
+            if dev.type == "cuda":
+                torch.cuda.empty_cache()
             if times:
                 if train:
                     # Require NHWC to beat NCHW by >2% in training so sub-1% noise never flips into slower NHWC backward

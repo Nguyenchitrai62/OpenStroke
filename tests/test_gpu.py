@@ -164,3 +164,27 @@ def test_run_guarded_missing_kernels_moves_to_cpu(monkeypatch):
     with pytest.warns(UserWarning, match="CPU"):
         assert p._run_guarded(fn, 4) == 1
     assert p.device.type == "cpu"
+
+
+def test_time_plan_inference_disables_autograd_and_releases_prev_output(monkeypatch):
+    """Regression for A100 40GB OOM in finish_fold: train=False autotune must run under inference_mode."""
+    monkeypatch.setattr(torch.cuda, "synchronize", lambda device=None: None)
+    model = torch.nn.Linear(4, 2)
+    assert all(p.requires_grad for p in model.parameters())
+    x = torch.randn(3, 4)
+    seen = []
+
+    def fn():
+        y = model(x)
+        seen.append((torch.is_grad_enabled(), torch.is_inference_mode_enabled(), y.requires_grad))
+        return y
+
+    plan = gpu.Plan(None, False, "tuned")
+    ms = gpu._time_plan(model, plan, torch.device("cpu"), fn, warmup=1, runs=2, train=False)
+    assert ms >= 0.0
+    assert seen == [(False, True, False)] * 3
+
+    seen.clear()
+    ms_tr = gpu._time_plan(model, plan, torch.device("cpu"), fn, warmup=1, runs=2, train=True)
+    assert ms_tr >= 0.0
+    assert seen == [(True, False, True)] * 3

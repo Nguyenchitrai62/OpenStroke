@@ -310,7 +310,7 @@ def _load_checkpoint_into_model(ck_path: Path, dev, *, fuse: bool = True, channe
     else:
         _configure_cpu_runtime()
 
-    model.to(dev).eval()
+    model.to(dev).eval().requires_grad_(False)
     if channels_last is None:
         channels_last = gpu.channels_last_ok(dev, gpu.amp_dtype(dev))
     if fuse:

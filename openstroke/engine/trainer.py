@@ -10,6 +10,7 @@ EMA weights for validation and checkpoints, non-finite steps skipped, ``best.pt`
 from __future__ import annotations
 
 from contextlib import nullcontext
+from datetime import datetime
 import json
 import math
 import os
@@ -458,8 +459,13 @@ def _predict_page(model, page: Page, window_size: int, device, batch: int = 4, t
         if is_compiled:
             return b_dev
         from ..gpu import plan_for
+        import torch
 
-        plan = plan_for(model, device, fn=lambda: model(b_dev), amp=True, train=False, verbose=False)
+        def _infer_once():
+            with torch.inference_mode():
+                return model(b_dev)
+
+        plan = plan_for(model, device, fn=_infer_once, amp=True, train=False, verbose=False)
         amp_dtype = plan.dtype
         return b_dev
 
@@ -666,6 +672,60 @@ def save_epochs_on(c) -> bool:
     return str(getattr(c, "select_by", "stroke")) == "object"
 
 
+def _train_metrics(bst: dict | None, *, at05: dict | None = None, fitness: float | None = None,
+                   threshold: float | None = None, tta: int | None = None, best_epoch: int | None = None,
+                   epochs_trained: int | None = None, fold: int | None = None,
+                   multiclass: dict | None = None, objects: dict | None = None) -> dict:
+    """Compact JSON-safe validation accuracy summary stored inside .pt checkpoints (like YOLO's train_metrics)."""
+    m: dict = {}
+    if isinstance(bst, dict):
+        p, r = float(bst.get("precision", 0.0)), float(bst.get("recall", 0.0))
+        f1 = (2.0 * p * r / (p + r)) if (p + r) > 0.0 else 0.0
+        m.update(P=round(p, 4), R=round(r, 4), F1=round(f1, 4), F2=round(float(bst.get("f2", 0.0)), 4))
+        if isinstance(bst.get("cohorts"), dict) and bst["cohorts"]:
+            m["cohorts"] = {
+                g: {k: round(float(v[src]), 4) for k, src in (("P", "precision"), ("R", "recall"), ("F2", "f2")) if src in v}
+                for g, v in bst["cohorts"].items() if isinstance(v, dict)
+            }
+    if isinstance(at05, dict) and "f2" in at05:
+        m["F2@0.5"] = round(float(at05["f2"]), 4)
+    if fitness is not None and float(fitness) >= 0:
+        m["fitness"] = round(float(fitness), 4)
+    if threshold is not None:
+        m["threshold"] = round(float(threshold), 4)
+    if tta is not None:
+        m["tta"] = int(tta)
+    if best_epoch is not None and int(best_epoch) >= 0:
+        m["best_epoch"] = int(best_epoch) + 1
+    if epochs_trained:
+        m["epochs_trained"] = int(epochs_trained)
+    if fold is not None:
+        m["fold"] = int(fold)
+    if isinstance(multiclass, dict):
+        mc: dict = {}
+        if "macro_fg_f2" in multiclass:
+            mc["macro_fg_f2"] = round(float(multiclass["macro_fg_f2"]), 4)
+        if isinstance(multiclass.get("per_class"), dict):
+            mc["per_class"] = {
+                c: {k: round(float(v[src]), 4) for k, src in (("P", "precision"), ("R", "recall"), ("F2", "f2")) if src in v}
+                for c, v in multiclass["per_class"].items() if isinstance(v, dict)
+            }
+        if mc:
+            m["multiclass"] = mc
+    if isinstance(objects, dict):
+        objs = {}
+        for suite in ("strokes", "mx", "6cls", "lines", "pieces"):
+            grps = (objects.get(suite) or {}).get("groups")
+            if isinstance(grps, dict) and grps:
+                objs[suite] = {
+                    g: {k: round(float(v[src]), 4) for k, src in (("P", "precision"), ("R", "recall"), ("F2", "f2")) if src in v}
+                    for g, v in grps.items() if isinstance(v, dict)
+                }
+        if objs:
+            m["objects"] = objs
+    return m
+
+
 def save_epoch_artifacts(out: Path, epoch: int, model, val_pages, scores, gdec, bst: dict, fitness: float, c, log=print) -> None:
     """``<fold>/epochs/ep<NN>_deploy.pt`` (float16 deploy checkpoint, ~34 MB) and ``<fold>/epochs/val_ep<NN>.npz`` (TTA x1 stroke
     probabilities as float16 + the group decode the post-processing reads; the page index is in ``val_scores.npz``)."""
@@ -679,7 +739,10 @@ def save_epoch_artifacts(out: Path, epoch: int, model, val_pages, scores, gdec, 
     tmp = d / f"{tag}.tmp.pt"
     try:
         torch.save({"model": model.state_dict(), "config": model.config, "epoch": epoch, "threshold": bst["threshold"],
-                    "val_f2": bst["f2"], "fitness": fitness, "feature_names": FEATURE_NAMES, "args": vars(c)}, tmp)
+                    "val_f2": bst["f2"], "fitness": fitness, "feature_names": FEATURE_NAMES, "args": vars(c),
+                    "date": datetime.now().isoformat(timespec="seconds"),
+                    "train_metrics": _train_metrics(bst, fitness=fitness, threshold=bst["threshold"], tta=1,
+                                                    best_epoch=epoch, epochs_trained=epoch + 1)}, tmp)
         strip(tmp, d / f"{tag}_deploy.pt", half=True)
     finally:
         tmp.unlink(missing_ok=True)
@@ -1584,6 +1647,7 @@ class Trainer:
                             "feature_names": FEATURE_NAMES, "args": vars(c)}, out / "best.pt")
         epochs_trained = start_epoch
         history = []
+        b = logits = total = parts = vscores = ev = pv = gv = cv = None
         for epoch in range(start_epoch, c.epochs):
             ds.epoch = epoch
             if continuation is None:
@@ -2027,7 +2091,10 @@ class Trainer:
                 if save_best or save_finetuned:
                     checkpoint = {"model": ema.module.state_dict(), "config": ema.module.config, "epoch": epoch,
                                   "threshold": bst["threshold"], "val_f2": bst["f2"], "fitness": fitness,
-                                  "feature_names": FEATURE_NAMES, "args": vars(c)}
+                                  "feature_names": FEATURE_NAMES, "args": vars(c),
+                                  "date": datetime.now().isoformat(timespec="seconds"),
+                                  "train_metrics": _train_metrics(bst, at05=at05, fitness=fitness, threshold=bst["threshold"],
+                                                                  tta=1, best_epoch=epoch, epochs_trained=epoch + 1, fold=fold)}
                     if save_finetuned:
                         checkpoint["recall_ok"] = recall_ok
                         pending = out / "best_finetuned.pt.tmp"
@@ -2057,6 +2124,16 @@ class Trainer:
             chosen = f"epoch {trained_epoch}" if trained_epoch is not None else "none (no successful paired steps)"
             self.say(f"Hard-pair pilot GT gate {'PASS' if best_epoch >= 0 else 'not met'}; "
                      f"best trained checkpoint {chosen}, best.pt epoch {best_epoch + 1}")
+        # Free training GPU memory (model + EMA + AdamW states + DataLoader workers) before finish_fold runs TTA x8
+        b = logits = total = parts = vscores = ev = pv = gv = cv = None
+        model.zero_grad(set_to_none=True)
+        model.to("cpu")
+        del ema, opt, scaler, dl, ds, scw, gcw
+        if device.type == "cuda":
+            import gc
+
+            gc.collect()
+            torch.cuda.empty_cache()
         return self.finish_fold(fold, model, [] if mae_ratio > 0 else val_pages, out, device, amp_dtype, best,
                                 best_epoch, nparams, epochs_trained, best_finetuned_epoch=trained_epoch)
 
@@ -2077,7 +2154,8 @@ class Trainer:
         ck = torch.load(out / "best.pt", map_location="cpu", weights_only=False)
         m = from_config(ck["config"], weights_follow=True)
         load_weights(m, ck["model"])
-        m.to(device).eval()
+        m.to(device).eval().requires_grad_(False)
+        has_region = getattr(getattr(m, "piece", None), "region", None) is not None
         from ..models.image_branch import fuse_image_branch
 
         fuse_image_branch(m, channels_last=True)
@@ -2101,6 +2179,7 @@ class Trainer:
                        "pages": per_page(scores, labels, lengths, stems, thr),
                        "pages_at_0.5": per_page(scores, labels, lengths, stems, 0.5)})
         objs = {}
+        mc_all = None
         if cscores:
             from ..metrics import multiclass_metrics, resolve_class_names
 
@@ -2166,18 +2245,30 @@ class Trainer:
         if obj:
             result["objects"] = obj
             (out / "result.json").write_text(json.dumps(result, indent=1), encoding="utf-8")
+        best_date = datetime.now().isoformat(timespec="seconds")
+        best_tm = _train_metrics(bst, at05=at05, fitness=best if best >= 0 else bst["f2"], threshold=thr, tta=tta,
+                                 best_epoch=best_epoch, epochs_trained=epochs_trained, fold=fold,
+                                 multiclass=mc_all, objects=obj)
+        ck["val_f2"] = float(bst["f2"])
+        ck["date"] = best_date
+        ck["train_metrics"] = best_tm
+        torch.save(ck, out / "best.pt")
+        m.to("cpu")
+        del m
+        if torch.device(device).type == "cuda":
+            torch.cuda.empty_cache()
         # F249: Auto-evaluate final EMA (last.pt) with TTA when best_epoch != epochs_trained so best vs last is always
         # directly comparable without a manual post-run cell, AND export compact FP16 deploy checkpoints (~35 MB).
         last_pt = out / "last.pt"
         if (last_pt.exists() and epochs_trained and best_epoch + 1 != epochs_trained
                 and not getattr(c, "hard_pairs", False)
-                and getattr(getattr(m, "piece", None), "region", None) is None):
+                and not has_region):
             ck_l = torch.load(last_pt, map_location="cpu", weights_only=False)
             ema_sd = (ck_l.get("ema") or {}).get("module") or ck_l.get("model")
             if ema_sd is not None:
                 ml = from_config(ck_l["config"], weights_follow=True)
                 load_weights(ml, ema_sd)
-                ml.to(device).eval()
+                ml.to(device).eval().requires_grad_(False)
                 fuse_image_branch(ml, channels_last=True)
                 l_es = [] if getattr(ml, "edge_mlp", None) is not None else None
                 l_gs = [] if getattr(ml, "group_head", None) is not None else None
@@ -2185,9 +2276,6 @@ class Trainer:
                 l_scores, l_bst, l_at05 = evaluate(ml, val_pages, c, device, amp_dtype, tta=tta,
                                                    edge_out=l_es, group_out=l_gs, cls_out=l_cs)
                 l_thr = float(l_bst["threshold"])
-                ck_l["threshold"] = l_thr
-                ck_l["tta"] = tta
-                torch.save(ck_l, last_pt)
                 l_objs = {}
                 if l_cs:
                     for p, cp in zip(val_pages, l_cs):
@@ -2208,6 +2296,7 @@ class Trainer:
                                     **{f"{p.stem}__index": p.index for p in val_pages}, **l_objs)
                 result["last_val"] = {"epoch": epochs_trained, "threshold": l_thr, "val_at_threshold": l_bst, "val_at_0.5": l_at05}
                 mc_str = ""
+                l_mc = None
                 if l_cs:
                     from ..metrics import multiclass_metrics, resolve_class_names
 
@@ -2215,9 +2304,29 @@ class Trainer:
                     l_mc = multiclass_metrics(l_cs, labels, lengths, names=l_names, fg_threshold=l_thr)
                     result["last_val"]["multiclass"] = l_mc
                     mc_str = " | " + " ".join(f"{nm}={l_mc['per_class'][nm]['f2']:.3f}" for nm in l_names[1:]) + f" macro={l_mc['macro_fg_f2']:.3f}"
+                ck_l["threshold"] = l_thr
+                ck_l["tta"] = tta
+                ck_l["val_f2"] = float(l_bst["f2"])
+                ck_l["date"] = datetime.now().isoformat(timespec="seconds")
+                ck_l["train_metrics"] = _train_metrics(l_bst, at05=l_at05, threshold=l_thr, tta=tta,
+                                                       best_epoch=int(epochs_trained) - 1, epochs_trained=epochs_trained,
+                                                       fold=fold, multiclass=l_mc)
+                torch.save(ck_l, last_pt)
                 self.say(f"Fold {fold + 1} last.pt (epoch {epochs_trained}, EMA){' + TTA x8' if tta > 1 else ''}: "
                          f"F2 {l_bst['f2']:.4f} (P {l_bst['precision']:.3f} R {l_bst['recall']:.3f} @ {l_thr:.2f}){mc_str} -> val_scores_last.npz")
                 (out / "result.json").write_text(json.dumps(result, indent=1), encoding="utf-8")
+                ml.to("cpu")
+                del ml
+                if torch.device(device).type == "cuda":
+                    torch.cuda.empty_cache()
+        elif last_pt.exists() and epochs_trained and best_epoch + 1 == epochs_trained:
+            ck_l = torch.load(last_pt, map_location="cpu", weights_only=False)
+            ck_l["threshold"] = thr
+            ck_l["tta"] = tta
+            ck_l["val_f2"] = float(bst["f2"])
+            ck_l["date"] = best_date
+            ck_l["train_metrics"] = best_tm
+            torch.save(ck_l, last_pt)
         try:
             from ..strip import strip as _strip_ckpt
             _strip_ckpt(out / "best.pt", out / "best_deploy.pt", half=True)

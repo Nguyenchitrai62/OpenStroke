@@ -66,6 +66,9 @@ def strip(model: str | Path, out: str | Path | None = None, half: bool = False) 
     }
     if ck.get("feature_names") is not None:
         dep["feature_names"] = list(ck["feature_names"])
+    for k in ("date", "train_metrics"):
+        if ck.get(k):
+            dep[k] = ck[k]
     # Preserve single training mode ONLY for legacy mode_input=True checkpoints
     if cfg.get("mode_input"):
         m_arg = str(ck.get("default_mode") or args.get("modes") or "").strip().lower()

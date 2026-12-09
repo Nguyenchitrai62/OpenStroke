@@ -1232,7 +1232,13 @@ def main_train(args) -> int:
                 continue
         val = [pages[s] for s, ff, _ in entries if ff == f]
         train = [pages[s] for s, ff, _ in entries if ff != f]
-        results[f] = trainer.run_fold(f, len(fold_ids), train, val, fo, init=init_checkpoint(args.model, f, getattr(args, "weights", None)))
+        try:
+            init_ck = init_checkpoint(args.model, f, getattr(args, "weights", None))
+        except (FileNotFoundError, ValueError):
+            if not (args.resume and (fo / "last.pt").exists()):
+                raise
+            init_ck = None
+        results[f] = trainer.run_fold(f, len(fold_ids), train, val, fo, init=init_ck)
     if child is not None:
         say(f"fold {child + 1} done ({(time.time() - t0) / 3600:.2f} h)")
         logf.close()
