@@ -41,8 +41,7 @@ def gather_tokens(x: torch.Tensor, idx: torch.Tensor) -> torch.Tensor:
 def scatter_tokens(y: torch.Tensor, idx: torch.Tensor) -> torch.Tensor:
     """Inverse of ``gather_tokens`` for a permutation ``idx``."""
 
-    out = torch.empty_like(y)
-    return out.scatter_(1, idx[..., None].expand(-1, -1, y.shape[-1]), y)
+    return torch.zeros_like(y).scatter(1, idx[..., None].expand(-1, -1, y.shape[-1]), y)
 
 
 class DropPath(nn.Module):
@@ -115,18 +114,30 @@ def _sdpa_patched(q: torch.Tensor, k: torch.Tensor, v: torch.Tensor, ms: torch.T
     km = ms.reshape(B * nP, 1, 1, P)
     # On CUDA with padded batches (e.g. B=4, drop_tokens=0.1), 90%+ of patches are 100% valid -> FlashAttention-2!
     if patch_info is not None:
-        full, partial, empty, has_full, has_part, has_emp = patch_info
+        full_idx, part_idx, emp_idx, has_full, has_part, has_emp = patch_info
         if has_full and not has_part and not has_emp:
             return F.scaled_dot_product_attention(q, k, v)
-        o = torch.empty_like(v)
+        o = torch.zeros_like(v)
         if has_full:
-            o[full] = F.scaled_dot_product_attention(q[full], k[full], v[full])
+            of = F.scaled_dot_product_attention(
+                q.index_select(0, full_idx),
+                k.index_select(0, full_idx),
+                v.index_select(0, full_idx),
+            ).to(o.dtype)
+            o = o.index_copy(0, full_idx, of)
         if has_part:
-            o[partial] = F.scaled_dot_product_attention(q[partial], k[partial], v[partial], attn_mask=km[partial])
+            op = F.scaled_dot_product_attention(
+                q.index_select(0, part_idx),
+                k.index_select(0, part_idx),
+                v.index_select(0, part_idx),
+                attn_mask=km.index_select(0, part_idx),
+            ).to(o.dtype)
+            o = o.index_copy(0, part_idx, op)
         if has_emp:
-            o[empty] = v[empty, :, 0:1, :].expand_as(v[empty])
+            oe = v.index_select(0, emp_idx)[:, :, 0:1, :].expand(-1, -1, P, -1).to(o.dtype)
+            o = o.index_copy(0, emp_idx, oe)
         return o
-    if q.device.type == "cuda" and B * nP >= 4 and P >= 256:
+    if (not torch.compiler.is_compiling()) and q.device.type == "cuda" and B * nP >= 4 and P >= 256:
         valid_cnt = ms.reshape(B * nP, P).sum(dim=-1)
         full = valid_cnt == P
         empty = valid_cnt == 0
@@ -210,10 +221,23 @@ def precompute_sdpa_splits(
     if not entries:
         return {}
     host = torch.stack(flags).tolist()
-    return {
-        key: (full, partial, empty, bool(host[3 * idx]), bool(host[3 * idx + 1]), bool(host[3 * idx + 2]))
-        for idx, (key, full, partial, empty) in enumerate(entries)
-    }
+    out: dict[tuple[int, int], tuple[torch.Tensor | None, torch.Tensor | None, torch.Tensor | None, bool, bool, bool]] = {}
+    for idx, (key, full, partial, empty) in enumerate(entries):
+        hf = bool(host[3 * idx])
+        hp = bool(host[3 * idx + 1])
+        he = bool(host[3 * idx + 2])
+        if hf and not hp and not he:
+            out[key] = (None, None, None, True, False, False)
+        else:
+            out[key] = (
+                torch.nonzero(full, as_tuple=False).squeeze(-1) if hf else None,
+                torch.nonzero(partial, as_tuple=False).squeeze(-1) if hp else None,
+                torch.nonzero(empty, as_tuple=False).squeeze(-1) if he else None,
+                hf,
+                hp,
+                he,
+            )
+    return out
 
 
 class PatchAttention(nn.Module):

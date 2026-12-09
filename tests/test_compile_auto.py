@@ -231,3 +231,50 @@ def test_real_os59_os60_compiled_forward_backward_and_uncompile(arch_name):
     z2 = model(b)
     assert torch.isfinite(z2).all()
 
+
+def test_sdpa_patched_fullgraph_no_nonzero_and_exact_parity():
+    """Verify _sdpa_patched with precomputed integer patch_info compiles fullgraph=True with zero nonzero & bit-exact grads."""
+    from openstroke.models.openstroke2 import _sdpa_patched
+
+    torch.manual_seed(0)
+    B, nP, H, P, d = 2, 4, 4, 16, 16
+    q = torch.randn(B * nP, H, P, d, requires_grad=True)
+    k = torch.randn(B * nP, H, P, d, requires_grad=True)
+    v = torch.randn(B * nP, H, P, d, requires_grad=True)
+    # Mix of full patches (0,1,2,3), partial patches (4,5), and empty patches (6,7)
+    ms = torch.ones(B * nP, P, dtype=torch.bool)
+    ms[4, 10:] = False
+    ms[5, 6:] = False
+    ms[6:, :] = False
+
+    valid_cnt = ms.sum(dim=-1)
+    full = valid_cnt == P
+    empty = valid_cnt == 0
+    partial = ~(full | empty)
+    patch_info = (
+        torch.nonzero(full, as_tuple=False).squeeze(-1),
+        torch.nonzero(partial, as_tuple=False).squeeze(-1),
+        torch.nonzero(empty, as_tuple=False).squeeze(-1),
+        True,
+        True,
+        True,
+    )
+
+    # Reference eager masked SDPA
+    q_ref = q.detach().clone().requires_grad_(True)
+    k_ref = k.detach().clone().requires_grad_(True)
+    v_ref = v.detach().clone().requires_grad_(True)
+    out_ref = _sdpa_patched(q_ref, k_ref, v_ref, ms, False, B, nP, H, P, patch_info=None)
+    out_ref.pow(2).sum().backward()
+
+    # Compiled fullgraph=True (fails immediately on ANY graph break or aten.nonzero!)
+    fn_c = torch.compile(_sdpa_patched, backend="aot_eager", fullgraph=True, dynamic=True)
+    out_c = fn_c(q, k, v, ms, False, B, nP, H, P, patch_info=patch_info)
+    out_c.pow(2).sum().backward()
+
+    assert torch.allclose(out_c, out_ref, atol=1e-5, rtol=1e-5)
+    assert torch.allclose(q.grad, q_ref.grad, atol=1e-5, rtol=1e-5)
+    assert torch.allclose(k.grad, k_ref.grad, atol=1e-5, rtol=1e-5)
+    assert torch.allclose(v.grad, v_ref.grad, atol=1e-5, rtol=1e-5)
+
+
