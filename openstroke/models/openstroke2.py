@@ -848,7 +848,7 @@ def _build_sym_csr(n: int, e):
 
 
 def _near_pts_exp(pts_src, xy_m, radius: float = 40.0, tau: float = 8.0):
-    """Exact ``exp(-d / tau)`` to nearest point in ``pts_src`` within ``radius`` (0 if none), with bbox prefilter."""
+    """Exact ``exp(-d / tau)`` to nearest point in ``pts_src`` within ``radius`` (0 if none), with 2D grid halo prefilter."""
     import numpy as np
     from scipy.spatial import cKDTree
     from torch.utils.data import get_worker_info
@@ -856,19 +856,69 @@ def _near_pts_exp(pts_src, xy_m, radius: float = 40.0, tau: float = 8.0):
     out = np.zeros(len(xy_m), dtype=np.float32)
     if not len(pts_src) or not len(xy_m):
         return out
-    lo = pts_src.min(axis=0) - radius
-    hi = pts_src.max(axis=0) + radius
+    ps = np.ascontiguousarray(pts_src, dtype=np.float64)
+    lo = ps.min(axis=0) - radius
+    hi = ps.max(axis=0) + radius
     in_b = (xy_m[:, 0] >= lo[0]) & (xy_m[:, 0] <= hi[0]) & (xy_m[:, 1] >= lo[1]) & (xy_m[:, 1] <= hi[1])
     if not in_b.any():
         return out
+    q_idx = np.flatnonzero(in_b)
+    q_pts = xy_m[q_idx]
     # F297: pages with thousands of coincident small fills (2D.pdf) made the tree build recurse until a Windows stack overflow;
-    # duplicates do not change any nearest distance, so build on the unique points (balanced_tree=False: sliding midpoint, no median sort)
-    tree = cKDTree(np.unique(np.asarray(pts_src, np.float64), axis=0), balanced_tree=False)
-    q_pts = xy_m[in_b]
+    # duplicates do not change any nearest distance, so deduplicate via fast 1D void view (exact, ~8x faster than axis=0)
+    if len(ps) > 1:
+        ps_u = np.unique(ps.view(np.dtype((np.void, 16))).ravel()).view(np.float64).reshape(-1, 2)
+    else:
+        ps_u = ps
+    if len(q_idx) >= 4096:
+        cell = radius * 0.5005
+        nx = int(max(float(hi[0] - lo[0]), 1.0) / cell) + 3
+        ny = int(max(float(hi[1] - lo[1]), 1.0) / cell) + 3
+        if nx <= 512 and ny <= 512:
+            inv_c = 1.0 / cell
+            px = np.clip(((ps_u[:, 0] - lo[0]) * inv_c).astype(np.int32), 0, nx - 1)
+            py = np.clip(((ps_u[:, 1] - lo[1]) * inv_c).astype(np.int32), 0, ny - 1)
+            occ = np.zeros((ny + 4, nx + 4), dtype=bool)
+            occ[py + 2, px + 2] = True
+            ox = occ[:, :-4] | occ[:, 1:-3] | occ[:, 2:-2] | occ[:, 3:-1] | occ[:, 4:]
+            dil = ox[:-4, :] | ox[1:-3, :] | ox[2:-2, :] | ox[3:-1, :] | ox[4:, :]
+            qx = np.clip(((q_pts[:, 0] - lo[0]) * inv_c).astype(np.int32), 0, nx - 1)
+            qy = np.clip(((q_pts[:, 1] - lo[1]) * inv_c).astype(np.int32), 0, ny - 1)
+            keep_q = dil[qy, qx]
+            if not keep_q.any():
+                return out
+            if not keep_q.all():
+                q_idx = q_idx[keep_q]
+                q_pts = q_pts[keep_q]
+    if len(ps_u) <= 8:
+        dx = q_pts[:, 0:1] - ps_u[None, :, 0]
+        dy = q_pts[:, 1:2] - ps_u[None, :, 1]
+        d = np.sqrt((dx * dx + dy * dy).min(axis=1))
+        out[q_idx] = np.where(d < radius, np.exp(-d / tau), 0.0).astype(np.float32)
+        return out
+    tree = cKDTree(ps_u, leafsize=48, compact_nodes=False, balanced_tree=False)
     workers = -1 if (get_worker_info() is None and len(q_pts) >= 4096) else 1
     d, _ = tree.query(q_pts, distance_upper_bound=radius, workers=workers)
-    out[in_b] = np.where(np.isfinite(d), np.exp(-d / tau), 0.0).astype(np.float32)
+    out[q_idx] = np.where(np.isfinite(d), np.exp(-d / tau), 0.0).astype(np.float32)
     return out
+
+
+def _edges_for_item(bi: int, active_edges, has_e: bool, edges_np, emask_np, m, N: int):
+    """Extract valid active trunk edges for batch item ``bi`` (zero-padding fast path when ``active_edges`` is supplied)."""
+    import numpy as np
+
+    if active_edges is not None:
+        a_bi, k_bi = active_edges[bi]
+        if not len(a_bi):
+            return np.empty((0, 2), dtype=np.int32)
+        if k_bi is not None and len(k_bi):
+            tm = (k_bi & TRUNK_KIND_MASK) != 0
+            if not tm.all():
+                a_bi = a_bi[tm]
+        return a_bi
+    if has_e and emask_np[bi].any():
+        return _filter_edges_bi(edges_np[bi][emask_np[bi]], m, N)
+    return np.empty((0, 2), dtype=np.int32)
 
 
 def _filter_edges_bi(e_raw, m, N: int):
@@ -899,7 +949,7 @@ def _filter_sw_edges(e_all, lw, rgb):
     return e_all[(dw <= 0.25) & (dc <= 0.15)]
 
 
-def _graph_topo_features(b: dict) -> torch.Tensor:
+def _graph_topo_features(b: dict, active_edges=None) -> torch.Tensor:
     """OpenStroke44 (H170): 5 exact scale/rotation-invariant ``g3`` connected-component topology features per shape:
       [log1p(cc_span)/6, log1p(cc_len)/8, log1p(cc_nodes)/5, log1p(deg)/3, is_small_box(nodes<=8 & span<35pt)].
     Computed dynamically from the batch's live ``edges`` / ``emask`` / ``xy0`` / ``length`` so values stay 100%
@@ -911,21 +961,18 @@ def _graph_topo_features(b: dict) -> torch.Tensor:
     B, N = b["mask0"].shape
     dev = b["x"].device
     out = np.zeros((B, N, 5), dtype=np.float32)
-    mask_np = b["mask0"].detach().cpu().numpy().astype(bool)
+    mask_np = b["mask0"].detach().cpu().numpy().astype(bool, copy=False)
     xy_np = b["xy0"].detach().cpu().numpy().astype(np.float64)
     len_np = np.maximum(b["length"].detach().cpu().numpy().astype(np.float64), 0.0)
-    has_e = "edges" in b and "emask" in b
+    has_e = active_edges is None and ("edges" in b and "emask" in b)
     edges_np = b["edges"].detach().cpu().numpy() if has_e else None
-    emask_np = b["emask"].detach().cpu().numpy().astype(bool) if has_e else None
+    emask_np = b["emask"].detach().cpu().numpy().astype(bool, copy=False) if has_e else None
 
     for bi in range(B):
         m = mask_np[bi]
         if not m.any():
             continue
-        if has_e and emask_np[bi].any():
-            e = _filter_edges_bi(edges_np[bi][emask_np[bi]], m, N)
-        else:
-            e = np.empty((0, 2), dtype=np.int64)
+        e = _edges_for_item(bi, active_edges, has_e, edges_np, emask_np, m, N)
 
         if len(e):
             deg = (np.bincount(e[:, 0], minlength=N) + np.bincount(e[:, 1], minlength=N)).astype(np.float64)
@@ -956,7 +1003,7 @@ def _graph_topo_features(b: dict) -> torch.Tensor:
     return torch.from_numpy(out).to(device=dev)
 
 
-def _graph_topo_v2_features(b: dict) -> torch.Tensor:
+def _graph_topo_v2_features(b: dict, active_edges=None) -> torch.Tensor:
     """OpenStroke45 (H172): 7 style-consistent ``g3`` CC topology + relative line-weight features per shape:
       [log1p(sw_span)/6, log1p(sw_len)/8, log1p(sw_nodes)/5, log1p(sw_deg)/3, sw_is_small_box,
        rel_width_p90, is_thinner_half]."""
@@ -969,17 +1016,17 @@ def _graph_topo_v2_features(b: dict) -> torch.Tensor:
     B, N = b["mask0"].shape
     dev = b["x"].device
     out = np.zeros((B, N, 7), dtype=np.float32)
-    mask_np = b["mask0"].detach().cpu().numpy().astype(bool)
-    xy_np = b["xy0"].detach().cpu().numpy().astype(np.float32)
-    len_np = np.maximum(b["length"].detach().cpu().numpy().astype(np.float32), 0.0)
+    mask_np = b["mask0"].detach().cpu().numpy().astype(bool, copy=False)
+    xy_np = b["xy0"].detach().cpu().numpy().astype(np.float32, copy=False)
+    len_np = np.maximum(b["length"].detach().cpu().numpy().astype(np.float32, copy=False), 0.0)
     cols_5 = [LOG_WIDTH, *STROKE, HAS_STROKE]
     x5 = b["x"][..., cols_5].detach().float().cpu().numpy()
     lw_all = x5[..., 0]
     rgb_all = x5[..., 1:4]
     hs_all = x5[..., 4] > 0.5
-    has_e = "edges" in b and "emask" in b
+    has_e = active_edges is None and ("edges" in b and "emask" in b)
     edges_np = b["edges"].detach().cpu().numpy() if has_e else None
-    emask_np = b["emask"].detach().cpu().numpy().astype(bool) if has_e else None
+    emask_np = b["emask"].detach().cpu().numpy().astype(bool, copy=False) if has_e else None
 
     for bi in range(B):
         m = mask_np[bi]
@@ -987,10 +1034,8 @@ def _graph_topo_v2_features(b: dict) -> torch.Tensor:
             continue
         lw = lw_all[bi]
         rgb = rgb_all[bi]
-        if has_e and emask_np[bi].any():
-            e = _filter_sw_edges(_filter_edges_bi(edges_np[bi][emask_np[bi]], m, N), lw, rgb)
-        else:
-            e = np.empty((0, 2), dtype=np.int64)
+        e_all = _edges_for_item(bi, active_edges, has_e, edges_np, emask_np, m, N)
+        e = _filter_sw_edges(e_all, lw, rgb) if len(e_all) else e_all
 
         if len(e):
             deg = (np.bincount(e[:, 0], minlength=N) + np.bincount(e[:, 1], minlength=N)).astype(np.float64)
@@ -1032,7 +1077,7 @@ def _graph_topo_v2_features(b: dict) -> torch.Tensor:
     return torch.from_numpy(out).to(device=dev)
 
 
-def _graph_topo_v3_features(b: dict) -> torch.Tensor:
+def _graph_topo_v3_features(b: dict, active_edges=None) -> torch.Tensor:
     """OpenStroke46 (H174): 12 style-consistent ``g3`` CC topology + length-weighted line-weight hierarchy +
     curved-fitting / mid-size-furniture / filled-arrowhead-louver descriptors per shape."""
     import numpy as np
@@ -1051,9 +1096,9 @@ def _graph_topo_v3_features(b: dict) -> torch.Tensor:
     B, N = b["mask0"].shape
     dev = b["x"].device
     out = np.zeros((B, N, 12), dtype=np.float32)
-    mask_np = b["mask0"].detach().cpu().numpy().astype(bool)
-    xy_np = b["xy0"].detach().cpu().numpy().astype(np.float32)
-    len_np = np.maximum(b["length"].detach().cpu().numpy().astype(np.float32), 0.0)
+    mask_np = b["mask0"].detach().cpu().numpy().astype(bool, copy=False)
+    xy_np = b["xy0"].detach().cpu().numpy().astype(np.float32, copy=False)
+    len_np = np.maximum(b["length"].detach().cpu().numpy().astype(np.float32, copy=False), 0.0)
     cols_12 = [LOG_WIDTH, *STROKE, HAS_STROKE, HAS_FILL, _I_FRAC_C, _I_CLOSED, _I_LOG_NSEG, _I_LOG_BW, _I_LOG_BH, _I_LOG_DIAG]
     x12 = b["x"][..., cols_12].detach().float().cpu().numpy()
     lw_all = x12[..., 0]
@@ -1066,9 +1111,9 @@ def _graph_topo_v3_features(b: dict) -> torch.Tensor:
     bw_all = x12[..., 9]
     bh_all = x12[..., 10]
     dg_all = x12[..., 11]
-    has_e = "edges" in b and "emask" in b
+    has_e = active_edges is None and ("edges" in b and "emask" in b)
     edges_np = b["edges"].detach().cpu().numpy() if has_e else None
-    emask_np = b["emask"].detach().cpu().numpy().astype(bool) if has_e else None
+    emask_np = b["emask"].detach().cpu().numpy().astype(bool, copy=False) if has_e else None
 
     for bi in range(B):
         m = mask_np[bi]
@@ -1076,10 +1121,8 @@ def _graph_topo_v3_features(b: dict) -> torch.Tensor:
             continue
         lw = lw_all[bi]
         rgb = rgb_all[bi]
-        if has_e and emask_np[bi].any():
-            e = _filter_sw_edges(_filter_edges_bi(edges_np[bi][emask_np[bi]], m, N), lw, rgb)
-        else:
-            e = np.empty((0, 2), dtype=np.int64)
+        e_all = _edges_for_item(bi, active_edges, has_e, edges_np, emask_np, m, N)
+        e = _filter_sw_edges(e_all, lw, rgb) if len(e_all) else e_all
 
         if len(e):
             deg = (np.bincount(e[:, 0], minlength=N) + np.bincount(e[:, 1], minlength=N)).astype(np.float64)
@@ -1180,13 +1223,13 @@ def _kcore2_and_peel(n: int, e: np.ndarray, xy: np.ndarray, max_rounds: int = 16
             peel[frontier] = rnd
         alive[frontier] = False
         deg[frontier] = 0
-        if len(frontier) * 8 < n:
-            starts = indptr[frontier]
-            ends = indptr[frontier + 1]
-            lens = ends - starts
-            tot = int(lens.sum())
-            if not tot:
-                break
+        starts = indptr[frontier]
+        ends = indptr[frontier + 1]
+        lens = ends - starts
+        tot = int(lens.sum())
+        if not tot:
+            break
+        if tot * 4 < adj.nnz:
             if (lens == 1).all():
                 nbs = indices[starts]
             else:
@@ -1251,7 +1294,7 @@ def _kcore2_and_peel(n: int, e: np.ndarray, xy: np.ndarray, max_rounds: int = 16
     return in_core, core_span, peel_norm
 
 
-def _graph_topo_fire_features(b: dict) -> torch.Tensor:
+def _graph_topo_fire_features(b: dict, active_edges=None) -> torch.Tensor:
     """OpenStroke47 (FIRE 3-Class: 0=other, 1=main, 2=branch): 12 dynamic layer-free topological features per shape."""
     import numpy as np
     from scipy.sparse.csgraph import connected_components
@@ -1266,28 +1309,25 @@ def _graph_topo_fire_features(b: dict) -> torch.Tensor:
     B, N = b["mask0"].shape
     dev = b["x"].device
     out = np.zeros((B, N, 12), dtype=np.float32)
-    mask_np = b["mask0"].detach().cpu().numpy().astype(bool)
-    xy_np = b["xy0"].detach().cpu().numpy().astype(np.float32)
-    len_np = np.maximum(b["length"].detach().cpu().numpy().astype(np.float32), 0.0)
+    mask_np = b["mask0"].detach().cpu().numpy().astype(bool, copy=False)
+    xy_np = b["xy0"].detach().cpu().numpy().astype(np.float32, copy=False)
+    len_np = np.maximum(b["length"].detach().cpu().numpy().astype(np.float32, copy=False), 0.0)
     cols = [LOG_WIDTH, *STROKE, HAS_STROKE, HAS_FILL, _I_ELONG, _I_FRAC_C, _I_CLOSED, _I_LOG_DIAG]
     xf = b["x"][..., cols].detach().float().cpu().numpy()
     lw_all, rgb_all = xf[..., 0], xf[..., 1:4]
     hs_all, hf_all = xf[..., 4] > 0.5, xf[..., 5] > 0.5
     el_all, fc_all, cl_all, dg_all = xf[..., 6], xf[..., 7], xf[..., 8] > 0.5, xf[..., 9]
-    has_e = "edges" in b and "emask" in b
+    has_e = active_edges is None and ("edges" in b and "emask" in b)
     edges_np = b["edges"].detach().cpu().numpy() if has_e else None
-    emask_np = b["emask"].detach().cpu().numpy().astype(bool) if has_e else None
+    emask_np = b["emask"].detach().cpu().numpy().astype(bool, copy=False) if has_e else None
 
     for bi in range(B):
         m = mask_np[bi]
         if not m.any():
             continue
         lw, rgb = lw_all[bi], rgb_all[bi]
-        if has_e and emask_np[bi].any():
-            e_all = _filter_edges_bi(edges_np[bi][emask_np[bi]], m, N)
-            e_sw = _filter_sw_edges(e_all, lw, rgb)
-        else:
-            e_all = e_sw = np.empty((0, 2), dtype=np.int64)
+        e_all = _edges_for_item(bi, active_edges, has_e, edges_np, emask_np, m, N)
+        e_sw = _filter_sw_edges(e_all, lw, rgb) if len(e_all) else e_all
 
         if len(e_sw):
             deg = (np.bincount(e_sw[:, 0], minlength=N) + np.bincount(e_sw[:, 1], minlength=N)).astype(np.float64)
@@ -1347,7 +1387,7 @@ def _graph_topo_fire_features(b: dict) -> torch.Tensor:
     return torch.from_numpy(out).to(device=dev)
 
 
-def _graph_topo_uni_features(b: dict) -> torch.Tensor:
+def _graph_topo_uni_features(b: dict, active_edges=None) -> torch.Tensor:
     """OpenStroke46 Unified (general-purpose CAD vector+graph topology, 0 layers, 0 system assumptions): 18D per shape."""
     import numpy as np
     from scipy.sparse.csgraph import connected_components
@@ -1365,29 +1405,26 @@ def _graph_topo_uni_features(b: dict) -> torch.Tensor:
     B, N = b["mask0"].shape
     dev = b["x"].device
     out = np.zeros((B, N, 18), dtype=np.float32)
-    mask_np = b["mask0"].detach().cpu().numpy().astype(bool)
-    xy_np = b["xy0"].detach().cpu().numpy().astype(np.float32)
-    len_np = np.maximum(b["length"].detach().cpu().numpy().astype(np.float32), 0.0)
+    mask_np = b["mask0"].detach().cpu().numpy().astype(bool, copy=False)
+    xy_np = b["xy0"].detach().cpu().numpy().astype(np.float32, copy=False)
+    len_np = np.maximum(b["length"].detach().cpu().numpy().astype(np.float32, copy=False), 0.0)
     cols = [LOG_WIDTH, *STROKE, HAS_STROKE, HAS_FILL, _I_ELONG, _I_FRAC_C, _I_CLOSED, _I_LOG_NSEG, _I_LOG_BW, _I_LOG_BH, _I_LOG_DIAG]
     xu = b["x"][..., cols].detach().float().cpu().numpy()
     lw_all, rgb_all = xu[..., 0], xu[..., 1:4]
     hs_all, hf_all = xu[..., 4] > 0.5, xu[..., 5] > 0.5
     el_all, fc_all, cl_all = xu[..., 6], xu[..., 7], xu[..., 8] > 0.5
     ns_all, bw_all, bh_all, dg_all = xu[..., 9], xu[..., 10], xu[..., 11], xu[..., 12]
-    has_e = "edges" in b and "emask" in b
+    has_e = active_edges is None and ("edges" in b and "emask" in b)
     edges_np = b["edges"].detach().cpu().numpy() if has_e else None
-    emask_np = b["emask"].detach().cpu().numpy().astype(bool) if has_e else None
+    emask_np = b["emask"].detach().cpu().numpy().astype(bool, copy=False) if has_e else None
 
     for bi in range(B):
         m = mask_np[bi]
         if not m.any():
             continue
         lw, rgb = lw_all[bi], rgb_all[bi]
-        if has_e and emask_np[bi].any():
-            e_all = _filter_edges_bi(edges_np[bi][emask_np[bi]], m, N)
-            e_sw = _filter_sw_edges(e_all, lw, rgb)
-        else:
-            e_all = e_sw = np.empty((0, 2), dtype=np.int64)
+        e_all = _edges_for_item(bi, active_edges, has_e, edges_np, emask_np, m, N)
+        e_sw = _filter_sw_edges(e_all, lw, rgb) if len(e_all) else e_all
 
         if len(e_sw):
             deg = (np.bincount(e_sw[:, 0], minlength=N) + np.bincount(e_sw[:, 1], minlength=N)).astype(np.float64)
@@ -1495,19 +1532,19 @@ def topo_mode_of(model) -> str | None:
     return "v1"
 
 
-def compute_graph_topo(b: dict, mode: str) -> torch.Tensor:
+def compute_graph_topo(b: dict, mode: str, *, active_edges: list | None = None) -> torch.Tensor:
     """Single source of truth for dynamic graph topology features (shared by DataLoader workers and forward fallback)."""
-    if "edges" in b and "emask" in b and "ekind" in b:
+    if active_edges is None and "edges" in b and "emask" in b and "ekind" in b:
         b = {**b, "emask": trunk_emask(b)}   # F289: topology of the shared graph only
     if mode == "uni":
-        return _graph_topo_uni_features(b)
+        return _graph_topo_uni_features(b, active_edges=active_edges)
     if mode == "fire":
-        return _graph_topo_fire_features(b)
+        return _graph_topo_fire_features(b, active_edges=active_edges)
     if mode == "v3":
-        return _graph_topo_v3_features(b)
+        return _graph_topo_v3_features(b, active_edges=active_edges)
     if mode == "v2":
-        return _graph_topo_v2_features(b)
-    return _graph_topo_features(b)
+        return _graph_topo_v2_features(b, active_edges=active_edges)
+    return _graph_topo_features(b, active_edges=active_edges)
 
 
 class OpenStroke2(nn.Module):

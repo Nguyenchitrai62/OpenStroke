@@ -12,6 +12,7 @@ window and per level, everything the models need on the CPU side (numpy), so the
 from __future__ import annotations
 
 import json
+import math
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -53,16 +54,42 @@ def style_ids(x: np.ndarray) -> np.ndarray:
     lw = np.round(x[:, LOG_WIDTH], 3)
     hsf = x[:, [HAS_STROKE, HAS_FILL]]
     tc = x[:, TYPE_COLS]
-    # Fast exact lexicographic packing into 16-byte big-endian unsigned view (preserves exact unique IDs)
     sf_i = np.rint(sf * 1000.0).astype(np.int64)
     lw_i = np.rint(lw * 1000.0).astype(np.int64)
+    if (
+        int(sf_i.min()) >= 0 and int(sf_i.max()) <= 1000
+        and int(lw_i.min()) >= 0 and int(lw_i.max()) <= 50000
+        and np.all((hsf == 0.0) | (hsf == 1.0))
+        and np.all((tc == 0.0) | (tc == 1.0))
+    ):
+        # Fast exact lexicographic packing into a single int64 via order-preserving stroke/fill RGB IDs (~1.6x faster than void(18))
+        ks = ((sf_i[:, 0] << 20) | (sf_i[:, 1] << 10) | sf_i[:, 2]).astype(np.uint32)
+        kf = ((sf_i[:, 3] << 20) | (sf_i[:, 4] << 10) | sf_i[:, 5]).astype(np.uint32)
+        if ks.min() == ks.max():
+            si = np.zeros(n, dtype=np.int64)
+            ns = 1
+        else:
+            us, si = np.unique(ks, return_inverse=True)
+            ns = len(us)
+        if kf.min() == kf.max():
+            fi = np.zeros(n, dtype=np.int64)
+            nf = 1
+        else:
+            uf, fi = np.unique(kf, return_inverse=True)
+            nf = len(uf)
+        if ns < (1 << 20) and nf < (1 << 20):
+            hsf_b = (hsf[:, 0].astype(np.int64) << 1) | hsf[:, 1].astype(np.int64)
+            tc_b = (tc[:, 0].astype(np.int64) << 2) | (tc[:, 1].astype(np.int64) << 1) | tc[:, 2].astype(np.int64)
+            key64 = (si.astype(np.int64) << 41) | (fi.astype(np.int64) << 21) | (hsf_b << 19) | (lw_i << 3) | tc_b
+            _, inv = np.unique(key64, return_inverse=True)
+            return inv.reshape(-1).astype(np.int64)
     if (
         int(sf_i.min()) >= -10000 and int(sf_i.max()) <= 50000
         and int(lw_i.min()) >= -10000 and int(lw_i.max()) <= 50000
         and np.all((hsf == 0.0) | (hsf == 1.0))
         and np.all((tc == 0.0) | (tc == 1.0))
     ):
-        # 8 x >u2 = 16 bytes -> exact lexicographic match with (sf0..sf5, has_stroke, has_fill, lw, t0, t1, t2)
+        # Fallback for negative / >1.0 RGB values: exact lexicographic 18-byte big-endian unsigned view
         packed = np.empty((n, 9), dtype=">u2")
         packed[:, :6] = (sf_i + 10000).astype(np.uint16)
         packed[:, 6] = ((hsf[:, 0].astype(np.uint16) << 1) | hsf[:, 1].astype(np.uint16))
@@ -522,8 +549,35 @@ def window_edges(page: Page, start: int, stop: int) -> dict:
     if page.edges is None:
         return {}
     e = page.edges
-    m = (e[:, 0] >= start) & (e[:, 0] < stop) & (e[:, 1] >= start) & (e[:, 1] < stop)
-    return {"edges": e[m], "ekind": page.ekind[m]}
+    if not len(e):
+        return {"edges": e, "ekind": page.ekind}
+    # Lazily sort & pack compact (int32, uint8) edges once per page so every window slice is O(log E + K) instead of O(E)
+    if getattr(page, "_edge_src", None) is not e or getattr(page, "_ek_src", None) is not page.ekind:
+        e32 = np.ascontiguousarray(e, dtype=np.int32)
+        ek = page.ekind
+        ek_c = np.ascontiguousarray(ek, dtype=np.uint8) if (len(ek) and int(ek.max()) <= 255 and int(ek.min()) >= 0) else np.ascontiguousarray(ek, dtype=np.int32)
+        e0 = e32[:, 0]
+        if len(e0) > 1 and not bool((e0[:-1] <= e0[1:]).all()):
+            ord_e = np.argsort(e0, kind="quicksort")
+            e32 = np.ascontiguousarray(e32[ord_e])
+            ek_c = np.ascontiguousarray(ek_c[ord_e])
+        page._edge_src = e
+        page._ek_src = ek
+        page._e_sorted = e32
+        page._ek_sorted = ek_c
+        page._e0_sorted = e32[:, 0]
+    e_s = page._e_sorted
+    ek_s = page._ek_sorted
+    e0_s = page._e0_sorted
+    lo = int(np.searchsorted(e0_s, start, side="left"))
+    hi = int(np.searchsorted(e0_s, stop, side="left"))
+    if lo >= hi:
+        return {"edges": np.zeros((0, 2), dtype=e_s.dtype), "ekind": np.zeros(0, dtype=ek_s.dtype)}
+    sub_e = e_s[lo:hi]
+    m2 = (sub_e[:, 1] >= start) & (sub_e[:, 1] < stop)
+    if m2.all():
+        return {"edges": sub_e.copy(), "ekind": ek_s[lo:hi].copy()}
+    return {"edges": sub_e[m2], "ekind": ek_s[lo:hi][m2]}
 
 
 #: window entries that are not one row per shape (kept whole by drop / reorder)
@@ -1071,6 +1125,97 @@ def restyle_robust(x: np.ndarray, rng: np.random.Generator, *, flat_p: float = 0
         x[:, _I["seqno_rank"]] = ((x[:, _I["seqno_rank"]].astype(np.float64) + float(rng.random())) % 1.0).astype(x.dtype)
 
 
+def _fill_nb_features_fast(
+    new_x: np.ndarray,
+    out: dict,
+    q_xy: np.ndarray,
+    q_layer: np.ndarray | int,
+    q_style: np.ndarray | None,
+) -> None:
+    """Exact bit-for-bit cKDTree neighbourhood features (10pt / 50pt / nn_dist) for newly injected/exploded shapes.
+
+    Uses a 2D occupancy grid (cell=50 pt, 3x3 halo) to filter the 65k-point window down to ONLY points within <=50 pt
+    of any query point before building ``cKDTree(..., balanced_tree=False)``, with an automatic exact full-window
+    fallback for any rare query point whose nearest neighbour lies beyond 50 pt.
+    """
+    from scipy.spatial import cKDTree
+
+    n_tot = len(out["xy"])
+    n_q = len(q_xy)
+    if n_tot <= 1 or n_q == 0:
+        return
+    all_xy = out["xy"].astype(np.float64, copy=False)
+    q64 = np.asarray(q_xy, dtype=np.float64)
+    radius = 50.0
+    lo = q64.min(axis=0) - radius
+    hi = q64.max(axis=0) + radius
+    in_b = (all_xy[:, 0] >= lo[0]) & (all_xy[:, 0] <= hi[0]) & (all_xy[:, 1] >= lo[1]) & (all_xy[:, 1] <= hi[1])
+    cand_idx = np.flatnonzero(in_b)
+    if len(cand_idx) > 4096:
+        cell = radius * 1.001
+        nx = int(max(float(hi[0] - lo[0]), 1.0) / cell) + 3
+        ny = int(max(float(hi[1] - lo[1]), 1.0) / cell) + 3
+        if nx <= 512 and ny <= 512:
+            inv_c = 1.0 / cell
+            qx = np.clip(((q64[:, 0] - lo[0]) * inv_c).astype(np.int32), 0, nx - 1)
+            qy = np.clip(((q64[:, 1] - lo[1]) * inv_c).astype(np.int32), 0, ny - 1)
+            occ = np.zeros((ny + 2, nx + 2), dtype=bool)
+            occ[qy + 1, qx + 1] = True
+            ox = occ[:, :-2] | occ[:, 1:-1] | occ[:, 2:]
+            dil = ox[:-2, :] | ox[1:-1, :] | ox[2:, :]
+            cx = np.clip(((all_xy[cand_idx, 0] - lo[0]) * inv_c).astype(np.int32), 0, nx - 1)
+            cy = np.clip(((all_xy[cand_idx, 1] - lo[1]) * inv_c).astype(np.int32), 0, ny - 1)
+            cand_idx = cand_idx[dil[cy, cx]]
+
+    if len(cand_idx) < 2:
+        sub_tree = cKDTree(all_xy, balanced_tree=False)
+        cand_map = None
+        k_q = min(17, n_tot)
+    else:
+        sub_tree = cKDTree(all_xy[cand_idx], balanced_tree=False)
+        cand_map = cand_idx
+        k_q = min(17, len(cand_idx))
+
+    nb10 = np.maximum(np.asarray(sub_tree.query_ball_point(q64, r=10.0, return_length=True), dtype=np.float64) - 1.0, 0.0)
+    dq, jq = sub_tree.query(q64, k=k_q)
+    if k_q == 1:
+        dq, jq = dq[:, None], jq[:, None]
+    if cand_map is not None:
+        jq = cand_map[jq]
+    nn = dq[:, 1].copy() if k_q > 1 else np.full(n_q, np.inf, dtype=np.float64)
+    # Exact fallback if any query point's nearest neighbor was outside the 50pt grid halo
+    if cand_map is not None and len(cand_map) < n_tot:
+        need_full = (~np.isfinite(nn)) | (nn > radius)
+        if need_full.any():
+            full_tree = cKDTree(all_xy, balanced_tree=False)
+            d_f, _ = full_tree.query(q64[need_full], k=2)
+            nn[need_full] = d_f[:, 1]
+    jj = jq[:, 1:] if k_q > 1 else np.zeros((n_q, 0), dtype=np.int64)
+    within = dq[:, 1:] <= radius if k_q > 1 else np.zeros((n_q, 0), dtype=bool)
+    cnt = within.sum(axis=1)
+    safe = np.maximum(cnt, 1)
+    all_layer = out["layer"]
+    all_len = out["length"].astype(np.float64)
+    if jj.shape[1]:
+        ql = q_layer[:, None] if isinstance(q_layer, np.ndarray) else q_layer
+        same_l = ((all_layer[jj] == ql) & within).sum(axis=1) / safe
+        if q_style is not None and "style" in out:
+            same_s = ((out["style"][jj] == q_style[:, None]) & within).sum(axis=1) / safe
+        else:
+            same_s = np.zeros(n_q, dtype=np.float64)
+        nb_len = (np.log1p(all_len[jj]) * within).sum(axis=1) / safe
+    else:
+        same_l = np.zeros(n_q, dtype=np.float64)
+        same_s = np.zeros(n_q, dtype=np.float64)
+        nb_len = np.zeros(n_q, dtype=np.float64)
+    new_x[:, _I["nb10_log"]] = np.log1p(nb10).astype(new_x.dtype)
+    new_x[:, _I["nb50_log"]] = np.log1p(cnt).astype(new_x.dtype)
+    new_x[:, _I["nb50_same_layer"]] = same_l.astype(new_x.dtype)
+    new_x[:, _I["nb50_same_style"]] = same_s.astype(new_x.dtype)
+    new_x[:, _I["nb50_mean_log_len"]] = nb_len.astype(new_x.dtype)
+    new_x[:, _I["nn_dist_log"]] = np.log1p(nn).astype(new_x.dtype)
+
+
 def _synth_shape_row(
     segs: np.ndarray,
     rgb: np.ndarray,
@@ -1489,35 +1634,7 @@ def inject_neg_boxes(w: dict, rng: np.random.Generator) -> dict:
         out["pair_teacher"] = np.concatenate([w["pair_teacher"], np.full(n_added, -1.0, dtype=w["pair_teacher"].dtype)], axis=0)
 
     # Recompute exact cKDTree neighbourhood context features (features.py:193-217) for injected shapes ONLY (<2ms)
-    n_tot = len(out["xy"])
-    if n_tot > 1:
-        all_xy = out["xy"].astype(np.float64)
-        all_tree = cKDTree(all_xy)
-        nb10 = np.maximum(np.asarray(all_tree.query_ball_point(new_xy.astype(np.float64), r=10.0, return_length=True), dtype=np.float64) - 1.0, 0.0)
-        k_q = min(17, n_tot)
-        dq, jq = all_tree.query(new_xy.astype(np.float64), k=k_q)
-        if k_q == 1:
-            dq, jq = dq[:, None], jq[:, None]
-        nn = dq[:, 1] if k_q > 1 else np.zeros(n_added, dtype=np.float64)
-        jj = jq[:, 1:] if k_q > 1 else np.zeros((n_added, 0), dtype=np.int64)
-        within = dq[:, 1:] <= 50.0 if k_q > 1 else np.zeros((n_added, 0), dtype=bool)
-        cnt = within.sum(axis=1)
-        safe = np.maximum(cnt, 1)
-        all_layer = out["layer"]
-        all_len = out["length"].astype(np.float64)
-        same_l = ((all_layer[jj] == 0) & within).sum(axis=1) / safe if jj.shape[1] else np.zeros(n_added)
-        if has_style_arr and jj.shape[1]:
-            all_st = out["style"]
-            same_s = ((all_st[jj] == new_st[:, None]) & within).sum(axis=1) / safe
-        else:
-            same_s = np.zeros(n_added)
-        nb_len = (np.log1p(all_len[jj]) * within).sum(axis=1) / safe if jj.shape[1] else np.zeros(n_added)
-        new_x[:, _I["nb10_log"]] = np.log1p(nb10).astype(new_x.dtype)
-        new_x[:, _I["nb50_log"]] = np.log1p(cnt).astype(new_x.dtype)
-        new_x[:, _I["nb50_same_layer"]] = same_l.astype(new_x.dtype)
-        new_x[:, _I["nb50_same_style"]] = same_s.astype(new_x.dtype)
-        new_x[:, _I["nb50_mean_log_len"]] = nb_len.astype(new_x.dtype)
-        new_x[:, _I["nn_dist_log"]] = np.log1p(nn).astype(new_x.dtype)
+    _fill_nb_features_fast(new_x, out, new_xy, 0, new_st if has_style_arr else None)
 
     out["x"] = np.concatenate([w["x"], new_x], axis=0)
     if "edges" in w and local_edges:
@@ -1629,25 +1746,7 @@ def inject_parking_rows(w: dict, rng: np.random.Generator) -> dict:
     new_st = np.asarray(rows_style, dtype=w["style"].dtype if has_style_arr else np.int64)
     if has_style_arr:
         out["style"] = np.concatenate([w["style"], new_st], axis=0)
-    all_xy = out["xy"].astype(np.float64)
-    n_tot = len(all_xy)
-    if n_tot > 1:
-        all_tree = cKDTree(all_xy)
-        nb10 = np.maximum(np.asarray(all_tree.query_ball_point(new_xy.astype(np.float64), r=10.0, return_length=True), np.float64) - 1.0, 0.0)
-        k_q = min(17, n_tot)
-        dq, jq = all_tree.query(new_xy.astype(np.float64), k=k_q)
-        dq, jq = (dq[:, None], jq[:, None]) if k_q == 1 else (dq, jq)
-        within = dq[:, 1:] <= 50.0
-        jj = jq[:, 1:]
-        safe = np.maximum(within.sum(axis=1), 1)
-        new_x[:, _I["nb10_log"]] = np.log1p(nb10)
-        new_x[:, _I["nb50_log"]] = np.log1p(within.sum(axis=1))
-        new_x[:, _I["nb50_same_layer"]] = ((out["layer"][jj] == 0) & within).sum(axis=1) / safe if jj.shape[1] else 0.0
-        new_x[:, _I["nb50_same_style"]] = (((out["style"][jj] == new_st[:, None]) & within).sum(axis=1) / safe
-                                           if has_style_arr and jj.shape[1] else 0.0)
-        new_x[:, _I["nb50_mean_log_len"]] = ((np.log1p(out["length"].astype(np.float64)[jj]) * within).sum(axis=1) / safe
-                                             if jj.shape[1] else 0.0)
-        new_x[:, _I["nn_dist_log"]] = np.log1p(dq[:, 1]) if k_q > 1 else 0.0
+    _fill_nb_features_fast(new_x, out, new_xy, 0, new_st if has_style_arr else None)
     out["x"] = np.concatenate([w["x"], new_x], axis=0)
     if "edges" in w and links:
         ne = np.asarray([[base_pos + a, base_pos + b] for a, b, _ in links], dtype=np.int64)
@@ -1857,25 +1956,7 @@ def inject_neg_dims_and_frames(w: dict, rng: np.random.Generator) -> dict:
     new_st = np.asarray(rows_style, dtype=w["style"].dtype if has_style_arr else np.int64)
     if has_style_arr:
         out["style"] = np.concatenate([w["style"], new_st], axis=0)
-    all_xy = out["xy"].astype(np.float64)
-    n_tot = len(all_xy)
-    if n_tot > 1:
-        all_tree = cKDTree(all_xy)
-        nb10 = np.maximum(np.asarray(all_tree.query_ball_point(new_xy.astype(np.float64), r=10.0, return_length=True), np.float64) - 1.0, 0.0)
-        k_q = min(17, n_tot)
-        dq, jq = all_tree.query(new_xy.astype(np.float64), k=k_q)
-        dq, jq = (dq[:, None], jq[:, None]) if k_q == 1 else (dq, jq)
-        within = dq[:, 1:] <= 50.0
-        jj = jq[:, 1:]
-        safe = np.maximum(within.sum(axis=1), 1)
-        new_x[:, _I["nb10_log"]] = np.log1p(nb10)
-        new_x[:, _I["nb50_log"]] = np.log1p(within.sum(axis=1))
-        new_x[:, _I["nb50_same_layer"]] = ((out["layer"][jj] == 0) & within).sum(axis=1) / safe if jj.shape[1] else 0.0
-        new_x[:, _I["nb50_same_style"]] = (((out["style"][jj] == new_st[:, None]) & within).sum(axis=1) / safe
-                                           if has_style_arr and jj.shape[1] else 0.0)
-        new_x[:, _I["nb50_mean_log_len"]] = ((np.log1p(out["length"].astype(np.float64)[jj]) * within).sum(axis=1) / safe
-                                             if jj.shape[1] else 0.0)
-        new_x[:, _I["nn_dist_log"]] = np.log1p(dq[:, 1]) if k_q > 1 else 0.0
+    _fill_nb_features_fast(new_x, out, new_xy, 0, new_st if has_style_arr else None)
     out["x"] = np.concatenate([w["x"], new_x], axis=0)
     if "edges" in w and links:
         ne = np.asarray([[base_pos + a, base_pos + b] for a, b, _ in links], dtype=np.int64)
@@ -1894,91 +1975,205 @@ _RIBBON_COLS = np.array(sorted({_I[k] for k in (
     "fill_opacity", "close_path", "dashed")}), dtype=np.int64)
 
 
+def _end_with_corner_xy(s0x: float, s0y: float, s1x: float, s1y: float, s2x: float, s2y: float, step: float):
+    ex, ey = s1x - s2x, s1y - s2y
+    ne = math.hypot(ex, ey)
+    dx, dy = s0x - s1x, s0y - s1y
+    if ne < 1e-9:
+        u = 0.0
+        ux = uy = 0.0
+    else:
+        ux, uy = ex / ne, ey / ne
+        den = 2.0 * (step - (dx * ux + dy * uy))
+        u = (step * step - (dx * dx + dy * dy)) / den if abs(den) > 1e-9 else 0.0
+        if u < 0.0:
+            u = 0.0
+        elif u > step:
+            u = step
+    cx, cy = s1x + ux * u, s1y + uy * u
+    rx, ry = s0x - cx, s0y - cy
+    nr = math.hypot(rx, ry)
+    if nr < 1e-9:
+        return (s0x, s0y), (cx, cy)
+    sc = (nr + 0.5 * step) / nr
+    return (cx + rx * sc, cy + ry * sc), (cx, cy)
+
+
 def _polyline_vertices(p: np.ndarray, arc_len: float | None = None, tol_deg: float = 3.0) -> np.ndarray:
     """Corner vertices of a stroke known only by its ``SHAPE_POINTS`` arc-length samples (features.shape_points samples at
     (k + 0.5) / P): drops repeated and collinear samples, puts the two ends back half a step out and the corners back where
     the samples cut them."""
-    keep = [p[0]]
-    for q in p[1:]:
-        if np.hypot(*(q - keep[-1])) > 1e-3:
-            keep.append(q)
-    if len(keep) < 2:
-        return np.asarray(keep)
-    step = (float(arc_len) / len(p)) if arc_len else float(np.median([np.hypot(*(b - a)) for a, b in zip(keep[:-1], keep[1:])]))
-    if len(keep) >= 3:
-        head = _end_with_corner(keep[0], keep[1], keep[2], step)
-        tail = _end_with_corner(keep[-1], keep[-2], keep[-3], step)
-        keep = head + keep[1:-1] + tail[::-1]
+    pts_l = p.tolist() if isinstance(p, np.ndarray) else p
+    x0, y0 = float(pts_l[0][0]), float(pts_l[0][1])
+    keep = [(x0, y0)]
+    lx, ly = x0, y0
+    for qx, qy in pts_l[1:]:
+        qx, qy = float(qx), float(qy)
+        if math.hypot(qx - lx, qy - ly) > 1e-3:
+            keep.append((qx, qy))
+            lx, ly = qx, qy
+    nk = len(keep)
+    if nk < 2:
+        return np.asarray(keep, dtype=np.float64)
+    step = (
+        (float(arc_len) / len(pts_l))
+        if arc_len
+        else float(np.median([math.hypot(keep[i + 1][0] - keep[i][0], keep[i + 1][1] - keep[i][1]) for i in range(nk - 1)]))
+    )
+    if nk >= 3:
+        h0, h1 = _end_with_corner_xy(keep[0][0], keep[0][1], keep[1][0], keep[1][1], keep[2][0], keep[2][1], step)
+        t0, t1 = _end_with_corner_xy(keep[-1][0], keep[-1][1], keep[-2][0], keep[-2][1], keep[-3][0], keep[-3][1], step)
+        keep = [h0, h1, *keep[1:-1], t1, t0]
     else:
-        d = keep[1] - keep[0]
-        n = max(np.hypot(*d), 1e-9)
-        keep = [keep[0] - d / n * 0.5 * step, keep[1] + d / n * 0.5 * step]
+        dx, dy = keep[1][0] - keep[0][0], keep[1][1] - keep[0][1]
+        n = max(math.hypot(dx, dy), 1e-9)
+        hs = 0.5 * step / n
+        keep = [(keep[0][0] - dx * hs, keep[0][1] - dy * hs), (keep[1][0] + dx * hs, keep[1][1] + dy * hs)]
     v = [keep[0]]
-    cos_t = np.cos(np.deg2rad(tol_deg))
+    cos_t = math.cos(math.radians(tol_deg))
+    vx, vy = keep[0]
     for i in range(1, len(keep) - 1):
-        a, b = keep[i] - v[-1], keep[i + 1] - keep[i]
-        na, nb = np.hypot(*a), np.hypot(*b)
-        if na < 1e-9 or nb < 1e-9 or float(a @ b) / (na * nb) < cos_t:
-            v.append(keep[i])
+        kx, ky = keep[i]
+        nx, ny = keep[i + 1]
+        ax, ay = kx - vx, ky - vy
+        bx, by = nx - kx, ny - ky
+        na, nb = math.hypot(ax, ay), math.hypot(bx, by)
+        if na < 1e-9 or nb < 1e-9 or (ax * bx + ay * by) / (na * nb) < cos_t:
+            v.append((kx, ky))
+            vx, vy = kx, ky
     v.append(keep[-1])
-    return _restore_corners(np.asarray(v), step)
+    i = 1
+    lim = 1.02 * step
+    while i < len(v) - 2:
+        a0x, a0y = v[i - 1]
+        a1x, a1y = v[i]
+        b0x, b0y = v[i + 1]
+        b1x, b1y = v[i + 2]
+        lc = math.hypot(b0x - a1x, b0y - a1y)
+        if lc <= lim:
+            dax, day = a1x - a0x, a1y - a0y
+            dbx, dby = b1x - b0x, b1y - b0y
+            la, lb = math.hypot(dax, day), math.hypot(dbx, dby)
+            den = dax * dby - day * dbx
+            if abs(den) > 0.05 * la * lb:
+                t = ((b0x - a0x) * dby - (b0y - a0y) * dbx) / den
+                qx, qy = a0x + t * dax, a0y + t * day
+                if math.hypot(qx - a1x, qy - a1y) <= 1.2 * lc and math.hypot(qx - b0x, qy - b0y) <= 1.2 * lc:
+                    v[i:i + 2] = [(qx, qy)]
+        i += 1
+    return np.asarray(v, dtype=np.float64)
 
 
 def _end_with_corner(s0: np.ndarray, s1: np.ndarray, s2: np.ndarray, step: float) -> list:
-    """The end sample ``s0`` sits half a step from the true end; when a corner lies between ``s0`` and ``s1`` it is on the
-    line of ``s2 -> s1`` at the distance ``u`` where the path ``s0 -> corner -> s1`` is one step long. Returns [end, corner]."""
-    e = s1 - s2
-    ne = np.hypot(*e)
-    d = s0 - s1
-    if ne < 1e-9:
-        u = 0.0
-    else:
-        e = e / ne
-        den = 2.0 * (step - float(d @ e))   # |s0 - (s1 + u e)| = step - u
-        u = (step * step - float(d @ d)) / den if abs(den) > 1e-9 else 0.0
-        u = float(np.clip(u, 0.0, step))
-    c = s1 + (e * u if ne >= 1e-9 else 0.0)
-    r = s0 - c
-    nr = np.hypot(*r)
-    if nr < 1e-9:
-        return [s0, c]
-    end = c + r / nr * (nr + 0.5 * step)
-    return [end, c]
+    h0, h1 = _end_with_corner_xy(float(s0[0]), float(s0[1]), float(s1[0]), float(s1[1]), float(s2[0]), float(s2[1]), step)
+    return [np.asarray(h0, dtype=np.float64), np.asarray(h1, dtype=np.float64)]
 
 
 def _restore_corners(v: np.ndarray, step: float) -> np.ndarray:
     """A corner between two samples shows up as a chamfer no longer than one sample step; put the corner back at the
     intersection of the two sides."""
-    pts = [p for p in v]
+    pts = [(float(p[0]), float(p[1])) for p in v]
     i = 1
+    lim = 1.02 * step
     while i < len(pts) - 2:
-        a0, a1, b0, b1 = pts[i - 1], pts[i], pts[i + 1], pts[i + 2]
-        da, db = a1 - a0, b1 - b0
-        la, lc, lb = np.hypot(*da), np.hypot(*(b0 - a1)), np.hypot(*db)
-        den = da[0] * db[1] - da[1] * db[0]
-        if lc <= 1.02 * step and abs(den) > 0.05 * la * lb:
-            t = ((b0[0] - a0[0]) * db[1] - (b0[1] - a0[1]) * db[0]) / den
-            q = a0 + t * da
-            if np.hypot(*(q - a1)) <= 1.2 * lc and np.hypot(*(q - b0)) <= 1.2 * lc:
-                pts[i:i + 2] = [q]
+        a0x, a0y = pts[i - 1]
+        a1x, a1y = pts[i]
+        b0x, b0y = pts[i + 1]
+        b1x, b1y = pts[i + 2]
+        lc = math.hypot(b0x - a1x, b0y - a1y)
+        if lc <= lim:
+            dax, day = a1x - a0x, a1y - a0y
+            dbx, dby = b1x - b0x, b1y - b0y
+            la, lb = math.hypot(dax, day), math.hypot(dbx, dby)
+            den = dax * dby - day * dbx
+            if abs(den) > 0.05 * la * lb:
+                t = ((b0x - a0x) * dby - (b0y - a0y) * dbx) / den
+                qx, qy = a0x + t * dax, a0y + t * day
+                if math.hypot(qx - a1x, qy - a1y) <= 1.2 * lc and math.hypot(qx - b0x, qy - b0y) <= 1.2 * lc:
+                    pts[i:i + 2] = [(qx, qy)]
         i += 1
-    return np.asarray(pts)
+    return np.asarray(pts, dtype=np.float64)
 
 
 def triangulated_ribbon(vertices: np.ndarray, half_width: float) -> np.ndarray:
     """(6 * (V-1), 4) segments of an AutoCAD wide polyline as PDF exporters write it (F270 doc): every polyline segment becomes a
     quad split by its diagonal into two closed 3-segment triangles."""
-    out = []
-    for a, b in zip(vertices[:-1], vertices[1:]):
-        d = b - a
-        n = np.hypot(*d)
-        if n < 1e-6:
-            continue
-        o = np.array([-d[1], d[0]]) / n * half_width
-        al, ar, bl, br = a + o, a - o, b + o, b - o
-        for t in ((al, ar, bl), (ar, br, bl)):
-            out += [(*t[0], *t[1]), (*t[1], *t[2]), (*t[2], *t[0])]
-    return np.asarray(out, dtype=np.float64).reshape(-1, 4)
+    if len(vertices) < 2:
+        return np.zeros((0, 4), dtype=np.float64)
+    a = vertices[:-1]
+    b = vertices[1:]
+    d = b - a
+    n = np.hypot(d[:, 0], d[:, 1])
+    ok = n >= 1e-6
+    if not ok.any():
+        return np.zeros((0, 4), dtype=np.float64)
+    if not ok.all():
+        a, b, d, n = a[ok], b[ok], d[ok], n[ok]
+    s = half_width / n
+    ox, oy = -d[:, 1] * s, d[:, 0] * s
+    alx, aly = a[:, 0] + ox, a[:, 1] + oy
+    arx, ary = a[:, 0] - ox, a[:, 1] - oy
+    blx, bly = b[:, 0] + ox, b[:, 1] + oy
+    brx, bry = b[:, 0] - ox, b[:, 1] - oy
+    out = np.empty((len(a), 6, 4), dtype=np.float64)
+    out[:, 0, 0], out[:, 0, 1], out[:, 0, 2], out[:, 0, 3] = alx, aly, arx, ary
+    out[:, 1, 0], out[:, 1, 1], out[:, 1, 2], out[:, 1, 3] = arx, ary, blx, bly
+    out[:, 2, 0], out[:, 2, 1], out[:, 2, 2], out[:, 2, 3] = blx, bly, alx, aly
+    out[:, 3, 0], out[:, 3, 1], out[:, 3, 2], out[:, 3, 3] = arx, ary, brx, bry
+    out[:, 4, 0], out[:, 4, 1], out[:, 4, 2], out[:, 4, 3] = brx, bry, blx, bly
+    out[:, 5, 0], out[:, 5, 1], out[:, 5, 2], out[:, 5, 3] = blx, bly, arx, ary
+    return out.reshape(-1, 4)
+
+
+def _ribbon_rows_ragged(seg_list: list[np.ndarray], rgb: np.ndarray, n_pts: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Vectorized ``_synth_shape_row(..., log_w=0, close_path=False, has_fill=True)`` + ``shape_points`` for ragged segment counts."""
+    n = len(seg_list)
+    counts = np.fromiter((len(s) for s in seg_list), dtype=np.int64, count=n)
+    off = np.empty(n + 1, dtype=np.int64)
+    off[0] = 0
+    np.cumsum(counts, out=off[1:])
+    all_s = np.concatenate(seg_list, axis=0)
+    dx = all_s[:, 2] - all_s[:, 0]
+    dy = all_s[:, 3] - all_s[:, 1]
+    sl = np.hypot(dx, dy)
+    ang = np.arctan2(dy, dx)
+    starts = off[:-1]
+    ends = off[1:] - 1
+    L = np.add.reduceat(sl, starts)
+    c2 = np.add.reduceat(sl * np.cos(2.0 * ang), starts)
+    s2 = np.add.reduceat(sl * np.sin(2.0 * ang), starts)
+    lox = np.minimum.reduceat(np.minimum(all_s[:, 0], all_s[:, 2]), starts)
+    hix = np.maximum.reduceat(np.maximum(all_s[:, 0], all_s[:, 2]), starts)
+    loy = np.minimum.reduceat(np.minimum(all_s[:, 1], all_s[:, 3]), starts)
+    hiy = np.maximum.reduceat(np.maximum(all_s[:, 1], all_s[:, 3]), starts)
+    bw = hix - lox
+    bh = hiy - loy
+    diag = np.hypot(bw, bh)
+    xy = np.stack([(lox + hix) * 0.5, (loy + hiy) * 0.5], axis=1)
+    mag = np.hypot(c2, s2)
+    ok = mag > 1e-12
+    rows = np.zeros((n, N_FEATURES), dtype=np.float32)
+    rows[:, _I["log_len"]] = np.log1p(L)
+    rows[:, _I["log_bbox_w"]] = np.log1p(bw)
+    rows[:, _I["log_bbox_h"]] = np.log1p(bh)
+    rows[:, _I["log_bbox_diag"]] = np.log1p(diag)
+    rows[:, _I["elong"]] = np.minimum(bw, bh) / np.maximum(np.maximum(bw, bh), 1e-6)
+    rows[:, _I["fill_ratio"]] = L / np.maximum(diag, 1e-6) / 10.0
+    rows[:, _I["dir_cos2"]] = np.where(ok, c2 / np.where(ok, mag, 1.0), 0.0)
+    rows[:, _I["dir_sin2"]] = np.where(ok, s2 / np.where(ok, mag, 1.0), 0.0)
+    rows[:, _I["dir_coherence"]] = mag / np.maximum(L, 1e-9)
+    rows[:, _I["log_nseg"]] = np.log1p(counts)
+    rows[:, _I["frac_l"]] = 1.0
+    rows[:, _I["closed_ends"]] = (np.hypot(all_s[starts, 0] - all_s[ends, 2], all_s[starts, 1] - all_s[ends, 3]) < 1e-3).astype(np.float32)
+    rows[:, _I["type_fs"]] = 1.0
+    rows[:, FILL] = rgb
+    rows[:, HAS_FILL] = 1.0
+    rows[:, STROKE] = rgb
+    rows[:, HAS_STROKE] = 1.0
+    rows[:, _I["stroke_opacity"]] = 1.0
+    rows[:, _I["fill_opacity"]] = 1.0
+    pts = shape_points(all_s.astype(np.float32), off, n_pts)
+    return rows, xy, pts
 
 
 def _ribbon_rows_batch(segs: np.ndarray, rgb: np.ndarray, n_pts: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -2069,21 +2264,29 @@ def ribbonize_window(w: dict, rng: np.random.Generator, *, max_shapes: int = 400
         x[np.ix_(tgt, _RIBBON_COLS)] = rows[:, _RIBBON_COLS]
         xy[tgt] = cxy.astype(xy.dtype)
         pts[tgt] = cpts.astype(pts.dtype)
-    half = {g: float(hw_g[j]) for j, g in enumerate(ug)}
-    for i, g in zip(sel[~straight], sid_sel[~straight]):
-        arc = float(np.expm1(np.clip(x[i, _I["log_len"]], 0.0, 12.0)))
-        v = _polyline_vertices(xy[i].astype(np.float64) + pts[i].astype(np.float64), arc)
-        if len(v) < 2:
-            continue
-        segs = triangulated_ribbon(v, half[g])
-        if not len(segs):
-            continue
-        rgb = x[i, STROKE].astype(np.float32)
-        row, cxy, _, _ = _synth_shape_row(segs, rgb, 0.0, False, n_pts, has_fill=True)
-        x[i, _RIBBON_COLS] = row[_RIBBON_COLS]
-        xy[i] = cxy.astype(xy.dtype)
-        # the pipeline's own sampler (features.shape_points: (k + 0.5) / P), so the points match a real exported ribbon
-        pts[i] = shape_points(segs.astype(np.float32), np.array([0, len(segs)]), n_pts)[0].astype(pts.dtype)
+    ns_mask = ~straight
+    if ns_mask.any():
+        ns_ids = np.flatnonzero(ns_mask)
+        ns_sel = sel[ns_ids]
+        ns_hw = hw_g[ginv[ns_ids]].tolist()
+        ns_arc = np.expm1(np.clip(x[ns_sel, _I["log_len"]], 0.0, 12.0)).tolist()
+        ns_P = P[ns_ids].tolist()
+        seg_list: list[np.ndarray] = []
+        keep_tgt: list[int] = []
+        for idx_k, pk, ak, hwk in zip(ns_sel.tolist(), ns_P, ns_arc, ns_hw):
+            v = _polyline_vertices(pk, float(ak))
+            if len(v) < 2:
+                continue
+            segs = triangulated_ribbon(v, float(hwk))
+            if len(segs):
+                seg_list.append(segs)
+                keep_tgt.append(idx_k)
+        if seg_list:
+            tgt2 = np.asarray(keep_tgt, dtype=np.int64)
+            rows2, cxy2, cpts2 = _ribbon_rows_ragged(seg_list, x[tgt2][:, STROKE].astype(np.float32), n_pts)
+            x[np.ix_(tgt2, _RIBBON_COLS)] = rows2[:, _RIBBON_COLS]
+            xy[tgt2] = cxy2.astype(xy.dtype)
+            pts[tgt2] = cpts2.astype(pts.dtype)
     return w
 
 
@@ -2380,38 +2583,9 @@ def dashize_window(
             out[rk] = np.concatenate([w[rk][keep_orig], w[rk][src_for_new]], axis=0)
 
     # Recompute exact cKDTree neighbourhood features for the new dash tokens (< 2 ms)
-    n_tot = len(out["xy"])
-    if n_tot > 1:
-        all_xy = out["xy"].astype(np.float64)
-        all_tree = cKDTree(all_xy)
-        q_xy = new_xy.astype(np.float64)
-        nb10 = np.maximum(np.asarray(all_tree.query_ball_point(q_xy, r=10.0, return_length=True), dtype=np.float64) - 1.0, 0.0)
-        k_q = min(17, n_tot)
-        dq, jq = all_tree.query(q_xy, k=k_q)
-        if k_q == 1:
-            dq, jq = dq[:, None], jq[:, None]
-        nn = dq[:, 1] if k_q > 1 else np.zeros(tot_new, dtype=np.float64)
-        jj = jq[:, 1:] if k_q > 1 else np.zeros((tot_new, 0), dtype=np.int64)
-        within = dq[:, 1:] <= 50.0 if k_q > 1 else np.zeros((tot_new, 0), dtype=bool)
-        cnt_nb = within.sum(axis=1)
-        safe = np.maximum(cnt_nb, 1)
-        all_layer = out["layer"]
-        all_len = out["length"].astype(np.float64)
-        new_layer = out["layer"][len(out["layer"]) - tot_new :]
-        same_l = ((all_layer[jj] == new_layer[:, None]) & within).sum(axis=1) / safe if jj.shape[1] else np.zeros(tot_new)
-        if "style" in out and jj.shape[1]:
-            all_st = out["style"]
-            new_st = out["style"][len(all_st) - tot_new :]
-            same_s = ((all_st[jj] == new_st[:, None]) & within).sum(axis=1) / safe
-        else:
-            same_s = np.zeros(tot_new)
-        nb_len = (np.log1p(all_len[jj]) * within).sum(axis=1) / safe if jj.shape[1] else np.zeros(tot_new)
-        new_x[:, _I["nb10_log"]] = np.log1p(nb10).astype(x.dtype)
-        new_x[:, _I["nb50_log"]] = np.log1p(cnt_nb).astype(x.dtype)
-        new_x[:, _I["nb50_same_layer"]] = same_l.astype(x.dtype)
-        new_x[:, _I["nb50_same_style"]] = same_s.astype(x.dtype)
-        new_x[:, _I["nb50_mean_log_len"]] = nb_len.astype(x.dtype)
-        new_x[:, _I["nn_dist_log"]] = np.log1p(nn).astype(x.dtype)
+    new_layer = out["layer"][len(out["layer"]) - tot_new :]
+    new_st = out["style"][len(out["style"]) - tot_new :] if "style" in out else None
+    _fill_nb_features_fast(new_x, out, new_xy, new_layer, new_st)
 
     out["x"] = np.concatenate([x[keep_orig], new_x], axis=0)
     # Refresh style_shape_share & style_len_share so non-restyled windows also have zero shortcut drift
@@ -2440,28 +2614,34 @@ def dashize_window(
 
         if len(e_old):
             if use_dense:
-                p2row = np.full(p_span, -1, dtype=np.int64)
-                p2row[old_pos - p_min] = np.arange(n_orig, dtype=np.int64)
-                p2rep = np.full(p_span, -1, dtype=np.int64)
-                p2rep[old_pos[rep_idx] - p_min] = np.arange(n_rep, dtype=np.int64)
+                p2row = np.full(p_span, -1, dtype=np.int32)
+                p2row[old_pos - p_min] = np.arange(n_orig, dtype=np.int32)
+                p2rep = np.full(p_span, -1, dtype=np.int32)
+                p2rep[old_pos[rep_idx] - p_min] = np.arange(n_rep, dtype=np.int32)
                 in0 = (e_old[:, 0] >= p_min) & (e_old[:, 0] < p_min + p_span)
                 in1 = (e_old[:, 1] >= p_min) & (e_old[:, 1] < p_min + p_span)
                 valid_e = in0 & in1
-                e_cur = e_old[valid_e].copy()
-                k_cur = k_old[valid_e].copy()
-                r0 = p2rep[e_cur[:, 0] - p_min]
-                r1 = p2rep[e_cur[:, 1] - p_min]
-                row0 = p2row[e_cur[:, 0] - p_min]
-                row1 = p2row[e_cur[:, 1] - p_min]
+                if valid_e.all():
+                    e_cur = np.array(e_old, dtype=np.int64, copy=True)
+                    k_cur = np.array(k_old, dtype=np.int64, copy=True)
+                else:
+                    e_cur = np.asarray(e_old[valid_e], dtype=np.int64)
+                    k_cur = np.asarray(k_old[valid_e], dtype=np.int64)
+                off0 = (e_cur[:, 0] - p_min).astype(np.int32, copy=False)
+                off1 = (e_cur[:, 1] - p_min).astype(np.int32, copy=False)
+                r0 = p2rep[off0]
+                r1 = p2rep[off1]
+                row0 = p2row[off0]
+                row1 = p2row[off1]
             else:
                 pos_to_row = {int(pv): ri for ri, pv in enumerate(old_pos)}
                 pos_to_rep = {int(old_pos[ri]): j for j, ri in enumerate(rep_idx)}
-                e_cur = e_old.copy()
-                k_cur = k_old.copy()
-                r0 = np.array([pos_to_rep.get(int(v), -1) for v in e_cur[:, 0]], dtype=np.int64)
-                r1 = np.array([pos_to_rep.get(int(v), -1) for v in e_cur[:, 1]], dtype=np.int64)
-                row0 = np.array([pos_to_row.get(int(v), -1) for v in e_cur[:, 0]], dtype=np.int64)
-                row1 = np.array([pos_to_row.get(int(v), -1) for v in e_cur[:, 1]], dtype=np.int64)
+                e_cur = np.array(e_old, dtype=np.int64, copy=True)
+                k_cur = np.array(k_old, dtype=np.int64, copy=True)
+                r0 = np.array([pos_to_rep.get(int(v), -1) for v in e_cur[:, 0]], dtype=np.int32)
+                r1 = np.array([pos_to_rep.get(int(v), -1) for v in e_cur[:, 1]], dtype=np.int32)
+                row0 = np.array([pos_to_row.get(int(v), -1) for v in e_cur[:, 0]], dtype=np.int32)
+                row1 = np.array([pos_to_row.get(int(v), -1) for v in e_cur[:, 1]], dtype=np.int32)
 
             rep_a_arr = np.stack(replaced_a, axis=0)
             rep_b_arr = np.stack(replaced_b, axis=0)
@@ -2489,7 +2669,8 @@ def dashize_window(
 
             # Keep only edges whose remapped endpoints both exist in out["pos"] and are distinct
             alive = (row0 >= 0) & (row1 >= 0) & (e_cur[:, 0] != e_cur[:, 1])
-            e_cur, k_cur = e_cur[alive], k_cur[alive]
+            if not alive.all():
+                e_cur, k_cur = e_cur[alive], k_cur[alive]
         else:
             e_cur = np.zeros((0, 2), dtype=np.int64)
             k_cur = np.zeros(0, dtype=np.int64)
@@ -2699,8 +2880,8 @@ def collate(windows: list[dict], n_levels: int = len(LEVEL_CELLS), topo_mode: st
             loc.append((np.zeros((0, 2), np.int64), np.zeros(0, np.int64)))
             continue
         lo, hi = int(w["pos"].min()), int(w["pos"].max())
-        idx = np.full(hi - lo + 1, -1, np.int64)
-        idx[w["pos"] - lo] = np.arange(len(w["pos"]))
+        idx = np.full(hi - lo + 1, -1, np.int32)
+        idx[w["pos"] - lo] = np.arange(len(w["pos"]), dtype=np.int32)
         e = w["edges"]
         e0, e1 = e[:, 0], e[:, 1]
         inside = (e0 >= lo) & (e0 <= hi) & (e1 >= lo) & (e1 <= hi)
@@ -2740,7 +2921,7 @@ def collate(windows: list[dict], n_levels: int = len(LEVEL_CELLS), topo_mode: st
     for li in range(n_levels):
         out[f"xy{li}"] = np.zeros((B, N[li], 2), np.float32)
         out[f"mask{li}"] = np.zeros((B, N[li]), bool)
-        out[f"perm{li}"] = np.tile(np.arange(N[li], dtype=np.int64), (B, len(ORDERS), 1))
+        out[f"perm{li}"] = np.empty((B, len(ORDERS), N[li]), np.int64)
         if li > 0:
             out[f"parent{li}"] = np.zeros((B, N[li - 1]), np.int64)
     for b, (levels, w) in enumerate(per):
@@ -2779,6 +2960,8 @@ def collate(windows: list[dict], n_levels: int = len(LEVEL_CELLS), topo_mode: st
             out[f"xy{li}"][b, :m] = lv["xy"] - centre
             out[f"mask{li}"][b, :m] = True
             out[f"perm{li}"][b, :, :m] = lv["perm"]
+            if m < N[li]:
+                out[f"perm{li}"][b, :, m:] = np.arange(m, N[li], dtype=np.int64)
             if li > 0:
                 out[f"parent{li}"][b, :len(lv["parent"])] = lv["parent"]
     if any("ppos" in w for _, w in per):   # OpenStroke34
@@ -2786,7 +2969,7 @@ def collate(windows: list[dict], n_levels: int = len(LEVEL_CELLS), topo_mode: st
     batch = {k: torch.from_numpy(v) for k, v in out.items()}
     if topo_mode:
         from .models.openstroke2 import compute_graph_topo
-        batch["topo_feat"] = compute_graph_topo(batch, topo_mode)
+        batch["topo_feat"] = compute_graph_topo(batch, topo_mode, active_edges=loc)
     return batch
 
 
