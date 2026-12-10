@@ -21,7 +21,7 @@ SCRIPT = textwrap.dedent('''
     import numpy as np
     from openstroke.build import shape_attributes
     from openstroke.geometry import page_segments
-    from openstroke import hvac_faces
+    from openstroke import hvac_faces, hvac_micro
     from openstroke.objects import HVAC_TO_OBJ8, OBJ8_CLASSES
 
     pts = [((100, 100), (400, 100)), ((400, 100), (400, 140)), ((400, 140), (100, 140)), ((100, 140), (100, 100))]

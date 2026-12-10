@@ -207,8 +207,52 @@ def load_model(path: str, threads: int) -> None:
                              mode=pred.default_mode, tta=1)
         if pred.device.type == "cuda":   # A1-size page: CUDA context, cuBLAS / cuDNN handles, kernels, allocator (not the user's page)
             pred.warmup()
+
+        # Preload ALL small CPU post-processing models ONCE at startup (zero per-page reload latency)
+        aux_models: dict = {}
+        tf0 = time.perf_counter()
+        clf_loaded = faces_classifier()
+        tf_ms = round((time.perf_counter() - tf0) * 1000.0, 1)
+        aux_models["faces_v21"] = {
+            "loaded": clf_loaded is not None,
+            "name": FACES_MODEL.name,
+            "path": str(FACES_MODEL),
+            "size_mb": round(FACES_MODEL.stat().st_size / (1024 * 1024), 2) if FACES_MODEL.exists() else 0.0,
+            "load_ms": tf_ms,
+        }
+        tm0 = time.perf_counter()
+        suite_loaded = micro_suite()
+        tm_ms = round((time.perf_counter() - tm0) * 1000.0, 1)
+        if suite_loaded is not None and "m3_pc_v3" in suite_loaded:
+            suite_models = ["M3 v3.1 (3-HGB 63f)", "M4 NMS (2-HGB 34f)", "M6 Hở miệng (2-HGB 26f)", "M5 v3.1 (Graph 32f)"]
+            suite_tag = "M3/M4/M6/M5"
+        elif suite_loaded is not None:
+            suite_models = ["M1 Gap", "M2 Merge", "M3 Dual (3-HGB+Atom)", "M4 v2 NMS (34f)", "M5 Graph Clf (28f)"]
+            suite_tag = "M1..M5"
+        else:
+            suite_models = []
+            suite_tag = ""
+        aux_models["micro_suite"] = {
+            "loaded": suite_loaded is not None,
+            "name": MICRO_SUITE_MODEL.name,
+            "version": str(suite_loaded.get("version", "v1")) if suite_loaded is not None else "",
+            "path": str(MICRO_SUITE_MODEL),
+            "size_mb": float(suite_loaded.get("_size_mb", 0.0)) if suite_loaded is not None else 0.0,
+            "load_ms": tm_ms,
+            "models": suite_models,
+        }
+        APP.setdefault("hvac_engine", "micro_2m" if suite_loaded is not None else "legacy_v21")
+
         info["runtime"] = pred.runtime
         info["warmup_s"] = round(time.time() - t0, 1)
+        info["aux_models"] = aux_models
+        print(
+            f"[Startup] Đã nạp sẵn model 1 lần:\n"
+            f"  • Model nét chính : {Path(path).name} ({pred.runtime}, warmup {info['warmup_s']}s)\n"
+            f"  • Hậu kỳ chuẩn    : {FACES_MODEL.name} ({'OK ' + str(aux_models['faces_v21']['size_mb']) + ' MB, ' + str(tf_ms) + ' ms' if clf_loaded is not None else 'chưa có'})\n"
+            f"  • Bộ Micro-Model  : {MICRO_SUITE_MODEL.name} ({'OK ' + str(aux_models['micro_suite']['size_mb']) + ' MB, ' + str(tm_ms) + ' ms — ' + aux_models['micro_suite']['version'] + ' (' + suite_tag + ')' if suite_loaded is not None else 'chưa có'})",
+            flush=True,
+        )
         APP.update(pred=pred, info=info, model=path, warming=False)
     except Exception as e:  # shown in the page
         APP["error"] = f"Không nạp được model {path}: {type(e).__name__}: {e}"
@@ -234,18 +278,91 @@ def post_defaults() -> dict:
     if thr is None:
         thr = info.get("threshold")
     sys_name = APP.get("post_system") or "none"
-    return {**POST_DEFAULT, "thr": round(float(thr), 2) if thr is not None else POST_DEFAULT["thr"], "system": sys_name}
-# faces: closed regions of the strokes p >= 0.3 named by a classifier, added where the logic left nothing (openstroke.hvac_faces, F151)
+    hvac_engine = APP.get("hvac_engine") or ("micro_2m" if MICRO_SUITE_MODEL.exists() else "legacy_v21")
+    return {
+        **POST_DEFAULT,
+        "thr": round(float(thr), 2) if thr is not None else POST_DEFAULT["thr"],
+        "system": sys_name,
+        "hvac_engine": hvac_engine,
+    }
+
+
+# faces: closed regions of the strokes p >= 0.3 named by a classifier (openstroke.hvac_faces, F151)
 FACES_MODEL = Path(os.environ.get("OPENSTROKE_FACES_MODEL", ROOT / "models" / "hvac_faces.joblib"))
-_FACES = {}
+MICRO_SUITE_MODEL = Path(os.environ.get("OPENSTROKE_MICRO_MODEL", ROOT / "models" / "hvac_micro_suite.joblib"))
+_FACES: dict = {}
+_MICRO: dict = {}
+_AUX_LOCK = threading.Lock()
+
+HVAC_ENGINE_LABELS = {
+    "micro_2m": "Micro-Suite v3.1 (M3 + M4 + M5 + M6 Cứu nét hở · Đề xuất)",
+    "micro_4m": "4 Micro-Model thuần (M1 + M2 + M3a + M4)",
+    "legacy_v21": "Hậu kỳ chuẩn v21 (1 Model + Heuristic)",
+}
 
 
 def faces_classifier():
-    """The face classifier (tools/fit_hvac_faces.py), loaded once; None when the file is missing (the step is then skipped)."""
+    """The face classifier (hvac_faces.joblib), loaded once; None when the file is missing."""
     if "clf" not in _FACES:
-        from openstroke.hvac_faces import load_classifier
-        _FACES["clf"] = load_classifier(FACES_MODEL) if FACES_MODEL.exists() else None
+        with _AUX_LOCK:
+            if "clf" not in _FACES:
+                from openstroke.hvac_faces import load_classifier
+                _FACES["clf"] = load_classifier(FACES_MODEL) if FACES_MODEL.exists() else None
     return _FACES["clf"]
+
+
+def micro_suite():
+    """The CPU micro-model suite (hvac_micro_suite.joblib: M1/M2/M3a/M4), loaded once at startup."""
+    if "suite" not in _MICRO:
+        with _AUX_LOCK:
+            if "suite" not in _MICRO:
+                if MICRO_SUITE_MODEL.exists():
+                    from openstroke.hvac_micro import load_micro_suite
+                    _MICRO["suite"] = load_micro_suite(MICRO_SUITE_MODEL)
+                else:
+                    _MICRO["suite"] = None
+    return _MICRO["suite"]
+
+
+def _build_timing_summary(stages: list[dict], total_s: float) -> dict:
+    """Summarize exact Model CPU ms vs CAD Logic ms across all recorded stages."""
+    tot_ms = round(max(total_s * 1000.0, 0.0), 1)
+    model_ms = round(sum(float(s["ms"]) for s in stages if s.get("kind") == "model"), 1)
+    logic_ms = round(sum(float(s["ms"]) for s in stages if s.get("kind") == "logic"), 1)
+    rem_ms = round(max(0.0, tot_ms - model_ms - logic_ms), 1)
+    full_stages = list(stages)
+    if rem_ms >= 2.0:
+        full_stages.append({"stage": "Chuẩn bị hiển thị & mã hóa dữ liệu", "kind": "logic", "ms": rem_ms, "detail": ""})
+        logic_ms = round(logic_ms + rem_ms, 1)
+    denom = max(model_ms + logic_ms, 1e-6)
+    return {
+        "total_ms": tot_ms,
+        "total_s": round(total_s, 3),
+        "model_ms": model_ms,
+        "model_s": round(model_ms / 1000.0, 3),
+        "logic_ms": logic_ms,
+        "logic_s": round(logic_ms / 1000.0, 3),
+        "model_pct": round(100.0 * model_ms / denom, 1),
+        "logic_pct": round(100.0 * logic_ms / denom, 1),
+        "stages": full_stages,
+    }
+
+
+def _log_post_timing(doc_name: str, page: int, title: str, thr: float, count_str: str, timing: dict) -> None:
+    """Print a clean, readable stage-by-stage timing breakdown (Model vs Logic) to stdout."""
+    lines = [
+        f"┌─ [Hậu kỳ · {title}] {doc_name} (tr.{page}) | ngưỡng {thr:.2f} | {count_str} | Tổng {timing['total_s']:.2f}s",
+        f"│  ▶ Model CPU : {timing['model_s']:6.3f}s ({timing['model_pct']:4.1f}%)   │   ▶ Logic hình học : {timing['logic_s']:6.3f}s ({timing['logic_pct']:4.1f}%)",
+    ]
+    for s in timing["stages"]:
+        tag = "MODEL" if s["kind"] == "model" else "LOGIC"
+        sec = float(s["ms"]) / 1000.0
+        det = f"  ({s['detail']})" if s.get("detail") else ""
+        lines.append(f"│    [{tag}] {s['stage']:<42s} : {sec:6.3f}s ({float(s['ms']):6.1f} ms){det}")
+    lines.append("└" + "─" * 78)
+    print("\n".join(lines), flush=True)
+
+
 LAYER_MEAN = 0.1
 
 
@@ -369,12 +486,17 @@ def run_page(job: dict, doc: dict) -> None:
         if pd["system"] != "none":
             time.sleep(0.22)   # let polling HTTP thread grab /api/job + raw_bytes before CPU-bound postproc starts
         try:
-            logic_res = run_logic(job, pd["thr"], system=pd["system"])
+            logic_res = run_logic(job, pd["thr"], system=pd["system"], hvac_engine=pd["hvac_engine"])
         except Exception as e:  # noqa: BLE001  (the model result still shows; the logic error is reported with it)
             logic_res = {"error": f"{type(e).__name__}: {e}"}
         step(job, "_end")
         secs = {s["key"]: s["seconds"] for s in job["steps"]}
         tot_s = round(time.time() - job["t0"], 1)
+        print(
+            f"[Trang xong] {doc['name']} (tr.{job['page']}) | Tổng {tot_s:.1f}s "
+            f"(PDF {secs.get('pdf', '–')}s · Tiền XL {secs.get('features', '–')}s · Model nét {secs.get('model', '–')}s · Hậu kỳ {secs.get('post', '–')}s)",
+            flush=True,
+        )
         job["result"]["logic"] = logic_res
         job["result"]["seconds"] = secs
         job["result"]["total_s"] = tot_s
@@ -419,16 +541,17 @@ def _grown(v) -> list:
 
 
 def run_logic(job: dict, thr: float, how: str = "style", refine_shapes: bool = True, faces: bool = True, legacy: bool = False,
-              must: bool = False, system: str | None = None) -> dict:
+              must: bool = False, system: str | None = None, hvac_engine: str | None = None) -> dict:
     """Run user-selected post-processing pipeline on the raw stroke predictions of the page.
 
     ``system`` chooses the discipline pipeline independently of the model's raw classes:
-      - ``"fire"`` / ``"plumbing"``: layer-free ``decode_fire_network`` (class-tagged 2-vertex pipe Lines + Elbow/Tee/Cross
-        fittings; gap 12 pt for FIRE, 20 pt for PLUMBING; closed zero-leaf frame pruning when ``branch`` class exists).
-      - ``"hvac"``: 6-class HVAC closed faces (+ neural GroupClsHead when present, else AI_Takeoff HVAC logic + refine + faces).
+      - ``"fire"`` / ``"plumbing"``: layer-free ``decode_fire_network``.
+      - ``"hvac"``: chooses among ``micro_2m`` (recommended 2 CPU micro-models), ``micro_4m`` (4 CPU micro-models),
+        or ``legacy_v21`` (``faces_first_hybrid`` + ``hvac_faces.joblib``).
       - ``"none"``: skip post-processing (raw stroke classes only).
     """
     d = job["data"]
+    doc = DOCS[job["doc"]]
     eff_sys = str(system or APP.get("post_system") or "none").strip().lower()
     if eff_sys == "none":
         return {
@@ -446,17 +569,21 @@ def run_logic(job: dict, thr: float, how: str = "style", refine_shapes: bool = T
             "lines": [],
             "fittings": [],
             "polys": [],
+            "micro_stages": None,
             "seconds": 0.0,
+            "timing": None,
         }
     if eff_sys in ("fire", "plumbing"):
         from openstroke.line_decoder import decode_fire_network
 
-        t0 = time.time()
+        t0 = time.perf_counter()
         sel = np.flatnonzero(d["prob"] >= thr)
+        t_dec = time.perf_counter()
         dec = decode_fire_network(
             d["segs"], d["prob"], d.get("cls_prob"), d["length"],
             thr=thr, class_names=d.get("class_names"), mode=eff_sys, attrs=d.get("attrs"),
         )
+        stages = [{"stage": f"Giải mã mạng tuyến ống {eff_sys.upper()} (CAD)", "kind": "logic", "ms": round((time.perf_counter() - t_dec) * 1000.0, 2), "detail": f"{len(dec['lines'])} tuyến"}]
         lines_out = [
             {
                 "c": ln["pipe_class"],
@@ -476,6 +603,9 @@ def run_logic(job: dict, thr: float, how: str = "style", refine_shapes: bool = T
             }
             for ft in dec["fittings"]
         ]
+        tot_s = time.perf_counter() - t0
+        timing = _build_timing_summary(stages, tot_s)
+        _log_post_timing(doc["name"], job["page"], eff_sys.upper(), thr, f"{len(lines_out)} tuyến · {len(fittings_out)} PK", timing)
         return {
             "kind": "line",
             "system": eff_sys,
@@ -493,39 +623,40 @@ def run_logic(job: dict, thr: float, how: str = "style", refine_shapes: bool = T
             "lines": lines_out,
             "fittings": fittings_out,
             "polys": [],
-            "seconds": round(time.time() - t0, 2),
+            "micro_stages": None,
+            "seconds": round(tot_s, 2),
+            "timing": timing,
         }
 
-    from openstroke.objects import HVAC_CLASSES, assign_objects
+    from openstroke.hvac_faces import detect_inner_mieng_gio, faces_first_hybrid, hybrid_group_objects, segment_objects
+    from openstroke.objects import HVAC_CLASSES, assign_objects, class_of
     from openstroke.relabel import object_strokes
 
-    doc = DOCS[job["doc"]]
-    if d.get("group_objects") is not None and how not in ("layers", "real") and not legacy:
-        from openstroke.hvac_faces import detect_inner_mieng_gio, faces_first_hybrid, hybrid_group_objects, segment_objects
-        from openstroke.objects import class_of
+    suite = micro_suite()
+    req_engine = str(hvac_engine or APP.get("hvac_engine") or ("micro_2m" if suite is not None else "legacy_v21")).strip().lower()
+    if req_engine not in ("micro_2m", "micro_4m", "legacy_v21"):
+        req_engine = "micro_2m" if suite is not None else "legacy_v21"
+    if req_engine in ("micro_2m", "micro_4m") and suite is None:
+        req_engine = "legacy_v21"
 
-        t0 = time.time()
+    # Micro-Model CPU engines (work uniformly for BOTH stroke-only AND group-head models!)
+    if req_engine in ("micro_2m", "micro_4m") and how not in ("layers", "real") and not legacy:
+        from openstroke.hvac_micro import predict_micro_hvac
+
+        t0 = time.perf_counter()
         sel = np.flatnonzero(d["prob"] >= thr)
-        clf = faces_classifier() if faces else None
-        seg_extra = {}
-        if clf is not None:
-            ops = np.asarray(d["attrs"]["op_counts"])
-            objects, cls, inst = faces_first_hybrid(
-                d["segs"], d["prob"], ops[:, 1] > 0, d["length"], *clf, d["group_objects"], thr=thr, attrs=d["attrs"]
-            )
-            sobj = segment_objects(objects, d["segs"], d["prob"] >= thr)
-            ocls = np.asarray([class_of(o.get("shape_name")) or 0 for o in objects] + [0], np.int64)
-            seg_extra = {"sinst": b64(sobj.astype(np.int32)), "scls": b64(np.where(sobj >= 0, ocls[sobj], 0).astype(np.int8))}
-            how_used, e2e = "faces_hybrid", False
-        else:
-            objects, cls, inst = hybrid_group_objects(
-                d["segs"], d["prob"], d["length"], d["group_objects"], face_objects=None, thr=thr
-            )
-            dampers = detect_inner_mieng_gio(objects, d["segs"], attrs=d["attrs"])
-            if dampers:
-                objects = list(objects) + dampers
-            how_used, e2e = "end2end", True
-
+        ops = np.asarray(d["attrs"]["op_counts"])
+        stages: list[dict] = []
+        micro_trace: dict = {}
+        objects, cls, inst = predict_micro_hvac(
+            d["segs"], d["prob"], ops[:, 1] > 0, suite,
+            engine=req_engine, thr=thr, length=d.get("length"), attrs=d["attrs"],
+            timing_out=stages, trace_out=micro_trace,
+        )
+        t_vis = time.perf_counter()
+        sobj = segment_objects(objects, d["segs"], d["prob"] >= thr)
+        ocls = np.asarray([class_of(o.get("shape_name")) or 0 for o in objects] + [0], np.int64)
+        seg_extra = {"sinst": b64(sobj.astype(np.int32)), "scls": b64(np.where(sobj >= 0, ocls[sobj], 0).astype(np.int8))}
         counts, polys = {}, []
         grown = _grown_many([o.get("vertices") or [] for o in objects])
         for o, gv in zip(objects, grown):
@@ -536,11 +667,76 @@ def run_logic(job: dict, thr: float, how: str = "style", refine_shapes: bool = T
             polys.append({"c": HVAC_CLASSES[k] if k else "khác", "name": o.get("shape_name"), "score": o.get("score"),
                           "refined": o.get("refined"),
                           "v": np.round(np.asarray(v, float), 1).tolist() if len(v) >= 3 else [], "g": gv})
-        return {"system": "hvac", "thr": thr, "how": how_used, "refine": False, "faces": clf is not None, "legacy": False, "logic_objects": 0,
+        stages.append({"stage": "Chuẩn bị hiển thị (segment map + buffer)", "kind": "logic", "ms": round((time.perf_counter() - t_vis) * 1000.0, 2), "detail": f"{len(objects)} obj"})
+        tot_s = time.perf_counter() - t0
+        timing = _build_timing_summary(stages, tot_s)
+        eng_label = HVAC_ENGINE_LABELS.get(req_engine, req_engine)
+        _log_post_timing(doc["name"], job["page"], eng_label, thr, f"{len(objects)} object", timing)
+        return {
+            "system": "hvac", "engine": req_engine, "engine_label": eng_label, "thr": thr, "how": req_engine,
+            "refine": False, "faces": True, "legacy": False, "logic_objects": 0,
+            "dropped": 0, "added_faces": len(objects), "fixed": {}, "end2end": False,
+            "selected": int(len(sel)), "objects": len(objects), "texts": 0, "counts": counts,
+            "classes": list(HVAC_CLASSES), "cls": b64(cls.astype(np.int8)), "inst": b64(inst.astype(np.int32)),
+            "polys": polys, **seg_extra, "micro_stages": micro_trace, "seconds": round(tot_s, 2), "timing": timing,
+        }
+
+    # Production faces_first_hybrid (works for both group_objects and stroke-only models when hvac_faces.joblib exists)
+    if how not in ("layers", "real") and not legacy:
+        t0 = time.perf_counter()
+        sel = np.flatnonzero(d["prob"] >= thr)
+        clf = faces_classifier() if faces else None
+        stages = []
+        seg_extra = {}
+        if clf is not None:
+            ops = np.asarray(d["attrs"]["op_counts"])
+            objects, cls, inst = faces_first_hybrid(
+                d["segs"], d["prob"], ops[:, 1] > 0, d["length"], *clf, d.get("group_objects"),
+                thr=thr, attrs=d["attrs"], timing_out=stages,
+            )
+            t_vis = time.perf_counter()
+            sobj = segment_objects(objects, d["segs"], d["prob"] >= thr)
+            ocls = np.asarray([class_of(o.get("shape_name")) or 0 for o in objects] + [0], np.int64)
+            seg_extra = {"sinst": b64(sobj.astype(np.int32)), "scls": b64(np.where(sobj >= 0, ocls[sobj], 0).astype(np.int8))}
+            how_used, e2e = "faces_hybrid", False
+        elif d.get("group_objects") is not None:
+            t_g = time.perf_counter()
+            objects, cls, inst = hybrid_group_objects(
+                d["segs"], d["prob"], d["length"], d["group_objects"], face_objects=None, thr=thr
+            )
+            dampers = detect_inner_mieng_gio(objects, d["segs"], attrs=d["attrs"])
+            if dampers:
+                objects = list(objects) + dampers
+            stages.append({"stage": "Group head objects + Miệng gió", "kind": "logic", "ms": round((time.perf_counter() - t_g) * 1000.0, 2), "detail": f"{len(objects)} obj"})
+            t_vis = time.perf_counter()
+            how_used, e2e = "end2end", True
+        else:
+            objects = None  # fall through to legacy AI_Takeoff subprocess if neither faces nor group_objects exists
+
+        if objects is not None:
+            counts, polys = {}, []
+            grown = _grown_many([o.get("vertices") or [] for o in objects])
+            for o, gv in zip(objects, grown):
+                k = class_of(o.get("shape_name"))
+                n = HVAC_CLASSES[k] if k else f"khác: {o.get('shape_name')}"
+                counts[n] = counts.get(n, 0) + 1
+                v = o.get("vertices") or []
+                polys.append({"c": HVAC_CLASSES[k] if k else "khác", "name": o.get("shape_name"), "score": o.get("score"),
+                              "refined": o.get("refined"),
+                              "v": np.round(np.asarray(v, float), 1).tolist() if len(v) >= 3 else [], "g": gv})
+            stages.append({"stage": "Chuẩn bị hiển thị (segment map + buffer)", "kind": "logic", "ms": round((time.perf_counter() - t_vis) * 1000.0, 2), "detail": f"{len(objects)} obj"})
+            tot_s = time.perf_counter() - t0
+            timing = _build_timing_summary(stages, tot_s)
+            eng_label = HVAC_ENGINE_LABELS["legacy_v21"]
+            _log_post_timing(doc["name"], job["page"], eng_label, thr, f"{len(objects)} object", timing)
+            return {
+                "system": "hvac", "engine": "legacy_v21", "engine_label": eng_label, "thr": thr, "how": how_used,
+                "refine": False, "faces": clf is not None, "legacy": False, "logic_objects": 0,
                 "dropped": 0, "added_faces": len(objects) if clf is not None else 0, "fixed": {}, "end2end": e2e,
                 "selected": int(len(sel)), "objects": len(objects), "texts": 0, "counts": counts,
                 "classes": list(HVAC_CLASSES), "cls": b64(cls.astype(np.int8)), "inst": b64(inst.astype(np.int32)),
-                "polys": polys, **seg_extra, "seconds": round(time.time() - t0, 2)}
+                "polys": polys, **seg_extra, "micro_stages": None, "seconds": round(tot_s, 2), "timing": timing,
+            }
 
     if how == "layers":
         names = np.array([str(x) for x in d["attrs"]["layer_names"]])[d["attrs"]["layer_id"]]
@@ -608,7 +804,7 @@ def run_logic(job: dict, thr: float, how: str = "style", refine_shapes: bool = T
             "dropped": n_logic - n_refined, "added_faces": len(objects) - n_refined, "fixed": fixed,
             "selected": int(len(sel)), "objects": len(objects), "texts": res.get("texts", 0), "counts": counts,
             "classes": list(HVAC_CLASSES), "cls": b64(cls.astype(np.int8)), "inst": b64(inst.astype(np.int32)), "polys": polys, **seg_extra,
-            "seconds": round(time.time() - t0, 1)}
+            "micro_stages": None, "seconds": round(time.time() - t0, 1)}
 
 
 # ------------------------------------------------------------------ HTTP
@@ -702,6 +898,8 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/pdf":
                 if q.get("system"):
                     APP["post_system"] = str(q["system"]).strip().lower()
+                if q.get("hvac_engine"):
+                    APP["hvac_engine"] = str(q["hvac_engine"]).strip().lower()
                 if q.get("thr"):
                     try:
                         APP["post_thr"] = round(max(0.01, min(0.99, float(q["thr"]))), 2)
@@ -724,6 +922,8 @@ class Handler(BaseHTTPRequestHandler):
                     raise RuntimeError(APP["error"])
                 if a.get("system"):
                     APP["post_system"] = str(a["system"]).strip().lower()
+                if a.get("hvac_engine"):
+                    APP["hvac_engine"] = str(a["hvac_engine"]).strip().lower()
                 if a.get("thr") is not None:
                     APP["post_thr"] = round(max(0.01, min(0.99, float(a["thr"]))), 2)
                 doc = DOCS[a["doc"]]
@@ -735,9 +935,12 @@ class Handler(BaseHTTPRequestHandler):
                 sys_arg = a.get("system")
                 if sys_arg:
                     APP["post_system"] = str(sys_arg).strip().lower()
+                eng_arg = a.get("hvac_engine")
+                if eng_arg:
+                    APP["hvac_engine"] = str(eng_arg).strip().lower()
                 thr_val = round(float(a["thr"]), 2)
                 APP["post_thr"] = thr_val
-                logic_res = run_logic(job, thr_val, system=sys_arg)
+                logic_res = run_logic(job, thr_val, system=sys_arg, hvac_engine=eng_arg)
                 job["result"]["logic"] = logic_res
                 job["logic_bytes"] = _dumps_json({
                     "id": job["id"],

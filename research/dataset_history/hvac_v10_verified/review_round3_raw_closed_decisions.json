@@ -1,0 +1,567 @@
+{
+  "items": {
+    "DUCT_001": {
+      "choice": "custom",
+      "comment": "nó đúng là duct nhưng cần dải hơn 1 chút để tiếp xúc với chân rẽ"
+    },
+    "DUCT_002": {
+      "choice": "drop_ok"
+    },
+    "DUCT_003": {
+      "choice": "miss_other_cls",
+      "comment": "duct ko có hậu tố vuông tròn do object trên có tam giác chuẩn hậu tố vuông tròn thì nó phải là concentric reducer vuông tròn"
+    },
+    "DUCT_004": {
+      "choice": "drop_ok"
+    },
+    "DUCT_005": {
+      "choice": "miss_keep"
+    },
+    "DUCT_006": {
+      "choice": "miss_keep"
+    },
+    "DUCT_007": {
+      "choice": "custom",
+      "comment": "nó đúng là duct nhưng cần dải hơn 1 chút để tiếp xúc với chân rẽ"
+    },
+    "DUCT_008": {
+      "choice": "miss_keep"
+    },
+    "DUCT_009": {
+      "choice": "miss_keep"
+    },
+    "DUCT_010": {
+      "choice": "miss_keep"
+    },
+    "DUCT_011": {
+      "choice": "custom",
+      "comment": "nó đúng là duct nhưng cần dải hơn 1 chút để tiếp xúc với chân rẽ"
+    },
+    "DUCT_012": {
+      "choice": "drop_ok"
+    },
+    "DUCT_013": {
+      "choice": "miss_keep"
+    },
+    "DUCT_014": {
+      "choice": "miss_keep"
+    },
+    "DUCT_015": {
+      "comment": "nó đúng là duct nhưng cần dải hơn 1 chút để tiếp xúc với chân rẽ (trường hợp này duct còn đang bắt lỗi nên hơi bị chéo ở 1 cạnh)",
+      "choice": "custom"
+    },
+    "DUCT_016": {
+      "choice": "miss_keep"
+    },
+    "DUCT_017": {
+      "choice": "miss_keep"
+    },
+    "DUCT_018": {
+      "choice": "miss_keep"
+    },
+    "DUCT_019": {
+      "choice": "miss_keep"
+    },
+    "DUCT_020": {
+      "choice": "miss_keep"
+    },
+    "DUCT_021": {
+      "choice": "miss_keep"
+    },
+    "DUCT_022": {
+      "choice": "custom",
+      "comment": "nó đúng là duct nhưng cần dải hơn 1 chút để tiếp xúc với chân rẽ"
+    },
+    "DUCT_023": {
+      "choice": "miss_keep"
+    },
+    "DUCT_024": {
+      "choice": "custom",
+      "comment": "nó đúng là duct nhưng cần dải hơn 1 chút để tiếp xúc với chân rẽ (1 phần duct lỗi bị chéo)"
+    },
+    "DUCT_025": {
+      "choice": "custom",
+      "comment": "nó đúng là duct nhưng cần dải hơn 1 chút để tiếp xúc với chân rẽ (1 phần duct lỗi bị chéo)"
+    },
+    "DUCT_026": {
+      "choice": "miss_keep"
+    },
+    "DUCT_027": {
+      "choice": "custom",
+      "comment": "nó đúng là duct nhưng cần dải hơn 1 chút để tiếp xúc với chân rẽ (1 phần duct lỗi bị chéo)"
+    },
+    "DUCT_028": {
+      "choice": "custom",
+      "comment": "nó đúng là duct nhưng cần dải hơn 1 chút để tiếp xúc với chân rẽ (1 phần duct lỗi bị chéo)"
+    },
+    "DUCT_029": {
+      "choice": "custom",
+      "comment": "nó đúng là duct nhưng cần dải hơn 1 chút để tiếp xúc với chân rẽ"
+    },
+    "DUCT_030": {
+      "choice": "custom",
+      "comment": "nó đúng là duct nhưng cần dải hơn 1 chút để tiếp xúc với chân rẽ (1 phần duct lỗi bị chéo)"
+    },
+    "DUCT_032": {
+      "choice": "custom",
+      "comment": "nó đúng là duct nhưng cần dải hơn 1 chút để tiếp xúc với chân rẽ"
+    },
+    "DUCT_033": {
+      "choice": "custom",
+      "comment": "nó đúng là duct nhưng cần dải hơn 1 chút để tiếp xúc với chân rẽ (1 phần duct lỗi bị chéo)"
+    },
+    "DUCT_034": {
+      "choice": "custom",
+      "comment": "nó đúng là duct nhưng cần dải hơn 1 chút để tiếp xúc với chân rẽ (1 phần duct lỗi bị chéo)"
+    },
+    "DUCT_035": {
+      "choice": "custom",
+      "comment": "nó đúng là duct nhưng cần dải hơn 1 chút để tiếp xúc với chân rẽ (1 phần duct lỗi bị chéo)"
+    },
+    "DUCT_036": {
+      "choice": "custom",
+      "comment": "nó đúng là duct nhưng cần dải hơn 1 chút để tiếp xúc với chân rẽ (1 phần duct lỗi bị chéo)"
+    },
+    "DUCT_037": {
+      "choice": "custom",
+      "comment": "nó đúng là duct nhưng cần dải hơn 1 chút để tiếp xúc với chân rẽ (1 phần duct lỗi bị chéo)"
+    },
+    "DUCT_038": {
+      "choice": "custom",
+      "comment": "nó đúng là duct nhưng cần dải hơn 1 chút để tiếp xúc với chân rẽ (1 phần duct lỗi bị chéo)"
+    },
+    "DUCT_039": {
+      "choice": "custom",
+      "comment": "nó đúng là duct nhưng cần dải hơn 1 chút để tiếp xúc với chân rẽ"
+    },
+    "DUCT_040": {
+      "choice": "custom",
+      "comment": "nó đúng là duct nhưng cần dải hơn 1 chút để tiếp xúc với chân rẽ (1 phần duct lỗi bị chéo)"
+    },
+    "DUCT_041": {
+      "choice": "custom",
+      "comment": "nó đúng là duct nhưng cần dải hơn 1 chút để tiếp xúc với chân rẽ (1 phần duct lỗi bị chéo)"
+    },
+    "DUCT_042": {
+      "choice": "custom",
+      "comment": "nó đúng là duct nhưng cần dải hơn 1 chút để tiếp xúc với chân rẽ (1 phần duct lỗi bị chéo)"
+    },
+    "DUCT_043": {
+      "choice": "custom",
+      "comment": "nó đúng là duct nhưng cần dải hơn 1 chút để tiếp xúc với chân rẽ (1 phần duct lỗi bị chéo)"
+    },
+    "DUCT_044": {
+      "choice": "custom",
+      "comment": "nó đúng là duct nhưng cần dải hơn 1 chút để tiếp xúc với chân rẽ (1 phần duct lỗi bị chéo)"
+    },
+    "DUCT_045": {
+      "choice": "custom",
+      "comment": "nó đúng là duct nhưng cần dải hơn 1 chút để tiếp xúc với chân rẽ (1 phần duct lỗi bị chéo)"
+    },
+    "DUCT_046": {
+      "choice": "custom",
+      "comment": "nó đúng là duct nhưng cần dải hơn 1 chút để tiếp xúc với chân rẽ (1 phần duct lỗi bị chéo)"
+    },
+    "DUCT_047": {
+      "choice": "miss_keep"
+    },
+    "DUCT_048": {
+      "choice": "custom",
+      "comment": "tôi ko nhìn rõ"
+    },
+    "DUCT_049": {
+      "choice": "custom",
+      "comment": "tôi ko nhìn rõ"
+    },
+    "DUCT_050": {
+      "choice": "miss_keep"
+    },
+    "DUCT_051": {
+      "choice": "drop_ok"
+    },
+    "DUCT_052": {
+      "choice": "drop_ok"
+    },
+    "DUCT_053": {
+      "choice": "drop_ok"
+    },
+    "DUCT_054": {
+      "choice": "drop_ok"
+    },
+    "DUCT_055": {
+      "choice": "drop_ok"
+    },
+    "DUCT_056": {
+      "choice": "miss_keep",
+      "comment": "này là thiếu hẳn các object liên quan đến duct này rồi (tôi thấy nhiều object liên kết với duct này đang ko nhận diện được)"
+    },
+    "DUCT_057": {
+      "choice": "miss_keep",
+      "comment": "thiếu cả object duct khác ngay trong ảnh, có 1 cái nhận là duct  đang mô côi đấy là object sai"
+    },
+    "DUCT_058": {
+      "choice": "miss_keep"
+    },
+    "DUCT_059": {
+      "choice": "miss_keep"
+    },
+    "DUCT_060": {
+      "choice": "miss_keep"
+    },
+    "DUCT_061": {
+      "choice": "miss_keep"
+    },
+    "ELBOW_062": {
+      "choice": "miss_keep"
+    },
+    "ELBOW_063": {
+      "choice": "miss_keep"
+    },
+    "ELBOW_064": {
+      "choice": "drop_ok"
+    },
+    "ELBOW_065": {
+      "choice": "drop_ok"
+    },
+    "ELBOW_066": {
+      "choice": "drop_ok"
+    },
+    "ELBOW_067": {
+      "choice": "drop_ok"
+    },
+    "ELBOW_068": {
+      "choice": "custom",
+      "comment": "này là 1 nữa elbow vuông rồi"
+    },
+    "ELBOW_069": {
+      "choice": "custom",
+      "comment": "này là 1 nửa elbow vuông"
+    },
+    "ELBOW_070": {
+      "choice": "miss_keep"
+    },
+    "ELBOW_071": {
+      "choice": "miss_keep"
+    },
+    "ELBOW_072": {
+      "choice": "miss_keep"
+    },
+    "ELBOW_073": {
+      "choice": "miss_keep"
+    },
+    "ELBOW_074": {
+      "choice": "miss_keep"
+    },
+    "REDUCER_075": {
+      "choice": "drop_ok"
+    },
+    "REDUCER_076": {
+      "choice": "miss_keep"
+    },
+    "REDUCER_077": {
+      "choice": "miss_keep"
+    },
+    "REDUCER_078": {
+      "choice": "miss_keep"
+    },
+    "REDUCER_079": {
+      "choice": "miss_keep"
+    },
+    "REDUCER_080": {
+      "choice": "drop_ok",
+      "comment": "cả dải object ngang hàng với object được tô màu đều là noise (đó ko phải duct)"
+    },
+    "REDUCER_081": {
+      "choice": "miss_keep"
+    },
+    "REDUCER_082": {
+      "choice": "miss_keep",
+      "comment": "thiếu hậu tố vuông tròn"
+    },
+    "REDUCER_083": {
+      "choice": "custom",
+      "comment": "đây là concentric reducer vuông tròn"
+    },
+    "REDUCER_084": {
+      "choice": "custom",
+      "comment": "cả dải object ngang hàng với object được tô màu đều là noise (đó ko phải duct)"
+    },
+    "REDUCER_085": {
+      "choice": "drop_ok"
+    },
+    "REDUCER_086": {
+      "choice": "miss_keep"
+    },
+    "REDUCER_087": {
+      "choice": "miss_keep"
+    },
+    "REDUCER_088": {
+      "choice": "miss_keep"
+    },
+    "REDUCER_089": {
+      "choice": "miss_keep"
+    },
+    "REDUCER_090": {
+      "choice": "miss_keep"
+    },
+    "REDUCER_091": {
+      "choice": "miss_keep"
+    },
+    "REDUCER_092": {
+      "choice": "miss_keep"
+    },
+    "REDUCER_093": {
+      "choice": "miss_keep"
+    },
+    "REDUCER_094": {
+      "choice": "miss_keep"
+    },
+    "REDUCER_095": {
+      "choice": "miss_keep"
+    },
+    "REDUCER_096": {
+      "choice": "miss_keep"
+    },
+    "REDUCER_097": {
+      "choice": "miss_keep"
+    },
+    "REDUCER_098": {
+      "choice": "miss_keep"
+    },
+    "REDUCER_099": {
+      "choice": "miss_keep"
+    },
+    "REDUCER_100": {
+      "choice": "miss_keep"
+    },
+    "REDUCER_101": {
+      "choice": "miss_keep"
+    },
+    "REDUCER_102": {
+      "choice": "miss_keep"
+    },
+    "REDUCER_103": {
+      "choice": "miss_keep"
+    },
+    "REDUCER_104": {
+      "choice": "drop_ok"
+    },
+    "REDUCER_105": {
+      "choice": "miss_keep",
+      "comment": "thiếu hậu tố vuông tròn"
+    },
+    "REDUCER_106": {
+      "choice": "miss_keep"
+    },
+    "TEE_S1_107": {
+      "choice": "drop_ok"
+    },
+    "TEE_S1_108": {
+      "choice": "drop_ok"
+    },
+    "TEE_S1_109": {
+      "choice": "custom",
+      "comment": "đây là tee cần phải giữ"
+    },
+    "TEE_S1_110": {
+      "choice": "custom",
+      "comment": "đây là duct cần giữ"
+    },
+    "TEE_S1_111": {
+      "choice": "drop_ok"
+    },
+    "TEE_S1_112": {
+      "choice": "drop_ok"
+    },
+    "TEE_S1_113": {
+      "choice": "drop_ok"
+    },
+    "TEE_S1_114": {
+      "choice": "miss_keep"
+    },
+    "TEE_S1_115": {
+      "choice": "miss_keep"
+    },
+    "TEE_S1_116": {
+      "choice": "miss_keep"
+    },
+    "TEE_S1_117": {
+      "choice": "miss_keep"
+    },
+    "CHAN_RE_118": {
+      "choice": "custom",
+      "comment": "này là miệng gió thì đúng hơn nếu là 1 khối hình chữ nhật thì hãy để class là miệng gió cùng tên với class hình chữ nhật nằm trong duct, chân rẽ chủ yếu là hình thang vuông"
+    },
+    "CHAN_RE_119": {
+      "choice": "custom",
+      "comment": "này là miệng gió thì đúng hơn nếu là 1 khối hình chữ nhật thì hãy để class là miệng gió cùng tên với class hình chữ nhật nằm trong duct, chân rẽ chủ yếu là hình thang vuông"
+    },
+    "CHAN_RE_120": {
+      "choice": "custom",
+      "comment": "này là miệng gió thì đúng hơn nếu là 1 khối hình chữ nhật thì hãy để class là miệng gió cùng tên với class hình chữ nhật nằm trong duct, chân rẽ chủ yếu là hình thang vuông"
+    },
+    "CHAN_RE_121": {
+      "choice": "custom",
+      "comment": "này là miệng gió thì đúng hơn nếu là 1 khối hình chữ nhật thì hãy để class là miệng gió cùng tên với class hình chữ nhật nằm trong duct, chân rẽ chủ yếu là hình thang vuông"
+    },
+    "CHAN_RE_122": {
+      "choice": "custom",
+      "comment": "này là miệng gió thì đúng hơn nếu là 1 khối hình chữ nhật thì hãy để class là miệng gió cùng tên với class hình chữ nhật nằm trong duct, chân rẽ chủ yếu là hình thang vuông"
+    },
+    "CHAN_RE_123": {
+      "choice": "custom",
+      "comment": "này là miệng gió thì đúng hơn nếu là 1 khối hình chữ nhật thì hãy để class là miệng gió cùng tên với class hình chữ nhật nằm trong duct, chân rẽ chủ yếu là hình thang vuông"
+    },
+    "CHAN_RE_124": {
+      "choice": "custom",
+      "comment": "này là miệng gió thì đúng hơn nếu là 1 khối hình chữ nhật thì hãy để class là miệng gió cùng tên với class hình chữ nhật nằm trong duct, chân rẽ chủ yếu là hình thang vuông"
+    },
+    "CHAN_RE_125": {
+      "choice": "miss_keep"
+    },
+    "CHAN_RE_126": {
+      "choice": "custom",
+      "comment": "này là miệng gió thì đúng hơn nếu là 1 khối hình chữ nhật thì hãy để class là miệng gió cùng tên với class hình chữ nhật nằm trong duct, chân rẽ chủ yếu là hình thang vuông"
+    },
+    "CHAN_RE_127": {
+      "choice": "custom",
+      "comment": "này là miệng gió thì đúng hơn nếu là 1 khối hình chữ nhật thì hãy để class là miệng gió cùng tên với class hình chữ nhật nằm trong duct, chân rẽ chủ yếu là hình thang vuông"
+    },
+    "CHAN_RE_128": {
+      "choice": "custom",
+      "comment": "này là miệng gió thì đúng hơn nếu là 1 khối hình chữ nhật thì hãy để class là miệng gió cùng tên với class hình chữ nhật nằm trong duct, chân rẽ chủ yếu là hình thang vuông"
+    },
+    "CHAN_RE_129": {
+      "choice": "miss_other_cls",
+      "comment": "đây là chân rẽ"
+    },
+    "CHAN_RE_130": {
+      "choice": "drop_ok"
+    },
+    "CHAN_RE_131": {
+      "choice": "drop_ok"
+    },
+    "CHAN_RE_132": {
+      "choice": "drop_ok"
+    },
+    "CHAN_RE_133": {
+      "choice": "custom",
+      "comment": "đây là 1 duct và 1 eccentric reducer"
+    },
+    "CHAN_RE_134": {
+      "choice": "custom",
+      "comment": "đây là 1 duct và 1 eccentric reducer"
+    },
+    "CHAN_RE_135": {
+      "choice": "custom",
+      "comment": "này là miệng gió thì đúng hơn nếu là 1 khối hình chữ nhật thì hãy để class là miệng gió cùng tên với class hình chữ nhật nằm trong duct, chân rẽ chủ yếu là hình thang vuông"
+    },
+    "CHAN_RE_136": {
+      "choice": "miss_keep"
+    },
+    "CHAN_RE_137": {
+      "choice": "miss_keep"
+    },
+    "CHAN_RE_138": {
+      "choice": "miss_keep"
+    },
+    "CHAN_RE_139": {
+      "choice": "miss_keep"
+    },
+    "CHAN_RE_140": {
+      "choice": "drop_ok"
+    },
+    "CHAN_RE_141": {
+      "choice": "custom",
+      "comment": "này là miệng gió thì đúng hơn nếu là 1 khối hình chữ nhật thì hãy để class là miệng gió cùng tên với class hình chữ nhật nằm trong duct, chân rẽ chủ yếu là hình thang vuông"
+    },
+    "CHAN_RE_142": {
+      "choice": "custom",
+      "comment": "này là miệng gió thì đúng hơn nếu là 1 khối hình chữ nhật thì hãy để class là miệng gió cùng tên với class hình chữ nhật nằm trong duct, chân rẽ chủ yếu là hình thang vuông"
+    },
+    "CHAN_RE_143": {
+      "choice": "custom",
+      "comment": "này là miệng gió thì đúng hơn nếu là 1 khối hình chữ nhật thì hãy để class là miệng gió cùng tên với class hình chữ nhật nằm trong duct, chân rẽ chủ yếu là hình thang vuông"
+    },
+    "CHAN_RE_144": {
+      "choice": "miss_keep"
+    },
+    "CHAN_RE_145": {
+      "choice": "miss_keep"
+    },
+    "CHAN_RE_146": {
+      "choice": "miss_keep"
+    },
+    "CHAN_RE_147": {
+      "choice": "miss_keep"
+    },
+    "CHAN_RE_148": {
+      "choice": "miss_keep"
+    },
+    "CHAN_RE_149": {
+      "choice": "drop_ok"
+    },
+    "CHAN_RE_150": {
+      "choice": "miss_keep"
+    },
+    "CHAN_RE_151": {
+      "choice": "miss_keep"
+    },
+    "CHAN_RE_152": {
+      "choice": "miss_keep"
+    },
+    "CHAN_RE_153": {
+      "choice": "miss_keep"
+    },
+    "CHAN_RE_154": {
+      "choice": "miss_keep"
+    },
+    "CHAN_RE_155": {
+      "choice": "miss_keep"
+    },
+    "X_BOX_156": {
+      "choice": "drop_ok"
+    },
+    "X_BOX_157": {
+      "choice": "miss_keep"
+    },
+    "X_BOX_158": {
+      "choice": "miss_keep"
+    },
+    "X_BOX_159": {
+      "choice": "drop_ok"
+    },
+    "X_BOX_160": {
+      "choice": "miss_keep"
+    },
+    "X_BOX_161": {
+      "choice": "miss_keep"
+    },
+    "X_BOX_162": {
+      "choice": "miss_other_cls",
+      "comment": "cứ coi đây là duct"
+    },
+    "X_BOX_163": {
+      "choice": "miss_keep"
+    },
+    "X_BOX_164": {
+      "choice": "miss_keep"
+    },
+    "X_BOX_165": {
+      "choice": "miss_keep"
+    },
+    "X_BOX_166": {
+      "choice": "miss_keep"
+    },
+    "X_BOX_167": {
+      "choice": "miss_keep"
+    },
+    "X_BOX_168": {
+      "choice": "miss_keep"
+    },
+    "X_BOX_169": {
+      "choice": "miss_keep"
+    }
+  },
+  "global_note": ""
+}

@@ -181,12 +181,16 @@ def assign_objects(segs: PageSegments, objects: list[dict], eligible: np.ndarray
     t = (np.arange(len(rep)) - np.repeat(np.cumsum(k) - k, k) + 0.5) / k[rep]
     pts = s[rep, :2] + (s[rep, 2:] - s[rep, :2]) * t[:, None]
     w = (ln / k)[rep]
-    hit_pt, hit_poly = shapely.STRtree(polys).query(shapely.points(pts), predicate="dwithin", distance=tol)
+    polys_arr = np.asarray(polys, dtype=object)
+    shapely.prepare(polys_arr)
+    pt_geoms = shapely.points(pts)
+    hit_pt, hit_poly = shapely.STRtree(polys_arr).query(pt_geoms, predicate="dwithin", distance=tol)
     if not len(hit_pt):
         return cls, inst, ctr
-    area = shapely.area(np.asarray(polys, dtype=object))
+    area = shapely.area(polys_arr)
     if by_edge:
-        bd = shapely.distance(shapely.points(pts[hit_pt]), shapely.boundary(np.asarray(polys, dtype=object)[hit_poly]))
+        boundaries = shapely.boundary(polys_arr)
+        bd = shapely.distance(pt_geoms[hit_pt], boundaries[hit_poly])
         order = np.lexsort((area[hit_poly], np.floor(bd / EDGE_TIE), hit_pt))
     else:
         order = np.lexsort((area[hit_poly], hit_pt))
@@ -199,7 +203,7 @@ def assign_objects(segs: PageSegments, objects: list[dict], eligible: np.ndarray
     best = np.lexsort((-tot, sh))
     one = np.r_[True, sh[best][1:] != sh[best][:-1]]
     sh, ob = sh[best][one], ob[best][one]
-    cen = shapely.get_coordinates(shapely.centroid(np.asarray(polys, dtype=object)))
+    cen = shapely.get_coordinates(shapely.centroid(polys_arr))
     inst[sh] = np.asarray(keep)[ob]
     cls[sh] = [class_of(objects[keep[j]].get("shape_name")) for j in ob]
     ctr[sh] = cen[ob]

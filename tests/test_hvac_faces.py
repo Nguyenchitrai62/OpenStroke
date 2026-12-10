@@ -2407,6 +2407,254 @@ def test_merge_slivers_sidewall_pad_and_inline_spool_recovery():
     assert not any(abs(Polygon(o["vertices"]).area - 15.8) < 3.0 for o in sp_objs), "1.4 pt thin flange strip was erroneously rescued"
 
 
+def test_stage15_diagonal_miter_candidate_merger():
+    """Stage 1.5 merge_diagonal_miter_candidates merges symmetric ~45-deg mitered Elbow vuông halves
+    (both direct diagonal seam and flanking a thin diagonal turning-vane strip), preserves external
+    tiny inner-corner throat notches separate, and NEVER merges axis-aligned rectangles or 0/90-deg
+    flange-adjacent pairs."""
+    from shapely.geometry import Polygon
+
+    from openstroke import hvac_faces as hf
+    from openstroke.hvac_micro import merge_diagonal_miter_candidates
+
+    # 1) Direct 45-deg diagonal miter halves ((0,0)->(17.5,17.5) spine: 196.9 + 196.9 pt^2) + separate 6.25 pt^2 throat notch
+    half_a = Polygon([(0, 0), (20, 0), (20, 17.5), (17.5, 17.5)])           # area 196.875, crn=4, rf~0.56
+    half_b = Polygon([(0, 0), (17.5, 17.5), (17.5, 20), (0, 20)])           # area 196.875, crn=4, rf~0.56
+    notch = Polygon([(17.5, 17.5), (20, 17.5), (20, 20), (17.5, 20)])       # area 6.25 (must stay separate!)
+    duct = Polygon([(20, 0), (80, 0), (80, 17.5), (20, 17.5)])              # adjacent duct
+
+    merged, n_m = merge_diagonal_miter_candidates([half_a, half_b, notch, duct])
+    assert n_m == 1, f"Expected 1 diagonal miter merge, got {n_m}"
+    assert len(merged) == 3, f"Expected [notch, duct, merged_ev], got {len(merged)}"
+    u_ev = merged[-1]
+    assert 390.0 <= u_ev.area <= 398.0, f"Merged EV area unexpected (should exclude 6.25 notch): {u_ev.area}"
+    assert hf._corners(u_ev) == 6, f"Expected 6-corner L-notched silhouette, got {hf._corners(u_ev)}"
+
+    # 2) Two symmetric halves flanking 1 thin diagonal turning-vane strip (offset by 0.6 pt)
+    ha2 = Polygon([(100, 0), (120, 0), (100, 20)])
+    strip = Polygon([(120, 0), (120.6, 0.6), (100.6, 20.6), (100, 20)])
+    hb2 = Polygon([(120.6, 0.6), (120.6, 20.6), (100.6, 20.6)])
+    merged2, n_m2 = merge_diagonal_miter_candidates([ha2, strip, hb2])
+    assert n_m2 == 1 and len(merged2) == 1 and abs(merged2[0].area - 412.0) < 20.0
+
+    # 3) Negative cases: two axis-aligned squares OR two trapezoids sharing a 0/90-deg flange seam -> 0 merges!
+    sq1 = Polygon([(0, 0), (15, 0), (15, 15), (0, 15)])
+    sq2 = Polygon([(15, 0), (30, 0), (30, 15), (15, 15)])
+    trap1 = Polygon([(200, 0), (212, 3), (212, 12), (200, 15)])
+    trap2 = Polygon([(212, 3), (224, 0), (224, 15), (212, 12)])
+    _, n_neg1 = merge_diagonal_miter_candidates([sq1, sq2])
+    _, n_neg2 = merge_diagonal_miter_candidates([trap1, trap2])
+    assert n_neg1 == 0 and n_neg2 == 0, f"Unexpected false merges: sq={n_neg1}, trap={n_neg2}"
+
+
+def test_stage15_hygiene_and_nested_miter_cleanup():
+    """Stage 1.5 deduplicates exact duplicate polygons (IoU>=0.92), drops nested diagonal halves
+    inside an already-existing intact square (preventing shared_frac=1.50 poisoning), and upgrades
+    a 4-corner notch-swallowing square to its crisp 6-corner L-notched union."""
+    from shapely.geometry import Polygon
+
+    from openstroke import hvac_faces as hf
+    from openstroke.hvac_micro import merge_diagonal_miter_candidates
+
+    # 1) Exact duplicate dedup (IoU >= 0.92)
+    d1 = Polygon([(0, 0), (40, 0), (40, 12), (0, 12)])
+    d2 = Polygon([(0, 0), (20, 0), (40, 0), (40, 12), (20, 12), (0, 12)])  # same rect, extra collinear vertices
+    out_d, n_d = merge_diagonal_miter_candidates([d1, d2])
+    assert n_d == 1 and len(out_d) == 1 and len(out_d[0].exterior.coords) == 5
+
+    # 2) Intact 6-corner square ALREADY co-exists with its 2 nested diagonal halves (TB1 / vw_f4af case)
+    ha = Polygon([(0, 0), (20, 0), (20, 17.5), (17.5, 17.5)])
+    hb = Polygon([(0, 0), (17.5, 17.5), (17.5, 20), (0, 20)])
+    full6 = Polygon([(0, 0), (20, 0), (20, 17.5), (17.5, 17.5), (17.5, 20), (0, 20)])
+    out_6, n_6 = merge_diagonal_miter_candidates([full6, ha, hb])
+    assert n_6 == 1 and len(out_6) == 1
+    assert abs(out_6[0].area - full6.area) < 1.0 and hf._corners(out_6[0]) == 6
+
+    # 3) Oversized 4-corner square swallowed the inner throat notch (Y1 p11 1248,709 case) -> upgrade to 6-corner union!
+    full4 = Polygon([(0, 0), (20, 0), (20, 20), (0, 20)])  # area 400 vs 393.75 (swallowed 6.25 notch, IoU=0.984)
+    out_up, n_up = merge_diagonal_miter_candidates([full4, ha, hb])
+    assert n_up == 1 and len(out_up) == 1
+    assert hf._corners(out_up[0]) == 6 and out_up[0].area < 397.0
+
+
+def test_face_features_multi_elevation_no_sh_poison():
+    """Stacked multi-elevation faces (ioa_max>=0.45, ioa_min>=0.20, zero shared exterior wall)
+    must not saturate shared_frac -> 1.50, while real adjacent neighbors & tiny interior sub-boxes remain counted."""
+    import numpy as np
+    from shapely.geometry import Polygon
+
+    from openstroke import hvac_faces as hf
+    from openstroke.geometry import page_segments
+
+    # Wide duct (height 20) + narrower stacked duct at different elevation (height 13, offset inside -> zero shared walls)
+    # plus an adjacent duct touching the right flange of wide duct, plus a tiny 4x4 interior damper box
+    wide = Polygon([(0, 0), (50, 0), (50, 20), (0, 20)])
+    narrow_stack = Polygon([(4, 3.5), (46, 3.5), (46, 16.5), (4, 16.5)])
+    adj = Polygon([(50, 0), (90, 0), (90, 20), (50, 20)])
+    tiny = Polygon([(10, 8), (14, 8), (14, 12), (10, 12)])
+
+    def _edges(p):
+        c = list(p.exterior.coords)
+        return [shape(line(float(c[k][0]), float(c[k][1]), float(c[k + 1][0]), float(c[k + 1][1]))) for k in range(len(c) - 1)]
+
+    shapes = _edges(wide) + _edges(narrow_stack) + _edges(adj) + _edges(tiny)
+    segs = page_segments(shapes)
+    picked = np.ones(len(shapes), dtype=bool)
+    curved = np.zeros(len(shapes), dtype=bool)
+
+    X45 = hf.face_features([wide, narrow_stack, adj, tiny], segs, picked, curved)
+    sh_idx = hf.FEATURES.index("shared_frac")
+    tc_idx = hf.FEATURES.index("touch_faces")
+    # narrow_stack (idx 1) has ZERO external touching ducts (only overlaps wide & tiny) -> shared_frac must NOT blow up to 1.0+
+    assert X45[1, sh_idx] < 0.25, f"Stacked duct shared_frac poisoned: {X45[1, sh_idx]}"
+    # wide (idx 0) still sees adjacent duct `adj` (shared flange length 20 / perimeter 140 ~ 0.14) and tiny box
+    assert X45[0, tc_idx] >= 1 and X45[2, tc_idx] >= 1
+    # tiny interior box (idx 3, ioa_min=16/1000=0.016 < 0.20) is NOT treated as multi-elevation -> still flagged high sh_frac
+    assert X45[3, sh_idx] >= 0.90, f"Tiny interior sub-box should keep high shared_frac, got {X45[3, sh_idx]}"
+
+
+def test_m4_multi_elevation_guard():
+    """Stage 4 multi_elevation_guard keeps distinct-width non-wall-sharing stacked Ducts and
+    curved-Elbow-over-square-Elbow-vuông pairs, while STILL suppressing same-width duplicates & tiny sub-boxes."""
+    import numpy as np
+    from shapely.geometry import Polygon
+
+    from openstroke import hvac_faces as hf
+    from openstroke.hvac_micro import M4_V2_FEATURES, _COL63, propose_overlap_pairs_v2
+
+    # Build 4 overlap pairs directly through propose_overlap_pairs_v2 & verify exact guard predicate:
+    # Pair A: Different-elevation stacked parallel Ducts (w=20 vs w=14 -> ss_ratio=0.70, sh_bdry=0.00) -> KEEP BOTH
+    da_1 = Polygon([(0, 0), (60, 0), (60, 20), (0, 20)])
+    da_2 = Polygon([(4, 3), (56, 3), (56, 17), (4, 17)])
+    # Pair B: Same-width double-wall duplicate Ducts (w=20 vs w=19 -> ss_ratio=0.95) -> SUPPRESS
+    db_1 = Polygon([(200, 0), (260, 0), (260, 20), (200, 20)])
+    db_2 = Polygon([(204, 0.5), (256, 0.5), (256, 19.5), (204, 19.5)])
+    # Pair C: Tiny damper sub-box inside wide Duct (w=20 vs w=3 -> ss_ratio=0.15, ioa_min=0.01) -> SUPPRESS
+    dc_1 = Polygon([(400, 0), (460, 0), (460, 20), (400, 20)])
+    dc_2 = Polygon([(425, 8.5), (430, 8.5), (430, 11.5), (425, 11.5)])
+
+    faces = [da_1, da_2, db_1, db_2, dc_1, dc_2]
+    P = np.zeros((6, 8), dtype=np.float32)
+    P[:, 0] = 0.02
+    P[:, 1] = 0.98
+    cls_ids = np.ones(6, dtype=np.int64)
+    p_fg = 1.0 - P[:, 0]
+    pairs, Xm4 = propose_overlap_pairs_v2(faces, P, cls_ids, p_fg)
+    fidx = {nm: idx for idx, nm in enumerate(M4_V2_FEATURES)}
+    assert len(pairs) == 3
+
+    kept_flags = {}
+    for k, (a, b) in enumerate(pairs):
+        ss_r = float(Xm4[k, fidx["ss_ratio"]])
+        ax_c = float(Xm4[k, fidx["axis_cos"]])
+        ioa_m = min(float(Xm4[k, fidx["ioa_a"]]), float(Xm4[k, fidx["ioa_b"]]))
+        sh_b = float(Xm4[k, fidx["shared_bdry_frac"]])
+        is_me = (ax_c >= 0.85) and (0.35 <= ss_r <= 0.85) and (ioa_m >= 0.25) and (sh_b <= 0.15)
+        kept_flags[tuple(sorted((a, b)))] = is_me
+
+    assert kept_flags[(0, 1)] is True, "Multi-elevation different-width stacked ducts should trigger KEEP_BOTH"
+    assert kept_flags[(2, 3)] is False, "Same-width (ss_ratio=0.95) overlapping ducts must still be suppressed"
+    assert kept_flags[(4, 5)] is False, "Tiny interior sub-box must still be suppressed"
+
+    # End-to-end verification through real predict_micro_hvac() with stub M3/M4 classifiers!
+    from openstroke.geometry import page_segments
+    from openstroke.hvac_micro import predict_micro_hvac
+
+    def _rect_shapes(p):
+        c = list(p.exterior.coords)
+        return [shape(line(float(c[k][0]), float(c[k][1]), float(c[k + 1][0]), float(c[k + 1][1]))) for k in range(len(c) - 1)]
+
+    shapes_me = _rect_shapes(da_1) + _rect_shapes(da_2) + _rect_shapes(db_1) + _rect_shapes(db_2)
+    segs_me = page_segments(shapes_me)
+    prob_me = np.ones(len(shapes_me), dtype=np.float32)
+    cur_me = np.zeros(len(shapes_me), dtype=bool)
+    len_me = segs_me.shape_length().astype(np.float64)
+
+    class _StubM3:
+        def predict_proba(self, X):
+            out = np.zeros((len(X), 8), dtype=np.float32)
+            out[:, 0] = 0.02
+            out[:, 1] = 0.98  # all high-conf Duct
+            return out
+
+    class _StubM4:
+        def predict_proba(self, X):
+            out = np.zeros((len(X), 3), dtype=np.float32)
+            out[:, 0] = 0.01
+            out[:, 1] = 0.99  # always tries to suppress B in favor of A
+            return out
+
+    stub_suite = {"m3_pc_v3": _StubM3(), "m4_pc_v2": _StubM4(), "classes": list(hf.CLASSES)}
+    tr_me = {}
+    objs_me, _, _ = predict_micro_hvac(
+        segs_me, prob_me, cur_me, stub_suite,
+        engine="micro_2m", thr=0.5, length=len_me, include_mieng_gio=False, trace_out=tr_me,
+    )
+    # Pair A (multi-elevation, w=20 & w=14) MUST BOTH survive; Pair B (same-width, w=20 & w=19) MUST collapse to 1!
+    assert tr_me["counts"]["n_m4_me_guard"] == 1, f"Expected 1 multi_elevation_guard save, got {tr_me['counts']}"
+    assert any(kb.get("reason") == "multi_elevation_guard" for kb in tr_me["m4"]["kept_both"])
+    assert len(objs_me) == 3, f"Expected 2 stacked Pair-A ducts + 1 surviving Pair-B duct = 3, got {len(objs_me)}"
+
+
+def test_round3_silencer_and_sidewall_mieng_gio():
+    """Verify Round-3 domain conventions:
+    1) Parallel-baffle acoustic silencer between reducers (+ side baffle strip) is dropped,
+       while a 2D checkerboard FCU/grille box is preserved.
+    2) Terminal rectangular sidewall grille flush along a wider Duct becomes `Miệng gió`,
+       while a 45°-beveled right-trapezoid remains `Chân rẽ`.
+    """
+    from shapely.geometry import Polygon
+    from openstroke.geometry import page_segments
+    from openstroke import hvac_micro as hm
+
+    # 1a. Real acoustic silencer (20x22) with 12 longitudinal baffles touching a Concentric Reducer + outer strip
+    sil_p = Polygon([(100, 100), (120, 100), (120, 122), (100, 122)])
+    red_p = Polygon([(100, 122), (120, 122), (116, 130), (104, 130)])
+    fin_p = Polygon([(98.5, 100), (100, 100), (100, 122), (98.5, 122)])
+    baffle_shapes = [
+        shape(line(101.5 + k * 1.5, 100.5, 101.5 + k * 1.5, 121.5)) for k in range(12)
+    ]
+    # 1b. 2D checkerboard box (20x20) touching a Reducer at x=200 (must NOT be dropped!)
+    chk_p = Polygon([(200, 100), (220, 100), (220, 120), (200, 120)])
+    chk_red = Polygon([(200, 120), (220, 120), (216, 128), (204, 128)])
+    chk_shapes = (
+        [shape(line(201.5 + k * 1.5, 100.5, 201.5 + k * 1.5, 119.5)) for k in range(12)]
+        + [shape(line(200.5, 101.5 + k * 2.5, 219.5, 101.5 + k * 2.5)) for k in range(7)]
+    )
+    sg = page_segments(baffle_shapes + chk_shapes)
+    objs = [
+        {"shape_name": "Duct", "vertices": list(sil_p.exterior.coords)[:-1]},
+        {"shape_name": "Concentric Reducer", "vertices": list(red_p.exterior.coords)[:-1]},
+        {"shape_name": "Concentric Reducer", "vertices": list(fin_p.exterior.coords)[:-1]},
+        {"shape_name": "Duct", "vertices": list(chk_p.exterior.coords)[:-1]},
+        {"shape_name": "Concentric Reducer", "vertices": list(chk_red.exterior.coords)[:-1]},
+    ]
+    polys = [sil_p, red_p, fin_p, chk_p, chk_red]
+    kept_o, _, n_drop = hm._drop_acoustic_silencers(objs, polys, sg)
+    assert n_drop == 2, f"Expected silencer + side baffle strip dropped (2), got {n_drop}"
+    kept_names = [o["shape_name"] for o in kept_o]
+    assert kept_names.count("Duct") == 1, "2D checkerboard FCU box must be preserved"
+    assert kept_names.count("Concentric Reducer") == 2, "Both transition reducers must be preserved"
+
+    # 2. Sidewall rectangular grille vs 45°-beveled Chân rẽ on a wider Duct
+    host_d = Polygon([(0, 0), (120, 0), (120, 20), (0, 20)])
+    grille_r = Polygon([(20, 20), (32, 20), (32, 22.5), (20, 22.5)])
+    chanre_b = Polygon([(60, 20), (74, 20), (70, 24), (60, 24)])
+    objs2 = [
+        {"shape_name": "Duct", "vertices": list(host_d.exterior.coords)[:-1]},
+        {"shape_name": "Duct", "vertices": list(grille_r.exterior.coords)[:-1]},
+        {"shape_name": "Chân rẽ", "vertices": list(chanre_b.exterior.coords)[:-1]},
+    ]
+    out2, _, _ = hm._apply_sidewall_mieng_gio(
+        objs2, [host_d, grille_r, chanre_b], [], np.empty((0, 63), dtype=np.float32),
+        np.ones(0, dtype=bool), include_mieng_gio=True,
+    )
+    assert [o["shape_name"] for o in out2] == ["Duct", "Miệng gió", "Chân rẽ"]
+
+
+
+
+
 
 
 

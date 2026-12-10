@@ -1,0 +1,274 @@
+[
+  {
+    "id": "CHAN_RE_133",
+    "group": "VAL13",
+    "page": "doc000201_p0001_gt127",
+    "bounds": [
+      1685.8,
+      1508.1,
+      1711.3,
+      1525.1
+    ],
+    "area": 385.0,
+    "old_gt_cls": "Duct",
+    "gt_iou": 0.0,
+    "user_choice": "custom",
+    "user_comment": "đây là 1 duct và 1 eccentric reducer"
+  },
+  {
+    "id": "DUCT_051",
+    "group": "TRAIN",
+    "page": "vw_b478c1c92ee4_p0001",
+    "bounds": [
+      1410.8,
+      1206.9,
+      1412.8,
+      1208.7
+    ],
+    "area": 3.7,
+    "old_gt_cls": "Duct",
+    "gt_iou": 1.0,
+    "user_choice": "drop_ok",
+    "user_comment": ""
+  },
+  {
+    "id": "DUCT_052",
+    "group": "TRAIN",
+    "page": "vw_8b9da4f16d4b_p0004",
+    "bounds": [
+      1299.6,
+      978.6,
+      1302.5,
+      1023.2
+    ],
+    "area": 124.7,
+    "old_gt_cls": "Duct",
+    "gt_iou": 1.0,
+    "user_choice": "drop_ok",
+    "user_comment": ""
+  },
+  {
+    "id": "DUCT_053",
+    "group": "TRAIN",
+    "page": "vw_b896e6fe5f8c_p0002",
+    "bounds": [
+      1974.7,
+      819.8,
+      1975.8,
+      823.5
+    ],
+    "area": 4.0,
+    "old_gt_cls": "Duct",
+    "gt_iou": 1.0,
+    "user_choice": "drop_ok",
+    "user_comment": ""
+  },
+  {
+    "id": "DUCT_054",
+    "group": "TRAIN",
+    "page": "vw_6f3f707eff13_p0001",
+    "bounds": [
+      503.8,
+      1043.7,
+      557.6,
+      1049.3
+    ],
+    "area": 300.3,
+    "old_gt_cls": "Duct",
+    "gt_iou": 1.0,
+    "user_choice": "drop_ok",
+    "user_comment": ""
+  },
+  {
+    "id": "DUCT_055",
+    "group": "TRAIN",
+    "page": "vw_4b5e45b25899_p0004",
+    "bounds": [
+      507.1,
+      1407.4,
+      530.5,
+      1420.4
+    ],
+    "area": 157.5,
+    "old_gt_cls": "Duct",
+    "gt_iou": 1.0,
+    "user_choice": "drop_ok",
+    "user_comment": ""
+  },
+  {
+    "id": "ELBOW_064",
+    "group": "TRAIN",
+    "page": "vw_ecc8f8a7bda3_p0002",
+    "bounds": [
+      709.3,
+      640.8,
+      714.1,
+      645.5
+    ],
+    "area": 15.9,
+    "old_gt_cls": "Elbow",
+    "gt_iou": 1.0,
+    "user_choice": "drop_ok",
+    "user_comment": ""
+  },
+  {
+    "id": "ELBOW_065",
+    "group": "TRAIN",
+    "page": "vw_ecc8f8a7bda3_p0002",
+    "bounds": [
+      727.1,
+      634.3,
+      731.8,
+      639.0
+    ],
+    "area": 15.9,
+    "old_gt_cls": "Elbow",
+    "gt_iou": 1.0,
+    "user_choice": "drop_ok",
+    "user_comment": ""
+  },
+  {
+    "id": "ELBOW_066",
+    "group": "TRAIN",
+    "page": "vw_ecc8f8a7bda3_p0002",
+    "bounds": [
+      700.0,
+      644.1,
+      704.7,
+      648.9
+    ],
+    "area": 15.9,
+    "old_gt_cls": "Elbow",
+    "gt_iou": 1.0,
+    "user_choice": "drop_ok",
+    "user_comment": ""
+  },
+  {
+    "id": "ELBOW_067",
+    "group": "TRAIN",
+    "page": "vw_4cb13f59873d_p0001",
+    "bounds": [
+      1403.1,
+      1154.2,
+      1404.8,
+      1155.6
+    ],
+    "area": 1.2,
+    "old_gt_cls": "Elbow",
+    "gt_iou": 1.0,
+    "user_choice": "drop_ok",
+    "user_comment": ""
+  },
+  {
+    "id": "ELBOW_068",
+    "group": "TRAIN",
+    "page": "vw_245a1322e536_p0003",
+    "bounds": [
+      1288.1,
+      299.3,
+      1305.2,
+      313.5
+    ],
+    "area": 142.1,
+    "old_gt_cls": "Elbow vuông",
+    "gt_iou": 1.0,
+    "user_choice": "custom",
+    "user_comment": "này là 1 nữa elbow vuông rồi"
+  },
+  {
+    "id": "ELBOW_069",
+    "group": "TRAIN",
+    "page": "vw_245a1322e536_p0003",
+    "bounds": [
+      1291.0,
+      299.3,
+      1305.2,
+      316.4
+    ],
+    "area": 142.1,
+    "old_gt_cls": "Elbow vuông",
+    "gt_iou": 1.0,
+    "user_choice": "custom",
+    "user_comment": "này là 1 nửa elbow vuông"
+  },
+  {
+    "id": "REDUCER_075",
+    "group": "VAL13",
+    "page": "doc000187_p0001_gt117",
+    "bounds": [
+      1422.5,
+      318.5,
+      1432.2,
+      326.1
+    ],
+    "area": 35.2,
+    "old_gt_cls": "Duct",
+    "gt_iou": 0.0,
+    "user_choice": "drop_ok",
+    "user_comment": ""
+  },
+  {
+    "id": "REDUCER_083",
+    "group": "VAL13",
+    "page": "vw_e241de8b8f63_p0002",
+    "bounds": [
+      594.6,
+      401.3,
+      603.4,
+      405.9
+    ],
+    "area": 38.9,
+    "old_gt_cls": "Duct",
+    "gt_iou": 0.0,
+    "user_choice": "custom",
+    "user_comment": "đây là concentric reducer vuông tròn"
+  },
+  {
+    "id": "REDUCER_104",
+    "group": "TRAIN",
+    "page": "vw_be293cae71c9_p0001",
+    "bounds": [
+      1340.8,
+      376.8,
+      1346.7,
+      377.3
+    ],
+    "area": 2.5,
+    "old_gt_cls": "Concentric Reducer",
+    "gt_iou": 1.0,
+    "user_choice": "drop_ok",
+    "user_comment": ""
+  },
+  {
+    "id": "REDUCER_105",
+    "group": "TRAIN",
+    "page": "vw_c94d81468c35_p0002",
+    "bounds": [
+      1455.4,
+      1203.3,
+      1457.4,
+      1205.2
+    ],
+    "area": 1.8,
+    "old_gt_cls": "Concentric Reducer",
+    "gt_iou": 1.0,
+    "user_choice": "miss_keep",
+    "user_comment": "thiếu hậu tố vuông tròn"
+  },
+  {
+    "id": "TEE_S1_108",
+    "group": "VAL13",
+    "page": "doc000180_p0001_gt114",
+    "bounds": [
+      1050.9,
+      532.2,
+      1054.5,
+      537.1
+    ],
+    "area": 9.5,
+    "old_gt_cls": "Tee",
+    "gt_iou": 0.128,
+    "user_choice": "drop_ok",
+    "user_comment": ""
+  }
+]

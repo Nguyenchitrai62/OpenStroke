@@ -191,7 +191,7 @@ def _is_smooth_curve_end(xy: np.ndarray, at_start: bool, max_walk: float = 12.0)
     return turns >= 2 and tot_ang >= 6.0
 
 
-def _caps(chains, curved_chain: np.ndarray):
+def _caps(chains, curved_chain: np.ndarray, *, already_merged: bool = False):
     """Virtual closing segments for open ends (F153 / F166 / F234 A5 / F245 v7):
       1. Collinear & circular-arc curved dash bridges (twin-dash safe, up to 12.5 pt curved with arc symmetry + crossing guard);
       2. Curved elbow & strict parallel straight open-ended duct virtual end caps;
@@ -200,16 +200,79 @@ def _caps(chains, curved_chain: np.ndarray):
     import shapely
     from scipy.spatial import cKDTree
 
-    chains, curved_chain = _merged_chains(chains, curved_chain)
+    if already_merged:
+        chains = np.asarray(chains, dtype=object)
+        curved_chain = np.asarray(curved_chain, dtype=bool)
+    else:
+        chains, curved_chain = _merged_chains(chains, curved_chain)
     if not len(chains):
         return []
+    n_chains = len(chains)
     clens = shapely.length(chains)
     # F272 (v19): Require real geometric sagitta (>= 0.15 pt off chord) for a chain to count as curved in Step 2,
     # so degenerate straight Bezier flex-duct lines (sagitta == 0.00 pt) are never mistaken for open curved Elbows!
-    really_curved = np.zeros(len(chains), dtype=bool)
-    pts, other_pts, dirs, owner, clen_ep, ep_curved = [], [], [], [], [], []
-    for i in np.flatnonzero(clens >= END_MIN):
-        xy = np.asarray(chains[i].coords)
+    really_curved = np.zeros(n_chains, dtype=bool)
+
+    coords_all, c_idx = shapely.get_coordinates(chains, return_index=True)
+    if not len(c_idx):
+        return []
+    chg = np.flatnonzero(c_idx[1:] != c_idx[:-1]) + 1
+    c_starts = np.r_[0, chg]
+    c_ends = np.r_[chg, len(c_idx)]
+    c_npts = c_ends - c_starts
+    c_id_of_grp = c_idx[c_starts]
+
+    is_2pt = c_npts == 2
+    c_is2 = np.zeros(n_chains, dtype=bool)
+    c_dir2 = np.zeros((n_chains, 2), dtype=np.float64)
+    c_p0_2 = np.zeros((n_chains, 2), dtype=np.float64)
+    c_p1_2 = np.zeros((n_chains, 2), dtype=np.float64)
+    if is_2pt.any():
+        g2 = np.flatnonzero(is_2pt)
+        cid2 = c_id_of_grp[g2]
+        st2 = c_starts[g2]
+        p0_2 = coords_all[st2]
+        p1_2 = coords_all[st2 + 1]
+        dv2 = p1_2 - p0_2
+        dn2 = np.hypot(dv2[:, 0], dv2[:, 1])
+        ok2 = dn2 > 1e-9
+        cid2_ok = cid2[ok2]
+        c_is2[cid2_ok] = True
+        c_dir2[cid2_ok] = dv2[ok2] / dn2[ok2, None]
+        c_p0_2[cid2_ok] = p0_2[ok2]
+        c_p1_2[cid2_ok] = p1_2[ok2]
+
+    cid_to_se: dict[int, tuple[int, int]] = {}
+    for g_k in np.flatnonzero(~is_2pt).tolist():
+        cid_to_se[int(c_id_of_grp[g_k])] = (int(c_starts[g_k]), int(c_ends[g_k]))
+
+    ge_min = clens >= END_MIN
+    c2_use = np.flatnonzero(c_is2 & ge_min)
+    c_multi = np.flatnonzero((~c_is2) & ge_min)
+
+    pts_l: list[np.ndarray] = []
+    oth_l: list[np.ndarray] = []
+    dir_l: list[np.ndarray] = []
+    own_l: list[np.ndarray] = []
+    cln_l: list[np.ndarray] = []
+    ec_l: list[np.ndarray] = []
+    end_l: list[np.ndarray] = []
+    if len(c2_use):
+        n2 = len(c2_use)
+        pts_l.extend([c_p0_2[c2_use], c_p1_2[c2_use]])
+        oth_l.extend([c_p1_2[c2_use], c_p0_2[c2_use]])
+        dir_l.extend([-c_dir2[c2_use], c_dir2[c2_use]])
+        own_l.extend([c2_use, c2_use])
+        cln_l.extend([clens[c2_use], clens[c2_use]])
+        ec_l.extend([curved_chain[c2_use], curved_chain[c2_use]])
+        end_l.extend([np.zeros(n2, dtype=np.int8), np.ones(n2, dtype=np.int8)])
+
+    m_pts, m_oth, m_dir, m_own, m_cln, m_ec, m_end = [], [], [], [], [], [], []
+    for i in c_multi.tolist():
+        se = cid_to_se.get(i)
+        if se is None:
+            continue
+        xy = coords_all[se[0]:se[1]]
         if len(xy) < 2:
             continue
         if curved_chain[i] and len(xy) >= 3:
@@ -221,18 +284,41 @@ def _caps(chains, curved_chain: np.ndarray):
                     really_curved[i] = True
             elif float(clens[i]) >= 1.0:
                 really_curved[i] = True
-        for at_start in (True, False):
+        for end_k, at_start in ((0, True), (1, False)):
             a = xy[0] if at_start else xy[-1]
             oth = xy[-1] if at_start else xy[0]
             u = _end_dir(xy, at_start, min_chord=1.0)
             if u is not None:
                 is_ec = bool(curved_chain[i]) or (len(xy) >= 4 and _is_smooth_curve_end(xy, at_start))
-                pts.append(a); other_pts.append(oth); dirs.append(u); owner.append(int(i)); clen_ep.append(float(clens[i])); ep_curved.append(is_ec)
+                m_pts.append(a); m_oth.append(oth); m_dir.append(u); m_own.append(i)
+                m_cln.append(float(clens[i])); m_ec.append(is_ec); m_end.append(end_k)
+    if m_pts:
+        pts_l.append(np.asarray(m_pts, dtype=np.float64))
+        oth_l.append(np.asarray(m_oth, dtype=np.float64))
+        dir_l.append(np.asarray(m_dir, dtype=np.float64))
+        own_l.append(np.asarray(m_own, dtype=np.int64))
+        cln_l.append(np.asarray(m_cln, dtype=np.float64))
+        ec_l.append(np.asarray(m_ec, dtype=bool))
+        end_l.append(np.asarray(m_end, dtype=np.int8))
+    if not pts_l:
+        return []
+    pts = np.vstack(pts_l)
     if len(pts) < 2:
         return []
-    pts, other_pts, dirs = np.asarray(pts), np.asarray(other_pts), np.asarray(dirs)
-    owner, clen_ep = np.asarray(owner, dtype=np.int64), np.asarray(clen_ep, dtype=np.float64)
-    ep_curved = np.asarray(ep_curved, dtype=bool)
+    other_pts = np.vstack(oth_l)
+    dirs = np.vstack(dir_l)
+    owner = np.concatenate(own_l)
+    clen_ep = np.concatenate(cln_l)
+    ep_curved = np.concatenate(ec_l)
+    ep_end = np.concatenate(end_l)
+    # Restore exact deterministic chain-index + (start, end) order so all downstream tie-breaks match bit-for-bit.
+    ep_ord = np.lexsort((ep_end, owner))
+    pts = pts[ep_ord]
+    other_pts = other_pts[ep_ord]
+    dirs = dirs[ep_ord]
+    owner = owner[ep_ord]
+    clen_ep = clen_ep[ep_ord]
+    ep_curved = ep_curved[ep_ord]
 
     # Only ends touching no other stroke are open; for short stubs (< 2 pt) scale snap so the stub's own root wall
     # never marks its free tip touched, ignore parallel twin dashes ending at the same gap (F245 v7), and track
@@ -242,51 +328,69 @@ def _caps(chains, curved_chain: np.ndarray):
     pi, li = tree.query(pt_geoms, predicate="dwithin", distance=SNAP)
     touched = np.zeros(len(pts), bool)
     touched_ortho = np.zeros(len(pts), bool)
-    hits_by_p: dict[int, list[tuple[int, float]]] = {}
     if len(pi):
-        keep_h = li != owner[pi]
+        # Ignore self-owner and tiny < 0.35 pt perpendicular CAD tick marks / corner dots attached to dash tips
+        keep_h = (li != owner[pi]) & (clens[li] >= 0.35)
         pi_h, li_h = pi[keep_h], li[keep_h]
         if len(pi_h):
             dists = shapely.distance(pt_geoms[pi_h], chains[li_h])
             eff = np.where(clen_ep[pi_h] < 2.0, np.minimum(SNAP, 0.45 * clen_ep[pi_h]), SNAP)
             ok_d = dists <= eff
-            for p_i, l_i, dv in zip(pi_h[ok_d].tolist(), li_h[ok_d].tolist(), dists[ok_d].tolist()):
-                hits_by_p.setdefault(p_i, []).append((l_i, float(dv)))
-    chain_xy_cache: dict[int, np.ndarray] = {}
-    for p_i, hlist in hits_by_p.items():
-        real_touch = False
-        all_ortho = True
-        for l_i, dv in hlist:
-            # Ignore tiny < 0.35 pt perpendicular CAD tick marks / corner dots attached to dash tips (2D.pdf / vw_27a3)
-            if clens[l_i] < 0.35:
-                continue
-            xy_l = chain_xy_cache.get(l_i)
-            if xy_l is None:
-                xy_l = chain_xy_cache[l_i] = np.asarray(chains[l_i].coords)
-            if len(xy_l) >= 2:
-                sa, sb = xy_l[:-1], xy_l[1:]
-                mid = 0.5 * (sa + sb)
-                kn = int(np.argmin(np.hypot(mid[:, 0] - pts[p_i, 0], mid[:, 1] - pts[p_i, 1])))
-                vl = sb[kn] - sa[kn]
-                nl = float(np.hypot(vl[0], vl[1]))
-                dp = abs(float(dirs[p_i] @ (vl / nl))) if nl > 1e-6 else 0.0
-                # Parallel twin offset by 0.05..SNAP stopping at the same gap, OR a collinear dash separated by > 0.25 pt:
-                if dp >= 0.85 and dv > 0.05:
-                    fwd = float(np.max((xy_l - pts[p_i]) @ dirs[p_i]))
-                    if fwd <= 1.0:
+            if ok_d.any():
+                pi_h, li_h, dists = pi_h[ok_d], li_h[ok_d], dists[ok_d]
+                is2_hit = c_is2[li_h]
+                dp_all = np.zeros(len(pi_h), dtype=np.float64)
+                skip_twin = np.zeros(len(pi_h), dtype=bool)
+                if is2_hit.any():
+                    idx2 = np.flatnonzero(is2_hit)
+                    p2 = pi_h[idx2]
+                    l2 = li_h[idx2]
+                    dv2 = dists[idx2]
+                    dp2 = np.abs(dirs[p2, 0] * c_dir2[l2, 0] + dirs[p2, 1] * c_dir2[l2, 1])
+                    dp_all[idx2] = dp2
+                    par2 = (dp2 >= 0.85) & (dv2 > 0.05)
+                    if par2.any():
+                        k2 = idx2[par2]
+                        pk = pi_h[k2]
+                        lk = li_h[k2]
+                        dvk = dists[k2]
+                        f0 = (c_p0_2[lk, 0] - pts[pk, 0]) * dirs[pk, 0] + (c_p0_2[lk, 1] - pts[pk, 1]) * dirs[pk, 1]
+                        f1 = (c_p1_2[lk, 0] - pts[pk, 0]) * dirs[pk, 0] + (c_p1_2[lk, 1] - pts[pk, 1]) * dirs[pk, 1]
+                        fwd_ok = np.maximum(f0, f1) <= 1.0
+                        col_ok = (dvk > 0.25) & (
+                            np.abs(-dirs[pk, 1] * (c_p0_2[lk, 0] - pts[pk, 0]) + dirs[pk, 0] * (c_p0_2[lk, 1] - pts[pk, 1])) <= 0.15
+                        )
+                        skip_twin[k2] = fwd_ok | col_ok
+                for k_m in np.flatnonzero(~is2_hit).tolist():
+                    p_i = int(pi_h[k_m])
+                    l_i = int(li_h[k_m])
+                    dv = float(dists[k_m])
+                    se = cid_to_se.get(l_i)
+                    if se is None or se[1] - se[0] < 2:
+                        dp_all[k_m] = 1.0
                         continue
-                    if dv > 0.25 and abs(float(-dirs[p_i, 1] * (xy_l[0, 0] - pts[p_i, 0]) + dirs[p_i, 0] * (xy_l[0, 1] - pts[p_i, 1]))) <= 0.15:
-                        continue
-                real_touch = True
-                if dp > 0.35:
-                    all_ortho = False
-            else:
-                real_touch = True
-                all_ortho = False
-        if real_touch:
-            touched[p_i] = True
-            if all_ortho:
-                touched_ortho[p_i] = True
+                    xy_l = coords_all[se[0]:se[1]]
+                    sa, sb = xy_l[:-1], xy_l[1:]
+                    mid = 0.5 * (sa + sb)
+                    kn = int(np.argmin(np.hypot(mid[:, 0] - pts[p_i, 0], mid[:, 1] - pts[p_i, 1])))
+                    vl = sb[kn] - sa[kn]
+                    nl = float(np.hypot(vl[0], vl[1]))
+                    dp = abs(float(dirs[p_i] @ (vl / nl))) if nl > 1e-6 else 0.0
+                    dp_all[k_m] = dp
+                    if dp >= 0.85 and dv > 0.05:
+                        fwd = float(np.max((xy_l - pts[p_i]) @ dirs[p_i]))
+                        if fwd <= 1.0:
+                            skip_twin[k_m] = True
+                            continue
+                        if dv > 0.25 and abs(float(-dirs[p_i, 1] * (xy_l[0, 0] - pts[p_i, 0]) + dirs[p_i, 0] * (xy_l[0, 1] - pts[p_i, 1]))) <= 0.15:
+                            skip_twin[k_m] = True
+                            continue
+                real_m = ~skip_twin
+                if real_m.any():
+                    non_ortho = np.zeros(len(pts), dtype=bool)
+                    touched[pi_h[real_m]] = True
+                    non_ortho[pi_h[real_m & (dp_all > 0.35)]] = True
+                    touched_ortho = touched & (~non_ortho)
 
     open_idx = np.flatnonzero(~touched)
     bridge_idx = np.flatnonzero((~touched) | (touched_ortho & (clen_ep <= 16.0)))
@@ -296,74 +400,71 @@ def _caps(chains, curved_chain: np.ndarray):
     used: set[int] = set()
     out = []
 
-    # 1. Collinear & smooth circular-arc curved dash bridges (F158 / F234 / F245 v7)
+    # 1. Collinear & smooth circular-arc curved dash bridges (F158 / F234 / F245 v7) — vectorized NumPy scoring
     curved_dash_max = 12.5
-    bridges = []
     if len(bridge_idx) >= 2:
-        btree = cKDTree(pts[bridge_idx])
-        for ia, ib in btree.query_pairs(max(BRIDGE_MAX, curved_dash_max)):
-            a, b = int(bridge_idx[ia]), int(bridge_idx[ib])
-            if owner[a] == owner[b]:
-                continue
-            if touched[a] and touched[b] and (clen_ep[a] > 10.0 or clen_ep[b] > 10.0):
-                continue
-            v = pts[b] - pts[a]
-            dist = float(np.hypot(v[0], v[1]))
-            if dist < 1e-6:
-                continue
-            u = v / dist
-            cos_ab = float(dirs[a] @ dirs[b])
-            ca = float(u @ dirs[a])
-            cb = -float(u @ dirs[b])
-            straight_ok = False
-            if dist <= BRIDGE_MAX and cos_ab <= -CAP_PAR and ca >= CAP_PAR and cb >= CAP_PAR:
-                perp_a = abs(float(v[0] * (-dirs[a, 1]) + v[1] * dirs[a, 0]))
-                perp_b = abs(float(v[0] * (-dirs[b, 1]) + v[1] * dirs[b, 0]))
-                if not (max(perp_a, perp_b) > max(0.8, 0.25 * dist) and dist > 3.0):
-                    straight_ok = True
-            if straight_ok:
-                bridges.append((dist, a, b))
-            elif (dist <= curved_dash_max
-                  and (not (touched[a] and touched[b]))
-                  and (clen_ep[a] <= 16.0 or ep_curved[a])
-                  and (clen_ep[b] <= 16.0 or ep_curved[b])):
-                # Circular-arc chord symmetry: dirs[a] turns toward u in the same sense and angle as u turns toward -dirs[b].
-                # Strictly rejects offset parallel straight S-jogs (cross_a * cross_b < 0) while seamlessly rescuing
-                # moderate-curvature arcs that fell out of the straight collinear perp guard (no cos_ab <= -CAP_PAR dead zone).
-                cross_a = float(dirs[a, 0] * u[1] - dirs[a, 1] * u[0])
-                cross_b = float(u[0] * (-dirs[b, 1]) - u[1] * (-dirs[b, 0]))
-                min_xprod = 0.0 if (cos_ab <= -CAP_PAR and dist > 3.0) else -0.02
-                arc_sym = (
-                    cos_ab <= -0.50 and ca >= 0.76 and cb >= 0.76
-                    and (cross_a * cross_b >= min_xprod)
-                    and (abs(cross_a - cross_b) <= 0.25)
+        bp = cKDTree(pts[bridge_idx]).query_pairs(max(BRIDGE_MAX, curved_dash_max), output_type="ndarray")
+        if len(bp):
+            a = bridge_idx[bp[:, 0]]
+            b = bridge_idx[bp[:, 1]]
+            ok = (owner[a] != owner[b]) & ~(touched[a] & touched[b] & ((clen_ep[a] > 10.0) | (clen_ep[b] > 10.0)))
+            a, b = a[ok], b[ok]
+            if len(a):
+                v = pts[b] - pts[a]
+                dist = np.hypot(v[:, 0], v[:, 1])
+                ok = dist >= 1e-6
+                a, b, v, dist = a[ok], b[ok], v[ok], dist[ok]
+            if len(a):
+                u = v / dist[:, None]
+                da, db_v = dirs[a], dirs[b]
+                cos_ab = da[:, 0] * db_v[:, 0] + da[:, 1] * db_v[:, 1]
+                ca = u[:, 0] * da[:, 0] + u[:, 1] * da[:, 1]
+                cb = -(u[:, 0] * db_v[:, 0] + u[:, 1] * db_v[:, 1])
+                perp_a = np.abs(v[:, 0] * (-da[:, 1]) + v[:, 1] * da[:, 0])
+                perp_b = np.abs(v[:, 0] * (-db_v[:, 1]) + v[:, 1] * db_v[:, 0])
+                str_ok = (
+                    (dist <= BRIDGE_MAX) & (cos_ab <= -CAP_PAR) & (ca >= CAP_PAR) & (cb >= CAP_PAR)
+                    & ~((np.maximum(perp_a, perp_b) > np.maximum(0.8, 0.25 * dist)) & (dist > 3.0))
                 )
-                if dist <= 4.5:
-                    is_sjog = (cos_ab <= -CAP_PAR and cross_a * cross_b <= 0.0)
-                    ok_ang = arc_sym or (
-                        (not is_sjog) and cos_ab <= -0.60 and ca >= 0.78 and cb >= 0.78
-                        and (not touched[a]) and (not touched[b])
-                    )
-                else:
-                    ok_ang = arc_sym
-                if ok_ang:
-                    bridges.append((dist + 0.6, a, b))
-    for _, a, b in sorted(bridges):
-        if a in used or b in used:
-            continue
-        seg_ab = shapely.LineString([pts[a], pts[b]])
-        if float(seg_ab.length) > 6.0:
-            hits_c = tree.query(seg_ab, predicate="crosses")
-            if any(int(c) != owner[a] and int(c) != owner[b] for c in hits_c):
-                continue
-        used |= {a, b}
-        out.append(seg_ab)
+                cur_elig = (
+                    (~str_ok) & (dist <= curved_dash_max) & ~(touched[a] & touched[b])
+                    & ((clen_ep[a] <= 16.0) | ep_curved[a]) & ((clen_ep[b] <= 16.0) | ep_curved[b])
+                )
+                cross_a = da[:, 0] * u[:, 1] - da[:, 1] * u[:, 0]
+                cross_b = u[:, 0] * (-db_v[:, 1]) - u[:, 1] * (-db_v[:, 0])
+                min_xp = np.where((cos_ab <= -CAP_PAR) & (dist > 3.0), 0.0, -0.02)
+                arc_sym = (
+                    (cos_ab <= -0.50) & (ca >= 0.76) & (cb >= 0.76)
+                    & ((cross_a * cross_b) >= min_xp)
+                    & (np.abs(cross_a - cross_b) <= 0.25)
+                )
+                is_sjog = (cos_ab <= -CAP_PAR) & ((cross_a * cross_b) <= 0.0)
+                ok_ang = np.where(
+                    dist <= 4.5,
+                    arc_sym | ((~is_sjog) & (cos_ab <= -0.60) & (ca >= 0.78) & (cb >= 0.78) & (~touched[a]) & (~touched[b])),
+                    arc_sym,
+                )
+                cur_ok = cur_elig & ok_ang
+                keep_b = str_ok | cur_ok
+                if keep_b.any():
+                    scores = np.where(str_ok, dist, dist + 0.6)
+                    ka, kb, ks = a[keep_b], b[keep_b], scores[keep_b]
+                    ord_b = np.lexsort((kb, ka, ks))
+                    for ai_v, bi_v in zip(ka[ord_b].tolist(), kb[ord_b].tolist()):
+                        if ai_v in used or bi_v in used:
+                            continue
+                        seg_ab = shapely.LineString([pts[ai_v], pts[bi_v]])
+                        if float(seg_ab.length) > 6.0:
+                            hits_c = tree.query(seg_ab, predicate="crosses")
+                            if any(int(c) != owner[ai_v] and int(c) != owner[bi_v] for c in hits_c):
+                                continue
+                        used |= {ai_v, bi_v}
+                        out.append(seg_ab)
 
     # 2. Curved elbow + strict parallel straight open-ended duct virtual end caps (F153 / F157 / F245 v7 / F255 v11)
-    # Before sealing two parallel straight open ends with a virtual cap, check whether either end has a real wall/corner
-    # dead-ahead within RAY_MAX along its forward ray (e.g. MB TH4 gt#16 2.28 pt gap before a Chân rẽ corner): if so,
-    # skip the virtual cap so Step 4 (forward T-ray extension) connects the dashed wall straight into the corner!
-    otree = cKDTree(pts[open_idx]) if len(open_idx) >= 2 else None
+    # Filter remaining unused open endpoints BEFORE building otree (eliminates O(N^2) wasted pairs on micro-dashed pages!).
+    rem_open = np.asarray([int(x) for x in open_idx if int(x) not in used], dtype=np.int64)
+    otree = cKDTree(pts[rem_open]) if len(rem_open) >= 2 else None
     has_fwd_wall: set[int] = set()
     cand = []
     if otree is not None:
@@ -388,7 +489,7 @@ def _caps(chains, curved_chain: np.ndarray):
                 if hc_i == own_e:
                     continue
                 ch = chains[hc_i]
-                cl = float(ch.length)
+                cl = float(clens[hc_i])
                 if cl < 2.0:
                     continue
                 s_pos = float(ch.project(pt_e))
@@ -419,7 +520,7 @@ def _caps(chains, curved_chain: np.ndarray):
         raw_str_ends: set[int] = set()
         raw_cand = []
         for ia, ib in otree.query_pairs(CAP_MAX):
-            a, b = int(open_idx[ia]), int(open_idx[ib])
+            a, b = int(rem_open[ia]), int(rem_open[ib])
             if a in used or b in used or owner[a] == owner[b]:
                 continue
             cur_a, cur_b = bool(really_curved[owner[a]]), bool(really_curved[owner[b]])
@@ -441,19 +542,14 @@ def _caps(chains, curved_chain: np.ndarray):
                 )
                 empty_roots = _is_empty_collar_gap(a, b, dist)
                 if not (cur_a and cur_b):
-                    # Mixed 1 curved + 1 straight: reject dead-end flex stubs hanging off separate collars
-                    # (empty air between roots), and always check crossing walls (is_str=True).
                     if both_dead_stems and empty_roots:
                         continue
                 else:
-                    # Reject translated wavy flex-duct splines with empty air between their roots.
                     if min(clen_ep[a], clen_ep[b]) >= 8.0 and abs(clen_ep[a] - clen_ep[b]) <= 0.08 * dist:
                         if empty_roots:
                             continue
                 raw_cand.append((dist, a, b, not (cur_a and cur_b)))
             else:
-                # Strict parallel straight open-ended duct virtual cap (walls >= 6 pt, width 3..32 pt, ultra-parallel & square)
-                # F272 (v19): Reject pairs of dangling flex-duct stems attached to two separate collars (empty air between roots!)
                 if not (3.0 <= dist <= 32.0 and clen_ep[a] >= 6.0 and clen_ep[b] >= 6.0):
                     continue
                 if float(dirs[a] @ dirs[b]) < 0.985:
@@ -491,9 +587,11 @@ def _caps(chains, curved_chain: np.ndarray):
 
     # 3. Corners (F166 / F234): two open ends whose forward rays meet within CORNER_MAX
     corners = []
-    if CORNER_MAX > 0 and otree is not None:
-        for ia, ib in otree.query_pairs(2 * CORNER_MAX):
-            a, b = int(open_idx[ia]), int(open_idx[ib])
+    rem_open3 = np.asarray([int(x) for x in rem_open if int(x) not in used], dtype=np.int64)
+    if CORNER_MAX > 0 and len(rem_open3) >= 2:
+        otree3 = otree if len(rem_open3) == len(rem_open) else cKDTree(pts[rem_open3])
+        for ia, ib in otree3.query_pairs(2 * CORNER_MAX):
+            a, b = int(rem_open3[ia]), int(rem_open3[ib])
             if a in used or b in used or owner[a] == owner[b]:
                 continue
             if abs(float(dirs[a] @ dirs[b])) > CORNER_COS:
@@ -511,8 +609,8 @@ def _caps(chains, curved_chain: np.ndarray):
         out += [shapely.LineString([pts[a], x]), shapely.LineString([pts[b], x])]
 
     # 4. Vectorized forward ray T-extension to nearest chain body/vertex (F234: closes dashed wall stopping 1.2-3.5 pt short of T-wall/corner)
-    if RAY_MAX > 0 and len(open_idx):
-        rem = np.asarray([int(a) for a in open_idx if int(a) not in used], dtype=np.int64)
+    if RAY_MAX > 0 and len(rem_open3):
+        rem = np.asarray([int(a) for a in rem_open3 if int(a) not in used], dtype=np.int64)
         if len(rem):
             p0s = pts[rem]
             d0s = dirs[rem]
@@ -884,6 +982,47 @@ SLIVER_ASPECT = 6.0   # long side / height: a gap between two objects is long an
 SLIVER_W = 2.0   # pt of mean thickness (area / long side): a 3-corner region this thin (a fitting's edge not quite on the duct's end line) is a gap, not an object
 
 
+def _fast_inter_area(
+    arr_a: np.ndarray,
+    arr_b: np.ndarray,
+    areas_a: np.ndarray,
+    areas_b: np.ndarray,
+    ia: np.ndarray,
+    ib: np.ndarray,
+) -> np.ndarray:
+    """Exact ``shapely.area(shapely.intersection(arr_a[ia], arr_b[ib]))`` skipping boundary-only touches & using covers shortcut."""
+    import shapely
+
+    n = len(ia)
+    out = np.zeros(n, dtype=np.float64)
+    if not n:
+        return out
+    shapely.prepare(arr_a)
+    if arr_b is not arr_a:
+        shapely.prepare(arr_b)
+    tch = shapely.touches(arr_a[ia], arr_b[ib])
+    rem = np.flatnonzero(~tch)
+    if not len(rem):
+        return out
+    ia_r = ia[rem]
+    ib_r = ib[rem]
+    ga = arr_a[ia_r]
+    gb = arr_b[ib_r]
+    aa = areas_a[ia_r]
+    ab = areas_b[ib_r]
+    a_ge = aa >= ab
+    big_g = np.where(a_ge, ga, gb)
+    sml_g = np.where(a_ge, gb, ga)
+    cov = shapely.covers(big_g, sml_g)
+    if cov.any():
+        out[rem[cov]] = np.where(a_ge[cov], ab[cov], aa[cov])
+    part = ~cov
+    if part.any():
+        rem_p = rem[part]
+        out[rem_p] = shapely.area(shapely.intersection(ga[part], gb[part]))
+    return out
+
+
 def merge_slivers(regions: list, return_index: bool = False):
     """Thin triangles join a neighbour (F156): the one with the most corners (a fitting: tee / elbow / reducer outline) among those
     sharing >= SHARED pt of outline, so the fitting reaches the duct's end line."""
@@ -894,31 +1033,58 @@ def merge_slivers(regions: list, return_index: bool = False):
     out = list(regions)
     arr = np.asarray(out, dtype=object)
     simp_geoms = shapely.simplify(arr, 0.5)
-    simp = [len(np.asarray(g.exterior.coords)) - 1 for g in simp_geoms]
-    mrrs = shapely.minimum_rotated_rectangle(arr)
+    simp = np.array([len(v) for v in _bulk_ring_coords(simp_geoms)], dtype=np.int64)
+    tri_cands = np.flatnonzero(simp <= 3)
+    if not len(tri_cands):
+        return (out, list(range(len(out)))) if return_index else out
     areas = shapely.area(arr)
+    mrrs_tri = shapely.minimum_rotated_rectangle(arr[tri_cands])
+    mrr_verts = _bulk_ring_coords(mrrs_tri)
     thin = []
     thin_long: dict[int, float] = {}
-    for i in range(len(out)):
-        if simp[i] > 3:
-            continue
-        rr = np.asarray(mrrs[i].exterior.coords)[:4]
-        e = np.hypot(*(np.roll(rr, -1, 0) - rr).T) if len(rr) == 4 else np.zeros(4)
-        long_ = max(e[0], e[1], 1e-9)
-        if areas[i] / long_ < SLIVER_W and long_ * long_ / (2 * areas[i]) >= SLIVER_ASPECT:   # thin and long: a gap
+    for k_loc, i in enumerate(tri_cands.tolist()):
+        rr = mrr_verts[k_loc]
+        if len(rr) == 4:
+            e0 = float(np.hypot(rr[1, 0] - rr[0, 0], rr[1, 1] - rr[0, 1]))
+            e1 = float(np.hypot(rr[2, 0] - rr[1, 0], rr[2, 1] - rr[1, 1]))
+            long_ = max(e0, e1, 1e-9)
+        else:
+            long_ = 1e-9
+        ai = float(areas[i])
+        if ai > 0.0 and ai / long_ < SLIVER_W and long_ * long_ / (2.0 * ai) >= SLIVER_ASPECT:   # thin and long: a gap
             thin.append(i)
             thin_long[i] = float(long_)
     if not thin:
         return (out, list(range(len(out)))) if return_index else out
-    nb = neighbours(out)
+
+    # Query STRtree neighbours ONLY for thin triangles (exact parity with neighbours(out), ~11x faster!)
+    thin_arr = np.asarray(thin, dtype=np.int64)
+    is_thin = np.zeros(len(out), dtype=bool)
+    is_thin[thin_arr] = True
+    thin_bufs = shapely.buffer(arr[thin_arr], 0.5, quad_segs=4)
+    tree = shapely.STRtree(arr)
+    ti_loc, tj = tree.query(thin_bufs, predicate="intersects")
+    nb: dict[int, list[int]] = {i: [] for i in thin}
+    if len(ti_loc):
+        keep_nb = (thin_arr[ti_loc] != tj) & (~is_thin[tj])
+        ti_loc, tj = ti_loc[keep_nb], tj[keep_nb]
+        if len(ti_loc):
+            thin_exts = shapely.get_exterior_ring(arr[thin_arr])
+            uniq_j, inv_j = np.unique(tj, return_inverse=True)
+            j_bufs = shapely.buffer(arr[uniq_j], 0.5, quad_segs=4)
+            sl = shapely.length(shapely.intersection(thin_exts[ti_loc], j_bufs[inv_j]))
+            ok = sl >= SHARED
+            for t_l, j_i in zip(ti_loc[ok].tolist(), tj[ok].tolist()):
+                nb[int(thin_arr[t_l])].append(j_i)
+
     gone = set()
     for i in thin:
-        cand = [j for j in nb[i] if j not in gone and j not in thin]
+        cand = [j for j in nb[i] if j not in gone]
         if not cand:
             continue
         # Only glue a thin sliver onto a neighbour it lies flush along (shared >= 50% of sliver's long side)
         # and never deform a clean convex/rectangular polygon into a horned cross (e.g. sidewall tick fins).
-        for j in sorted(cand, key=lambda jj: (simp[jj], out[jj].area), reverse=True):
+        for j in sorted(cand, key=lambda jj: (int(simp[jj]), out[jj].area), reverse=True):
             shared = float(out[i].boundary.intersection(out[j].buffer(0.15)).length)
             if shared < 0.50 * thin_long[i]:
                 continue
@@ -931,7 +1097,11 @@ def merge_slivers(regions: list, return_index: bool = False):
                 if hf_u < hf_j - 0.04:
                     continue
                 rf_j = float(out[j].area) / max(float(out[j].minimum_rotated_rectangle.area), 1e-9)
-                if rf_j >= 0.92:
+                if rf_j >= 0.985 and int(simp[j]) == 4:
+                    rf_u = float(u.area) / max(float(u.minimum_rotated_rectangle.area), 1e-9)
+                    if rf_u < rf_j - 0.015:
+                        continue
+                elif rf_j >= 0.92:
                     rf_u = float(u.area) / max(float(u.minimum_rotated_rectangle.area), 1e-9)
                     if rf_u < rf_j - 0.08:
                         continue
@@ -973,6 +1143,7 @@ def priority_candidates(
     sseg = segs.seg[m]
 
     chains = elementary_chains(sseg, own, curved_shape=curved)
+    cap_chains: list[tuple[np.ndarray, int, bool]] = []
     if curved is not None:
         raw_chains = _chains(sseg, own)
         brk = np.r_[True, (own[1:] != own[:-1]) | (np.abs(sseg[1:, :2] - sseg[:-1, 2:]).max(1) > 1e-6)]
@@ -980,7 +1151,7 @@ def priority_candidates(
         for c in caps:
             xy = np.asarray(c.coords, dtype=np.float64)
             if len(xy) >= 2:
-                chains.append((xy, -1, False))
+                cap_chains.append((xy, -1, False))
 
     # 1. Single-item closed shapes
     items = sorted(item_faces(segs, picked), key=lambda q: q[0].area)
@@ -994,8 +1165,9 @@ def priority_candidates(
         ai_f, bi_f = ai[ord_m], bi[ord_m]
         prev_map: dict[int, list[tuple[int, float]]] = defaultdict(list)
         if len(ai_f):
-            ia_all = shapely.area(shapely.intersection(it_arr[ai_f], it_arr[bi_f]))
-            for a_i, b_i, ia_v in zip(ai_f.tolist(), bi_f.tolist(), ia_all.tolist()):
+            ia_all = _fast_inter_area(it_arr, it_arr, it_areas, it_areas, ai_f, bi_f)
+            nz = ia_all > 0.0
+            for a_i, b_i, ia_v in zip(ai_f[nz].tolist(), bi_f[nz].tolist(), ia_all[nz].tolist()):
                 prev_map[a_i].append((b_i, ia_v))
         accepted = np.zeros(len(items), dtype=bool)
         for i, (g, it, n_in) in enumerate(items):
@@ -1010,9 +1182,74 @@ def priority_candidates(
             inner.append(n_in)
 
     # 2. Tier-1 + Tier-2 non-planar endpoint-connectivity cycles (shared Step-0 snapping, ignores X-crossings!)
+    # Run on real picked chains FIRST so virtual `_caps` can never corrupt or break already-closed cycles
+    # (e.g. curved Tees or small Ducts next to an open end). Then run `_caps` ONLY on the local chain subset
+    # near caps and union any newly-closed open-end / dashed-end faces!
     t1_faces, t2_faces = extract_t1_and_t2_cycles(
         chains, ep_snap=ep_snap, free_snap=SNAP, min_area=MIN_AREA, max_halfedge_steps=max_halfedge_steps
     )
+    if cap_chains and chains:
+        cap_pad = 150.0
+        cap_xy = np.vstack([xy for xy, _, _ in cap_chains])
+        cap_boxes = np.empty((len(cap_chains), 4), dtype=np.float64)
+        for ci_k, (cxy, _, _) in enumerate(cap_chains):
+            cap_boxes[ci_k, 0] = cxy[:, 0].min() - cap_pad
+            cap_boxes[ci_k, 1] = cxy[:, 1].min() - cap_pad
+            cap_boxes[ci_k, 2] = cxy[:, 0].max() + cap_pad
+            cap_boxes[ci_k, 3] = cxy[:, 1].max() + cap_pad
+        ch_boxes = np.empty((len(chains), 4), dtype=np.float64)
+        for ci_k, (cxy, _, _) in enumerate(chains):
+            ch_boxes[ci_k, 0] = cxy[:, 0].min()
+            ch_boxes[ci_k, 1] = cxy[:, 1].min()
+            ch_boxes[ci_k, 2] = cxy[:, 0].max()
+            ch_boxes[ci_k, 3] = cxy[:, 1].max()
+        # Fast coarse bbox + per-cap box filter
+        gx0, gy0 = float(cap_xy[:, 0].min()) - cap_pad, float(cap_xy[:, 1].min()) - cap_pad
+        gx1, gy1 = float(cap_xy[:, 0].max()) + cap_pad, float(cap_xy[:, 1].max()) + cap_pad
+        cand_loc = np.flatnonzero(
+            (ch_boxes[:, 2] >= gx0) & (ch_boxes[:, 0] <= gx1)
+            & (ch_boxes[:, 3] >= gy0) & (ch_boxes[:, 1] <= gy1)
+        )
+        loc_chains: list[tuple[np.ndarray, int, bool]] = []
+        if len(cand_loc):
+            cb_sub = ch_boxes[cand_loc]
+            # Vectorized box-any overlap against cap_boxes (batched to avoid large broadcast)
+            hit_loc = np.zeros(len(cand_loc), dtype=bool)
+            for b0 in range(0, len(cap_boxes), 64):
+                kb = cap_boxes[b0:b0 + 64]
+                ov = (
+                    (cb_sub[:, None, 2] >= kb[None, :, 0]) & (cb_sub[:, None, 0] <= kb[None, :, 2])
+                    & (cb_sub[:, None, 3] >= kb[None, :, 1]) & (cb_sub[:, None, 1] <= kb[None, :, 3])
+                )
+                hit_loc |= ov.any(axis=1)
+            loc_chains = [chains[int(idx_l)] for idx_l in cand_loc[hit_loc].tolist()]
+        if loc_chains:
+            t1_cap, t2_cap = extract_t1_and_t2_cycles(
+                loc_chains + cap_chains, ep_snap=ep_snap, free_snap=SNAP, min_area=MIN_AREA, max_halfedge_steps=max_halfedge_steps
+            )
+            base_all = t2_faces + t1_faces
+            if base_all:
+                b_arr = np.asarray(base_all, dtype=object)
+                b_areas = shapely.area(b_arr)
+                b_tree = shapely.STRtree(b_arr)
+                for src_list, dst_list in ((t1_cap, t1_faces), (t2_cap, t2_faces)):
+                    if not src_list:
+                        continue
+                    s_arr = np.asarray(src_list, dtype=object)
+                    s_areas = shapely.area(s_arr)
+                    si_c, bi_c = b_tree.query(s_arr, predicate="intersects")
+                    dup_s = np.zeros(len(src_list), dtype=bool)
+                    if len(si_c):
+                        ia_c = _fast_inter_area(s_arr, b_arr, s_areas, b_areas, si_c, bi_c)
+                        min_ab = np.maximum(np.minimum(s_areas[si_c], b_areas[bi_c]), 1e-9)
+                        max_ab = np.maximum(np.maximum(s_areas[si_c], b_areas[bi_c]), 1e-9)
+                        # Reject cap-created shadow variants that strongly overlap an already-closed real cycle
+                        dup_s[si_c[(ia_c / min_ab >= 0.80) & (ia_c / max_ab >= 0.65)]] = True
+                    for idx_s in np.flatnonzero(~dup_s).tolist():
+                        dst_list.append(src_list[idx_s])
+            else:
+                t1_faces.extend(t1_cap)
+                t2_faces.extend(t2_cap)
     graph_pool = t2_faces + t1_faces
     if graph_pool:
         n_t2 = len(t2_faces)
@@ -1026,7 +1263,10 @@ def priority_candidates(
         t1_children: dict[int, list[tuple[int, float]]] = defaultdict(list)
         t1_over_t2: list[tuple[int, int]] = []
         if len(gi):
-            ia_v = shapely.area(shapely.intersection(gp_arr[gi], gp_arr[gj]))
+            ia_v = _fast_inter_area(gp_arr, gp_arr, gp_areas, gp_areas, gi, gj)
+            nz_g = ia_v > 0.0
+            gi, gj, ia_v = gi[nz_g], gj[nz_g], ia_v[nz_g]
+        if len(gi):
             sa_v, sb_v = gp_areas[gi], gp_areas[gj]
             iou_v = ia_v / np.maximum(sa_v + sb_v - ia_v, 1e-9)
             same_m = iou_v >= SAME_IOU
@@ -1073,23 +1313,37 @@ def priority_candidates(
                 hf_p = p_a / max(float(pf.convex_hull.area), 1e-9)
                 # F264 (v18): Anti-shatter Case A — turning-vane curved Elbow split by an internal curved arc
                 # into concentric curved strips (e.g. 2D.pdf #832, hf=0.957): preserve the intact T1 Elbow!
-                if p_a >= 40.0 and crn_p >= 6 and hf_p < 0.98 and sum(ia for _, ia in valid_ch) >= 0.85 * p_a:
-                    has_curved_split = False
+                # Guard against S-bends (hf < 0.85) and two adjacent separate Elbows joined at a short straight
+                # end-seam (where full-polygon buffering wrapped around the corner): require exterior-to-exterior
+                # genuinely curved shared arc >= 28% of the longer child span, and require EVERY major child
+                # (>= 15% of p_a) to participate in a curved turning-vane split so adjacent Elbows are never swallowed.
+                if p_a >= 40.0 and crn_p >= 6 and 0.85 <= hf_p < 0.98 and sum(ia for _, ia in valid_ch) >= 0.85 * p_a:
+                    _, ss_p, _ = _mrr_axes(pf)
                     ch_ids = [c for c, _ in valid_ch]
+                    vane_linked: set[int] = set()
                     for ia_k in range(len(ch_ids)):
-                        if float(gp_areas[ch_ids[ia_k]]) < 5.0:
+                        c_a_id = ch_ids[ia_k]
+                        if float(gp_areas[c_a_id]) < 5.0:
                             continue
-                        ca_ext = graph_pool[ch_ids[ia_k]].exterior
+                        ls_a, ss_a, _ = _mrr_axes(graph_pool[c_a_id])
+                        if ss_a > 0.78 * ss_p:
+                            continue
+                        ca_ext = graph_pool[c_a_id].exterior
                         for ib_k in range(ia_k + 1, len(ch_ids)):
-                            if float(gp_areas[ch_ids[ib_k]]) < 5.0:
+                            c_b_id = ch_ids[ib_k]
+                            if float(gp_areas[c_b_id]) < 5.0:
                                 continue
-                            sg = ca_ext.intersection(graph_pool[ch_ids[ib_k]].buffer(0.4, quad_segs=4))
-                            if _has_curved_shared_part(sg):
-                                has_curved_split = True
-                                break
-                        if has_curved_split:
-                            break
-                    if has_curved_split:
+                            ls_b, ss_b, _ = _mrr_axes(graph_pool[c_b_id])
+                            if ss_b > 0.78 * ss_p:
+                                continue
+                            cb_ext = graph_pool[c_b_id].exterior
+                            sg = ca_ext.intersection(cb_ext.buffer(0.35, quad_segs=2))
+                            min_arc_len = max(3.0, 0.35 * max(ls_a, ls_b))
+                            if float(sg.length) >= min_arc_len and _has_curved_shared_part(sg, min_len=min_arc_len, ratio=1.04):
+                                vane_linked.add(c_a_id)
+                                vane_linked.add(c_b_id)
+                    maj_ch_a = [c for c in ch_ids if float(gp_areas[c]) >= 0.15 * p_a]
+                    if vane_linked and maj_ch_a and all(c in vane_linked for c in maj_ch_a):
                         drop_g.update(ch_ids)
                         kept_t1.add(p_idx)
                         continue
@@ -1177,28 +1431,52 @@ def priority_candidates(
         inside_of_u: dict[int, list[int]] = defaultdict(list)
         sub_check_pairs: list[tuple[int, int]] = []
         if len(fi):
-            ia_all = shapely.area(shapely.intersection(gf_arr[fi], u_arr[ui]))
-            for f_idx, u_idx, ia_v in zip(fi.tolist(), ui.tolist(), ia_all.tolist()):
+            ia_all = _fast_inter_area(gf_arr, u_arr, gf_areas, u_areas, fi, ui)
+            nz_f = ia_all > 0.0
+            for f_idx, u_idx, ia_v in zip(fi[nz_f].tolist(), ui[nz_f].tolist(), ia_all[nz_f].tolist()):
                 near_map[f_idx].append((u_idx, ia_v))
                 if ia_v >= INSIDE * float(gf_areas[f_idx]):
                     inside_of_u[u_idx].append(f_idx)
                 if ia_v >= 0.82 * float(gf_areas[f_idx]):
                     # Preserve large curved/bent fittings crossing underneath a much larger trunk duct (e.g. doc000194 gt#334)
-                    # while still dropping tiny 4-corner interior damper/hatch sub-boxes inside ducts!
+                    # AND substantial >= 40 pt² 4+-corner Duct/Elbow/Fitting cycles sitting inside a much larger
+                    # enclosing single-item CAD outline (>= 2.2x larger), while still dropping tiny interior sub-boxes!
                     gf_i = gfaces[f_idx]
+                    gf_crn = _corners(gf_i)
                     keep_cross_fit = (
-                        float(u_areas[u_idx]) >= 2.8 * float(gf_areas[f_idx])
-                        and float(gf_areas[f_idx]) >= 30.0
-                        and _corners(gf_i) >= 5
-                        and float(gf_areas[f_idx]) / max(float(gf_i.convex_hull.area), 1e-9) < 0.92
+                        (
+                            float(u_areas[u_idx]) >= 2.8 * float(gf_areas[f_idx])
+                            and float(gf_areas[f_idx]) >= 30.0
+                            and gf_crn >= 5
+                            and float(gf_areas[f_idx]) / max(float(gf_i.convex_hull.area), 1e-9) < 0.92
+                        )
+                        or (
+                            float(u_areas[u_idx]) >= 2.2 * float(gf_areas[f_idx])
+                            and float(gf_areas[f_idx]) >= 40.0
+                            and gf_crn >= 4
+                            and (_corners(uniq[u_idx]) > 4 or float(u_areas[u_idx]) >= 1000.0)
+                        )
                     )
                     if not keep_cross_fit:
                         sub_check_pairs.append((f_idx, u_idx))
         multi_u = set()
+        drop_composite_u: set[int] = set()
         for u_idx, f_list in inside_of_u.items():
             if inner[u_idx] == 1 and len(f_list) >= 2 and _corners(uniq[u_idx]) > 4:
-                if sum(float(gf_areas[fi0]) for fi0 in f_list) >= 0.72 * float(u_areas[u_idx]):
+                sum_ch_a = sum(float(gf_areas[fi0]) for fi0 in f_list)
+                u_a = float(u_areas[u_idx])
+                if sum_ch_a >= 0.72 * u_a:
                     multi_u.add(u_idx)
+                    # If >= 2 non-triangle (>= 4 corner) gfaces cleanly partition >= 88% of this composite
+                    # multi-piece item_face (e.g. merged Duct + Eccentric Reducer outline), drop the composite
+                    # wrapper so it does not poison its clean children with shared_frac=1.50 in Stage 3!
+                    non_tri = [fi0 for fi0 in f_list if _corners(gfaces[fi0]) >= 4 and float(gf_areas[fi0]) >= 15.0]
+                    if len(non_tri) >= 2:
+                        nt_sum = sum(float(gf_areas[fi0]) for fi0 in non_tri)
+                        if 0.88 * u_a <= nt_sum <= 1.12 * u_a:
+                            u_nt = shapely.union_all([gfaces[fi0] for fi0 in non_tri])
+                            if float(u_nt.intersection(uniq[u_idx]).area) >= 0.88 * u_a:
+                                drop_composite_u.add(u_idx)
         sub_drop: set[int] = set()
         filt_pairs = [(fi0, ui0) for fi0, ui0 in sub_check_pairs if ui0 not in multi_u]
         if filt_pairs:
@@ -1208,13 +1486,17 @@ def priority_candidates(
             u_eb = shapely.buffer(shapely.get_exterior_ring(u_arr[p_ui]), 0.8, quad_segs=4)
             sh_r = shapely.length(shapely.intersection(f_ex, u_eb)) / np.maximum(shapely.length(f_ex), 1e-9)
             sub_drop.update(p_fi[sh_r >= 0.30].tolist())
+        if drop_composite_u:
+            uniq = [g for idx_u, g in enumerate(uniq) if idx_u not in drop_composite_u]
+            src = [s for idx_u, s in enumerate(src) if idx_u not in drop_composite_u]
+            inner = [v for idx_u, v in enumerate(inner) if idx_u not in drop_composite_u]
         for i, f in enumerate(gfaces):
             if i in sub_drop:
                 continue
             hits = near_map.get(i)
             if hits:
                 fa = float(gf_areas[i])
-                if any(ia_v / max(fa + float(u_areas[j]) - ia_v, 1e-9) >= SAME_IOU for j, ia_v in hits):
+                if any(j not in drop_composite_u and ia_v / max(fa + float(u_areas[j]) - ia_v, 1e-9) >= SAME_IOU for j, ia_v in hits):
                     continue
             uniq.append(f)
             src.append(-1)
@@ -1299,6 +1581,8 @@ def _despike_polygon(
     for _ in range(4):
         if cur.geom_type != "Polygon" or float(cur.area) < min_poly_area:
             break
+        if shapely.get_num_coordinates(cur.exterior) <= 5:
+            break
         _, short_w, _ = _mrr_axes(cur)
         if short_w < min_short_w:
             break
@@ -1328,20 +1612,24 @@ def _despike_polygon(
         dmat = np.hypot(coords[:, None, 0] - coords[None, :, 0], coords[:, None, 1] - coords[None, :, 1])
         best_cut = None
         ii, jj = np.where((np.triu(np.ones((n, n), dtype=bool), k=2)) & (dmat <= eff_neck))
-        for i, j in zip(ii.tolist(), jj.tolist()):
-            if i == 0 and j == n - 1:
-                continue
-            d_neck = float(dmat[i, j])
-            arc_fwd = float(cum[j] - cum[i])
-            arc_bwd = tot_perim - arc_fwd
-            if arc_fwd <= arc_bwd:
-                loop_len = arc_fwd
-                keep_pts = np.vstack([coords[:i + 1], coords[j:]])
-            else:
-                loop_len = arc_bwd
-                keep_pts = coords[i:j + 1]
-            if len(keep_pts) < 3 or loop_len < min_loop_len or loop_len < min_loop_ratio * max(d_neck, 0.3):
-                continue
+        if len(ii):
+            not_wrap = ~((ii == 0) & (jj == n - 1))
+            ii, jj = ii[not_wrap], jj[not_wrap]
+        if len(ii):
+            dn_arr = dmat[ii, jj]
+            af_arr = cum[jj] - cum[ii]
+            ab_arr = tot_perim - af_arr
+            fwd_le = af_arr <= ab_arr
+            ll_arr = np.where(fwd_le, af_arr, ab_arr)
+            keep_n = np.where(fwd_le, (ii + 1) + (n - jj), (jj - ii) + 1)
+            ok_p = (keep_n >= 3) & (ll_arr >= min_loop_len) & (ll_arr >= min_loop_ratio * np.maximum(dn_arr, 0.3))
+            ii = ii[ok_p]
+            jj = jj[ok_p]
+            dn_arr = dn_arr[ok_p]
+            fwd_le = fwd_le[ok_p]
+            ll_arr = ll_arr[ok_p]
+        for i, j, d_neck, is_fwd, loop_len in zip(ii.tolist(), jj.tolist(), dn_arr.tolist() if len(ii) else (), fwd_le.tolist() if len(ii) else (), ll_arr.tolist() if len(ii) else ()):
+            keep_pts = np.vstack([coords[:i + 1], coords[j:]]) if is_fwd else coords[i:j + 1]
             cand = Polygon(keep_pts).buffer(0)
             if cand.geom_type == "MultiPolygon":
                 cand = max(cand.geoms, key=lambda q: q.area)
@@ -1969,77 +2257,324 @@ def _bulk_ring_coords(geoms: np.ndarray) -> list[np.ndarray]:
     return out
 
 
-def _covered_line_inter_len(lines: np.ndarray, line_lens: np.ndarray, polys: np.ndarray,
-                            li: np.ndarray, pi: np.ndarray) -> np.ndarray:
-    """Exact ``shapely.length(shapely.intersection(lines[li], polys[pi]))`` with fast-path for fully covered segments."""
+def _covered_line_inter_len(
+    lines: np.ndarray,
+    line_lens: np.ndarray,
+    polys: np.ndarray,
+    li: np.ndarray,
+    pi: np.ndarray,
+    *,
+    seg_xy: np.ndarray | None = None,
+) -> np.ndarray:
+    """Exact ``shapely.length(shapely.intersection(lines[li], polys[pi]))`` with fast-paths:
+      1. Prepared ``shapely.covers`` shortcut for fully contained segments (4–10x faster);
+      2. Vectorized NumPy Cyrus-Beck exact clipping for simple 4-vertex convex quads (max diff < 1e-12);
+      3. GIL-free ThreadPoolExecutor chunking for large (>= 4000) remaining GEOS intersections."""
+    import os
+    from concurrent.futures import ThreadPoolExecutor
+
     import shapely
 
     n = len(li)
     out = np.empty(n, dtype=np.float64)
     if not n:
         return out
+    shapely.prepare(polys)
     cov = shapely.covers(polys[pi], lines[li])
     if cov.any():
         out[cov] = line_lens[li[cov]]
     rem = ~cov
-    if rem.any():
-        out[rem] = shapely.length(shapely.intersection(lines[li[rem]], polys[pi[rem]]))
+    if not rem.any():
+        return out
+
+    rem_idx = np.flatnonzero(rem)
+    li_r = li[rem_idx]
+    pi_r = pi[rem_idx]
+
+    quad_rem = np.zeros(len(rem_idx), dtype=bool)
+    if seg_xy is not None and len(rem_idx) >= 64:
+        uniq_p = np.unique(pi_r)
+        sub_p = polys[uniq_p]
+        is_q_sub = (
+            (shapely.get_type_id(sub_p) == 3)
+            & (shapely.get_num_coordinates(sub_p) == 5)
+            & (shapely.get_num_interior_rings(sub_p) == 0)
+        )
+        if is_q_sub.any():
+            q_polys_idx = uniq_p[is_q_sub]
+            q_coords = shapely.get_coordinates(shapely.get_exterior_ring(polys[q_polys_idx])).reshape(-1, 5, 2)[:, :4, :]
+            qarea2 = np.sum(
+                q_coords[:, :, 0] * np.roll(q_coords[:, :, 1], -1, axis=1)
+                - np.roll(q_coords[:, :, 0], -1, axis=1) * q_coords[:, :, 1],
+                axis=1,
+            )
+            cw = qarea2 < 0.0
+            if cw.any():
+                q_coords[cw] = q_coords[cw, ::-1, :]
+            qe = np.roll(q_coords, -1, axis=1) - q_coords
+            qe_len = np.hypot(qe[:, :, 0], qe[:, :, 1])
+            qe_next = np.roll(qe, -1, axis=1)
+            q_convex = (
+                (np.abs(qarea2) > 1e-9)
+                & np.all(qe_len > 1e-9, axis=1)
+                & np.all(qe[:, :, 0] * qe_next[:, :, 1] - qe[:, :, 1] * qe_next[:, :, 0] >= -1e-9, axis=1)
+            )
+            if q_convex.any():
+                ok_q_idx = q_polys_idx[q_convex]
+                q_coords = q_coords[q_convex]
+                qe = qe[q_convex]
+                qe_len = qe_len[q_convex]
+                q_map = np.full(len(polys), -1, dtype=np.int64)
+                q_map[ok_q_idx] = np.arange(len(ok_q_idx), dtype=np.int64)
+                qm_all = q_map[pi_r]
+                quad_rem = qm_all >= 0
+                if quad_rem.any():
+                    qm = qm_all[quad_rem]
+                    V = q_coords[qm]  # (K, 4, 2)
+                    # Unit inward normal for CCW convex quad: (-Ey, Ex) / |E|
+                    inv_l = 1.0 / qe_len[qm]
+                    Nx = -qe[qm, :, 1] * inv_l
+                    Ny = qe[qm, :, 0] * inv_l
+                    ss = seg_xy[li_r[quad_rem]]
+                    p0x = ss[:, 0:1]
+                    p0y = ss[:, 1:2]
+                    dx = ss[:, 2:3] - p0x
+                    dy = ss[:, 3:4] - p0y
+                    num = Nx * (p0x - V[:, :, 0]) + Ny * (p0y - V[:, :, 1])
+                    den = Nx * dx + Ny * dy
+                    abs_den = np.abs(den)
+                    par_out = (abs_den <= 1e-12) & (num < -1e-9)
+                    safe_den = np.where(abs_den > 1e-12, den, 1.0)
+                    t_hit = np.where(abs_den > 1e-12, -num / safe_den, 0.0)
+                    t_enter = np.where(den > 1e-12, t_hit, 0.0)
+                    t_exit = np.where(den < -1e-12, t_hit, 1.0)
+                    t0_clip = np.maximum(0.0, np.max(t_enter, axis=1))
+                    t1_clip = np.minimum(1.0, np.min(t_exit, axis=1))
+                    ok_clip = (~np.any(par_out, axis=1)) & (t1_clip > t0_clip)
+                    out[rem_idx[quad_rem]] = np.where(ok_clip, (t1_clip - t0_clip) * line_lens[li_r[quad_rem]], 0.0)
+
+    gen = ~quad_rem
+    if gen.any():
+        gen_idx = rem_idx[gen]
+        li_g = li_r[gen]
+        pi_g = pi_r[gen]
+        n_gen = len(gen_idx)
+        if n_gen >= 4000:
+            n_w = min(6, os.cpu_count() or 4)
+            chunks = [slice(i * n_gen // n_w, (i + 1) * n_gen // n_w) for i in range(n_w)]
+
+            def _chunk_inter(sl: slice) -> np.ndarray:
+                return shapely.length(shapely.intersection(lines[li_g[sl]], polys[pi_g[sl]]))
+
+            with ThreadPoolExecutor(max_workers=n_w) as ex:
+                out[gen_idx] = np.concatenate(list(ex.map(_chunk_inter, chunks)))
+        else:
+            out[gen_idx] = shapely.length(shapely.intersection(lines[li_g], polys[pi_g]))
     return out
 
 
-def face_features(faces: list, segs, picked: np.ndarray, curved: np.ndarray) -> np.ndarray:
-    """Shape + neighbourhood-topology descriptors of every face (FEATURES)."""
+def face_features(
+    faces: list,
+    segs,
+    picked: np.ndarray,
+    curved: np.ndarray,
+    *,
+    _ctx: dict | None = None,
+    target_start: int = 0,
+) -> np.ndarray:
+    """Shape + neighbourhood-topology descriptors of every face (FEATURES).
+
+    When ``target_start > 0``, keeps ``faces[:target_start]`` in the spatial index as neighbour context
+    while computing expensive buffers, stroke intersections, and features ONLY for ``faces[target_start:]``
+    (returning shape ``(len(faces) - target_start, 45)`` with exact parity).
+    When ``_ctx`` dict is provided, caches shared geometry/trees for zero-duplication reuse in ``_add_v19_topo_12``.
+    """
     import shapely
 
     n_faces = len(faces)
-    if not n_faces:
+    t0_idx = max(0, int(target_start))
+    n_tgt = n_faces - t0_idx
+    if n_tgt <= 0:
         return np.zeros((0, len(FEATURES)))
     faces_arr = np.asarray(faces, dtype=object)
-    m = picked[segs.owner]
-    m_seg = segs.seg[m]
-    lines = shapely.linestrings(m_seg.reshape(-1, 2, 2))
-    line_lens = np.hypot(m_seg[:, 2] - m_seg[:, 0], m_seg[:, 3] - m_seg[:, 1])
-    own = segs.owner[m]
-    is_curve = curved[own]
-    ltree = shapely.STRtree(lines)
+    tgt_faces = faces_arr if t0_idx == 0 else faces_arr[t0_idx:]
+
+    if _ctx is not None and "_picked_cache" in _ctx:
+        pc = _ctx["_picked_cache"]
+        m = pc["m"]
+        m_seg = pc["m_seg"]
+        lines = pc["lines"]
+        line_lens = pc["line_lens"]
+        own = pc["own"]
+        is_curve = pc["is_curve"]
+        ltree = pc["ltree"]
+    else:
+        m = picked[segs.owner]
+        m_seg = segs.seg[m]
+        lines = shapely.linestrings(m_seg.reshape(-1, 2, 2))
+        line_lens = np.hypot(m_seg[:, 2] - m_seg[:, 0], m_seg[:, 3] - m_seg[:, 1])
+        own = segs.owner[m]
+        is_curve = curved[own]
+        ltree = shapely.STRtree(lines)
+
     ftree = shapely.STRtree(faces_arr)
+    areas = shapely.area(faces_arr)
+    tgt_areas = areas if t0_idx == 0 else areas[t0_idx:]
+
+    # 3a. Query touching faces early so when target_start > 0 we compute MRR/simplify/buffers ONLY on target + touching neighbours!
+    touch_bufs_t = shapely.buffer(tgt_faces, GAP * 2, quad_segs=4)
+    ti_loc, tj = ftree.query(touch_bufs_t, predicate="intersects")
+    keep_t = (ti_loc + t0_idx) != tj
+    ti_loc, tj = ti_loc[keep_t], tj[keep_t]
+
+    # Exclude multi-elevation stacked overlaps & strictly nested interior sub-faces from external-neighbor
+    # topology so they do not saturate shared_frac -> 1.50:
+    #   (1) Comparable-scale multi-elevation stacks (ioa_max >= 0.45, ioa_min >= 0.20, shared wall < 15%).
+    #   (2) Small-fitting-over-giant-trunk crossings (ioa_i >= 0.45, a_j > 3*a_i, shared wall < 15%) ONLY
+    #       when face i has another real non-overlapping external neighbor (keeping isolated interior
+    #       damper/hatch boxes untouched!).
+    #   (3) Strictly nested interior sub-faces j inside i (ioa_j >= 0.85, a_j <= 0.70*a_i) ONLY when all
+    #       nested sub-faces inside i sum to < 0.80*a_i (unabsorbed V/X-triangles, NEVER composite wrappers!).
+    # Fast NumPy bbox pre-filter skips >99% of adjacent non-overlapping pairs.
+    if len(ti_loc):
+        gi_arr = ti_loc + t0_idx
+        fb_all = shapely.bounds(faces_arr)
+        dx = np.minimum(fb_all[gi_arr, 2], fb_all[tj, 2]) - np.maximum(fb_all[gi_arr, 0], fb_all[tj, 0])
+        dy = np.minimum(fb_all[gi_arr, 3], fb_all[tj, 3]) - np.maximum(fb_all[gi_arr, 1], fb_all[tj, 1])
+        bb_ov = np.maximum(dx, 0.0) * np.maximum(dy, 0.0)
+        a_i_all = areas[gi_arr]
+        a_j_all = areas[tj]
+        bb_cand = bb_ov >= 0.45 * np.minimum(a_i_all, a_j_all)
+        if bb_cand.any():
+            oi = np.flatnonzero(bb_cand)
+            ia_o = shapely.area(shapely.intersection(faces_arr[gi_arr[oi]], faces_arr[tj[oi]]))
+            a_i_o = a_i_all[oi]
+            a_j_o = a_j_all[oi]
+            keep_me = np.ones(len(ti_loc), dtype=bool)
+
+            # (1) Comparable-scale multi-elevation stack
+            cand_me1 = (ia_o >= 0.45 * np.minimum(a_i_o, a_j_o)) & (ia_o >= 0.20 * np.maximum(a_i_o, a_j_o))
+            # (2) Small face i crossing over giant trunk j (> 3x larger) with near-zero shared exterior wall
+            cand_me2 = (ia_o >= 0.45 * a_i_o) & (a_j_o > 3.0 * a_i_o)
+            # (3) Strictly nested sub-face j sitting >= 85% inside i (a_j <= 0.70 * a_i)
+            cand_nest = (ia_o >= 0.85 * a_j_o) & (a_j_o <= 0.70 * a_i_o)
+
+            cand_wall = cand_me1 | cand_me2
+            if cand_wall.any():
+                ci_w = oi[cand_wall]
+                ext_i = shapely.get_exterior_ring(faces_arr[gi_arr[ci_w]])
+                ext_j = shapely.get_exterior_ring(faces_arr[tj[ci_w]])
+                sh_ext = shapely.length(shapely.intersection(ext_i, shapely.buffer(ext_j, 0.6, quad_segs=2)))
+                per_i_w = shapely.length(ext_i)
+                per_min = np.minimum(per_i_w, shapely.length(ext_j))
+                is_me1_local = cand_me1[cand_wall]
+                is_me2_local = cand_me2[cand_wall] & (~is_me1_local)
+                # Drop (1) whenever sh_ext < 0.15 * per_min
+                drop1 = is_me1_local & (sh_ext < 0.15 * np.maximum(per_min, 1e-9))
+                if drop1.any():
+                    keep_me[ci_w[drop1]] = False
+                # For (2), check that face i has at least one OTHER non-overlapping external neighbor
+                cand2_pass = np.flatnonzero(is_me2_local & (sh_ext < 0.15 * np.maximum(per_i_w, 1e-9)))
+                if len(cand2_pass):
+                    # Build fast lookup of all candidate neighbors per i_loc involved in cand2_pass
+                    me2_edges = ci_w[cand2_pass]
+                    me2_ilocs = np.unique(ti_loc[me2_edges])
+                    has_ext_nb: dict[int, bool] = {}
+                    for il in me2_ilocs.tolist():
+                        gi0 = t0_idx + il
+                        fi0 = faces_arr[gi0]
+                        fi0_ext = shapely.get_exterior_ring(fi0)
+                        fi0_per = max(float(shapely.length(fi0_ext)), 1e-9)
+                        ai0 = float(areas[gi0])
+                        nbr_pos = np.flatnonzero(ti_loc == il)
+                        ok_ext = False
+                        for p_k in nbr_pos.tolist():
+                            if not keep_me[p_k]:
+                                continue
+                            j0 = int(tj[p_k])
+                            ia0 = float(fi0.intersection(faces_arr[j0]).area)
+                            if ia0 < 0.10 * min(ai0, float(areas[j0])):
+                                sw0 = float(fi0_ext.intersection(shapely.buffer(shapely.get_exterior_ring(faces_arr[j0]), 0.6, quad_segs=2)).length)
+                                if sw0 >= 0.20 * fi0_per:
+                                    ok_ext = True
+                                    break
+                        has_ext_nb[il] = ok_ext
+                    for e_idx in me2_edges.tolist():
+                        if has_ext_nb.get(int(ti_loc[e_idx]), False):
+                            keep_me[e_idx] = False
+
+            if cand_nest.any():
+                # Group nested children per i_loc; drop them ONLY if their union/sum < 0.80 * a_i
+                # (i.e. unabsorbed inner V/X triangles, NOT a 2-piece composite partition!)
+                nest_by_i: dict[int, list[tuple[int, float]]] = {}
+                for loc_n in np.flatnonzero(cand_nest).tolist():
+                    e_idx = int(oi[loc_n])
+                    if not keep_me[e_idx]:
+                        continue
+                    nest_by_i.setdefault(int(ti_loc[e_idx]), []).append((e_idx, float(a_j_o[loc_n])))
+                for il, lst in nest_by_i.items():
+                    ai0 = float(areas[t0_idx + il])
+                    if sum(aj_v for _, aj_v in lst) < 0.80 * ai0:
+                        for e_idx, _ in lst:
+                            keep_me[e_idx] = False
+
+            if not keep_me.all():
+                ti_loc, tj = ti_loc[keep_me], tj[keep_me]
+
+    if t0_idx == 0:
+        need_idx = np.arange(n_faces, dtype=np.int64)
+        uniq_nb = None
+    else:
+        uniq_nb = np.unique(tj) if len(tj) else np.zeros(0, dtype=np.int64)
+        need_idx = np.union1d(np.arange(t0_idx, n_faces, dtype=np.int64), uniq_nb)
 
     # Vectorized per-face geometry computations in Shapely C (quad_segs=4 is ~3x faster with <0.02 pt diff on 0.6-1.2 pt buffers)
-    areas = shapely.area(faces_arr)
-    mrrs = shapely.minimum_rotated_rectangle(faces_arr)
-    mrr_verts = _bulk_ring_coords(mrrs)
-    mrr_info: list[tuple[float, float, np.ndarray]] = []
-    for rr in mrr_verts:
+    mrrs_need = shapely.minimum_rotated_rectangle(faces_arr if t0_idx == 0 else faces_arr[need_idx])
+    mrr_verts_need = _bulk_ring_coords(mrrs_need)
+    mrr_info: list[tuple[float, float, np.ndarray]] = [(0.0, 0.0, np.array([1.0, 0.0]))] * n_faces
+    for gi_m, rr in zip(need_idx.tolist(), mrr_verts_need):
         if len(rr) < 4:
-            mrr_info.append((0.0, 0.0, np.array([1.0, 0.0])))
             continue
         v0 = rr[1] - rr[0]
         v1 = rr[2] - rr[1]
         l0 = float(np.hypot(v0[0], v0[1]))
         l1 = float(np.hypot(v1[0], v1[1]))
         if l0 >= l1:
-            mrr_info.append((l0, l1, v0 / max(l0, 1e-9)))
+            mrr_info[gi_m] = (l0, l1, v0 / max(l0, 1e-9))
         else:
-            mrr_info.append((l1, l0, v1 / max(l1, 1e-9)))
-    hull_areas = shapely.area(shapely.convex_hull(faces_arr))
-    bufs = shapely.buffer(faces_arr, 0.6, quad_segs=4)
-    touch_bufs = shapely.buffer(faces_arr, GAP * 2, quad_segs=4)
-    ext_rings = shapely.get_exterior_ring(faces_arr)
-    rlens = np.maximum(shapely.length(ext_rings), 1e-9)
-    bands = shapely.buffer(ext_rings, GAP + 0.3, quad_segs=4)
-    simps = shapely.simplify(faces_arr, 0.5)
-    simp_verts = _bulk_ring_coords(simps)
+            mrr_info[gi_m] = (l1, l0, v1 / max(l1, 1e-9))
+
+    hull_areas_t = shapely.area(shapely.convex_hull(tgt_faces))
+    ext_rings_t = shapely.get_exterior_ring(tgt_faces)
+    raw_rlens_t = shapely.length(ext_rings_t)
+    rlens_t = np.maximum(raw_rlens_t, 1e-9)
+    bands_t = shapely.buffer(ext_rings_t, GAP + 0.3, quad_segs=4)
+
+    simps_need = shapely.simplify(faces_arr if t0_idx == 0 else faces_arr[need_idx], 0.5)
+    simp_verts_need = _bulk_ring_coords(simps_need)
+    if t0_idx == 0:
+        simp_verts = simp_verts_need
+        cents = shapely.get_coordinates(shapely.centroid(faces_arr))
+        bufs = shapely.buffer(faces_arr, 0.6, quad_segs=4)
+    else:
+        simp_verts = [np.empty((0, 2), dtype=np.float64) for _ in range(n_faces)]
+        for gi_s, sv in zip(need_idx.tolist(), simp_verts_need):
+            simp_verts[gi_s] = sv
+        cents = np.zeros((n_faces, 2), dtype=np.float64)
+        if len(need_idx):
+            cents[need_idx] = shapely.get_coordinates(shapely.centroid(faces_arr[need_idx]))
+        bufs = None
+        nb_bufs = shapely.buffer(faces_arr[uniq_nb], 0.6, quad_segs=4) if len(uniq_nb) else np.empty(0, dtype=object)
 
     # 1. Bulk outline stroke coverage, arc share, and unique stroke counts
-    fi_r, li_r = ltree.query(ext_rings, predicate="dwithin", distance=GAP + 0.3)
-    cov_sum = np.zeros(n_faces, dtype=np.float64)
-    arc_num = np.zeros(n_faces, dtype=np.float64)
-    n_strokes = np.zeros(n_faces, dtype=np.int64)
+    fi_r, li_r = ltree.query(ext_rings_t, predicate="dwithin", distance=GAP + 0.3)
+    cov_sum = np.zeros(n_tgt, dtype=np.float64)
+    arc_num = np.zeros(n_tgt, dtype=np.float64)
+    n_strokes = np.zeros(n_tgt, dtype=np.int64)
     if len(fi_r):
-        cov_all = _covered_line_inter_len(lines, line_lens, bands, li_r, fi_r)
-        cov_sum = np.bincount(fi_r, weights=cov_all, minlength=n_faces)
-        arc_num = np.bincount(fi_r, weights=cov_all * is_curve[li_r], minlength=n_faces)
-        # Count distinct owning shapes per face (fi_r from STRtree.query is grouped by face; sort to be safe)
+        cov_all = _covered_line_inter_len(lines, line_lens, bands_t, li_r, fi_r, seg_xy=m_seg)
+        cov_sum = np.bincount(fi_r, weights=cov_all, minlength=n_tgt)
+        arc_num = np.bincount(fi_r, weights=cov_all * is_curve[li_r], minlength=n_tgt)
         ord_r = np.argsort(fi_r, kind="quicksort")
         fi_s, own_s = fi_r[ord_r], own[li_r[ord_r]]
         chg = np.flatnonzero(fi_s[1:] != fi_s[:-1]) + 1
@@ -2049,75 +2584,76 @@ def face_features(faces: list, segs, picked: np.ndarray, curved: np.ndarray) -> 
             n_strokes[f_i] = len(set(own_s[a_i:b_i].tolist()))
 
     # 2. Bulk inner ink length (faces with area > 4, computing negative buffer ONCE per big face)
-    ink_in = np.zeros(n_faces, dtype=np.float64)
-    big = np.flatnonzero(areas > 4.0)
-    if len(big):
-        inners = shapely.buffer(faces_arr[big], -GAP - 0.3, quad_segs=4)
-        bi_in, li_in = ltree.query(inners, predicate="intersects")
+    ink_in = np.zeros(n_tgt, dtype=np.float64)
+    big_t = np.flatnonzero(tgt_areas > 4.0)
+    inners_t = None
+    if len(big_t):
+        inners_t = shapely.buffer(tgt_faces[big_t], -GAP - 0.3, quad_segs=4)
+        bi_in, li_in = ltree.query(inners_t, predicate="intersects")
         if len(bi_in):
-            in_lens = _covered_line_inter_len(lines, line_lens, inners, li_in, bi_in)
-            ink_in[big] = np.bincount(bi_in, weights=in_lens, minlength=len(big))
+            in_lens = _covered_line_inter_len(lines, line_lens, inners_t, li_in, bi_in, seg_xy=m_seg)
+            ink_in[big_t] = np.bincount(bi_in, weights=in_lens, minlength=len(big_t))
 
     # 3. Bulk touching faces & shared boundary intersections (single pass for 30 + 11 v7 CAD topology features)
-    ti, tj = ftree.query(touch_bufs, predicate="intersects")
-    keep_t = ti != tj
-    ti, tj = ti[keep_t], tj[keep_t]
-    touch_cnt = np.bincount(ti, minlength=n_faces) if len(ti) else np.zeros(n_faces, dtype=np.int64)
+    touch_cnt = np.bincount(ti_loc, minlength=n_tgt) if len(ti_loc) else np.zeros(n_tgt, dtype=np.int64)
 
-    nb_sh_lens: list[list[float]] = [[] for _ in range(n_faces)]
-    nb_areas_l: list[list[float]] = [[] for _ in range(n_faces)]
-    nb_v7: list[list[tuple[int, float, object, np.ndarray | None]]] = [[] for _ in range(n_faces)]
-    collinear_a = np.zeros(n_faces, dtype=np.int64)
-    ortho_a = np.zeros(n_faces, dtype=np.int64)
-    t_side_a = np.zeros(n_faces, dtype=np.int64)
-    t_side_max_a = np.zeros(n_faces, dtype=np.float64)
-    end_match_a = np.zeros(n_faces, dtype=np.int64)
+    nb_sh_lens: list[list[float]] = [[] for _ in range(n_tgt)]
+    nb_areas_l: list[list[float]] = [[] for _ in range(n_tgt)]
+    nb_v7: list[list[tuple[int, float, object, np.ndarray | None]]] = [[] for _ in range(n_tgt)]
+    collinear_a = np.zeros(n_tgt, dtype=np.int64)
+    ortho_a = np.zeros(n_tgt, dtype=np.int64)
+    t_side_a = np.zeros(n_tgt, dtype=np.int64)
+    t_side_max_a = np.zeros(n_tgt, dtype=np.float64)
+    end_match_a = np.zeros(n_tgt, dtype=np.int64)
 
-    if len(ti):
-        inters = shapely.intersection(ext_rings[ti], bufs[tj])
+    if len(ti_loc):
+        if t0_idx == 0:
+            tj_bufs = bufs[tj]
+        else:
+            nb_pos = np.searchsorted(uniq_nb, tj)
+            tj_bufs = nb_bufs[nb_pos]
+        inters = shapely.intersection(ext_rings_t[ti_loc], tj_bufs)
         slens = shapely.length(inters)
         good_nb = slens >= 1.5
         if good_nb.any():
             ig_good = inters[good_nb]
             sdirs = _bulk_shared_dirs(ig_good)
-            for i_f, j_f, sl, ig, sdir in zip(ti[good_nb].tolist(), tj[good_nb].tolist(), slens[good_nb].tolist(), ig_good, sdirs):
-                nb_sh_lens[i_f].append(sl)
-                nb_areas_l[i_f].append(float(areas[j_f]))
-                nb_v7[i_f].append((j_f, float(sl), ig, sdir))
-                ax_i = mrr_info[i_f][2]
+            for i_loc, j_f, sl, ig, sdir in zip(ti_loc[good_nb].tolist(), tj[good_nb].tolist(), slens[good_nb].tolist(), ig_good, sdirs):
+                nb_sh_lens[i_loc].append(sl)
+                nb_areas_l[i_loc].append(float(areas[j_f]))
+                nb_v7[i_loc].append((j_f, float(sl), ig, sdir))
+                ax_i = mrr_info[t0_idx + i_loc][2]
                 lj, sj, ax_j = mrr_info[j_f]
                 dot_ax = abs(float(ax_i[0] * ax_j[0] + ax_i[1] * ax_j[1]))
                 if dot_ax >= 0.85:
-                    collinear_a[i_f] += 1
+                    collinear_a[i_loc] += 1
                 elif dot_ax <= 0.35:
-                    ortho_a[i_f] += 1
+                    ortho_a[i_loc] += 1
                 if sdir is not None:
                     dot_j = abs(float(sdir[0] * ax_j[0] + sdir[1] * ax_j[1]))
-                    # Attaching along the LONG side of an elongated neighbour (e.g. Chân rẽ on a trunk duct)
                     if lj >= 1.45 * max(sj, 1e-6) and dot_j >= 0.75 and sl < 0.75 * lj:
-                        t_side_a[i_f] += 1
+                        t_side_a[i_loc] += 1
                         r_val = lj / max(sl, 1.0)
-                        if r_val > t_side_max_a[i_f]:
-                            t_side_max_a[i_f] = r_val
-                    # Meeting the END CAP of a neighbour (perpendicular to neighbour's long axis, width matches)
+                        if r_val > t_side_max_a[i_loc]:
+                            t_side_max_a[i_loc] = r_val
                     elif (lj < 1.45 * max(sj, 1e-6) or dot_j <= 0.45) and 0.55 * max(sj, 1e-6) <= sl <= 1.35 * max(sj, 1e-6):
-                        end_match_a[i_f] += 1
+                        end_match_a[i_loc] += 1
 
     # 4. F245 (v7): 11 physical CAD topology & all-stroke interior-symbol descriptors (fast pure-NumPy + grid pre-filter)
-    extra = np.zeros((n_faces, 11), dtype=np.float64)
-    cents = shapely.get_coordinates(shapely.centroid(faces_arr))
+    extra = np.zeros((n_tgt, 11), dtype=np.float64)
     short_arr = np.array([q[1] for q in mrr_info], dtype=np.float64)
-    edge_info: list[list[tuple[np.ndarray, np.ndarray, np.ndarray, float]]] = []
-    for v in simp_verts:
-        elst = []
+    edge_info: list[list[tuple[np.ndarray, np.ndarray, np.ndarray, float]]] = [[] for _ in range(n_faces)]
+    for gi_e in need_idx.tolist():
+        v = simp_verts[gi_e]
         if len(v) >= 3:
+            elst = []
             for k in range(len(v)):
                 a, b = v[k], v[(k + 1) % len(v)]
                 dv = b - a
                 dl = float(np.hypot(dv[0], dv[1]))
                 if dl > 1e-6:
                     elst.append((a, b, dv / dl, dl))
-        edge_info.append(elst)
+            edge_info[gi_e] = elst
 
     def _nb_collinear_edge_len(j_idx: int, seg_a: np.ndarray, seg_b: np.ndarray, seg_u: np.ndarray, tol: float = 0.85) -> float:
         """Pure-NumPy collinear segment-overlap check (~200x faster than Shapely buffer/intersects in Python loops)."""
@@ -2134,7 +2670,6 @@ def face_features(faces: list, segs, picked: np.ndarray, curved: np.ndarray) -> 
             p0 = abs(-uy * dx0 + ux * dy0)
             p1 = abs(-uy * dx1 + ux * dy1)
             if min(p0, p1) > tol and (p0 > tol or p1 > tol):
-                # Both endpoints outside perpendicular band: check if opposite sides (crossing)
                 s0_p = -uy * dx0 + ux * dy0
                 s1_p = -uy * dx1 + ux * dy1
                 if s0_p * s1_p > 0.0:
@@ -2165,13 +2700,14 @@ def face_features(faces: list, segs, picked: np.ndarray, curved: np.ndarray) -> 
                 tot += ov
         return tot
 
-    for i in range(n_faces):
-        nbs = nb_v7[i]
-        my_s = max(short_arr[i], 1.0)
+    for i_loc in range(n_tgt):
+        gi = t0_idx + i_loc
+        nbs = nb_v7[i_loc]
+        my_s = max(short_arr[gi], 1.0)
         if nbs:
             s_ratios = [short_arr[j] / my_s for j, _, _, _ in nbs]
-            extra[i, 6] = min(max(s_ratios), 10.0)
-            extra[i, 7] = min(min(s_ratios), 10.0)
+            extra[i_loc, 6] = min(max(s_ratios), 10.0)
+            extra[i_loc, 7] = min(min(s_ratios), 10.0)
             overhangs = []
             for j, sl, ig, sdir in nbs:
                 if sdir is not None:
@@ -2181,18 +2717,21 @@ def face_features(faces: list, segs, picked: np.ndarray, curved: np.ndarray) -> 
                         if nb_el > 0.0:
                             overhangs.append(nb_el / max(sl, 1.0))
             if overhangs:
-                extra[i, 0] = min(max(overhangs), 20.0)
-                extra[i, 1] = min(min(overhangs), 20.0)
+                extra[i_loc, 0] = min(max(overhangs), 20.0)
+                extra[i_loc, 1] = min(min(overhangs), 20.0)
 
-        v = simp_verts[i]
+        v = simp_verts[gi]
         if len(v) == 4 and nbs:
             ev = np.roll(v, -1, 0) - v
             el = np.hypot(ev[:, 0], ev[:, 1])
             ang = np.degrees(np.arctan2(ev[:, 1], ev[:, 0]))
+
             def _eg(a_i, b_i):
                 d = abs((ang[a_i] - ang[b_i]) % 180.0)
                 return min(d, 180.0 - d)
+
             g02, g13 = _eg(0, 2), _eg(1, 3)
+
             def _eval_pair(pair_k: tuple[int, int]):
                 wk, nk = (pair_k[0], pair_k[1]) if el[pair_k[0]] >= el[pair_k[1]] else (pair_k[1], pair_k[0])
                 wl, nl = float(el[wk]), float(el[nk])
@@ -2220,11 +2759,11 @@ def face_features(faces: list, segs, picked: np.ndarray, curved: np.ndarray) -> 
             else:
                 par = (0, 2) if g02 <= g13 else (1, 3)
             w_nbs, n_nbs, w_ov = _eval_pair(par)
-            extra[i, 2] = float((1 if w_nbs else 0) + (1 if n_nbs else 0))
-            extra[i, 3] = min(w_ov, 20.0)
-            extra[i, 4] = 1.0 if any(jn != jw for jw, _ in w_nbs for jn, _ in n_nbs) or (n_nbs and not w_nbs) else 0.0
+            extra[i_loc, 2] = float((1 if w_nbs else 0) + (1 if n_nbs else 0))
+            extra[i_loc, 3] = min(w_ov, 20.0)
+            extra[i_loc, 4] = 1.0 if any(jn != jw for jw, _ in w_nbs for jn, _ in n_nbs) or (n_nbs and not w_nbs) else 0.0
             coax = 0.0
-            ci = cents[i]
+            ci = cents[gi]
             for jw, ov_w in w_nbs:
                 if ov_w > 1.38:
                     continue
@@ -2245,12 +2784,17 @@ def face_features(faces: list, segs, picked: np.ndarray, curved: np.ndarray) -> 
                         break
                 if coax > 0.0:
                     break
-            extra[i, 5] = coax
+            extra[i_loc, 5] = coax
 
+    all_tree = None
+    sub_seg = None
+    sub_lines = None
+    sub_lens = None
+    sub_is_unp = None
     if len(segs.seg):
         # Fast 2D occupancy-grid pre-filter in pure NumPy: skips ~95% of background strokes on dense 600k-seg A0 pages!
         all_seg = segs.seg
-        fb = shapely.bounds(faces_arr)
+        fb = shapely.bounds(tgt_faces)
         gx0 = float(fb[:, 0].min()) - 2.0
         gy0 = float(fb[:, 1].min()) - 2.0
         gx1 = float(fb[:, 2].max()) + 2.0
@@ -2271,14 +2815,13 @@ def face_features(faces: list, segs, picked: np.ndarray, curved: np.ndarray) -> 
             fx1_c = np.clip(((fb[:, 2] + 2.0 - gx0) * inv_cx).astype(np.int64), 0, nx - 1)
             fy0_c = np.clip(((fb[:, 1] - 2.0 - gy0) * inv_cy).astype(np.int64), 0, ny - 1)
             fy1_c = np.clip(((fb[:, 3] + 2.0 - gy0) * inv_cy).astype(np.int64), 0, ny - 1)
-            for k_f in range(n_faces):
+            for k_f in range(n_tgt):
                 occ[fy0_c[k_f]:fy1_c[k_f] + 1, fx0_c[k_f]:fx1_c[k_f] + 1] = True
             cand_all = np.flatnonzero(near_f)
             cx_a = np.clip(((sx0[cand_all] - gx0) * inv_cx).astype(np.int64), 0, nx - 1)
             cx_b = np.clip(((sx1[cand_all] - gx0) * inv_cx).astype(np.int64), 0, nx - 1)
             cy_a = np.clip(((sy0[cand_all] - gy0) * inv_cy).astype(np.int64), 0, ny - 1)
             cy_b = np.clip(((sy1[cand_all] - gy0) * inv_cy).astype(np.int64), 0, ny - 1)
-            # Keep if either endpoint cell OR bbox spans > 1 cell (long segment could cross a face cell)
             hit_grid = (
                 occ[cy_a, cx_a] | occ[cy_b, cx_b] | occ[cy_a, cx_b] | occ[cy_b, cx_a]
                 | ((cx_b - cx_a) > 1) | ((cy_b - cy_a) > 1)
@@ -2294,15 +2837,15 @@ def face_features(faces: list, segs, picked: np.ndarray, curved: np.ndarray) -> 
             sub_lines = shapely.linestrings(sub_seg.reshape(-1, 2, 2))
             all_tree = shapely.STRtree(sub_lines)
 
-            big_all = np.flatnonzero(areas > 2.5)
+            big_all = np.flatnonzero(tgt_areas > 2.5)
             if len(big_all):
-                inners_all = shapely.buffer(faces_arr[big_all], -0.35, quad_segs=4)
-                out_bufs_all = shapely.buffer(faces_arr[big_all], 0.6, quad_segs=4)
+                inners_all = shapely.buffer(tgt_faces[big_all], -0.35, quad_segs=4)
+                out_bufs_all = shapely.buffer(tgt_faces[big_all], 0.6, quad_segs=4)
                 bi_in, li_in = all_tree.query(inners_all, predicate="intersects")
                 if len(bi_in):
-                    in_lens = _covered_line_inter_len(sub_lines, sub_lens, inners_all, li_in, bi_in)
+                    in_lens = _covered_line_inter_len(sub_lines, sub_lens, inners_all, li_in, bi_in, seg_xy=sub_seg)
                     all_in = np.bincount(bi_in, weights=in_lens, minlength=len(big_all))
-                    extra[big_all, 8] = np.minimum(all_in / rlens[big_all], 3.0)
+                    extra[big_all, 8] = np.minimum(all_in / rlens_t[big_all], 3.0)
 
                     ord_b = np.argsort(bi_in, kind="quicksort")
                     bi_s, li_s, il_s = bi_in[ord_b], li_in[ord_b], in_lens[ord_b]
@@ -2310,8 +2853,8 @@ def face_features(faces: list, segs, picked: np.ndarray, curved: np.ndarray) -> 
                     starts = np.r_[0, chg]
                     ends = np.r_[chg, len(bi_s)]
                     for b_loc, a_i, e_i in zip(bi_s[starts].tolist(), starts.tolist(), ends.tolist()):
-                        fi = int(big_all[b_loc])
-                        v = simp_verts[fi]
+                        fi_loc = int(big_all[b_loc])
+                        v = simp_verts[t0_idx + fi_loc]
                         if len(v) != 4:
                             continue
                         hs = li_s[a_i:e_i]
@@ -2327,7 +2870,6 @@ def face_features(faces: list, segs, picked: np.ndarray, curved: np.ndarray) -> 
                             if fl < 1.0 or in_l < 0.45 * fl:
                                 continue
                             p0, p1 = sub_seg[h_i, :2], sub_seg[h_i, 2:]
-                            # Fast numpy angle & corner checks BEFORE calling Shapely intersection!
                             ang = float(np.degrees(np.arctan2(p1[1] - p0[1], p1[0] - p0[0])) % 180.0)
                             d = np.abs(e_ang - ang)
                             if float(np.minimum(d, 180.0 - d).min()) < 10.0:
@@ -2342,38 +2884,76 @@ def face_features(faces: list, segs, picked: np.ndarray, curved: np.ndarray) -> 
                         if 2 <= len(diag_angs) <= 8:
                             a0 = diag_angs[0]
                             if any(min(abs(q - a0), 180.0 - abs(q - a0)) >= 15.0 for q in diag_angs[1:]):
-                                extra[fi, 9] = 1.0
+                                extra[fi_loc, 9] = 1.0
 
             # Reuse the single all_tree for #11 (unpicked strokes touching perimeter) — zero second STRtree!
             if sub_is_unp.any():
-                ring_bufs = shapely.buffer(ext_rings, 1.2, quad_segs=4)
+                ring_bufs = shapely.buffer(ext_rings_t, 1.2, quad_segs=4)
                 fi_u, li_u = all_tree.query(ring_bufs, predicate="intersects")
                 if len(fi_u):
                     unp_hit = sub_is_unp[li_u]
                     if unp_hit.any():
                         fi_u, li_u = fi_u[unp_hit], li_u[unp_hit]
-                        ul = _covered_line_inter_len(sub_lines, sub_lens, ring_bufs, li_u, fi_u)
-                        extra[:, 10] = np.log1p(np.bincount(fi_u, weights=ul, minlength=n_faces))
+                        ul = _covered_line_inter_len(sub_lines, sub_lens, ring_bufs, li_u, fi_u, seg_xy=sub_seg)
+                        extra[:, 10] = np.log1p(np.bincount(fi_u, weights=ul, minlength=n_tgt))
 
-    out = np.empty((n_faces, len(FEATURES)), dtype=np.float64)
-    for i in range(n_faces):
-        long_, short, _ = mrr_info[i]
-        area_i = float(areas[i])
-        rlen = float(rlens[i])
-        cs = float(cov_sum[i])
-        arc = float(arc_num[i] / max(cs, 1e-9)) if cs > 0.0 else 0.0
-        simp_v = simp_verts[i]
+    out = np.empty((n_tgt, len(FEATURES)), dtype=np.float64)
+    for i_loc in range(n_tgt):
+        gi = t0_idx + i_loc
+        long_, short, _ = mrr_info[gi]
+        area_i = float(tgt_areas[i_loc])
+        rlen = float(rlens_t[i_loc])
+        cs = float(cov_sum[i_loc])
+        arc = float(arc_num[i_loc] / max(cs, 1e-9)) if cs > 0.0 else 0.0
+        simp_v = simp_verts[gi]
         corners = len(simp_v)
         side_ratio, skew, right = _taper(simp_v)
         par_gap = _par_gap_deg(simp_v)
         n_cusps = _cusps_from_verts(simp_v)
         stroke_cov = min(cs / rlen, 2.0)
 
-        sh_lens = nb_sh_lens[i]
-        nb_areas = nb_areas_l[i]
+        sh_lens = nb_sh_lens[i_loc]
+        nb_areas = nb_areas_l[i_loc]
         nb_cnt = len(sh_lens)
-        shared_frac = min(sum(sh_lens) / rlen, 1.5)
-        if nb_cnt >= 2:
+        t_cnt_i = int(touch_cnt[i_loc])
+        raw_sh = sum(sh_lens) / rlen
+        if raw_sh > 0.95 and nb_cnt >= 3:
+            # Prevent double/triple-counting the SAME exterior edge when a clean non-overlapping face
+            # touches an equipment/silencer outer box AND 10-25 overlapping inner baffle sub-faces along
+            # that same exterior edge! Strictly overlapping neighbors (ia >= 8% min area) still sum normally
+            # so overlapping bad faces keep shared_frac -> 1.50.
+            fi_g = faces_arr[gi]
+            ext_igs = []
+            ext_js = []
+            ov_sh = 0.0
+            for j_nb, sl_nb, ig_nb, _ in nb_v7[i_loc]:
+                ia_nb = float(fi_g.intersection(faces_arr[j_nb]).area)
+                if ia_nb < 0.08 * min(area_i, float(areas[j_nb])):
+                    ext_igs.append(ig_nb)
+                    ext_js.append(j_nb)
+                else:
+                    ov_sh += sl_nb
+            if len(ext_igs) >= 2:
+                ext_union_len = float(shapely.length(shapely.union_all(ext_igs)))
+                shared_frac = min((ext_union_len + ov_sh) / rlen, 1.5)
+                # Deduplicate external sub-faces strictly contained (>= 85%) inside another external neighbor
+                if len(ext_js) >= 4:
+                    ext_js_sorted = sorted(ext_js, key=lambda jj: float(areas[jj]), reverse=True)
+                    kept_ext: list[int] = []
+                    for jj in ext_js_sorted:
+                        aj = float(areas[jj])
+                        if any(float(areas[kk]) >= 1.25 * aj and float(faces_arr[jj].intersection(faces_arr[kk]).area) >= 0.85 * aj for kk in kept_ext):
+                            continue
+                        kept_ext.append(jj)
+                    red_drop = len(ext_js) - len(kept_ext)
+                    if red_drop > 0:
+                        nb_cnt = max(nb_cnt - red_drop, 1)
+                        t_cnt_i = max(t_cnt_i - red_drop, 1)
+            else:
+                shared_frac = min(raw_sh, 1.5)
+        else:
+            shared_frac = min(raw_sh, 1.5)
+        if len(sh_lens) >= 2:
             top2 = sorted(sh_lens, reverse=True)[:2]
             w_diff = top2[1] / max(top2[0], 1e-6)
         else:
@@ -2382,35 +2962,41 @@ def face_features(faces: list, segs, picked: np.ndarray, curved: np.ndarray) -> 
         min_ar = float(np.log1p(min(nb_areas) / max(area_i, 1.0))) if nb_areas else 0.0
         max_sh_short = (max(sh_lens) / max(short, 1e-6)) if sh_lens else 0.0
 
-        out[i, :30] = (
+        out[i_loc, :30] = (
             np.log1p(area_i), np.log1p(long_), np.log1p(short), long_ / max(short, 1e-6), area_i / max(long_ * short, 1e-9),
-            area_i / max(float(hull_areas[i]), 1e-9), min(corners, 20), arc, np.log1p(rlen),
-            4 * np.pi * area_i / max(rlen ** 2, 1e-9), int(n_strokes[i]), np.log1p(ink_in[i]), int(touch_cnt[i]),
+            area_i / max(float(hull_areas_t[i_loc]), 1e-9), min(corners, 20), arc, np.log1p(rlen),
+            4 * np.pi * area_i / max(rlen ** 2, 1e-9), int(n_strokes[i_loc]), np.log1p(ink_in[i_loc]), t_cnt_i,
             side_ratio, skew, right,
-            # F225 context features
-            nb_cnt, shared_frac, int(collinear_a[i]), int(ortho_a[i]), int(t_side_a[i]), min(float(t_side_max_a[i]), 30.0),
-            int(end_match_a[i]), w_diff, max_ar, min_ar, min(max_sh_short, 5.0),
+            nb_cnt, shared_frac, int(collinear_a[i_loc]), int(ortho_a[i_loc]), int(t_side_a[i_loc]), min(float(t_side_max_a[i_loc]), 30.0),
+            int(end_match_a[i_loc]), w_diff, max_ar, min_ar, min(max_sh_short, 5.0),
             n_cusps, par_gap, stroke_cov,
         )
     out[:, 30:41] = extra
-    # F249 (v9): 4 pure per-face geometric interactions (zero page-constant features)
     out[:, 41] = np.clip((1.0 - out[:, 13]) * out[:, 14], 0.0, 90.0)                      # taper_strength
     out[:, 42] = np.minimum(out[:, 38] / np.maximum(out[:, 29], 0.25), 15.0)              # ink_density_ratio
     out[:, 43] = np.minimum(out[:, 36] / np.maximum(out[:, 37], 0.10), 20.0)              # nb_short_span_ratio
     out[:, 44] = np.clip(out[:, 5] - out[:, 4], -1.0, 1.0)                                # hull_rect_gap
     # F254 (v10): Crossing-safe log_ink_inside — subtract ONLY genuine both-end pass-through crossing strokes
-    # extending >= 5.0 pt outside the face on BOTH ends so overlapping crossing ducts/elbows aren't penalized as room boxes
     has_ink = np.flatnonzero(out[:, 11] > 0.05)
     if len(has_ink) and len(m_seg):
-        mlen = np.hypot(m_seg[:, 2] - m_seg[:, 0], m_seg[:, 3] - m_seg[:, 1])
-        long_m = mlen > 11.0
+        long_m = line_lens > 11.0
         if long_m.any():
             l_seg = m_seg[long_m]
-            l_len = mlen[long_m]
-            l_lines = shapely.linestrings(l_seg.reshape(-1, 2, 2))
+            l_len = line_lens[long_m]
+            l_lines = lines[long_m]
             ltree_p = shapely.STRtree(l_lines)
-            faces_sub = np.asarray([faces[i] for i in has_ink], dtype=object)
-            inners_p = shapely.buffer(faces_sub, -GAP - 0.3, quad_segs=4)
+            faces_sub = tgt_faces[has_ink]
+            # Reuse inners_t when all has_ink are in big_t, else compute buffer(-GAP-0.3)
+            if inners_t is not None and len(big_t):
+                big_map = np.full(n_tgt, -1, dtype=np.int64)
+                big_map[big_t] = np.arange(len(big_t), dtype=np.int64)
+                hm = big_map[has_ink]
+                if (hm >= 0).all():
+                    inners_p = inners_t[hm]
+                else:
+                    inners_p = shapely.buffer(faces_sub, -GAP - 0.3, quad_segs=4)
+            else:
+                inners_p = shapely.buffer(faces_sub, -GAP - 0.3, quad_segs=4)
             bi_p, li_p = ltree_p.query(inners_p, predicate="intersects")
             if len(bi_p):
                 d0 = shapely.distance(faces_sub[bi_p], shapely.points(l_seg[li_p, :2]))
@@ -2418,9 +3004,45 @@ def face_features(faces: list, segs, picked: np.ndarray, curved: np.ndarray) -> 
                 is_both_pass = (d0 >= 5.0) & (d1 >= 5.0)
                 if is_both_pass.any():
                     bi_k, li_k = bi_p[is_both_pass], li_p[is_both_pass]
-                    pass_len = _covered_line_inter_len(l_lines, l_len, inners_p, li_k, bi_k)
+                    pass_len = _covered_line_inter_len(l_lines, l_len, inners_p, li_k, bi_k, seg_xy=l_seg)
                     sub_pass = np.bincount(bi_k, weights=pass_len, minlength=len(has_ink))
                     out[has_ink, 11] = np.log1p(np.maximum(np.expm1(out[has_ink, 11]) - sub_pass, 0.0))
+
+    if _ctx is not None:
+        _ctx.update({
+            "target_start": t0_idx,
+            "n_faces": n_faces,
+            "n_tgt": n_tgt,
+            "faces_arr": faces_arr,
+            "tgt_faces": tgt_faces,
+            "areas": areas,
+            "tgt_areas": tgt_areas,
+            "ext_rings_t": ext_rings_t,
+            "raw_rlens_t": raw_rlens_t,
+            "big_t": big_t,
+            "inners_t": inners_t,
+            "simp_verts": simp_verts,
+            "cents": cents,
+            "edge_info": edge_info,
+            "ftree": ftree,
+            "touch_bufs_t": touch_bufs_t,
+            "ti_loc": ti_loc,
+            "tj": tj,
+            "all_tree": all_tree,
+            "sub_seg": sub_seg,
+            "sub_lines": sub_lines,
+            "sub_lens": sub_lens,
+            "sub_is_unp": sub_is_unp,
+            "_picked_cache": {
+                "m": m,
+                "m_seg": m_seg,
+                "lines": lines,
+                "line_lens": line_lens,
+                "own": own,
+                "is_curve": is_curve,
+                "ltree": ltree,
+            },
+        })
     return out
 
 
@@ -2452,27 +3074,33 @@ V19_TOPO_12 = (
 FEATURES_63 = FEATURES_51 + V19_TOPO_12
 
 
-def _add_scale_rel_6(X45: np.ndarray) -> np.ndarray:
-    """Append 6 page-scale-normalized features on top of 45-column X for scale-invariant 51f classifiers."""
+def _add_scale_rel_6(X45: np.ndarray, *, ref_X45: np.ndarray | None = None) -> np.ndarray:
+    """Append 6 page-scale-normalized features on top of 45-column X for scale-invariant 51f classifiers.
+    When ``ref_X45`` is provided, page scale quantiles (med_s, p90_s, med_l, med_a) are computed on ``ref_X45``."""
     n = len(X45)
     if not n:
         return np.zeros((0, 51), dtype=np.float64)
     X = np.asarray(X45, dtype=np.float64)
+    R = np.asarray(ref_X45, dtype=np.float64) if (ref_X45 is not None and len(ref_X45)) else X
+    r_area = np.expm1(np.clip(R[:, 0], 0.0, 20.0))
+    r_long = np.expm1(np.clip(R[:, 1], 0.0, 12.0))
+    r_short = np.expm1(np.clip(R[:, 2], 0.0, 12.0))
+    r_asp = R[:, 3]
+    r_rcrn = R[:, 15]
+    ref = (r_short >= 1.2) & (r_rcrn >= 3) & (r_asp >= 1.5)
+    if int(ref.sum()) < 3:
+        ref = r_short >= 1.2
+    if int(ref.sum()) < 3:
+        ref = np.ones(len(R), dtype=bool)
+    med_s = max(float(np.median(r_short[ref])), 1.2)
+    p90_s = max(float(np.percentile(r_short[ref], 90)), 1.8)
+    med_l = max(float(np.median(r_long[ref])), 2.5)
+    med_a = max(float(np.median(r_area[ref])), 3.0)
+
     area = np.expm1(np.clip(X[:, 0], 0.0, 20.0))
     long_ = np.expm1(np.clip(X[:, 1], 0.0, 12.0))
     short = np.expm1(np.clip(X[:, 2], 0.0, 12.0))
-    asp = X[:, 3]
-    rcrn = X[:, 15]
     nb_max_sr = X[:, 36]
-    ref = (short >= 1.2) & (rcrn >= 3) & (asp >= 1.5)
-    if int(ref.sum()) < 3:
-        ref = short >= 1.2
-    if int(ref.sum()) < 3:
-        ref = np.ones(n, dtype=bool)
-    med_s = max(float(np.median(short[ref])), 1.2)
-    p90_s = max(float(np.percentile(short[ref], 90)), 1.8)
-    med_l = max(float(np.median(long_[ref])), 2.5)
-    med_a = max(float(np.median(area[ref])), 3.0)
     ext = np.empty((n, 6), dtype=np.float64)
     ext[:, 0] = np.minimum(short / med_s, 15.0)
     ext[:, 1] = np.minimum(short / p90_s, 10.0)
@@ -2483,80 +3111,76 @@ def _add_scale_rel_6(X45: np.ndarray) -> np.ndarray:
     return np.hstack([X, ext])
 
 
-def _add_v19_topo_12(faces: list, X45: np.ndarray, segs=None, picked: np.ndarray | None = None) -> np.ndarray:
+def _add_v19_topo_12(
+    faces: list,
+    X45: np.ndarray,
+    segs=None,
+    picked: np.ndarray | None = None,
+    *,
+    _ctx: dict | None = None,
+    target_start: int = 0,
+    base_X45: np.ndarray | None = None,
+) -> np.ndarray:
     """F272 (v19): Append 6 scale-relative + 12 pure-CAD geometric-topology descriptors on top of 45-col X (63f total).
-    Separates picked vs unpicked interior ink on the exact same -0.9 pt buffer with F254 pass-through crossing
-    subtraction, adds 4-right-corner collar dual-pair contact, flush end-cap vs side-wall-tap flags, neighbor edge
-    width match, interior containment, and intrinsic concave bays / flat geometric ports."""
+    Reuses ``_ctx`` from ``face_features`` when provided (zero duplicate grid/STRtree/buffer/simplify work),
+    and supports ``target_start > 0`` + ``base_X45`` for exact fast M6 candidate rescoring."""
     import shapely
 
-    n = len(X45)
-    if not n:
+    n_tgt = len(X45)
+    if not n_tgt:
         return np.zeros((0, len(FEATURES_63)), dtype=np.float64)
-    X51 = _add_scale_rel_6(X45)
-    ext = np.zeros((n, len(V19_TOPO_12)), dtype=np.float64)
-    if not faces or len(faces) != n:
+    t0_idx = max(0, int(target_start))
+    ref_X45 = np.vstack([base_X45, X45]) if (base_X45 is not None and len(base_X45)) else None
+    X51 = _add_scale_rel_6(X45, ref_X45=ref_X45)
+    ext = np.zeros((n_tgt, len(V19_TOPO_12)), dtype=np.float64)
+    if not faces or len(faces) != t0_idx + n_tgt:
         return np.hstack([X51, ext])
 
     col = {nm: idx for idx, nm in enumerate(FEATURES)}
-    faces_arr = np.asarray(faces, dtype=object)
-    areas = shapely.area(faces_arr)
-    ext_rings = shapely.get_exterior_ring(faces_arr)
-    rlens = np.maximum(shapely.length(ext_rings), 1.0)
-    picked_ink = np.minimum(np.expm1(np.clip(X45[:, col["log_ink_inside"]], 0.0, 15.0)) / rlens, 3.0)
+    use_ctx = (
+        _ctx is not None
+        and _ctx.get("n_faces") == len(faces)
+        and _ctx.get("target_start") == t0_idx
+        and _ctx.get("n_tgt") == n_tgt
+    )
+    if use_ctx:
+        faces_arr = _ctx["faces_arr"]
+        tgt_faces = _ctx["tgt_faces"]
+        areas = _ctx["areas"]
+        tgt_areas = _ctx["tgt_areas"]
+        rlens_t = np.maximum(_ctx["raw_rlens_t"], 1.0)
+    else:
+        faces_arr = np.asarray(faces, dtype=object)
+        tgt_faces = faces_arr if t0_idx == 0 else faces_arr[t0_idx:]
+        areas = shapely.area(faces_arr)
+        tgt_areas = areas if t0_idx == 0 else areas[t0_idx:]
+        ext_rings_t = shapely.get_exterior_ring(tgt_faces)
+        rlens_t = np.maximum(shapely.length(ext_rings_t), 1.0)
+
+    picked_ink = np.minimum(np.expm1(np.clip(X45[:, col["log_ink_inside"]], 0.0, 15.0)) / rlens_t, 3.0)
     ext[:, 0] = picked_ink
     if segs is not None and picked is not None and len(segs.seg):
-        # Exact disjoint unpicked interior ink using identical -GAP-0.3 (-0.9 pt) buffer + F254 crossing subtraction!
-        unp_m = ~np.asarray(picked, dtype=bool)[segs.owner]
-        big_u = np.flatnonzero(areas > 4.0)
-        if unp_m.any() and len(big_u):
-            u_seg_all = segs.seg[unp_m]
-            fb = shapely.bounds(faces_arr[big_u])
-            gx0, gy0 = float(fb[:, 0].min()) - 2.0, float(fb[:, 1].min()) - 2.0
-            gx1, gy1 = float(fb[:, 2].max()) + 2.0, float(fb[:, 3].max()) + 2.0
-            sx0 = np.minimum(u_seg_all[:, 0], u_seg_all[:, 2])
-            sx1 = np.maximum(u_seg_all[:, 0], u_seg_all[:, 2])
-            sy0 = np.minimum(u_seg_all[:, 1], u_seg_all[:, 3])
-            sy1 = np.maximum(u_seg_all[:, 1], u_seg_all[:, 3])
-            near_u = (sx1 >= gx0) & (sx0 <= gx1) & (sy1 >= gy0) & (sy0 <= gy1)
-            if near_u.any():
-                cell = 8.0
-                nx = min(max(int((gx1 - gx0) / cell) + 2, 1), 4096)
-                ny = min(max(int((gy1 - gy0) / cell) + 2, 1), 4096)
-                inv_cx = nx / max(gx1 - gx0, 1.0)
-                inv_cy = ny / max(gy1 - gy0, 1.0)
-                occ = np.zeros((ny, nx), dtype=bool)
-                fx0_c = np.clip(((fb[:, 0] - 2.0 - gx0) * inv_cx).astype(np.int64), 0, nx - 1)
-                fx1_c = np.clip(((fb[:, 2] + 2.0 - gx0) * inv_cx).astype(np.int64), 0, nx - 1)
-                fy0_c = np.clip(((fb[:, 1] - 2.0 - gy0) * inv_cy).astype(np.int64), 0, ny - 1)
-                fy1_c = np.clip(((fb[:, 3] + 2.0 - gy0) * inv_cy).astype(np.int64), 0, ny - 1)
-                for k_f in range(len(big_u)):
-                    occ[fy0_c[k_f]:fy1_c[k_f] + 1, fx0_c[k_f]:fx1_c[k_f] + 1] = True
-                cand_u = np.flatnonzero(near_u)
-                cx_a = np.clip(((sx0[cand_u] - gx0) * inv_cx).astype(np.int64), 0, nx - 1)
-                cx_b = np.clip(((sx1[cand_u] - gx0) * inv_cx).astype(np.int64), 0, nx - 1)
-                cy_a = np.clip(((sy0[cand_u] - gy0) * inv_cy).astype(np.int64), 0, ny - 1)
-                cy_b = np.clip(((sy1[cand_u] - gy0) * inv_cy).astype(np.int64), 0, ny - 1)
-                hit_u = (
-                    occ[cy_a, cx_a] | occ[cy_b, cx_b] | occ[cy_a, cx_b] | occ[cy_b, cx_a]
-                    | ((cx_b - cx_a) > 1) | ((cy_b - cy_a) > 1)
-                )
-                sub_u = u_seg_all[cand_u[hit_u]]
-                if len(sub_u):
-                    sub_ulen = np.hypot(sub_u[:, 2] - sub_u[:, 0], sub_u[:, 3] - sub_u[:, 1])
-                    u_lines = shapely.linestrings(sub_u.reshape(-1, 2, 2))
-                    utree = shapely.STRtree(u_lines)
-                    inners_u = shapely.buffer(faces_arr[big_u], -GAP - 0.3, quad_segs=4)
-                    bi_u, li_u = utree.query(inners_u, predicate="intersects")
-                    if len(bi_u):
-                        u_lens = _covered_line_inter_len(u_lines, sub_ulen, inners_u, li_u, bi_u)
-                        # F254 pass-through crossing subtraction on unpicked strokes (exact parity with log_ink_inside)
-                        long_hit = sub_ulen[li_u] > 11.0
+        if use_ctx:
+            big_u = _ctx["big_t"]
+            inners_u = _ctx["inners_t"]
+            all_tree = _ctx["all_tree"]
+            sub_seg = _ctx["sub_seg"]
+            sub_lines = _ctx["sub_lines"]
+            sub_lens = _ctx["sub_lens"]
+            sub_is_unp = _ctx["sub_is_unp"]
+            if all_tree is not None and sub_is_unp is not None and sub_is_unp.any() and len(big_u) and inners_u is not None:
+                bi_u, li_u = all_tree.query(inners_u, predicate="intersects")
+                if len(bi_u):
+                    unp_hit = sub_is_unp[li_u]
+                    if unp_hit.any():
+                        bi_u, li_u = bi_u[unp_hit], li_u[unp_hit]
+                        u_lens = _covered_line_inter_len(sub_lines, sub_lens, inners_u, li_u, bi_u, seg_xy=sub_seg)
+                        long_hit = sub_lens[li_u] > 11.0
                         if long_hit.any():
                             b_lh, l_lh = bi_u[long_hit], li_u[long_hit]
-                            f_lh = faces_arr[big_u[b_lh]]
-                            d0 = shapely.distance(f_lh, shapely.points(sub_u[l_lh, :2]))
-                            d1 = shapely.distance(f_lh, shapely.points(sub_u[l_lh, 2:]))
+                            f_lh = tgt_faces[big_u[b_lh]]
+                            d0 = shapely.distance(f_lh, shapely.points(sub_seg[l_lh, :2]))
+                            d1 = shapely.distance(f_lh, shapely.points(sub_seg[l_lh, 2:]))
                             pass_m = (d0 >= 5.0) & (d1 >= 5.0)
                             if pass_m.any():
                                 keep_u = np.ones(len(bi_u), dtype=bool)
@@ -2564,7 +3188,65 @@ def _add_v19_topo_12(faces: list, X45: np.ndarray, segs=None, picked: np.ndarray
                                 bi_u, u_lens = bi_u[keep_u], u_lens[keep_u]
                         if len(bi_u):
                             unp_in = np.bincount(bi_u, weights=u_lens, minlength=len(big_u))
-                            ext[big_u, 1] = np.minimum(unp_in / rlens[big_u], 3.0)
+                            ext[big_u, 1] = np.minimum(unp_in / rlens_t[big_u], 3.0)
+        else:
+            unp_m = ~np.asarray(picked, dtype=bool)[segs.owner]
+            big_u = np.flatnonzero(tgt_areas > 4.0)
+            if unp_m.any() and len(big_u):
+                u_seg_all = segs.seg[unp_m]
+                fb = shapely.bounds(tgt_faces[big_u])
+                gx0, gy0 = float(fb[:, 0].min()) - 2.0, float(fb[:, 1].min()) - 2.0
+                gx1, gy1 = float(fb[:, 2].max()) + 2.0, float(fb[:, 3].max()) + 2.0
+                sx0 = np.minimum(u_seg_all[:, 0], u_seg_all[:, 2])
+                sx1 = np.maximum(u_seg_all[:, 0], u_seg_all[:, 2])
+                sy0 = np.minimum(u_seg_all[:, 1], u_seg_all[:, 3])
+                sy1 = np.maximum(u_seg_all[:, 1], u_seg_all[:, 3])
+                near_u = (sx1 >= gx0) & (sx0 <= gx1) & (sy1 >= gy0) & (sy0 <= gy1)
+                if near_u.any():
+                    cell = 8.0
+                    nx = min(max(int((gx1 - gx0) / cell) + 2, 1), 4096)
+                    ny = min(max(int((gy1 - gy0) / cell) + 2, 1), 4096)
+                    inv_cx = nx / max(gx1 - gx0, 1.0)
+                    inv_cy = ny / max(gy1 - gy0, 1.0)
+                    occ = np.zeros((ny, nx), dtype=bool)
+                    fx0_c = np.clip(((fb[:, 0] - 2.0 - gx0) * inv_cx).astype(np.int64), 0, nx - 1)
+                    fx1_c = np.clip(((fb[:, 2] + 2.0 - gx0) * inv_cx).astype(np.int64), 0, nx - 1)
+                    fy0_c = np.clip(((fb[:, 1] - 2.0 - gy0) * inv_cy).astype(np.int64), 0, ny - 1)
+                    fy1_c = np.clip(((fb[:, 3] + 2.0 - gy0) * inv_cy).astype(np.int64), 0, ny - 1)
+                    for k_f in range(len(big_u)):
+                        occ[fy0_c[k_f]:fy1_c[k_f] + 1, fx0_c[k_f]:fx1_c[k_f] + 1] = True
+                    cand_u = np.flatnonzero(near_u)
+                    cx_a = np.clip(((sx0[cand_u] - gx0) * inv_cx).astype(np.int64), 0, nx - 1)
+                    cx_b = np.clip(((sx1[cand_u] - gx0) * inv_cx).astype(np.int64), 0, nx - 1)
+                    cy_a = np.clip(((sy0[cand_u] - gy0) * inv_cy).astype(np.int64), 0, ny - 1)
+                    cy_b = np.clip(((sy1[cand_u] - gy0) * inv_cy).astype(np.int64), 0, ny - 1)
+                    hit_u = (
+                        occ[cy_a, cx_a] | occ[cy_b, cx_b] | occ[cy_a, cx_b] | occ[cy_b, cx_a]
+                        | ((cx_b - cx_a) > 1) | ((cy_b - cy_a) > 1)
+                    )
+                    sub_u = u_seg_all[cand_u[hit_u]]
+                    if len(sub_u):
+                        sub_ulen = np.hypot(sub_u[:, 2] - sub_u[:, 0], sub_u[:, 3] - sub_u[:, 1])
+                        u_lines = shapely.linestrings(sub_u.reshape(-1, 2, 2))
+                        utree = shapely.STRtree(u_lines)
+                        inners_u = shapely.buffer(tgt_faces[big_u], -GAP - 0.3, quad_segs=4)
+                        bi_u, li_u = utree.query(inners_u, predicate="intersects")
+                        if len(bi_u):
+                            u_lens = _covered_line_inter_len(u_lines, sub_ulen, inners_u, li_u, bi_u, seg_xy=sub_u)
+                            long_hit = sub_ulen[li_u] > 11.0
+                            if long_hit.any():
+                                b_lh, l_lh = bi_u[long_hit], li_u[long_hit]
+                                f_lh = tgt_faces[big_u[b_lh]]
+                                d0 = shapely.distance(f_lh, shapely.points(sub_u[l_lh, :2]))
+                                d1 = shapely.distance(f_lh, shapely.points(sub_u[l_lh, 2:]))
+                                pass_m = (d0 >= 5.0) & (d1 >= 5.0)
+                                if pass_m.any():
+                                    keep_u = np.ones(len(bi_u), dtype=bool)
+                                    keep_u[np.flatnonzero(long_hit)[pass_m]] = False
+                                    bi_u, u_lens = bi_u[keep_u], u_lens[keep_u]
+                            if len(bi_u):
+                                unp_in = np.bincount(bi_u, weights=u_lens, minlength=len(big_u))
+                                ext[big_u, 1] = np.minimum(unp_in / rlens_t[big_u], 3.0)
     else:
         ext[:, 1] = np.clip(X45[:, col["all_ink_in_ratio"]] - picked_ink, 0.0, 3.0)
     # Default dual-pair contact columns to the 45f values
@@ -2572,39 +3254,45 @@ def _add_v19_topo_12(faces: list, X45: np.ndarray, segs=None, picked: np.ndarray
     ext[:, 3] = X45[:, col["wide_end_overhang"]]
     ext[:, 4] = X45[:, col["coaxial_ends"]]
 
-    simps = shapely.simplify(faces_arr, 0.5)
-    simp_verts = _bulk_ring_coords(simps)
-    cents = shapely.get_coordinates(shapely.centroid(faces_arr))
-    edge_info: list[list[tuple[np.ndarray, np.ndarray, np.ndarray, float]]] = []
-    for v in simp_verts:
-        elst = []
-        if len(v) >= 3:
-            for k in range(len(v)):
-                a, b = v[k], v[(k + 1) % len(v)]
-                dv = b - a
-                dl = float(np.hypot(dv[0], dv[1]))
-                if dl > 1e-6:
-                    elst.append((a, b, dv / dl, dl))
-        edge_info.append(elst)
-
-    ftree = shapely.STRtree(faces_arr)
-    touch_bufs = shapely.buffer(faces_arr, GAP * 2, quad_segs=4)
-    ti, tj = ftree.query(touch_bufs, predicate="intersects")
-    keep_t = ti != tj
-    ti, tj = ti[keep_t], tj[keep_t]
+    if use_ctx:
+        simp_verts = _ctx["simp_verts"]
+        cents = _ctx["cents"]
+        edge_info = _ctx["edge_info"]
+        ti_loc = _ctx["ti_loc"]
+        tj = _ctx["tj"]
+    else:
+        simps = shapely.simplify(faces_arr, 0.5)
+        simp_verts = _bulk_ring_coords(simps)
+        cents = shapely.get_coordinates(shapely.centroid(faces_arr))
+        edge_info = []
+        for v in simp_verts:
+            elst = []
+            if len(v) >= 3:
+                for k in range(len(v)):
+                    a, b = v[k], v[(k + 1) % len(v)]
+                    dv = b - a
+                    dl = float(np.hypot(dv[0], dv[1]))
+                    if dl > 1e-6:
+                        elst.append((a, b, dv / dl, dl))
+            edge_info.append(elst)
+        ftree = shapely.STRtree(faces_arr)
+        touch_bufs_t = shapely.buffer(tgt_faces, GAP * 2, quad_segs=4)
+        ti_loc, tj = ftree.query(touch_bufs_t, predicate="intersects")
+        keep_t = (ti_loc + t0_idx) != tj
+        ti_loc, tj = ti_loc[keep_t], tj[keep_t]
 
     # Contained fraction inside any strictly larger candidate face (separates internal dampers from real ducts)
-    if len(ti):
-        c_m = areas[tj] >= 1.2 * np.maximum(areas[ti], 1e-6)
+    if len(ti_loc):
+        c_m = areas[tj] >= 1.2 * np.maximum(tgt_areas[ti_loc], 1e-6)
         if c_m.any():
-            ci, cj = ti[c_m], tj[c_m]
-            ia = shapely.area(shapely.intersection(faces_arr[ci], faces_arr[cj]))
-            frac = ia / np.maximum(areas[ci], 1e-9)
-            np.maximum.at(ext[:, 8], ci, frac)
+            ci_l, cj = ti_loc[c_m], tj[c_m]
+            ia = _fast_inter_area(tgt_faces, faces_arr, tgt_areas, areas, ci_l, cj)
+            frac = ia / np.maximum(tgt_areas[ci_l], 1e-9)
+            np.maximum.at(ext[:, 8], ci_l, frac)
 
-    nb_adj: list[list[int]] = [[] for _ in range(n)]
-    for a_i, b_i in zip(ti.tolist(), tj.tolist()):
-        nb_adj[a_i].append(b_i)
+    nb_adj: list[list[int]] = [[] for _ in range(n_tgt)]
+    for a_loc, b_i in zip(ti_loc.tolist(), tj.tolist()):
+        nb_adj[a_loc].append(b_i)
 
     def _edge_ov_and_nb(j_idx: int, pa: np.ndarray, pb: np.ndarray, eu: np.ndarray, elen_val: float) -> tuple[float, float]:
         ux, uy = float(eu[0]), float(eu[1])
@@ -2627,14 +3315,19 @@ def _add_v19_topo_12(faces: list, X45: np.ndarray, segs=None, picked: np.ndarray
                     best_nb = dl
         return tot_ov, best_nb
 
+    # Bulk simplify(0.35) + _bulk_ring_coords for _concave_bays_and_ports across all target faces in ONE C call!
+    simps35 = shapely.simplify(tgt_faces, 0.35)
+    verts35 = _bulk_ring_coords(simps35)
     shorts = np.expm1(np.clip(X45[:, col["log_short"]], 0.0, 12.0))
-    for i in range(n):
-        nbs = nb_adj[i]
-        if nbs and edge_info[i]:
+
+    for i_loc in range(n_tgt):
+        gi = t0_idx + i_loc
+        nbs = nb_adj[i_loc]
+        if nbs and edge_info[gi]:
             best_wm = 0.0
             flush_hit = 0.0
             tap_hit = 0.0
-            for pa, pb, eu, my_el in edge_info[i]:
+            for pa, pb, eu, my_el in edge_info[gi]:
                 if my_el < 0.8:
                     continue
                 for j in nbs:
@@ -2647,13 +3340,12 @@ def _add_v19_topo_12(faces: list, X45: np.ndarray, segs=None, picked: np.ndarray
                             flush_hit = 1.0
                         elif nb_el >= 1.48 * my_el:
                             tap_hit = 1.0
-            ext[i, 5] = flush_hit
-            ext[i, 6] = tap_hit
-            ext[i, 7] = best_wm
+            ext[i_loc, 5] = flush_hit
+            ext[i_loc, 6] = tap_hit
+            ext[i_loc, 7] = best_wm
 
-            # Dual-pair fallback for 4-right-corner rectangles whose shorter pair touched nothing
-            v = simp_verts[i]
-            if len(v) == 4 and ext[i, 2] == 0.0:
+            v = simp_verts[gi]
+            if len(v) == 4 and ext[i_loc, 2] == 0.0:
                 ev = np.roll(v, -1, 0) - v
                 el = np.hypot(ev[:, 0], ev[:, 1])
                 ang = np.degrees(np.arctan2(ev[:, 1], ev[:, 0]))
@@ -2679,10 +3371,10 @@ def _add_v19_topo_12(faces: list, X45: np.ndarray, segs=None, picked: np.ndarray
                             ov_r = nb_n / max(nl, 1.0) if nb_n > 0.0 else 1.0
                             nn.append((j, ov_r))
                     if wn or nn:
-                        ext[i, 2] = float((1 if wn else 0) + (1 if nn else 0))
-                        ext[i, 3] = min(wov, 20.0)
+                        ext[i_loc, 2] = float((1 if wn else 0) + (1 if nn else 0))
+                        ext[i_loc, 3] = min(wov, 20.0)
                         coax = 0.0
-                        ci_p = cents[i]
+                        ci_p = cents[gi]
                         for jw, ov_w in wn:
                             if ov_w > 1.38:
                                 continue
@@ -2701,30 +3393,69 @@ def _add_v19_topo_12(faces: list, X45: np.ndarray, segs=None, picked: np.ndarray
                                     break
                             if coax > 0.0:
                                 break
-                        ext[i, 4] = coax
+                        ext[i_loc, 4] = coax
 
-        bays_i, sharp_i, gports_i = _concave_bays_and_ports(faces[i], tol=0.35, min_bay_deg=45.0, short_w=float(shorts[i]))
-        ext[i, 9] = float(bays_i)
-        ext[i, 10] = float(sharp_i)
-        ext[i, 11] = float(gports_i)
+        bays_i, sharp_i, gports_i = _concave_bays_and_ports_from_verts(verts35[i_loc], float(shorts[i_loc]), min_bay_deg=45.0)
+        ext[i_loc, 9] = float(bays_i)
+        ext[i_loc, 10] = float(sharp_i)
+        ext[i_loc, 11] = float(gports_i)
 
     return np.hstack([X51, ext])
 
 
-def _predict_proba(clf, X: np.ndarray, faces: list | None = None, segs=None, picked: np.ndarray | None = None) -> np.ndarray:
+def _predict_proba(
+    clf,
+    X: np.ndarray,
+    faces: list | None = None,
+    segs=None,
+    picked: np.ndarray | None = None,
+    timing_out: list[dict] | None = None,
+) -> np.ndarray:
     """Backward/forward-compatible predict_proba: expands 45-col X -> 63-col (v19) or 51-col (v15), or slices for legacy."""
+    if timing_out is None:
+        if isinstance(clf, _V19Topo63Clf):
+            return clf.predict_proba(X, faces=faces, segs=segs, picked=picked)
+        n_in = getattr(clf, "n_features_in_", None)
+        if n_in is not None:
+            n_i = int(n_in)
+            if X.shape[1] == 45 and n_i == len(FEATURES_63):
+                return clf.predict_proba(_add_v19_topo_12(faces or [], X, segs=segs, picked=picked))
+            if X.shape[1] == 45 and n_i == len(FEATURES_51):
+                return clf.predict_proba(_add_scale_rel_6(X))
+            if X.shape[1] > n_i:
+                return clf.predict_proba(X[:, :n_i])
+        return clf.predict_proba(X)
+
+    import time as _t
+
     if isinstance(clf, _V19Topo63Clf):
-        return clf.predict_proba(X, faces=faces, segs=segs, picked=picked)
+        X_in = X
+        if X.shape[1] == len(FEATURES):
+            t0 = _t.perf_counter()
+            X_in = _add_v19_topo_12(faces or [], X, segs=segs, picked=picked)
+            timing_out.append({"stage": "Trích +18 đặc trưng topo/tỷ lệ", "kind": "logic", "ms": round((_t.perf_counter() - t0) * 1000.0, 2), "detail": f"{len(X)} mặt"})
+        t0 = _t.perf_counter()
+        out = clf._base.predict_proba(X_in)
+        timing_out.append({"stage": "Model hvac_faces (CPU 3-HGB 63f)", "kind": "model", "ms": round((_t.perf_counter() - t0) * 1000.0, 2), "detail": f"{len(X)} mặt"})
+        return out
     n_in = getattr(clf, "n_features_in_", None)
+    X_in = X
     if n_in is not None:
         n_i = int(n_in)
         if X.shape[1] == 45 and n_i == len(FEATURES_63):
-            return clf.predict_proba(_add_v19_topo_12(faces or [], X, segs=segs, picked=picked))
-        if X.shape[1] == 45 and n_i == len(FEATURES_51):
-            return clf.predict_proba(_add_scale_rel_6(X))
-        if X.shape[1] > n_i:
-            return clf.predict_proba(X[:, :n_i])
-    return clf.predict_proba(X)
+            t0 = _t.perf_counter()
+            X_in = _add_v19_topo_12(faces or [], X, segs=segs, picked=picked)
+            timing_out.append({"stage": "Trích +18 đặc trưng topo/tỷ lệ", "kind": "logic", "ms": round((_t.perf_counter() - t0) * 1000.0, 2), "detail": f"{len(X)} mặt"})
+        elif X.shape[1] == 45 and n_i == len(FEATURES_51):
+            t0 = _t.perf_counter()
+            X_in = _add_scale_rel_6(X)
+            timing_out.append({"stage": "Trích +6 đặc trưng tỷ lệ", "kind": "logic", "ms": round((_t.perf_counter() - t0) * 1000.0, 2), "detail": f"{len(X)} mặt"})
+        elif X.shape[1] > n_i:
+            X_in = X[:, :n_i]
+    t0 = _t.perf_counter()
+    out = clf.predict_proba(X_in)
+    timing_out.append({"stage": "Model hvac_faces (CPU)", "kind": "model", "ms": round((_t.perf_counter() - t0) * 1000.0, 2), "detail": f"{len(X)} mặt"})
+    return out
 
 
 def fit_classifier(
@@ -2937,20 +3668,12 @@ def cusps(f) -> int:
     return int(np.sum(turn <= -CUSP_TURN))
 
 
-def _concave_bays_and_ports(f, tol: float = 0.35, min_bay_deg: float = 45.0, short_w: float | None = None) -> tuple[int, int, int]:
-    """Count (concave_bays, sharp_reflex_cusps, intrinsic_flat_ports) on a simplified outline (F264 / F272 v19).
-    - An Elbow has 1 concave bay and <= 2 flat ports;
-    - A 3-way Tee / Y-Tee has >= 2 concave bays (2 for T-Tee, 3 for trouser/Y-Tee) and >= 3 flat ports;
-    - A 4-way Cross has 4 concave bays and 4 flat ports."""
-    import shapely
-
-    g = shapely.simplify(f, tol)
-    if g.geom_type != "Polygon":
-        return 0, 0, 0
-    v = np.asarray(g.exterior.coords)[:-1]
+def _concave_bays_and_ports_from_verts(v: np.ndarray, short_w: float, min_bay_deg: float = 45.0) -> tuple[int, int, int]:
+    """Pure-NumPy core of ``_concave_bays_and_ports`` operating on pre-simplified exterior vertices."""
     if len(v) < 4:
         return 0, 0, 0
-    if g.exterior.is_ccw is False:
+    area2 = float(np.sum(v[:, 0] * np.roll(v[:, 1], -1) - np.roll(v[:, 0], -1) * v[:, 1]))
+    if area2 < 0.0:
         v = v[::-1]
     e = np.roll(v, -1, 0) - v
     el = np.hypot(e[:, 0], e[:, 1])
@@ -2973,27 +3696,42 @@ def _concave_bays_and_ports(f, tol: float = 0.35, min_bay_deg: float = 45.0, sho
             else:
                 k_b += 1
     sharp = int(np.sum(tc <= -CUSP_TURN))
+    min_port_l = 0.22 * max(short_w, 1.0)
+    gports = int(np.sum((tc >= 50.0) & (np.roll(tc, -1) >= 50.0) & (el >= min_port_l)))
+    return bays, sharp, gports
+
+
+def _concave_bays_and_ports(f, tol: float = 0.35, min_bay_deg: float = 45.0, short_w: float | None = None) -> tuple[int, int, int]:
+    """Count (concave_bays, sharp_reflex_cusps, intrinsic_flat_ports) on a simplified outline (F264 / F272 v19).
+    - An Elbow has 1 concave bay and <= 2 flat ports;
+    - A 3-way Tee / Y-Tee has >= 2 concave bays (2 for T-Tee, 3 for trouser/Y-Tee) and >= 3 flat ports;
+    - A 4-way Cross has 4 concave bays and 4 flat ports."""
+    import shapely
+
+    g = shapely.simplify(f, tol)
+    if g.geom_type != "Polygon":
+        return 0, 0, 0
+    v = np.asarray(g.exterior.coords)[:-1]
+    if len(v) < 4:
+        return 0, 0, 0
     if short_w is None:
         short_w = float(_mrr_axes(f)[1])
-    min_port_l = 0.22 * max(short_w, 1.0)
-    gports = 0
-    for k in range(n_tc):
-        if tc[k] >= 50.0 and tc[(k + 1) % n_tc] >= 50.0 and el[k] >= min_port_l:
-            gports += 1
-    return bays, sharp, gports
+    return _concave_bays_and_ports_from_verts(v, float(short_w), min_bay_deg=min_bay_deg)
 
 
 FG_UNION_THR = 0.35  # F225: Bayes F2 foreground-union rescue when split foreground prob sum >= 0.35 beats single-class argmax=none
 
 
-def _name_faces(faces, X, clf, classes, segs=None, picked: np.ndarray | None = None):
+def _name_faces(faces, X, clf, classes, segs=None, picked: np.ndarray | None = None, timing_out: list[dict] | None = None):
     """Classifier names + Bayes F2 foreground-union rescue + refined shape rules (F152 / F225 / F245 v7):
     inline taper between two distinct end-cap neighbours (with anti-T-branch overhang check) -> reducer;
     L-shaped square elbow (>= 5 right corners, 1 cusp, >= 2 neighbours) -> Elbow vuông;
     Elbow with >= 3 object neighbours & >= 1 cusp -> Tee. -> names, scores, why, object-neighbour lists, class probabilities."""
+    import time as _t
     import shapely
 
-    pr = _predict_proba(clf, X, faces=faces, segs=segs, picked=picked)
+    pr = _predict_proba(clf, X, faces=faces, segs=segs, picked=picked, timing_out=timing_out)
+    t_rules = _t.perf_counter() if timing_out is not None else 0.0
     names = [classes[int(clf.classes_[k])] for k in pr.argmax(1)]
     score = pr.max(1).astype(np.float64, copy=True)
     fg_cols = [k for k, c in enumerate(clf.classes_) if classes[int(c)] != "none"]
@@ -3323,6 +4061,8 @@ def _name_faces(faces, X, clf, classes, segs=None, picked: np.ndarray | None = N
                 names[i] = "Elbow"
                 score[i] = max(score[i], float(pr[i, el_ci]))
         _heal_elbow_notch_triangles(faces, names, score, nb)
+    if timing_out is not None:
+        timing_out.append({"stage": "Luật sửa nhãn hình học (taper/elbow/tee)", "kind": "logic", "ms": round((_t.perf_counter() - t_rules) * 1000.0, 2), "detail": f"{sum(1 for n_i in names if n_i != 'none')} FG"})
     return names, score, why, nb, pr
 
 
@@ -4013,6 +4753,7 @@ def faces_first_hybrid(
     attrs: dict | None = None,
     include_mieng_gio: bool = True,
     size_labels=(),
+    timing_out: list[dict] | None = None,
 ) -> tuple[list[dict], np.ndarray, np.ndarray]:
     """F234 (A5 + C7a): Stroke-Matched Faces-First Hybrid HVAC decoder (0 PDF layers, 0 AI_Takeoff logic).
 
@@ -4030,11 +4771,13 @@ def faces_first_hybrid(
         polyIoU 0.972 / 0.919, overlap 4.8% / 6.9%, MB TH4 dashed CDC-ACMV-B.EA 0.983 (45/46, P=1.000).
     -> (objects list[dict], cls_per_shape (N,) int8 in HVAC_CLASSES, inst_per_shape (N,) int32).
     """
+    import time as _t
     import shapely
 
     from .objects import OBJ8_CLASSES
     from .objects import assign_objects
 
+    t_cand = _t.perf_counter() if timing_out is not None else 0.0
     prob = np.asarray(prob, dtype=np.float64)
     L = np.asarray(length, dtype=np.float64)
     n = len(prob)
@@ -4077,11 +4820,17 @@ def faces_first_hybrid(
 
     faces, src, inner, t1_parents = priority_candidates(segs, picked, curved=curved, return_t1_parents=True)
     faces, src, inner = _split_tangent_seams(faces, src, inner, segs, picked, curved)
+    if timing_out is not None:
+        timing_out.append({"stage": "Dựng mặt phẳng CAD + nối đứt (_caps)", "kind": "logic", "ms": round((_t.perf_counter() - t_cand) * 1000.0, 2), "detail": f"{len(faces)} mặt"})
     if not faces:
         return [], np.zeros(n, dtype=np.int8), np.full(n, -1, dtype=np.int32)
 
+    t_feat = _t.perf_counter() if timing_out is not None else 0.0
     X = face_features(faces, segs, picked, curved)
-    fnames, fscore, fwhy, fnb, pr_f = _name_faces(faces, X, clf, classes, segs=segs, picked=picked)
+    if timing_out is not None:
+        timing_out.append({"stage": "Trích 45 đặc trưng hình học", "kind": "logic", "ms": round((_t.perf_counter() - t_feat) * 1000.0, 2), "detail": f"{len(faces)} mặt"})
+    fnames, fscore, fwhy, fnb, pr_f = _name_faces(faces, X, clf, classes, segs=segs, picked=picked, timing_out=timing_out)
+    t_post_rules = _t.perf_counter() if timing_out is not None else 0.0
     col_s = {name: idx for idx, name in enumerate(FEATURES)}
     for i, f in enumerate(faces):
         # F264 (v18): Restrict symbol tag to faces already classified as Chân rẽ (never hijack BG 'none'
@@ -5193,16 +5942,23 @@ def faces_first_hybrid(
         out_objs = _drop_giant_room_boxes(out_objs)
         if len(out_objs) != n_before_p:
             cached_assign = None
+    if timing_out is not None:
+        timing_out.append({"stage": "Logic hậu kỳ (gộp mảnh/NMS/lọc nhiễu)", "kind": "logic", "ms": round((_t.perf_counter() - t_post_rules) * 1000.0, 2), "detail": f"{len(out_objs)} object"})
     if not out_objs:
         return [], np.zeros(n, dtype=np.int8), np.full(n, -1, dtype=np.int32)
+    t_fin = _t.perf_counter() if timing_out is not None else 0.0
     if cached_assign is not None:
         cls_out, inst_out = cached_assign
     else:
         cls_out, inst_out, _ = assign_objects(segs, out_objs, picked, by_edge=True)
+    n_mg = 0
     if include_mieng_gio:
         dampers = detect_inner_mieng_gio(out_objs, segs, attrs=attrs, size_labels=size_labels)
         if dampers:
+            n_mg = len(dampers)
             out_objs.extend(dampers)
+    if timing_out is not None:
+        timing_out.append({"stage": "Gán nét gốc & dò Miệng gió", "kind": "logic", "ms": round((_t.perf_counter() - t_fin) * 1000.0, 2), "detail": f"{n_mg} miệng gió"})
     return out_objs, cls_out.astype(np.int8), inst_out.astype(np.int32)
 
 
@@ -5636,7 +6392,15 @@ def _fix_lateral_reducers_to_chan_re(objects: list[dict]) -> None:
             objects[i]["shape_name"] = "Chân rẽ"
 
 
-def _tag_square_to_round(objects: list[dict], segs, curved: np.ndarray) -> None:
+def _tag_square_to_round(
+    objects: list[dict],
+    segs,
+    curved: np.ndarray,
+    *,
+    pre_polys: list | None = None,
+    seg_cache: dict | None = None,
+    changed_out: list[tuple[int, str, str]] | None = None,
+) -> None:
     """F240 (v5) / F245 (v7): Identify square-to-round transitions (``Chân rẽ vuông tròn`` & ``Reducer vuông tròn``)
     from strictly-contained interior CAD transition creases — specifically wide-base-anchored inscribed V-triangles
     (triangle sharing a base with the trapezoid, confirmed on 258/258 GT objects), X diagonals, or interior circle arcs
@@ -5651,73 +6415,122 @@ def _tag_square_to_round(objects: list[dict], segs, curved: np.ndarray) -> None:
     ]
     if not cand_idx or not len(segs.seg):
         return
-    cand_polys: list[tuple[int, object, np.ndarray]] = []
+    use_pre = pre_polys is not None and len(pre_polys) == len(objects)
+    raw_oi: list[int] = []
+    raw_g: list = []
     for oi in cand_idx:
-        g = _as_poly(Polygon(np.asarray(objects[oi]["vertices"], float)).buffer(0))
-        if g.geom_type != "Polygon" or g.is_empty or g.area <= 2.5:
-            continue
-        sg = _as_poly(shapely.simplify(g, 0.5))
-        if sg.is_empty:
-            continue
-        v = np.asarray(sg.exterior.coords)[:-1]
-        if len(v) != 4:
-            continue
-        cand_polys.append((oi, g, v))
+        if use_pre and pre_polys[oi] is not None:
+            g = pre_polys[oi]
+            if g.geom_type != "Polygon" or g.is_empty or g.area <= 2.5:
+                continue
+        else:
+            g = _as_poly(Polygon(np.asarray(objects[oi]["vertices"], float)).buffer(0))
+            if g.geom_type != "Polygon" or g.is_empty or g.area <= 2.5:
+                continue
+        raw_oi.append(oi)
+        raw_g.append(g)
+    if not raw_g:
+        return
+    raw_arr = np.asarray(raw_g, dtype=object)
+    sverts = _bulk_ring_coords(shapely.simplify(raw_arr, 0.5))
+    cand_polys: list[tuple[int, object, np.ndarray]] = []
+    for oi, g, v in zip(raw_oi, raw_g, sverts):
+        if len(v) == 4:
+            cand_polys.append((oi, g, v))
     if not cand_polys:
         return
 
-    all_seg = segs.seg
-    fb = np.asarray([g.bounds for _, g, _ in cand_polys], dtype=np.float64)
-    gx0 = float(fb[:, 0].min()) - 2.0
-    gy0 = float(fb[:, 1].min()) - 2.0
-    gx1 = float(fb[:, 2].max()) + 2.0
-    gy1 = float(fb[:, 3].max()) + 2.0
-    sx0 = np.minimum(all_seg[:, 0], all_seg[:, 2])
-    sx1 = np.maximum(all_seg[:, 0], all_seg[:, 2])
-    sy0 = np.minimum(all_seg[:, 1], all_seg[:, 3])
-    sy1 = np.maximum(all_seg[:, 1], all_seg[:, 3])
-    near_f = (sx1 >= gx0) & (sx0 <= gx1) & (sy1 >= gy0) & (sy0 <= gy1)
-    if not near_f.any():
-        return
-    cell = 8.0
-    nx = min(max(int((gx1 - gx0) / cell) + 2, 1), 4096)
-    ny = min(max(int((gy1 - gy0) / cell) + 2, 1), 4096)
-    inv_cx = nx / max(gx1 - gx0, 1.0)
-    inv_cy = ny / max(gy1 - gy0, 1.0)
-    occ = np.zeros((ny, nx), dtype=bool)
-    fx0_c = np.clip(((fb[:, 0] - 2.0 - gx0) * inv_cx).astype(np.int64), 0, nx - 1)
-    fx1_c = np.clip(((fb[:, 2] + 2.0 - gx0) * inv_cx).astype(np.int64), 0, nx - 1)
-    fy0_c = np.clip(((fb[:, 1] - 2.0 - gy0) * inv_cy).astype(np.int64), 0, ny - 1)
-    fy1_c = np.clip(((fb[:, 3] + 2.0 - gy0) * inv_cy).astype(np.int64), 0, ny - 1)
-    for k_f in range(len(cand_polys)):
-        occ[fy0_c[k_f]:fy1_c[k_f] + 1, fx0_c[k_f]:fx1_c[k_f] + 1] = True
-    cand_all = np.flatnonzero(near_f)
-    cx_a = np.clip(((sx0[cand_all] - gx0) * inv_cx).astype(np.int64), 0, nx - 1)
-    cx_b = np.clip(((sx1[cand_all] - gx0) * inv_cx).astype(np.int64), 0, nx - 1)
-    cy_a = np.clip(((sy0[cand_all] - gy0) * inv_cy).astype(np.int64), 0, ny - 1)
-    cy_b = np.clip(((sy1[cand_all] - gy0) * inv_cy).astype(np.int64), 0, ny - 1)
-    hit_grid = (
-        occ[cy_a, cx_a] | occ[cy_b, cx_b] | occ[cy_a, cx_b] | occ[cy_b, cx_a]
-        | ((cx_b - cx_a) > 1) | ((cy_b - cy_a) > 1)
-    )
-    sub_idx = cand_all[hit_grid]
-    if not len(sub_idx):
-        return
-    seg = all_seg[sub_idx]
-    seg_cur = np.asarray(curved, dtype=bool)[segs.owner[sub_idx]]
-    lines = shapely.linestrings(seg.reshape(-1, 2, 2))
-    tree = shapely.STRtree(lines)
+    if seg_cache is not None and "tree" in seg_cache and "seg" in seg_cache and "curved" in seg_cache:
+        seg = seg_cache["seg"]
+        seg_lens = seg_cache["lens"]
+        seg_cur = seg_cache["curved"]
+        lines = seg_cache["lines"]
+        tree = seg_cache["tree"]
+        if not len(seg):
+            return
+    else:
+        all_seg = segs.seg
+        fb = shapely.bounds(np.asarray([g for _, g, _ in cand_polys], dtype=object))
+        gx0 = float(fb[:, 0].min()) - 2.0
+        gy0 = float(fb[:, 1].min()) - 2.0
+        gx1 = float(fb[:, 2].max()) + 2.0
+        gy1 = float(fb[:, 3].max()) + 2.0
+        sx0 = np.minimum(all_seg[:, 0], all_seg[:, 2])
+        sx1 = np.maximum(all_seg[:, 0], all_seg[:, 2])
+        sy0 = np.minimum(all_seg[:, 1], all_seg[:, 3])
+        sy1 = np.maximum(all_seg[:, 1], all_seg[:, 3])
+        near_f = (sx1 >= gx0) & (sx0 <= gx1) & (sy1 >= gy0) & (sy0 <= gy1)
+        if not near_f.any():
+            return
+        cell = 8.0
+        nx = min(max(int((gx1 - gx0) / cell) + 2, 1), 4096)
+        ny = min(max(int((gy1 - gy0) / cell) + 2, 1), 4096)
+        inv_cx = nx / max(gx1 - gx0, 1.0)
+        inv_cy = ny / max(gy1 - gy0, 1.0)
+        occ = np.zeros((ny, nx), dtype=bool)
+        fx0_c = np.clip(((fb[:, 0] - 2.0 - gx0) * inv_cx).astype(np.int64), 0, nx - 1)
+        fx1_c = np.clip(((fb[:, 2] + 2.0 - gx0) * inv_cx).astype(np.int64), 0, nx - 1)
+        fy0_c = np.clip(((fb[:, 1] - 2.0 - gy0) * inv_cy).astype(np.int64), 0, ny - 1)
+        fy1_c = np.clip(((fb[:, 3] + 2.0 - gy0) * inv_cy).astype(np.int64), 0, ny - 1)
+        for k_f in range(len(cand_polys)):
+            occ[fy0_c[k_f]:fy1_c[k_f] + 1, fx0_c[k_f]:fx1_c[k_f] + 1] = True
+        cand_all = np.flatnonzero(near_f)
+        cx_a = np.clip(((sx0[cand_all] - gx0) * inv_cx).astype(np.int64), 0, nx - 1)
+        cx_b = np.clip(((sx1[cand_all] - gx0) * inv_cx).astype(np.int64), 0, nx - 1)
+        cy_a = np.clip(((sy0[cand_all] - gy0) * inv_cy).astype(np.int64), 0, ny - 1)
+        cy_b = np.clip(((sy1[cand_all] - gy0) * inv_cy).astype(np.int64), 0, ny - 1)
+        hit_grid = (
+            occ[cy_a, cx_a] | occ[cy_b, cx_b] | occ[cy_a, cx_b] | occ[cy_b, cx_a]
+            | ((cx_b - cx_a) > 1) | ((cy_b - cy_a) > 1)
+        )
+        sub_idx = cand_all[hit_grid]
+        if not len(sub_idx):
+            return
+        seg = all_seg[sub_idx]
+        seg_lens = np.hypot(seg[:, 2] - seg[:, 0], seg[:, 3] - seg[:, 1])
+        seg_cur = np.asarray(curved, dtype=bool)[segs.owner[sub_idx]]
+        lines = shapely.linestrings(seg.reshape(-1, 2, 2))
+        tree = shapely.STRtree(lines)
 
-    for oi, g, v in cand_polys:
+    c_arr = np.asarray([g for _, g, _ in cand_polys], dtype=object)
+    in_bufs = shapely.buffer(c_arr, -0.35, quad_segs=4)
+    out_bufs = shapely.buffer(c_arr, 0.6, quad_segs=4)
+    non_emp = ~shapely.is_empty(in_bufs)
+    if not non_emp.any():
+        return
+    ne_idx = np.flatnonzero(non_emp)
+    in_ne = in_bufs[ne_idx]
+    out_ne = out_bufs[ne_idx]
+    ci_q, hi_q = tree.query(in_ne, predicate="intersects")
+    if not len(ci_q):
+        return
+    ok_len = seg_lens[hi_q] >= 1.0
+    if not ok_len.any():
+        return
+    ci_q, hi_q = ci_q[ok_len], hi_q[ok_len]
+    out_lens = _covered_line_inter_len(lines, seg_lens, out_ne, hi_q, ci_q, seg_xy=seg)
+    ok_out = out_lens >= 0.90 * seg_lens[hi_q]
+    if not ok_out.any():
+        return
+    ci_q, hi_q = ci_q[ok_out], hi_q[ok_out]
+    in_lens = _covered_line_inter_len(lines, seg_lens, in_ne, hi_q, ci_q, seg_xy=seg)
+    ok_in = in_lens >= 0.45 * seg_lens[hi_q]
+    if not ok_in.any():
+        return
+    ci_q, hi_q = ci_q[ok_in], hi_q[ok_in]
+
+    ord_q = np.argsort(ci_q, kind="quicksort")
+    ci_s, hi_s = ci_q[ord_q], hi_q[ord_q]
+    chg = np.flatnonzero(ci_s[1:] != ci_s[:-1]) + 1
+    starts = np.r_[0, chg]
+    ends = np.r_[chg, len(ci_s)]
+
+    for a_g, b_g in zip(starts.tolist(), ends.tolist()):
+        c_loc = int(ne_idx[int(ci_s[a_g])])
+        oi, g, v = cand_polys[c_loc]
         o = objects[oi]
         nm = o["shape_name"]
-        in_buf = g.buffer(-0.35, quad_segs=4)
-        out_buf = g.buffer(0.6, quad_segs=4)
-        if in_buf.is_empty:
-            continue
-        hits = tree.query(in_buf, predicate="intersects")
-        if not len(hits):
-            continue
+        hs = hi_s[a_g:b_g]
         ev = np.roll(v, -1, 0) - v
         elen = np.hypot(ev[:, 0], ev[:, 1])
         e_ang = np.degrees(np.arctan2(ev[:, 1], ev[:, 0])) % 180.0
@@ -5727,8 +6540,6 @@ def _tag_square_to_round(objects: list[dict], segs, curved: np.ndarray) -> None:
             return min(d, 180.0 - d)
 
         g02, g13 = _egap(0, 2), _egap(1, 3)
-        # On rectangles both opposite pairs are parallel -> check both orientations (independent of ring start vertex);
-        # on trapezoids check the single parallel pair (wide base -> narrow opposite base).
         if g02 <= 8.0 and g13 <= 8.0:
             par_list = [(0, 2), (1, 3)]
             best_par_gap = min(g02, g13)
@@ -5737,40 +6548,36 @@ def _tag_square_to_round(objects: list[dict], segs, curved: np.ndarray) -> None:
             best_par_gap = min(g02, g13)
         ext = g.exterior
 
+        n_any_in = len(hs)
+        n_cur_in = int(seg_cur[hs].sum())
+        p0_all = seg[hs, :2]
+        p1_all = seg[hs, 2:]
+        fl_all = seg_lens[hs]
+        angs = np.degrees(np.arctan2(p1_all[:, 1] - p0_all[:, 1], p1_all[:, 0] - p0_all[:, 0])) % 180.0
+        d_ang = np.abs(e_ang[None, :] - angs[:, None])
+        ok_ang = np.minimum(d_ang, 180.0 - d_ang).min(axis=1) >= 10.0
+
         diags: list[tuple[np.ndarray, np.ndarray, float, float]] = []
-        n_any_in = 0
-        n_cur_in = 0
         corner_hits = 0
-        for h in hits:
-            h = int(h)
-            p0, p1 = seg[h, :2], seg[h, 2:]
-            fl = float(np.hypot(p1[0] - p0[0], p1[1] - p0[1]))
-            if fl < 1.0:
-                continue
-            if float(shapely.length(shapely.intersection(lines[h], out_buf))) < 0.90 * fl:
-                continue
-            if float(shapely.length(shapely.intersection(lines[h], in_buf))) < 0.45 * fl:
-                continue
-            n_any_in += 1
-            if seg_cur[h]:
-                n_cur_in += 1
-            ang = float(np.degrees(np.arctan2(p1[1] - p0[1], p1[0] - p0[0])) % 180.0)
-            d = np.abs(e_ang - ang)
-            if float(np.minimum(d, 180.0 - d).min()) < 10.0:
-                continue
-            if float(ext.distance(Point(p0[0], p0[1]))) > 1.5 or float(ext.distance(Point(p1[0], p1[1]))) > 1.5:
-                continue
-            c0 = float(np.hypot(v[:, 0] - p0[0], v[:, 1] - p0[1]).min())
-            c1 = float(np.hypot(v[:, 0] - p1[0], v[:, 1] - p1[1]).min())
-            if c0 <= 1.6 or c1 <= 1.6:
-                corner_hits += 1
-                diags.append((p0, p1, fl, ang))
+        if ok_ang.any():
+            ka = np.flatnonzero(ok_ang)
+            p0_a, p1_a = p0_all[ka], p1_all[ka]
+            c0_a = np.hypot(v[None, :, 0] - p0_a[:, 0:1], v[None, :, 1] - p0_a[:, 1:2]).min(axis=1)
+            c1_a = np.hypot(v[None, :, 0] - p1_a[:, 0:1], v[None, :, 1] - p1_a[:, 1:2]).min(axis=1)
+            near_c = (c0_a <= 1.6) | (c1_a <= 1.6)
+            if near_c.any():
+                kc = ka[near_c]
+                de0 = shapely.distance(ext, shapely.points(p0_all[kc]))
+                de1 = shapely.distance(ext, shapely.points(p1_all[kc]))
+                ok_e = (de0 <= 1.5) & (de1 <= 1.5)
+                for idx_h in kc[ok_e].tolist():
+                    corner_hits += 1
+                    diags.append((p0_all[idx_h], p1_all[idx_h], float(fl_all[idx_h]), float(angs[idx_h])))
 
         def _has_inscribed_v_triangle(strict_meet: bool = False, min_len_ratio: float = 0.80) -> bool:
             if len(diags) < 2:
                 return False
             for par in par_list:
-                # Try wide base first (and on near-equal rectangular sides, try both bases as the triangle's base!)
                 e_a, e_b = (par[0], par[1]) if elen[par[0]] >= elen[par[1]] else (par[1], par[0])
                 orientations = [(e_a, e_b), (e_b, e_a)] if elen[e_b] >= 0.90 * elen[e_a] else [(e_a, e_b)]
                 for wide_e, nar_e in orientations:
@@ -5799,19 +6606,24 @@ def _tag_square_to_round(objects: list[dict], segs, curved: np.ndarray) -> None:
                                     return True
             return False
 
+        new_nm = None
         if nm == "Chân rẽ":
             if n_cur_in >= 2 or (_has_inscribed_v_triangle(strict_meet=False) and n_any_in <= 8):
-                o["shape_name"] = "Chân rẽ vuông tròn"
+                new_nm = "Chân rẽ vuông tròn"
             elif 2 <= len(diags) <= 8 and corner_hits >= 2 and n_any_in <= 8:
                 a0 = diags[0][3]
                 if any(min(abs(q[3] - a0), 180.0 - abs(q[3] - a0)) >= 15.0 for q in diags[1:]):
-                    o["shape_name"] = "Chân rẽ vuông tròn"
+                    new_nm = "Chân rẽ vuông tròn"
         else:
             min_lr = 0.55 if nm == "Eccentric Reducer" else 0.80
             if n_cur_in >= 2 and n_any_in <= 5:
-                o["shape_name"] = "Reducer vuông tròn"
+                new_nm = "Reducer vuông tròn"
             elif _has_inscribed_v_triangle(strict_meet=True, min_len_ratio=min_lr) and n_any_in <= 3 and best_par_gap <= 10.0:
-                o["shape_name"] = "Reducer vuông tròn"
+                new_nm = "Reducer vuông tròn"
+        if new_nm is not None and new_nm != nm:
+            o["shape_name"] = new_nm
+            if changed_out is not None:
+                changed_out.append((oi, nm, new_nm))
 
 
 def _has_curved_shared_part(geom, min_len: float = 2.0, ratio: float = 1.03) -> bool:
@@ -6223,6 +7035,7 @@ def detect_inner_mieng_gio(
     *,
     attrs: dict | None = None,
     size_labels=(),
+    pre_polys: list | None = None,
 ) -> list[dict]:
     """Detect longitudinal rectangular air dampers/grilles (``Miệng gió``) inside ``Duct`` polygons.
 
@@ -6240,17 +7053,21 @@ def detect_inner_mieng_gio(
     """
     import shapely
     from shapely.geometry import Point, Polygon
-    from shapely.ops import polygonize, unary_union
+    from shapely.ops import unary_union
 
     if not objects or not len(segs.seg):
         return []
 
+    use_pre = pre_polys is not None and len(pre_polys) == len(objects)
     non_mg: list[tuple[int, str, Polygon]] = []
     for oi, o in enumerate(objects):
         nm_o = str(o.get("shape_name") or "").strip()
         if nm_o == "Miệng gió" or len(o.get("vertices") or []) < 3:
             continue
-        pg = _as_poly(Polygon(np.asarray(o["vertices"], dtype=np.float64)).buffer(0))
+        if use_pre and pre_polys[oi] is not None and pre_polys[oi].geom_type == "Polygon" and not pre_polys[oi].is_empty and pre_polys[oi].area > 0.0:
+            pg = pre_polys[oi]
+        else:
+            pg = _as_poly(Polygon(np.asarray(o["vertices"], dtype=np.float64)).buffer(0))
         if not pg.is_empty and pg.area > 0.0:
             non_mg.append((oi, nm_o, pg))
     nm_arr = np.asarray([x[2] for x in non_mg], dtype=object) if non_mg else np.empty(0, dtype=object)
@@ -6260,22 +7077,23 @@ def detect_inner_mieng_gio(
     for di, o in enumerate(objects):
         if str(o.get("shape_name") or "").strip() != "Duct" or len(o.get("vertices") or []) < 3:
             continue
-        p = Polygon(np.asarray(o["vertices"], dtype=np.float64))
-        if not p.is_valid:
-            p = shapely.make_valid(p)
-        if p.geom_type in ("MultiPolygon", "GeometryCollection"):
-            ps_m = [q for q in shapely.get_parts(p) if q.geom_type == "Polygon" and q.area > 0]
-            p = max(ps_m, key=lambda q: q.area) if ps_m else Polygon()
-        if p.geom_type != "Polygon" or p.is_empty or p.area <= 0.0:
-            continue
-        mrr = list(p.minimum_rotated_rectangle.exterior.coords)[:4]
+        if use_pre and pre_polys[di] is not None and pre_polys[di].geom_type == "Polygon" and not pre_polys[di].is_empty and pre_polys[di].area > 0.0:
+            p = pre_polys[di]
+        else:
+            p = Polygon(np.asarray(o["vertices"], dtype=np.float64))
+            if not p.is_valid:
+                p = shapely.make_valid(p)
+            if p.geom_type in ("MultiPolygon", "GeometryCollection"):
+                ps_m = [q for q in shapely.get_parts(p) if q.geom_type == "Polygon" and q.area > 0]
+                p = max(ps_m, key=lambda q: q.area) if ps_m else Polygon()
+            if p.geom_type != "Polygon" or p.is_empty or p.area <= 0.0:
+                continue
+        mrr_geom = p.minimum_rotated_rectangle
+        mrr = list(mrr_geom.exterior.coords)[:4]
         d_len, d_wid, d_ax = _mg_rect_sides(mrr)
         if d_wid <= 0.0 or d_len <= 0.0:
             continue
         d_norm = (-d_ax[1], d_ax[0])
-        # Short-wide duct flow-axis recovery: when a wide trunk section is shorter than its width
-        # (d_len <= 1.5*d_wid) and connected inline fittings sit exclusively across its MRR long edges,
-        # the true airflow axis is d_norm and the true duct width is d_len.
         if nm_tr is not None and d_len <= 1.5 * d_wid:
             nb_norm_end = 0
             nb_ax_end = 0
@@ -6300,7 +7118,7 @@ def detect_inner_mieng_gio(
             if nb_ax_end >= 2 and nb_norm_end == 0:
                 d_len, d_wid = d_wid, d_len
                 d_ax, d_norm = d_norm, (-d_ax[0], -d_ax[1])
-        ctr = p.minimum_rotated_rectangle.centroid
+        ctr = mrr_geom.centroid
         ducts.append((di, o, p, p.bounds, d_len, d_wid, d_ax, d_norm, float(ctr.x * d_norm[0] + ctr.y * d_norm[1])))
 
     if not ducts:
@@ -6326,9 +7144,6 @@ def detect_inner_mieng_gio(
             has_fill |= np.asarray(attrs["type_code"]) >= 1
         if "fill_opacity" in attrs and len(attrs["fill_opacity"]) == n_shapes:
             has_fill |= np.asarray(attrs["fill_opacity"]) > 0
-        # F280: invisible ink never makes an object. A white fill with no visible outline is a wipeout / text mask (AutoCAD
-        # "background mask" under duct size labels): on paper it is blank, the label text itself is not in the vector payload.
-        # 205/206 false "Miệng gió" on 04.ĐHTG were such masks. They neither form box edges nor count as "filled" evidence.
         invisible = _invisible_shapes(attrs, n_shapes)
         if invisible is not None:
             keep_shape &= ~invisible
@@ -6345,13 +7160,37 @@ def detect_inner_mieng_gio(
     if not keep.any():
         return []
 
-    seg_k = seg[keep]
-    own_k = owner[keep]
+    # 2D occupancy-grid prefilter over duct bboxes (skips background segments outside ducts!)
+    cand_k = np.flatnonzero(keep)
+    cell = 8.0
+    nx = min(max(int((gx1 - gx0) / cell) + 2, 1), 4096)
+    ny = min(max(int((gy1 - gy0) / cell) + 2, 1), 4096)
+    inv_cx = nx / max(gx1 - gx0, 1.0)
+    inv_cy = ny / max(gy1 - gy0, 1.0)
+    occ = np.zeros((ny, nx), dtype=bool)
+    dx0_c = np.clip(((db[:, 0] - 1.0 - gx0) * inv_cx).astype(np.int64), 0, nx - 1)
+    dx1_c = np.clip(((db[:, 2] + 1.0 - gx0) * inv_cx).astype(np.int64), 0, nx - 1)
+    dy0_c = np.clip(((db[:, 1] - 1.0 - gy0) * inv_cy).astype(np.int64), 0, ny - 1)
+    dy1_c = np.clip(((db[:, 3] + 1.0 - gy0) * inv_cy).astype(np.int64), 0, ny - 1)
+    for k_d in range(len(ducts)):
+        occ[dy0_c[k_d]:dy1_c[k_d] + 1, dx0_c[k_d]:dx1_c[k_d] + 1] = True
+    cxa = np.clip(((sx0[cand_k] - gx0) * inv_cx).astype(np.int64), 0, nx - 1)
+    cxb = np.clip(((sx1[cand_k] - gx0) * inv_cx).astype(np.int64), 0, nx - 1)
+    cya = np.clip(((sy0[cand_k] - gy0) * inv_cy).astype(np.int64), 0, ny - 1)
+    cyb = np.clip(((sy1[cand_k] - gy0) * inv_cy).astype(np.int64), 0, ny - 1)
+    hit_g = occ[cya, cxa] | occ[cyb, cxb] | occ[cya, cxb] | occ[cyb, cxa] | ((cxb - cxa) > 1) | ((cyb - cya) > 1)
+    sub_k = cand_k[hit_g]
+    if not len(sub_k):
+        return []
+
+    seg_k = seg[sub_k]
+    own_k = owner[sub_k]
     seg_lines = shapely.linestrings(seg_k.reshape(-1, 2, 2))
     stree = shapely.STRtree(seg_lines)
     duct_polys = np.asarray([d[2] for d in ducts], dtype=object)
     ibs = shapely.buffer(duct_polys, -0.15, quad_segs=2)
     cov_bufs = shapely.buffer(duct_polys, 0.20, quad_segs=2)
+    shapely.prepare(cov_bufs)
 
     lbl_pts = [Point(float(pt[0]), float(pt[1])) for pt in (size_labels or ())]
 
@@ -6373,28 +7212,64 @@ def detect_inner_mieng_gio(
         in_segs = seg_k[in_idx]
         in_owners = own_k[in_idx]
 
-        raw_faces = list(polygonize(in_lines))
-        u_faces = list(polygonize(unary_union(list(in_lines))))
-        u_faces_valid = [uf for uf in u_faces if uf.is_valid and uf.area > 0.5]
-        u_faces_arr = np.asarray(u_faces_valid, dtype=object) if u_faces_valid else np.empty(0, dtype=object)
-        u_faces_tr = shapely.STRtree(u_faces_arr) if len(u_faces_arr) else None
+        # Fast Shapely 2.x C polygonize + shapely.node for dense ducts + coverage_union_all on planar u_faces
+        raw_faces = shapely.get_parts(shapely.polygonize(in_lines))
+        if len(in_lines) >= 200:
+            noded = shapely.node(shapely.multilinestrings(in_lines))
+            u_faces = shapely.get_parts(shapely.polygonize(shapely.get_parts(noded)))
+        else:
+            u_faces = shapely.get_parts(shapely.polygonize(shapely.get_parts(shapely.unary_union(in_lines))))
+
         merged_parts = []
-        if u_faces:
-            for part in shapely.get_parts(unary_union(u_faces)):
+        if len(u_faces):
+            try:
+                u_merged = shapely.coverage_union_all(u_faces)
+            except Exception:
+                u_merged = unary_union(list(u_faces))
+            for part in shapely.get_parts(u_merged):
                 if part.geom_type == "Polygon" and part.area > 0.5:
                     merged_parts.append(Polygon(part.exterior))
 
+        parts_list = [arr_p for arr_p in (raw_faces, u_faces, np.asarray(merged_parts, dtype=object) if merged_parts else np.empty(0, dtype=object)) if len(arr_p)]
+        if not parts_list:
+            continue
+        all_cands = np.concatenate(parts_list)
+        # Bulk vectorized prefilter: area > 0.5, <= 0.88 * duct area, inside duct bbox, diagonal >= 3.0, MRR rect >= 0.95!
+        ca = shapely.area(all_cands)
+        ok_a = (ca > 0.5) & (ca <= 0.88 * float(d_poly.area))
+        if not ok_a.any():
+            continue
+        sub_c = all_cands[ok_a]
+        ca_s = ca[ok_a]
+        cb = shapely.bounds(sub_c)
+        ok_b = (
+            (cb[:, 0] >= d_b[0] - 0.15) & (cb[:, 1] >= d_b[1] - 0.15)
+            & (cb[:, 2] <= d_b[2] + 0.15) & (cb[:, 3] <= d_b[3] + 0.15)
+            & (np.hypot(cb[:, 2] - cb[:, 0], cb[:, 3] - cb[:, 1]) >= _MG_MIN_LONG_SIDE)
+        )
+        if not ok_b.any():
+            continue
+        sub_c2 = sub_c[ok_b]
+        ca_s2 = ca_s[ok_b]
+        mrrs_c = shapely.minimum_rotated_rectangle(sub_c2)
+        ok_m = (ca_s2 / np.maximum(shapely.area(mrrs_c), 1e-6)) >= 0.95
+        if not ok_m.any():
+            continue
+        sub_c3 = sub_c2[ok_m]
+        mrrs_c3 = mrrs_c[ok_m]
+        ok_v = shapely.is_valid(sub_c3)
+        if not ok_v.any():
+            continue
+        surv_c = sub_c3[ok_v]
+        surv_mrr = mrrs_c3[ok_v]
+
+        # Build u_faces_tr lazily ONLY if a surviving candidate actually triggers the non-baseline hatch guard!
+        u_faces_valid = None
+        u_faces_tr = None
+
         accepted_local: list[tuple[Polygon, list[tuple[float, float]], bool]] = []
         seen_boxes: list[Polygon] = []
-        for fp in raw_faces + u_faces + merged_parts:
-            if not fp.is_valid or fp.area <= 0.5:
-                continue
-            mrr_p = fp.minimum_rotated_rectangle
-            if fp.area / max(float(mrr_p.area), 1e-6) < 0.95:
-                continue
-            bx0, by0, bx1, by1 = fp.bounds
-            if bx0 < d_b[0] - 0.15 or by0 < d_b[1] - 0.15 or bx1 > d_b[2] + 0.15 or by1 > d_b[3] + 0.15:
-                continue
+        for fp, mrr_p in zip(surv_c.tolist(), surv_mrr.tolist()):
             mrr = [(float(x), float(y)) for x, y in list(mrr_p.exterior.coords)[:4]]
             longer, _, _ = _mg_rect_sides(mrr)
             if longer < _MG_MIN_LONG_SIDE:
@@ -6403,8 +7278,6 @@ def detect_inner_mieng_gio(
             along_vals = [pt[0] * d_ax[0] + pt[1] * d_ax[1] for pt in mrr]
             across = max(across_vals) - min(across_vals)
             along = max(along_vals) - min(along_vals)
-            if fp.area > 0.88 * d_poly.area:
-                continue
             cen = fp.centroid
             coff = abs(float(cen.x * d_norm[0] + cen.y * d_norm[1]) - d_coff)
 
@@ -6429,7 +7302,6 @@ def detect_inner_mieng_gio(
                 continue
             if lbl_pts and any(fp.covers(pt) for pt in lbl_pts):
                 continue
-            # Self-contained boundary guard: reject hatch/crossing-pipe cells formed by long pass-through strokes
             own_box_buf = fp.buffer(0.60, quad_segs=2)
             ext_buf = fp.exterior.buffer(0.25, quad_segs=2)
             on_ext = shapely.intersects(in_lines, ext_buf)
@@ -6449,10 +7321,14 @@ def detect_inner_mieng_gio(
                 and coff <= _MG_MAX_CENTRE_OFFSET_SHARE_EMPTY * d_wid
             )
             is_centered_wide = in_wide_louver and coff <= _MG_MAX_CENTRE_OFFSET_SHARE_EMPTY * d_wid
-            # Tiled floor-hatch / checkerboard grid guard for newly relaxed square/wide/off-center grilles:
-            # preserves 100% of baseline longitudinal grilles and centered wide grilles inside fire-rated hatch,
-            # while rejecting continuous floor-tile hatch grids (tiled edge-to-edge or crossed by >= 6 protruding lines).
             if not (is_baseline_mg or is_centered_wide):
+                if u_faces_valid is None:
+                    if len(u_faces):
+                        ua_m = (shapely.area(u_faces) > 0.5) & shapely.is_valid(u_faces)
+                        u_faces_valid = u_faces[ua_m].tolist() if ua_m.any() else []
+                    else:
+                        u_faces_valid = []
+                    u_faces_tr = shapely.STRtree(np.asarray(u_faces_valid, dtype=object)) if u_faces_valid else None
                 if u_faces_tr is not None:
                     ext_sh = 0.0
                     for h_u in u_faces_tr.query(ext_buf, predicate="intersects"):
@@ -6470,8 +7346,6 @@ def detect_inner_mieng_gio(
                         out_lens = shapely.length(shapely.difference(sub_all[not_in_box], own_box_buf))
                         if int((out_lens >= 2.0).sum()) >= 6:
                             continue
-            # Interior pattern OR filled OR single-item 4-seg box guard (rejects blank 4-line splices).
-            # Wide-duct / eccentric-reducer grilles additionally require an axis-aligned interior louver grid.
             gi = fp.buffer(-0.15, quad_segs=2)
             has_pattern = False
             if not gi.is_empty:

@@ -30,6 +30,13 @@ Tài liệu & bộ vết tái tạo gọn nhẹ lưu trực tiếp trong repo th
      - `13` `Chân rẽ (7) → Chân rẽ vuông tròn (8)`
      - Tổng: **`1.334` object** (`739` đổi `OBJ8`), **`1.858` nét**, **`69` piece**.
 4. **Nhật ký chi tiết từng object (`v10_verified_changelog.json`, `150,2 KB`)** và **script đồng bộ/kiểm chứng (`sync_v9_verified_npz.py`)**.
+5. **Vòng duyệt 3 — Kiểm toán vùng Raw khép kín bị Hậu kỳ bỏ sót đủ 7 lớp (`review_round3_raw_closed_cases.json`, `review_round3_raw_closed_decisions.json`, `review_round3_gt_corrections.json`, 2026-12-10):**
+   - `168 / 169` quyết định duyệt trực quan (`87 miss_keep`, `50 custom`, `28 drop_ok`, `3 miss_other_cls`, `58` ghi chú kỹ thuật) trên 225 trang (`188 Train + 13 Val + 11 Y1 + TB1 + 11 OOD`).
+   - Lưu đầy đủ `17` bản ghi cần sửa GT cho đợt đóng gói `v11_verified` tiếp theo (`9` GT rác trên Train được xác nhận `drop_ok` gồm khe trống giữa hai ống song song, vòng tròn riser gán nhầm `Elbow`, khớp nối mềm gán nhầm `Concentric Reducer`; `2` ca `Elbow vuông` bị tách đôi thành nửa tam giác trên `vw_245a`; `2` ca thiếu hậu tố `vuông tròn` / nhầm `Duct` trên `vw_e241` & `vw_c94d`; `1` ca gộp `Duct + Eccentric Reducer` trên `doc000201`).
+   - Chốt 3 quy ước nghiệp vụ hệ thống cho hậu kỳ & bộ dữ liệu sau:
+     1. Khối chữ nhật mảnh gắn dọc hông `Duct` không có đầu nối đối diện là **`Miệng gió`** (cùng tên với `Miệng gió` nằm trong `Duct`), tách biệt với **`Chân rẽ`** (hình thang vuông có cạnh vát 45°).
+     2. Hộp tiêu âm chứa dãy vách song song giữa hai côn thu và các dải vách dọc rìa tiêu âm là thiết bị (**không phải `Duct`**).
+     3. Hộp ống đứng dấu `X` nối đồng trục đầu ống là **`Duct`**; hộp nhánh dấu `X` + vòng tròn gắn hông nối ống mềm là phụ kiện miệng gió (**bỏ**).
 
 ## 3. Xác minh tính toàn vẹn (2026-12-09)
 

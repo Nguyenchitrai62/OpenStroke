@@ -19,6 +19,7 @@ Pipeline (pure NumPy + SciPy + Shapely, torch-free, zero PDF layers):
 """
 from __future__ import annotations
 
+import math
 from collections import defaultdict
 
 import numpy as np
@@ -132,6 +133,17 @@ def dedup_chains(chains: list[tuple[np.ndarray, int, bool]]) -> list[tuple[np.nd
 
 def _chain_tangent(pts: np.ndarray, at_start: bool) -> np.ndarray:
     """Unit outgoing tangent vector leaving ``pts[0]`` (if ``at_start``) or ``pts[-1]``."""
+    if len(pts) == 2:
+        if at_start:
+            dx = float(pts[1, 0] - pts[0, 0])
+            dy = float(pts[1, 1] - pts[0, 1])
+        else:
+            dx = float(pts[0, 0] - pts[1, 0])
+            dy = float(pts[0, 1] - pts[1, 1])
+        n = math.hypot(dx, dy)
+        if n > 1e-6:
+            return np.array([dx / n, dy / n], dtype=np.float64)
+        return np.array([1.0, 0.0], dtype=np.float64)
     if at_start:
         for k in range(1, len(pts)):
             v = pts[k] - pts[0]
@@ -147,6 +159,29 @@ def _chain_tangent(pts: np.ndarray, at_start: bool) -> np.ndarray:
     return np.array([1.0, 0.0], dtype=np.float64)
 
 
+def _build_clines(ch_list: list[tuple[np.ndarray, int, bool]]) -> np.ndarray:
+    """Bulk-build Shapely LineString array for chains using fast C ``shapely.linestrings`` for 2-pt chains."""
+    n_ch = len(ch_list)
+    arr = np.empty(n_ch, dtype=object)
+    if not n_ch:
+        return arr
+    idx2: list[int] = []
+    idxm: list[int] = []
+    for i, c in enumerate(ch_list):
+        if len(c[0]) == 2:
+            idx2.append(i)
+        else:
+            idxm.append(i)
+    if idx2:
+        seg2 = np.empty((len(idx2), 2, 2), dtype=np.float64)
+        for k, i in enumerate(idx2):
+            seg2[k] = ch_list[i][0]
+        arr[idx2] = shapely.linestrings(seg2)
+    for i in idxm:
+        arr[i] = LineString(ch_list[i][0])
+    return arr
+
+
 def dissolve_collinear_overlaps(
     chains: list[tuple[np.ndarray, int, bool]],
     *,
@@ -158,9 +193,9 @@ def dissolve_collinear_overlaps(
 
     When two staggered dashed CAD objects share the exact same 1D supporting wall (``|perp| <= 0.08 pt``,
     ``|cos| >= 0.999``), their endpoints do not coincide so the endpoint graph disconnects. Splitting strictly
-    overlapping 1D intervals (when at least one segment is a short dash ``<= max_dash_len``) reconnects
-    staggered dashed walls without ever touching angled X-crossings, parallel double-line walls (``>= 0.30 pt``
-    apart), or long solid stacked ducts at different elevations.
+    overlapping 1D intervals (when both segments are short dashes ``<= max_dash_len``) reconnects staggered
+    dashed walls without ever touching angled X-crossings, parallel double-line walls (``>= 0.30 pt`` apart),
+    or long solid stacked ducts at different elevations.
     """
     if len(chains) < 2:
         return chains
@@ -168,22 +203,25 @@ def dissolve_collinear_overlaps(
     str_idxs: list[int] = []
     str_p0: list[np.ndarray] = []
     str_p1: list[np.ndarray] = []
-    str_u: list[np.ndarray] = []
+    str_u: list[tuple[float, float]] = []
     str_len: list[float] = []
     for idx, (pts, _oid, is_c) in enumerate(chains):
         if is_c or len(pts) != 2:
             continue
-        dv = pts[1] - pts[0]
-        dl = float(np.hypot(dv[0], dv[1]))
-        if dl <= 1e-6:
+        dx = float(pts[1, 0] - pts[0, 0])
+        dy = float(pts[1, 1] - pts[0, 1])
+        dl = math.hypot(dx, dy)
+        # Both overlapping segments must be short dashes (<= max_dash_len) so a long solid
+        # duct wall touching a short branch collar is NEVER split at interior vertices.
+        if dl <= 1e-6 or dl > max_dash_len:
             continue
-        u = dv / dl
-        if u[0] < -1e-9 or (abs(u[0]) <= 1e-9 and u[1] < 0.0):
-            u = -u
+        ux, uy = dx / dl, dy / dl
+        if ux < -1e-9 or (abs(ux) <= 1e-9 and uy < 0.0):
+            ux, uy = -ux, -uy
         str_idxs.append(idx)
         str_p0.append(pts[0])
         str_p1.append(pts[1])
-        str_u.append(u)
+        str_u.append((ux, uy))
         str_len.append(dl)
 
     if len(str_idxs) < 2:
@@ -193,63 +231,55 @@ def dissolve_collinear_overlaps(
     p0_arr = np.asarray(str_p0, dtype=np.float64)
     p1_arr = np.asarray(str_p1, dtype=np.float64)
     l_arr = np.asarray(str_len, dtype=np.float64)
-    ang_arr = np.arctan2(u_arr[:, 1], u_arr[:, 0]) % np.pi
     mid_arr = 0.5 * (p0_arr + p1_arr)
-    rho_arr = -u_arr[:, 1] * mid_arr[:, 0] + u_arr[:, 0] * mid_arr[:, 1]
 
-    ang_step = np.radians(1.8)
-    rho_step = 0.5
-    buckets: dict[tuple[int, int], list[int]] = defaultdict(list)
-    n_abins = int(np.ceil(np.pi / ang_step))
-    for k in range(len(str_idxs)):
-        ab = int(np.floor(ang_arr[k] / ang_step)) % n_abins
-        rb = int(np.floor(rho_arr[k] / rho_step))
-        buckets[(ab, rb)].append(k)
-
+    # Two segments of length <= max_dash_len whose projections overlap (> 0.05 pt) within perp_tol
+    # must have midpoints within <= max_dash_len + perp_tol; cKDTree eliminates O(K^2) bucket scans
+    # while applying the exact (ang_bin, rho_bin) neighborhood filter for bit-for-bit parity.
+    pairs = cKDTree(mid_arr).query_pairs(r=max_dash_len + perp_tol, output_type="ndarray")
     adj_ov: list[list[int]] = [[] for _ in range(len(str_idxs))]
     has_ov = np.zeros(len(str_idxs), dtype=bool)
-    for (ab, rb), ks in buckets.items():
-        cand_js: list[int] = []
-        for da in (0, 1):
-            ab2 = (ab + da) % n_abins
-            for dr in (-1, 0, 1) if da == 1 else (0, 1):
-                nb_list = buckets.get((ab2, rb + dr))
-                if nb_list:
-                    cand_js.extend(nb_list)
-        if not cand_js:
-            continue
-        for i in ks:
-            ui = u_arr[i]
-            nxi, nyi = -ui[1], ui[0]
-            ti0 = float(p0_arr[i] @ ui)
-            ti1 = float(p1_arr[i] @ ui)
-            if ti0 > ti1:
-                ti0, ti1 = ti1, ti0
-            for j in cand_js:
-                if j <= i:
-                    continue
-                if abs(float(ui @ u_arr[j])) < cos_tol:
-                    continue
-                d0 = abs(nxi * (p0_arr[j, 0] - p0_arr[i, 0]) + nyi * (p0_arr[j, 1] - p0_arr[i, 1]))
-                if d0 > perp_tol:
-                    continue
-                d1 = abs(nxi * (p1_arr[j, 0] - p0_arr[i, 0]) + nyi * (p1_arr[j, 1] - p0_arr[i, 1]))
-                if d1 > perp_tol:
-                    continue
-                tj0 = float(p0_arr[j] @ ui)
-                tj1 = float(p1_arr[j] @ ui)
-                if tj0 > tj1:
-                    tj0, tj1 = tj1, tj0
-                if min(ti1, tj1) - max(ti0, tj0) <= 0.05:
-                    continue
-                # Both overlapping segments must be short dashes (<= max_dash_len) so a long solid
-                # duct wall touching a short branch collar is NEVER split at interior vertices.
-                if l_arr[i] > max_dash_len or l_arr[j] > max_dash_len:
-                    continue
-                adj_ov[i].append(j)
-                adj_ov[j].append(i)
-                has_ov[i] = True
-                has_ov[j] = True
+    if len(pairs):
+        ii = pairs[:, 0]
+        jj = pairs[:, 1]
+        ang_arr = np.arctan2(u_arr[:, 1], u_arr[:, 0]) % np.pi
+        rho_arr = -u_arr[:, 1] * mid_arr[:, 0] + u_arr[:, 0] * mid_arr[:, 1]
+        ang_step = np.radians(1.8)
+        rho_step = 0.5
+        n_abins = int(np.ceil(np.pi / ang_step))
+        ab_arr = np.floor(ang_arr / ang_step).astype(np.int64) % n_abins
+        rb_arr = np.floor(rho_arr / rho_step).astype(np.int64)
+        da = (ab_arr[jj] - ab_arr[ii]) % n_abins
+        dr = rb_arr[jj] - rb_arr[ii]
+        in_bucket = ((da == 0) & ((dr == 0) | (dr == 1))) | ((da == 1) & (dr >= -1) & (dr <= 1))
+        ii, jj = ii[in_bucket], jj[in_bucket]
+    if len(pairs) and len(ii):
+        dots = np.abs(u_arr[ii, 0] * u_arr[jj, 0] + u_arr[ii, 1] * u_arr[jj, 1])
+        ok = dots >= cos_tol
+        ii, jj = ii[ok], jj[ok]
+        if len(ii):
+            nxi = -u_arr[ii, 1]
+            nyi = u_arr[ii, 0]
+            d0 = np.abs(nxi * (p0_arr[jj, 0] - p0_arr[ii, 0]) + nyi * (p0_arr[jj, 1] - p0_arr[ii, 1]))
+            d1 = np.abs(nxi * (p1_arr[jj, 0] - p0_arr[ii, 0]) + nyi * (p1_arr[jj, 1] - p0_arr[ii, 1]))
+            ok = (d0 <= perp_tol) & (d1 <= perp_tol)
+            ii, jj = ii[ok], jj[ok]
+            if len(ii):
+                ti0 = p0_arr[ii, 0] * u_arr[ii, 0] + p0_arr[ii, 1] * u_arr[ii, 1]
+                ti1 = p1_arr[ii, 0] * u_arr[ii, 0] + p1_arr[ii, 1] * u_arr[ii, 1]
+                lo_i = np.minimum(ti0, ti1)
+                hi_i = np.maximum(ti0, ti1)
+                tj0 = p0_arr[jj, 0] * u_arr[ii, 0] + p0_arr[jj, 1] * u_arr[ii, 1]
+                tj1 = p1_arr[jj, 0] * u_arr[ii, 0] + p1_arr[jj, 1] * u_arr[ii, 1]
+                lo_j = np.minimum(tj0, tj1)
+                hi_j = np.maximum(tj0, tj1)
+                ok = (np.minimum(hi_i, hi_j) - np.maximum(lo_i, lo_j)) > 0.05
+                ii, jj = ii[ok], jj[ok]
+                for a, b in zip(ii.tolist(), jj.tolist()):
+                    adj_ov[a].append(b)
+                    adj_ov[b].append(a)
+                    has_ov[a] = True
+                    has_ov[b] = True
 
     if not has_ov.any():
         return chains
@@ -666,6 +696,7 @@ def _bridge_collinear_free_ends(
     max_gap: float = 6.0,
     max_gap_nf: float = 5.0,
     max_perp: float = 0.15,
+    _clines_cache: dict | None = None,
 ) -> list[tuple[np.ndarray, int, bool]]:
     """Bridge collinear ``deg == 1`` dash endpoints along the same straight wall BEFORE ``free_snap``
     can jump them sideways onto a nearby parallel line.
@@ -697,8 +728,12 @@ def _bridge_collinear_free_ends(
         if float(seg_line.length) <= 0.8:
             return False
         if ctree is None:
-            clines = np.asarray([LineString(c[0]) for c in chains], dtype=object)
+            clines = _build_clines(chains)
             ctree = shapely.STRtree(clines)
+            if _clines_cache is not None:
+                _clines_cache["clines"] = clines
+                _clines_cache["ctree"] = ctree
+                _clines_cache["n_base"] = len(chains)
         hits = ctree.query(seg_line, predicate="crosses")
         return any(int(h) not in excl_edges for h in hits)
 
@@ -940,8 +975,10 @@ def extract_t1_and_t2_cycles(
     nodes, inv, parent, root, node_edges, ntree, deg_r, root_edge_dir = _build_base(chains)
     all_roots_0 = [r for r in range(len(nodes)) if parent[r] == r and deg_r[r] >= 1]
     free_roots_0 = [r for r in all_roots_0 if deg_r[r] == 1]
+    _ccache: dict = {}
     bridges = _bridge_collinear_free_ends(
-        nodes, free_roots_0, all_roots_0, root_edge_dir, chains, max_gap=6.0, max_gap_nf=5.0, max_perp=0.15
+        nodes, free_roots_0, all_roots_0, root_edge_dir, chains, max_gap=6.0, max_gap_nf=5.0, max_perp=0.15,
+        _clines_cache=_ccache,
     )
     if bridges:
         chains = list(chains) + bridges
@@ -990,9 +1027,18 @@ def extract_t1_and_t2_cycles(
     )
 
     # Tier-2: terminating-endpoint T-junction splits (strictly non-passthrough!)
-    clines = np.asarray([LineString(c[0]) for c in chains], dtype=object)
+    if "clines" in _ccache:
+        n_b = int(_ccache["n_base"])
+        if n_b == E:
+            clines = _ccache["clines"]
+            ctree = _ccache["ctree"]
+        else:
+            clines = np.concatenate([_ccache["clines"], _build_clines(chains[n_b:])])
+            ctree = shapely.STRtree(clines)
+    else:
+        clines = _build_clines(chains)
+        ctree = shapely.STRtree(clines)
     clens = shapely.length(clines)
-    ctree = shapely.STRtree(clines)
 
     deg_r = np.zeros(n_nodes, dtype=np.int64)
     root_edge_dir = defaultdict(list)

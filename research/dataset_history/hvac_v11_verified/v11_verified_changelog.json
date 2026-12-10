@@ -1,0 +1,1035 @@
+{
+  "version": "hvac_v11_verified / e13_v10_verified",
+  "source": "e13_v9_verified / score_pack_v10_verified",
+  "total_pages": 201,
+  "modified_pages": 29,
+  "summary": {
+    "added_cad": 6,
+    "merged_split_ev_pairs": 34,
+    "deleted_noise": 10,
+    "relabeled": 1,
+    "extended_f4af_ducts": 18
+  },
+  "pages": [
+    {
+      "page": "doc000187_p0001_gt117",
+      "events": [
+        {
+          "action": "add_missing_cad",
+          "source_id": "CHAN_RE_141",
+          "shape_name": "Miệng gió",
+          "area": 7.64
+        },
+        {
+          "action": "add_missing_cad",
+          "source_id": "CHAN_RE_142",
+          "shape_name": "Miệng gió",
+          "area": 8.7
+        }
+      ],
+      "compile": {
+        "stem": "doc000187_p0001_gt117",
+        "wall_before": 410,
+        "wall_after": 410,
+        "unchanged": 410,
+        "renamed": 0,
+        "new_or_edited": 0,
+        "deleted_wall": 0,
+        "true_shapes_before": 1019,
+        "true_shapes_after": 1019,
+        "ocls_changed_shapes": 0
+      }
+    },
+    {
+      "page": "doc000201_p0001_gt127",
+      "events": [
+        {
+          "action": "add_missing_cad",
+          "source_id": "CHAN_RE_133",
+          "shape_name": "Duct",
+          "area": 120.64
+        },
+        {
+          "action": "add_missing_cad",
+          "source_id": "CHAN_RE_133",
+          "shape_name": "Eccentric Reducer",
+          "area": 264.38
+        }
+      ],
+      "compile": {
+        "stem": "doc000201_p0001_gt127",
+        "wall_before": 307,
+        "wall_after": 309,
+        "unchanged": 307,
+        "renamed": 0,
+        "new_or_edited": 2,
+        "deleted_wall": 0,
+        "true_shapes_before": 614,
+        "true_shapes_after": 615,
+        "ocls_changed_shapes": 1
+      }
+    },
+    {
+      "page": "vw_245a1322e536_p0003",
+      "events": [
+        {
+          "action": "merge_split_elbow_vuong",
+          "areas_before": [
+            141.8,
+            139.5
+          ],
+          "area_after": 281.3,
+          "rfu": 0.972
+        },
+        {
+          "action": "merge_split_elbow_vuong",
+          "areas_before": [
+            142.1,
+            142.1
+          ],
+          "area_after": 284.1,
+          "rfu": 0.972
+        }
+      ],
+      "compile": {
+        "stem": "vw_245a1322e536_p0003",
+        "wall_before": 138,
+        "wall_after": 136,
+        "unchanged": 134,
+        "renamed": 0,
+        "new_or_edited": 2,
+        "deleted_wall": 4,
+        "true_shapes_before": 263,
+        "true_shapes_after": 263,
+        "ocls_changed_shapes": 0
+      }
+    },
+    {
+      "page": "vw_2e1940c76803_p0002",
+      "events": [
+        {
+          "action": "merge_split_elbow_vuong",
+          "areas_before": [
+            396.6,
+            397.6
+          ],
+          "area_after": 794.2,
+          "rfu": 0.989
+        }
+      ],
+      "compile": {
+        "stem": "vw_2e1940c76803_p0002",
+        "wall_before": 258,
+        "wall_after": 257,
+        "unchanged": 256,
+        "renamed": 0,
+        "new_or_edited": 1,
+        "deleted_wall": 2,
+        "true_shapes_before": 377,
+        "true_shapes_after": 377,
+        "ocls_changed_shapes": 0
+      }
+    },
+    {
+      "page": "vw_2fa18a14966e_p0001",
+      "events": [
+        {
+          "action": "merge_split_elbow_vuong",
+          "areas_before": [
+            395.3,
+            398.7
+          ],
+          "area_after": 794.1,
+          "rfu": 0.99
+        }
+      ],
+      "compile": {
+        "stem": "vw_2fa18a14966e_p0001",
+        "wall_before": 378,
+        "wall_after": 377,
+        "unchanged": 376,
+        "renamed": 0,
+        "new_or_edited": 1,
+        "deleted_wall": 2,
+        "true_shapes_before": 604,
+        "true_shapes_after": 604,
+        "ocls_changed_shapes": 0
+      }
+    },
+    {
+      "page": "vw_301c05b4c792_p0003",
+      "events": [
+        {
+          "action": "merge_split_elbow_vuong",
+          "areas_before": [
+            396.9,
+            396.9
+          ],
+          "area_after": 793.7,
+          "rfu": 0.99
+        },
+        {
+          "action": "merge_split_elbow_vuong",
+          "areas_before": [
+            396.9,
+            396.9
+          ],
+          "area_after": 793.7,
+          "rfu": 0.99
+        }
+      ],
+      "compile": {
+        "stem": "vw_301c05b4c792_p0003",
+        "wall_before": 538,
+        "wall_after": 536,
+        "unchanged": 534,
+        "renamed": 0,
+        "new_or_edited": 2,
+        "deleted_wall": 4,
+        "true_shapes_before": 900,
+        "true_shapes_after": 900,
+        "ocls_changed_shapes": 0
+      }
+    },
+    {
+      "page": "vw_3b60283ed603_p0001",
+      "events": [
+        {
+          "action": "merge_split_elbow_vuong",
+          "areas_before": [
+            356.0,
+            360.4
+          ],
+          "area_after": 716.4,
+          "rfu": 0.989
+        },
+        {
+          "action": "merge_split_elbow_vuong",
+          "areas_before": [
+            400.3,
+            400.3
+          ],
+          "area_after": 800.5,
+          "rfu": 0.99
+        },
+        {
+          "action": "merge_split_elbow_vuong",
+          "areas_before": [
+            400.3,
+            395.7
+          ],
+          "area_after": 795.9,
+          "rfu": 0.99
+        },
+        {
+          "action": "merge_split_elbow_vuong",
+          "areas_before": [
+            724.4,
+            724.4
+          ],
+          "area_after": 1448.9,
+          "rfu": 0.995
+        },
+        {
+          "action": "merge_split_elbow_vuong",
+          "areas_before": [
+            720.8,
+            727.6
+          ],
+          "area_after": 1448.4,
+          "rfu": 0.995
+        }
+      ],
+      "compile": {
+        "stem": "vw_3b60283ed603_p0001",
+        "wall_before": 239,
+        "wall_after": 234,
+        "unchanged": 229,
+        "renamed": 0,
+        "new_or_edited": 5,
+        "deleted_wall": 10,
+        "true_shapes_before": 416,
+        "true_shapes_after": 416,
+        "ocls_changed_shapes": 0
+      }
+    },
+    {
+      "page": "vw_3b60283ed603_p0002",
+      "events": [
+        {
+          "action": "merge_split_elbow_vuong",
+          "areas_before": [
+            356.0,
+            360.4
+          ],
+          "area_after": 716.4,
+          "rfu": 0.989
+        },
+        {
+          "action": "merge_split_elbow_vuong",
+          "areas_before": [
+            787.1,
+            783.8
+          ],
+          "area_after": 1567.5,
+          "rfu": 0.995
+        },
+        {
+          "action": "merge_split_elbow_vuong",
+          "areas_before": [
+            400.3,
+            395.7
+          ],
+          "area_after": 795.9,
+          "rfu": 0.99
+        },
+        {
+          "action": "merge_split_elbow_vuong",
+          "areas_before": [
+            400.3,
+            400.3
+          ],
+          "area_after": 800.5,
+          "rfu": 0.99
+        },
+        {
+          "action": "merge_split_elbow_vuong",
+          "areas_before": [
+            730.8,
+            730.8
+          ],
+          "area_after": 1461.7,
+          "rfu": 0.994
+        },
+        {
+          "action": "merge_split_elbow_vuong",
+          "areas_before": [
+            724.4,
+            724.4
+          ],
+          "area_after": 1448.9,
+          "rfu": 0.995
+        }
+      ],
+      "compile": {
+        "stem": "vw_3b60283ed603_p0002",
+        "wall_before": 241,
+        "wall_after": 235,
+        "unchanged": 229,
+        "renamed": 0,
+        "new_or_edited": 6,
+        "deleted_wall": 12,
+        "true_shapes_before": 420,
+        "true_shapes_after": 420,
+        "ocls_changed_shapes": 0
+      }
+    },
+    {
+      "page": "vw_3b60283ed603_p0003",
+      "events": [
+        {
+          "action": "merge_split_elbow_vuong",
+          "areas_before": [
+            400.3,
+            400.3
+          ],
+          "area_after": 800.5,
+          "rfu": 0.99
+        },
+        {
+          "action": "merge_split_elbow_vuong",
+          "areas_before": [
+            720.8,
+            727.6
+          ],
+          "area_after": 1448.4,
+          "rfu": 0.995
+        },
+        {
+          "action": "merge_split_elbow_vuong",
+          "areas_before": [
+            724.4,
+            730.8
+          ],
+          "area_after": 1455.3,
+          "rfu": 0.995
+        }
+      ],
+      "compile": {
+        "stem": "vw_3b60283ed603_p0003",
+        "wall_before": 164,
+        "wall_after": 161,
+        "unchanged": 158,
+        "renamed": 0,
+        "new_or_edited": 3,
+        "deleted_wall": 6,
+        "true_shapes_before": 342,
+        "true_shapes_after": 342,
+        "ocls_changed_shapes": 0
+      }
+    },
+    {
+      "page": "vw_3b60283ed603_p0004",
+      "events": [
+        {
+          "action": "merge_split_elbow_vuong",
+          "areas_before": [
+            400.3,
+            400.3
+          ],
+          "area_after": 800.5,
+          "rfu": 0.99
+        },
+        {
+          "action": "merge_split_elbow_vuong",
+          "areas_before": [
+            730.8,
+            730.8
+          ],
+          "area_after": 1461.7,
+          "rfu": 0.994
+        },
+        {
+          "action": "merge_split_elbow_vuong",
+          "areas_before": [
+            724.4,
+            724.4
+          ],
+          "area_after": 1448.9,
+          "rfu": 0.995
+        }
+      ],
+      "compile": {
+        "stem": "vw_3b60283ed603_p0004",
+        "wall_before": 239,
+        "wall_after": 236,
+        "unchanged": 233,
+        "renamed": 0,
+        "new_or_edited": 3,
+        "deleted_wall": 6,
+        "true_shapes_before": 421,
+        "true_shapes_after": 421,
+        "ocls_changed_shapes": 0
+      }
+    },
+    {
+      "page": "vw_4b5e45b25899_p0004",
+      "events": [
+        {
+          "action": "delete_noise",
+          "source_id": "DUCT_055",
+          "old_idx": 182,
+          "shape_name": "Duct",
+          "area": 157.46
+        }
+      ],
+      "compile": {
+        "stem": "vw_4b5e45b25899_p0004",
+        "wall_before": 459,
+        "wall_after": 458,
+        "unchanged": 458,
+        "renamed": 0,
+        "new_or_edited": 0,
+        "deleted_wall": 1,
+        "true_shapes_before": 858,
+        "true_shapes_after": 857,
+        "ocls_changed_shapes": 1
+      }
+    },
+    {
+      "page": "vw_4cb13f59873d_p0001",
+      "events": [
+        {
+          "action": "delete_noise",
+          "source_id": "ELBOW_067",
+          "old_idx": 622,
+          "shape_name": "Elbow",
+          "area": 1.22
+        }
+      ],
+      "compile": {
+        "stem": "vw_4cb13f59873d_p0001",
+        "wall_before": 737,
+        "wall_after": 736,
+        "unchanged": 736,
+        "renamed": 0,
+        "new_or_edited": 0,
+        "deleted_wall": 1,
+        "true_shapes_before": 1112,
+        "true_shapes_after": 1111,
+        "ocls_changed_shapes": 1
+      }
+    },
+    {
+      "page": "vw_4cb13f59873d_p0003",
+      "events": [
+        {
+          "action": "merge_split_elbow_vuong",
+          "areas_before": [
+            166.6,
+            188.0
+          ],
+          "area_after": 354.5,
+          "rfu": 0.99
+        }
+      ],
+      "compile": {
+        "stem": "vw_4cb13f59873d_p0003",
+        "wall_before": 617,
+        "wall_after": 616,
+        "unchanged": 615,
+        "renamed": 0,
+        "new_or_edited": 1,
+        "deleted_wall": 2,
+        "true_shapes_before": 1017,
+        "true_shapes_after": 1018,
+        "ocls_changed_shapes": 1
+      }
+    },
+    {
+      "page": "vw_6f3f707eff13_p0001",
+      "events": [
+        {
+          "action": "delete_noise",
+          "source_id": "DUCT_054",
+          "old_idx": 802,
+          "shape_name": "Duct",
+          "area": 300.32
+        }
+      ],
+      "compile": {
+        "stem": "vw_6f3f707eff13_p0001",
+        "wall_before": 950,
+        "wall_after": 949,
+        "unchanged": 949,
+        "renamed": 0,
+        "new_or_edited": 0,
+        "deleted_wall": 1,
+        "true_shapes_before": 1879,
+        "true_shapes_after": 1878,
+        "ocls_changed_shapes": 1
+      }
+    },
+    {
+      "page": "vw_859f5604571b_p0003",
+      "events": [
+        {
+          "action": "merge_split_elbow_vuong",
+          "areas_before": [
+            357.7,
+            358.2
+          ],
+          "area_after": 715.8,
+          "rfu": 0.989
+        }
+      ],
+      "compile": {
+        "stem": "vw_859f5604571b_p0003",
+        "wall_before": 96,
+        "wall_after": 95,
+        "unchanged": 94,
+        "renamed": 0,
+        "new_or_edited": 1,
+        "deleted_wall": 2,
+        "true_shapes_before": 172,
+        "true_shapes_after": 172,
+        "ocls_changed_shapes": 0
+      }
+    },
+    {
+      "page": "vw_859f5604571b_p0004",
+      "events": [
+        {
+          "action": "merge_split_elbow_vuong",
+          "areas_before": [
+            676.7,
+            676.7
+          ],
+          "area_after": 1353.3,
+          "rfu": 0.994
+        },
+        {
+          "action": "merge_split_elbow_vuong",
+          "areas_before": [
+            670.5,
+            670.5
+          ],
+          "area_after": 1341.1,
+          "rfu": 0.995
+        },
+        {
+          "action": "merge_split_elbow_vuong",
+          "areas_before": [
+            676.7,
+            676.7
+          ],
+          "area_after": 1353.3,
+          "rfu": 0.994
+        }
+      ],
+      "compile": {
+        "stem": "vw_859f5604571b_p0004",
+        "wall_before": 180,
+        "wall_after": 177,
+        "unchanged": 174,
+        "renamed": 0,
+        "new_or_edited": 3,
+        "deleted_wall": 6,
+        "true_shapes_before": 425,
+        "true_shapes_after": 425,
+        "ocls_changed_shapes": 0
+      }
+    },
+    {
+      "page": "vw_8b9da4f16d4b_p0004",
+      "events": [
+        {
+          "action": "delete_noise",
+          "source_id": "DUCT_052",
+          "old_idx": 886,
+          "shape_name": "Duct",
+          "area": 124.68
+        }
+      ],
+      "compile": {
+        "stem": "vw_8b9da4f16d4b_p0004",
+        "wall_before": 887,
+        "wall_after": 886,
+        "unchanged": 886,
+        "renamed": 0,
+        "new_or_edited": 0,
+        "deleted_wall": 1,
+        "true_shapes_before": 1701,
+        "true_shapes_after": 1701,
+        "ocls_changed_shapes": 0
+      }
+    },
+    {
+      "page": "vw_b478c1c92ee4_p0001",
+      "events": [
+        {
+          "action": "delete_noise",
+          "source_id": "DUCT_051",
+          "old_idx": 3,
+          "shape_name": "Duct",
+          "area": 3.67
+        }
+      ],
+      "compile": {
+        "stem": "vw_b478c1c92ee4_p0001",
+        "wall_before": 1137,
+        "wall_after": 1136,
+        "unchanged": 1136,
+        "renamed": 0,
+        "new_or_edited": 0,
+        "deleted_wall": 1,
+        "true_shapes_before": 1638,
+        "true_shapes_after": 1637,
+        "ocls_changed_shapes": 1
+      }
+    },
+    {
+      "page": "vw_b896e6fe5f8c_p0002",
+      "events": [
+        {
+          "action": "delete_noise",
+          "source_id": "DUCT_053",
+          "old_idx": 61,
+          "shape_name": "Duct",
+          "area": 4.02
+        }
+      ],
+      "compile": {
+        "stem": "vw_b896e6fe5f8c_p0002",
+        "wall_before": 809,
+        "wall_after": 808,
+        "unchanged": 808,
+        "renamed": 0,
+        "new_or_edited": 0,
+        "deleted_wall": 1,
+        "true_shapes_before": 1346,
+        "true_shapes_after": 1344,
+        "ocls_changed_shapes": 2
+      }
+    },
+    {
+      "page": "vw_be293cae71c9_p0001",
+      "events": [
+        {
+          "action": "delete_noise",
+          "source_id": "REDUCER_104",
+          "old_idx": 415,
+          "shape_name": "Concentric Reducer",
+          "area": 2.53
+        }
+      ],
+      "compile": {
+        "stem": "vw_be293cae71c9_p0001",
+        "wall_before": 462,
+        "wall_after": 461,
+        "unchanged": 461,
+        "renamed": 0,
+        "new_or_edited": 0,
+        "deleted_wall": 1,
+        "true_shapes_before": 736,
+        "true_shapes_after": 731,
+        "ocls_changed_shapes": 5
+      }
+    },
+    {
+      "page": "vw_c7d5090b6b60_p0002",
+      "events": [
+        {
+          "action": "merge_split_elbow_vuong",
+          "areas_before": [
+            398.4,
+            398.7
+          ],
+          "area_after": 797.1,
+          "rfu": 0.99
+        },
+        {
+          "action": "merge_split_elbow_vuong",
+          "areas_before": [
+            672.4,
+            676.8
+          ],
+          "area_after": 1349.2,
+          "rfu": 0.994
+        }
+      ],
+      "compile": {
+        "stem": "vw_c7d5090b6b60_p0002",
+        "wall_before": 318,
+        "wall_after": 316,
+        "unchanged": 314,
+        "renamed": 0,
+        "new_or_edited": 2,
+        "deleted_wall": 4,
+        "true_shapes_before": 527,
+        "true_shapes_after": 527,
+        "ocls_changed_shapes": 0
+      }
+    },
+    {
+      "page": "vw_c7d5090b6b60_p0003",
+      "events": [
+        {
+          "action": "merge_split_elbow_vuong",
+          "areas_before": [
+            398.7,
+            398.4
+          ],
+          "area_after": 797.1,
+          "rfu": 0.99
+        }
+      ],
+      "compile": {
+        "stem": "vw_c7d5090b6b60_p0003",
+        "wall_before": 345,
+        "wall_after": 344,
+        "unchanged": 343,
+        "renamed": 0,
+        "new_or_edited": 1,
+        "deleted_wall": 2,
+        "true_shapes_before": 677,
+        "true_shapes_after": 677,
+        "ocls_changed_shapes": 0
+      }
+    },
+    {
+      "page": "vw_c94d81468c35_p0002",
+      "events": [
+        {
+          "action": "relabel",
+          "source_id": "REDUCER_105",
+          "old_cls": "Concentric Reducer",
+          "new_cls": "Concentric Reducer vuông tròn",
+          "area": 1.79
+        }
+      ],
+      "compile": {
+        "stem": "vw_c94d81468c35_p0002",
+        "wall_before": 268,
+        "wall_after": 268,
+        "unchanged": 268,
+        "renamed": 1,
+        "new_or_edited": 0,
+        "deleted_wall": 0,
+        "true_shapes_before": 549,
+        "true_shapes_after": 549,
+        "ocls_changed_shapes": 1
+      }
+    },
+    {
+      "page": "vw_d71a65facbdc_p0001",
+      "events": [
+        {
+          "action": "merge_split_elbow_vuong",
+          "areas_before": [
+            428.2,
+            428.2
+          ],
+          "area_after": 856.4,
+          "rfu": 0.999
+        }
+      ],
+      "compile": {
+        "stem": "vw_d71a65facbdc_p0001",
+        "wall_before": 648,
+        "wall_after": 647,
+        "unchanged": 646,
+        "renamed": 0,
+        "new_or_edited": 1,
+        "deleted_wall": 2,
+        "true_shapes_before": 1812,
+        "true_shapes_after": 1812,
+        "ocls_changed_shapes": 0
+      }
+    },
+    {
+      "page": "vw_e241de8b8f63_p0001",
+      "events": [
+        {
+          "action": "add_missing_cad",
+          "source_id": "REDUCER_082",
+          "shape_name": "Concentric Reducer vuông tròn",
+          "area": 38.25
+        }
+      ],
+      "compile": {
+        "stem": "vw_e241de8b8f63_p0001",
+        "wall_before": 188,
+        "wall_after": 189,
+        "unchanged": 188,
+        "renamed": 0,
+        "new_or_edited": 1,
+        "deleted_wall": 0,
+        "true_shapes_before": 262,
+        "true_shapes_after": 263,
+        "ocls_changed_shapes": 1
+      }
+    },
+    {
+      "page": "vw_e241de8b8f63_p0002",
+      "events": [
+        {
+          "action": "add_missing_cad",
+          "source_id": "REDUCER_083",
+          "shape_name": "Concentric Reducer vuông tròn",
+          "area": 38.89
+        }
+      ],
+      "compile": {
+        "stem": "vw_e241de8b8f63_p0002",
+        "wall_before": 110,
+        "wall_after": 111,
+        "unchanged": 110,
+        "renamed": 0,
+        "new_or_edited": 1,
+        "deleted_wall": 0,
+        "true_shapes_before": 155,
+        "true_shapes_after": 156,
+        "ocls_changed_shapes": 1
+      }
+    },
+    {
+      "page": "vw_e3fe1f60a5ca_p0002",
+      "events": [
+        {
+          "action": "merge_split_elbow_vuong",
+          "areas_before": [
+            418.2,
+            418.4
+          ],
+          "area_after": 836.6,
+          "rfu": 0.996
+        }
+      ],
+      "compile": {
+        "stem": "vw_e3fe1f60a5ca_p0002",
+        "wall_before": 432,
+        "wall_after": 431,
+        "unchanged": 430,
+        "renamed": 0,
+        "new_or_edited": 1,
+        "deleted_wall": 2,
+        "true_shapes_before": 758,
+        "true_shapes_after": 758,
+        "ocls_changed_shapes": 0
+      }
+    },
+    {
+      "page": "vw_ecc8f8a7bda3_p0002",
+      "events": [
+        {
+          "action": "delete_noise",
+          "source_id": "ELBOW_064",
+          "old_idx": 47,
+          "shape_name": "Elbow",
+          "area": 15.93
+        },
+        {
+          "action": "delete_noise",
+          "source_id": "ELBOW_065",
+          "old_idx": 48,
+          "shape_name": "Elbow",
+          "area": 15.93
+        },
+        {
+          "action": "delete_noise",
+          "source_id": "ELBOW_066",
+          "old_idx": 49,
+          "shape_name": "Elbow",
+          "area": 15.93
+        }
+      ],
+      "compile": {
+        "stem": "vw_ecc8f8a7bda3_p0002",
+        "wall_before": 232,
+        "wall_after": 229,
+        "unchanged": 229,
+        "renamed": 0,
+        "new_or_edited": 0,
+        "deleted_wall": 3,
+        "true_shapes_before": 411,
+        "true_shapes_after": 408,
+        "ocls_changed_shapes": 3
+      }
+    },
+    {
+      "page": "vw_f4afa52daee9_p0004",
+      "events": [
+        {
+          "action": "merge_split_elbow_vuong",
+          "areas_before": [
+            721.9,
+            721.9
+          ],
+          "area_after": 1443.8,
+          "rfu": 0.998
+        },
+        {
+          "action": "extend_duct_to_chanre",
+          "obj_idx": 245,
+          "area_before": 69.4,
+          "area_after": 76.4
+        },
+        {
+          "action": "extend_duct_to_chanre",
+          "obj_idx": 250,
+          "area_before": 49.2,
+          "area_after": 55.3
+        },
+        {
+          "action": "extend_duct_to_chanre",
+          "obj_idx": 252,
+          "area_before": 49.2,
+          "area_after": 55.3
+        },
+        {
+          "action": "extend_duct_to_chanre",
+          "obj_idx": 254,
+          "area_before": 38.9,
+          "area_after": 45.8
+        },
+        {
+          "action": "extend_duct_to_chanre",
+          "obj_idx": 255,
+          "area_before": 38.9,
+          "area_after": 45.8
+        },
+        {
+          "action": "extend_duct_to_chanre",
+          "obj_idx": 256,
+          "area_before": 25.8,
+          "area_after": 31.6
+        },
+        {
+          "action": "extend_duct_to_chanre",
+          "obj_idx": 258,
+          "area_before": 29.4,
+          "area_after": 36.3
+        },
+        {
+          "action": "extend_duct_to_chanre",
+          "obj_idx": 264,
+          "area_before": 138.8,
+          "area_after": 145.8
+        },
+        {
+          "action": "extend_duct_to_chanre",
+          "obj_idx": 306,
+          "area_before": 72.9,
+          "area_after": 79.9
+        },
+        {
+          "action": "extend_duct_to_chanre",
+          "obj_idx": 308,
+          "area_before": 65.7,
+          "area_after": 71.7
+        },
+        {
+          "action": "extend_duct_to_chanre",
+          "obj_idx": 309,
+          "area_before": 65.7,
+          "area_after": 71.7
+        },
+        {
+          "action": "extend_duct_to_chanre",
+          "obj_idx": 331,
+          "area_before": 71.7,
+          "area_after": 78.6
+        },
+        {
+          "action": "extend_duct_to_chanre",
+          "obj_idx": 335,
+          "area_before": 72.9,
+          "area_after": 79.9
+        },
+        {
+          "action": "extend_duct_to_chanre",
+          "obj_idx": 336,
+          "area_before": 72.9,
+          "area_after": 79.9
+        },
+        {
+          "action": "extend_duct_to_chanre",
+          "obj_idx": 337,
+          "area_before": 65.7,
+          "area_after": 71.7
+        },
+        {
+          "action": "extend_duct_to_chanre",
+          "obj_idx": 338,
+          "area_before": 65.7,
+          "area_after": 71.7
+        },
+        {
+          "action": "extend_duct_to_chanre",
+          "obj_idx": 340,
+          "area_before": 65.7,
+          "area_after": 71.7
+        },
+        {
+          "action": "extend_duct_to_chanre",
+          "obj_idx": 398,
+          "area_before": 1105.6,
+          "area_after": 1118.8
+        }
+      ],
+      "compile": {
+        "stem": "vw_f4afa52daee9_p0004",
+        "wall_before": 439,
+        "wall_after": 438,
+        "unchanged": 419,
+        "renamed": 0,
+        "new_or_edited": 19,
+        "deleted_wall": 20,
+        "true_shapes_before": 949,
+        "true_shapes_after": 949,
+        "ocls_changed_shapes": 0
+      }
+    }
+  ]
+}
