@@ -2339,8 +2339,15 @@ def dashize_window(
     *,
     max_added: int = 3600,
     max_dashes_per_shape: int = 160,
+    line: bool = False,
 ) -> dict:
     """OpenStroke59-Poly (F309 / H197): explode a subset of straight strokes into CAD dashed / micro-dashed shape chains.
+
+    ``line=True`` (1D pipe networks: FIRE / PLUMBING, F317): CAD pipe linetypes instead of duct walls. Long dashes
+    (50 %: ``18-45 pt``, gap ``0.3-1.0x`` up to ``36 pt``, e.g. a main drawn ``35 pt`` on / ``32 pt`` off), medium dashes
+    (30 %: ``4-18 pt``) and dense short dashes (20 %: ``1.5-5 pt``); no micro-dashes. Mode 1 explodes 30-85 % of the
+    strokes of one pipe class (or of all classes) plus matched background strokes; with long gaps, 40 % of runs also get a
+    short grey filler dash (label ``other``) in each gap, the dash-dot linetype seen on real drawings.
 
     Directly addresses the F309 finding where real CAD PDFs explode duct walls into either standard dashes
     (``2-8 pt``) or ultra-short ``0.30-0.40 pt`` micro-dashes (``gap = 0.18 pt``, ``width = 1.14 pt``) while keeping
@@ -2403,8 +2410,19 @@ def dashize_window(
     ep_b = P[:, -1] + u_vec * half_step[:, None]
 
     # Sample dash regime: 45% standard CAD dash, 55% micro-dash (0.28-1.35 pt like LTSCALE-small PDFs)
-    is_micro = bool(rng.random() < 0.55)
-    if is_micro:
+    is_micro = (not line) and bool(rng.random() < 0.55)
+    if line:
+        u_reg = float(rng.random())
+        if u_reg < 0.50:
+            dash_len = float(np.exp(rng.uniform(np.log(18.0), np.log(45.0))))
+            gap_len = float(min(36.0, dash_len * rng.uniform(0.30, 1.00)))
+        elif u_reg < 0.80:
+            dash_len = float(np.exp(rng.uniform(np.log(4.0), np.log(18.0))))
+            gap_len = float(dash_len * rng.uniform(0.30, 0.90))
+        else:
+            dash_len = float(np.exp(rng.uniform(np.log(1.5), np.log(5.0))))
+            gap_len = float(dash_len * rng.uniform(0.30, 0.80))
+    elif is_micro:
         dash_len = float(np.exp(rng.uniform(np.log(0.28), np.log(1.35))))
         gap_len = float(dash_len * rng.uniform(0.35, 0.75))
     else:
@@ -2424,7 +2442,14 @@ def dashize_window(
         fg_loc = np.flatnonzero(lab[cand_idx] > 0)
         ocls_w = w.get("ocls")
         oinst_w = w.get("oinst")
-        if ocls_w is not None and oinst_w is not None:
+        if line:
+            # 1D pipes: one class at a time (main drawn dashed, branch solid, or the reverse), or every pipe class
+            fg_cls = np.unique(lab[cand_idx[fg_loc]])
+            if len(fg_cls) > 1 and rng.random() < 0.70:
+                fg_loc = fg_loc[lab[cand_idx[fg_loc]] == fg_cls[int(rng.integers(len(fg_cls)))]]
+            k_fg = max(1, int(round(len(fg_loc) * float(rng.uniform(0.30, 0.85)))))
+            fg_pick = rng.choice(fg_loc, size=min(k_fg, len(fg_loc)), replace=False)
+        elif ocls_w is not None and oinst_w is not None:
             # Prefer exploding Duct instances (ocls == 1) while leaving Elbows/Reducers solid!
             duct_loc = fg_loc[(ocls_w[cand_idx[fg_loc]] == 1) & (oinst_w[cand_idx[fg_loc]] >= 0)]
             if len(duct_loc) >= 2:
@@ -2526,6 +2551,38 @@ def dashize_window(
     cnt_arr = np.asarray(counts, dtype=np.int64)
     src_for_new = np.repeat(rep_idx, cnt_arr)  # (tot_new,) original row index for each dash child
     all_segs = np.concatenate(seg_chunks, axis=0)  # (tot_new, 4) float64
+    tot_dash = tot_new
+    # 1D dash-dot linetype: a short grey filler dash (label other) in the middle of each long gap, appended after every
+    # dash child so the chain indices / edge remap below stay those of the dashes
+    n_fill = 0
+    if line and gap_len >= 6.0 and rng.random() < 0.40 and tot_new < max_added:
+        f_len = float(min(0.45 * gap_len, rng.uniform(2.0, 6.0)))
+        fill_segs, fill_src = [], []
+        for segs_i, ri in zip(seg_chunks, rep_idx):
+            if len(segs_i) < 2:
+                continue
+            e0 = segs_i[:-1, 2:4]
+            s1 = segs_i[1:, 0:2]
+            dvf = s1 - e0
+            gl = np.hypot(dvf[:, 0], dvf[:, 1])
+            ok = gl > 1.0
+            if not ok.any():
+                continue
+            uf = dvf[ok] / gl[ok, None]
+            mid = 0.5 * (e0[ok] + s1[ok])
+            fs = np.concatenate([mid - uf * (0.5 * f_len), mid + uf * (0.5 * f_len)], axis=1)
+            room = max_added - tot_new - sum(len(a) for a in fill_segs)
+            if room <= 0:
+                break
+            fs = fs[:room]
+            fill_segs.append(fs)
+            fill_src.append(np.full(len(fs), ri, dtype=np.int64))
+        if fill_segs:
+            fsa = np.concatenate(fill_segs, axis=0)
+            n_fill = len(fsa)
+            all_segs = np.concatenate([all_segs, fsa], axis=0)
+            src_for_new = np.concatenate([src_for_new, np.concatenate(fill_src)])
+            tot_new += n_fill
 
     # Vectorized exact geometry + 16-pt samples + 47D feature update for all tot_new single-segment dashes (< 1 ms)
     p0 = all_segs[:, :2]
@@ -2573,8 +2630,14 @@ def dashize_window(
         new_x[:, LOG_WIDTH] = np.maximum(new_x[:, LOG_WIDTH], w_floor)
         kept_x[boost_kept, LOG_WIDTH] = np.maximum(kept_x[boost_kept, LOG_WIDTH], w_floor)
     # Monotonic tiny seqno_rank progression along each exploded chain (realistic CAD draw-order)
-    child_off = np.concatenate([np.arange(c, dtype=np.float64) for c in counts])
+    child_off = np.concatenate([np.arange(c, dtype=np.float64) for c in counts] + [np.zeros(n_fill)])
     new_x[:, _I["seqno_rank"]] = np.clip(new_x[:, _I["seqno_rank"]].astype(np.float64) + child_off * 1e-5, 0.0, 1.0).astype(x.dtype)
+    if n_fill:
+        # filler dashes: their own thin grey pen (another entity on the drawing, not the pipe)
+        fr = slice(tot_dash, tot_new)
+        g = np.float32(rng.uniform(0.35, 0.65))
+        new_x[tot_dash:tot_new, STROKE] = g
+        new_x[fr, LOG_WIDTH] = np.float32(np.log1p(10.0 * float(rng.uniform(0.0, 0.3))))
 
     # Assemble updated window (drop replaced solid parents, append exploded dash children)
     base_pos = int(w["pos"].max()) + 1 if n_orig else 0
@@ -2589,6 +2652,15 @@ def dashize_window(
     for rk in ("label", "layer", "ylayer", "lw", "mode", "style", "ocls", "octr", "oinst", "pair_teacher"):
         if rk in w:
             out[rk] = np.concatenate([w[rk][keep_orig], w[rk][src_for_new]], axis=0)
+    if n_fill:
+        tail = slice(len(out["label"]) - n_fill, None)
+        out["label"] = out["label"].copy()
+        out["label"][tail] = 0
+        for rk, val in (("ocls", 0), ("oinst", -1), ("octr", np.nan), ("pair_teacher", 0)):
+            if rk in out:
+                arr = out[rk].copy()
+                arr[tail] = val
+                out[rk] = arr
 
     # Recompute exact cKDTree neighbourhood features for the new dash tokens (< 2 ms)
     new_layer = out["layer"][len(out["layer"]) - tot_new :]
@@ -2771,7 +2843,7 @@ def augment(w: dict, aug: Augment, rng: np.random.Generator) -> dict:
         w = ribbonize_window(w, rng)
         x, xy, pts = w["x"], w["xy"], w["pts"]
     if getattr(aug, "dash_aug", 0.0) > 0 and rng.random() < aug.dash_aug:   # F309: before restyle so duct+elbow share restyled pens
-        w = dashize_window(w, rng)
+        w = dashize_window(w, rng, line=aug.restyle_mode in ("line", "fire"))
         x, xy, pts = w["x"], w["xy"], w["pts"]
     if rng.random() < aug.color:
         perm = rng.permutation(3)

@@ -1014,6 +1014,9 @@ def adapt_dataset_heads(args, manifest: dict, pages: dict, say) -> None:
             # Synthetic 2D box/arrow negatives help multi-class 1D path runs separate symbols from branches,
             # while binary 1D path runs keep pure CAD negatives so filled-polyline ribbons stay unbiased.
             "neg_boxes": 0.30 if args.stroke_classes > 1 else 0.0,
+            # F317: pipes drawn as CAD linetypes (long 18-45 pt dashes with 10-36 pt gaps, dense short dashes, dash-dot
+            # with grey fillers) on any class; balanced with dashed background so "dashed" never means "pipe"
+            "dash_aug": 0.35,
         }
         if not ((getattr(args, "protocol", None) or {}).get("sampling")):
             line_defaults["pdf_balance"] = True

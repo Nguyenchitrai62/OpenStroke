@@ -1,0 +1,162 @@
+{
+ "base": "fire_3cls_v6",
+ "rule": "TCB-Q9 v7: black stroked 2.5-3.0 pt (dashed / dense-dash / solid) -> 1 main; black 0.84 pt straight open polylines >= 15 pt connected to main (or >= 100 pt runs with >= 3 sprinkler heads) -> 2 branch",
+ "mirror_fix": {
+  "lan_tcb_q9_ce21fed8_p065": {
+   "shapes": [
+    61948
+   ],
+   "length_pt": 8916.2
+  },
+  "lan_tcb_q9_ce21fed8_p068": {
+   "shapes": [
+    106108
+   ],
+   "length_pt": 7222.7
+  }
+ },
+ "new_pages": {
+  "lan_tcb_q9_ce21fed8_p011": {
+   "n_shapes": 45039,
+   "main_length_pt": 5890.2,
+   "branch_length_pt": 32882.3,
+   "other_length_pt": 593583.8,
+   "n_main": 170,
+   "n_branch": 172,
+   "main_style": "long_dash_main",
+   "test_overlap": 0.0178,
+   "val_overlap": 0.0019
+  },
+  "lan_tcb_q9_ce21fed8_p014": {
+   "n_shapes": 29549,
+   "main_length_pt": 5715.4,
+   "branch_length_pt": 22386.1,
+   "other_length_pt": 514888.2,
+   "n_main": 165,
+   "n_branch": 162,
+   "main_style": "long_dash_main",
+   "test_overlap": 0.0196,
+   "val_overlap": 0.0015
+  },
+  "lan_tcb_q9_ce21fed8_p015": {
+   "n_shapes": 30847,
+   "main_length_pt": 4214.7,
+   "branch_length_pt": 20716.2,
+   "other_length_pt": 440837.1,
+   "n_main": 121,
+   "n_branch": 81,
+   "main_style": "long_dash_main",
+   "test_overlap": 0.0203,
+   "val_overlap": 0.0016
+  },
+  "lan_tcb_q9_ce21fed8_p016": {
+   "n_shapes": 27589,
+   "main_length_pt": 4408.3,
+   "branch_length_pt": 23386.5,
+   "other_length_pt": 482157.1,
+   "n_main": 125,
+   "n_branch": 111,
+   "main_style": "long_dash_main",
+   "test_overlap": 0.0208,
+   "val_overlap": 0.0015
+  },
+  "lan_tcb_q9_ce21fed8_p017": {
+   "n_shapes": 41339,
+   "main_length_pt": 4399.9,
+   "branch_length_pt": 26453.3,
+   "other_length_pt": 523295.1,
+   "n_main": 129,
+   "n_branch": 101,
+   "main_style": "long_dash_main",
+   "test_overlap": 0.0175,
+   "val_overlap": 0.0017
+  },
+  "lan_tcb_q9_ce21fed8_p020": {
+   "n_shapes": 126577,
+   "main_length_pt": 5158.4,
+   "branch_length_pt": 31532.0,
+   "other_length_pt": 565141.9,
+   "n_main": 370,
+   "n_branch": 128,
+   "main_style": "short_dash_main",
+   "test_overlap": 0.0013,
+   "val_overlap": 0.0043
+  },
+  "lan_tcb_q9_ce21fed8_p021": {
+   "n_shapes": 146179,
+   "main_length_pt": 9508.8,
+   "branch_length_pt": 28628.5,
+   "other_length_pt": 567453.4,
+   "n_main": 32,
+   "n_branch": 122,
+   "main_style": "solid_stroked_main",
+   "test_overlap": 0.0012,
+   "val_overlap": 0.0007
+  },
+  "lan_tcb_q9_ce21fed8_p022": {
+   "n_shapes": 94478,
+   "main_length_pt": 8498.8,
+   "branch_length_pt": 32739.7,
+   "other_length_pt": 534426.5,
+   "n_main": 34,
+   "n_branch": 142,
+   "main_style": "solid_stroked_main",
+   "test_overlap": 0.002,
+   "val_overlap": 0.0012
+  },
+  "lan_tcb_q9_ce21fed8_p023": {
+   "n_shapes": 190617,
+   "main_length_pt": 9247.7,
+   "branch_length_pt": 25955.1,
+   "other_length_pt": 583813.3,
+   "n_main": 29,
+   "n_branch": 110,
+   "main_style": "solid_stroked_main",
+   "test_overlap": 0.0015,
+   "val_overlap": 0.0005
+  },
+  "lan_tcb_q9_ce21fed8_p024": {
+   "n_shapes": 69152,
+   "main_length_pt": 6622.3,
+   "branch_length_pt": 30709.8,
+   "other_length_pt": 482333.8,
+   "n_main": 22,
+   "n_branch": 128,
+   "main_style": "solid_stroked_main",
+   "test_overlap": 0.001,
+   "val_overlap": 0.0031
+  },
+  "lan_tcb_q9_ce21fed8_p025": {
+   "n_shapes": 257786,
+   "main_length_pt": 8130.2,
+   "branch_length_pt": 24547.1,
+   "other_length_pt": 617906.6,
+   "n_main": 28,
+   "n_branch": 127,
+   "main_style": "solid_stroked_main",
+   "test_overlap": 0.0013,
+   "val_overlap": 0.0012
+  },
+  "lan_tcb_q9_ce21fed8_p026": {
+   "n_shapes": 112770,
+   "main_length_pt": 7064.8,
+   "branch_length_pt": 32755.8,
+   "other_length_pt": 545583.0,
+   "n_main": 29,
+   "n_branch": 143,
+   "main_style": "solid_stroked_main",
+   "test_overlap": 0.001,
+   "val_overlap": 0.0029
+  }
+ },
+ "verify": {
+  "label_fcls_mismatch": 0,
+  "val_identical": true,
+  "n_pages": 165,
+  "n_train": 152
+ },
+ "zip": {
+  "path": "datasets\\openstroke_fire3_v7_data.zip",
+  "bytes": 401581193
+ }
+}
