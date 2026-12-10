@@ -132,3 +132,43 @@ def test_line_dataset_defaults_dash_aug():
 
     assert run(set()) == 0.35
     assert run({"dash_aug"}) == 0.0
+
+
+def test_line_dash_edge_bits_match_graph_thresholds():
+    """Physical gap(2) and contact(16) bits on internal synthetic dash-chain edges must obey real graph.py tolerances."""
+    from openstroke.graph import CONTACT_TOL, GAP_LONG
+
+    pg = _fire_page()
+    checked_wide = checked_mid = False
+    for seed in range(60):
+        w = window(pg, 0, len(pg))
+        pos0 = set(w["pos"].tolist())
+        w2 = dashize_window(w, np.random.default_rng(2000 + seed), max_added=1500, max_dashes_per_shape=200, line=True)
+        if not len(w2["edges"]):
+            continue
+        p2r = {int(pv): ri for ri, pv in enumerate(w2["pos"].tolist())}
+        xy = w2["xy"]    # (N, 2)
+        pts = w2["pts"]  # (N, 16, 2) relative to xy
+        lab = w2["label"]
+        for (u, v), kv in zip(w2["edges"].tolist(), w2["ekind"].tolist()):
+            if u in pos0 or v in pos0 or abs(u - v) not in (1, 2) or (kv & 32) == 0:
+                continue
+            ru, rv = p2r[u], p2r[v]
+            if lab[ru] != lab[rv]:
+                continue
+            # Only internal collinear dash pairs from the same exploded straight stroke
+            if min(abs(float(xy[ru, 0] - xy[rv, 0])), abs(float(xy[ru, 1] - xy[rv, 1]))) > 0.1:
+                continue
+            eu = xy[ru][None, :] + pts[ru, [0, -1]]
+            ev = xy[rv][None, :] + pts[rv, [0, -1]]
+            # pts are 16 cell-midpoint samples (0.5/16 .. 15.5/16), inset by L/32 from true segment endpoints
+            g = float(np.linalg.norm(eu[:, None, :] - ev[None, :, :], axis=-1).min()) - (
+                float(w2["length"][ru]) + float(w2["length"][rv])
+            ) / 32.0
+            if g > CONTACT_TOL + 0.15:
+                assert (kv & 16) == 0, f"contact(16) leaked across gap={g:.2f} pt (k={kv})"
+                checked_mid = True
+            if g > GAP_LONG + 0.15:
+                assert (kv & 31) == 0, f"physical edge bit leaked across gap={g:.2f} pt > GAP_LONG (k={kv})"
+                checked_wide = True
+    assert checked_mid and checked_wide, (checked_mid, checked_wide)

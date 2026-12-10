@@ -2755,22 +2755,34 @@ def dashize_window(
             e_cur = np.zeros((0, 2), dtype=np.int64)
             k_cur = np.zeros(0, dtype=np.int64)
 
-        # Internal collinear dash-chain edges matching real graph.py / g5c1 semantics per exploded shape:
-        #   - adjacent (c, c+1): endpoint+contact+draw (1|16|32=49) if eff_gap <= 0.5 pt else dash+contact+draw (2|16|32=50)
-        #   - skip-1 (c, c+2): dash+contact+draw (2|16|32=50) when span in (0.5, 8.0] pt (matches NOXH1 & survives drop_tokens!)
+        # Internal collinear dash-chain edges matching exact graph.py / g5c1 semantics per exploded shape:
+        #   - adjacent (c, c+1): draw_order (32) always; endpoint (1) if g_eff <= TOL (0.5 pt);
+        #     gap (2) if TOL < g_eff <= GAP (8 pt) or (g_eff <= GAP_LONG (24 pt) and d_eff >= GAP_LONG_MIN_LEN (2.5 pt));
+        #     contact (16) ONLY if g_eff <= CONTACT_TOL (2.5 pt) — never fabricate physical links across >24 pt gaps!
+        #   - skip-1 (c, c+2): gap (2) + draw (32) (+ contact 16 only if <= CONTACT_TOL) when span in (TOL, GAP].
+        from .graph import CONTACT_TOL, GAP, GAP_LONG, GAP_LONG_MIN_LEN, TOL
+
         add_e = []
         add_k = []
         for sc, mc, (d_eff, g_eff) in zip(starts_c, cnt_arr, eff_gaps):
-            adj_kind = np.int64(49 if g_eff <= 0.5 else 50)
+            adj_kind = 32
+            if g_eff <= TOL:
+                adj_kind |= 1 | 16
+            else:
+                if g_eff <= GAP or (g_eff <= GAP_LONG and d_eff >= GAP_LONG_MIN_LEN):
+                    adj_kind |= 2
+                if g_eff <= CONTACT_TOL:
+                    adj_kind |= 16
             if mc >= 2:
                 idx_a = base_pos + sc + np.arange(mc - 1, dtype=np.int64)
                 add_e.append(np.stack([idx_a, idx_a + 1], axis=1))
-                add_k.append(np.full(mc - 1, adj_kind, dtype=np.int64))
+                add_k.append(np.full(mc - 1, np.int64(adj_kind), dtype=np.int64))
             skip_span = d_eff + 2.0 * g_eff
-            if mc >= 3 and 0.5 < skip_span <= 8.0:
+            if mc >= 3 and TOL < skip_span <= GAP:
+                skip_kind = np.int64(34 | (16 if skip_span <= CONTACT_TOL else 0))
                 idx_s = base_pos + sc + np.arange(mc - 2, dtype=np.int64)
                 add_e.append(np.stack([idx_s, idx_s + 2], axis=1))
-                add_k.append(np.full(mc - 2, np.int64(50), dtype=np.int64))
+                add_k.append(np.full(mc - 2, skip_kind, dtype=np.int64))
         if add_e:
             out["edges"] = np.concatenate([e_cur, *add_e], axis=0)
             out["ekind"] = np.concatenate([k_cur, *add_k], axis=0)
