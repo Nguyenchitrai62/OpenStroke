@@ -1786,4 +1786,9 @@ class OpenStroke51(OpenStroke48):
         if self.continuation is not None:
             logit = self.continuation(h, logit, links, link_geo)
         self.last_piece = self.piece(h, logit, b) if self.piece is not None and "pc_tok" in b else None
+        logit = self._after_belief(h, logit, b, r_links, r_meta)
+        return logit
+
+    def _after_belief(self, h: torch.Tensor, logit: torch.Tensor, b: dict, r_links, r_meta) -> torch.Tensor:
+        """Hook for post-refiner object-centric stages (OpenStroke61+); identity by default."""
         return logit

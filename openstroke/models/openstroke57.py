@@ -255,6 +255,8 @@ class ImageBranchV57(ImageBranchV51):
             if use_cl:
                 hi_in = hi_in.contiguous(memory_format=torch.channels_last)
             hi_map = self.cad_hi(hi_in).float()  # (B, hi_dim, S/2, S/2)
+            if getattr(self, "keep_hi_map", False):
+                self.last_hi_info = (hi_map.detach().to(torch.float16), scale, S)
             hi_mean = _sample_mean(hi_map, grid)
             out = out + self.proj_hi_out(hi_mean.to(self.proj_hi_out.weight.dtype)).to(out.dtype)
             if g_tep is not None:

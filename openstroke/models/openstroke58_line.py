@@ -292,6 +292,8 @@ class ImageBranchV58Line(ImageBranchV57):
             if use_cl:
                 hi_in = hi_in.contiguous(memory_format=torch.channels_last)
             hi_map = self.cad_hi(hi_in).float()
+            if getattr(self, "keep_hi_map", False):
+                self.last_hi_info = (hi_map.detach().to(torch.float16), scale, S)
             hi_mean = _sample_mean(hi_map, grid)
             out = out + self.proj_hi_out(hi_mean.to(self.proj_hi_out.weight.dtype)).to(out.dtype)
             if g_ep is not None:
@@ -1377,4 +1379,9 @@ class OpenStroke58Line(OpenStroke58):
         if self.continuation is not None:
             logit = self.continuation(h, logit, links, link_geo)
         self.last_piece = self.piece(h, logit, b) if self.piece is not None and "pc_tok" in b else None
+        logit = self._after_belief(h, logit, b, r_links, r_meta)
+        return logit
+
+    def _after_belief(self, h: torch.Tensor, logit: torch.Tensor, b: dict, r_links, r_meta) -> torch.Tensor:
+        """Hook for post-refiner object-centric stages (OpenStroke61+); identity by default."""
         return logit

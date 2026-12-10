@@ -1,0 +1,217 @@
+# OpenStroke61: Kiến trúc hướng Object không phụ thuộc lớp (`openstroke61-poly` & `openstroke61-line`)
+
+Sổ cái: F312 (`E177` `ALL-201` + OOD7 + `NOXH1` & `0875 EAG`), F313 (`E176` `OpenStroke60-Line`), F314 (`OpenStroke60-Poly`), **F315** (kiểm toán rule cứng tiền xử lý, bỏ loss `6cls` & thiết kế kiến trúc hướng Object thống nhất). Giả thuyết: **H199** (`E179-poly` / `E179-line`).
+Code:
+- `openstroke/models/openstroke61_obj.py`: `UnifiedObjectRefinerV61`, `object_centric_loss_v61`, `resolve_gt_instances_v61`, `decode_objects_v61`, `OpenStroke61Poly`, `OpenStroke61Line`.
+- `openstroke/models/openstroke51.py`, `openstroke/models/openstroke57.py`, `openstroke/models/openstroke58_line.py`: hook `_after_belief` & `keep_hi_map` (xóa ngay sau khi đọc `gap_img`, 0 rò VRAM).
+- `openstroke/models/__init__.py`, `openstroke/train.py`, `openstroke/engine/trainer.py`, `openstroke/infer.py`, `openstroke/gpu.py`, `openstroke/ribbon.py`, `tools/push_all.py`.
+
+Test: `tests/test_os61_obj.py` (`5` test, gồm kiểm khớp bước 0 `< 1e-5` trực tiếp trên cả checkpoint thật `E177`, `E173` (`-poly`) và `E176 last / best` (`-line`), bất biến 8 phép đối xứng + đảo chiều + hoán vị cạnh + 0 layer, cứu nét thiếu & dập cụm giả 2 chiều, sinh `run_inst` tự động cho `-line` và loss trên trang âm). Model: `model=openstroke61-poly` | `model=openstroke61-line`.
+Ký hiệu: Val13 (`5` GT + `8` Viewer), `ALL-201` (`188` Train + `13` Val), `POLY50` / `POLY75` / `FULL`, `OBJECTS mx` (cụm thuần model không qua hậu kỳ `hvac_faces`), `OOD7`, `NOXH1` (`1.TKCS-NOXH1-HVAC [9]`); FIRE `Train-109 + Val-13 + Neg-31`.
+
+## 1. Bằng chứng
+
+Tổng hợp các giới hạn cấu trúc đã đo trực tiếp trên `E177` (`-poly`), `E176` (`-line`) và kiểm toán trực tiếp `group_head.py` / `graph.py` / `openstroke59_poly.py`:
+
+| Đo / Kiểm toán trực tiếp | Số đo / Phát hiện thật | Nguồn |
+|---|---|---|
+| Loss `6cls` (`GroupClsHead` + `group_cls_loss`) không tổng quát & chỉ chạy 1 chiều | Hard-code 8 lớp HVAC (`hvac_to_obj8_tensor`), bỏ qua hoàn toàn mọi hệ không có `ocls` (FIRE/Plumbing/Electrical), chỉ chạy sau khi cắt cứng `prob >= 0,5` (không cứu được nét rớt sớm), **không phản hồi `z_obj` ngược về `z_final`**, và gọi `scipy` CPU sync mỗi bước train (`34.824` tham số) | F315 |
+| Khoảng hở hoàn chỉnh đối tượng (`FULL`) & tách khối thuần model (`OBJECTS mx`) trên HVAC | `E177 best`: `ALL-201 POLY50 = 93,13 %` nhưng `Val13 FULL` mới `0,689–0,728` (sót nắp ngắn / cạnh mờ); cụm thuần model `OBJECTS mx` đã đạt **`R = 0,948`** (`F2 = 0,919`) nhưng **`P = 0,818`** (dư ~500 mảnh/cụm giả như `0875 EAG`) vì thiếu lớp chấm điểm & phản hồi ở cấp Object | F312 / F315 |
+| Bài toán chuỗi nét đứt đa pattern & đoạn hụt giữa mạch trên `-line` (Plumbing / FIRE) | `OpenStroke60-Line` (`E176`) chưa có đầu `same_obj` học tuyến liên tục nên các dây nét đứt đa nhịp (`— · — · —`, `——— CW ———`) bị `tid` xé lẻ, còn dây liền FIRE thỉnh thoảng hụt 1–2 đoạn giữa mạch (khi cắt qua nét kiến trúc) | F313 / F315 |
+| Nguy cơ rule cứng gom nét thẳng hàng & giới hạn đồ thị tiền xử lý | Rule cứng `compute_dash_chain_poly` (`L ≤ 24 pt`, `l_ratio ≤ 3,0`) cắt đứt nét đứt đa nhịp (`l_ratio = 15×`) và có nguy cơ gom nhầm 2 đoạn thẳng lớn tình cờ thẳng hàng qua Damper/cửa; ở tiền xử lý `graph.py`, `HUB = 32` và `K_GAP = 8` dễ bị hatch dày đặc chiếm chỗ nếu không có tầng học trên đồ thị | F312 / F315 |
+
+## 2. Bài học → cơ chế → kỳ vọng → điều chứng minh sai
+
+Dữ liệu giữ nguyên **100 % không sửa 1 byte nào** (`datasets/e13_v9_verified` cho `-poly`, `datasets/fire_3cls_v6` hoặc Plumbing cho `-line`; `0` PDF layer, `ribbon_canon = False`). Thay đổi gồm **4 cơ chế hợp nhất trong cùng 1 khối `UnifiedObjectRefinerV61`** (có thể tách ablation bằng `--obj-v61 false` hoặc bật lại `group_head`).
+
+| Bài học (F312 / F313 / F315) | Cơ chế `OpenStroke61` (`obj_v61`, dùng chung `-poly` & `-line`) | Kỳ vọng | Chứng minh sai |
+|---|---|---|---|
+| Loss `6cls` đặc thù HVAC vừa nặng (`~35K` + CPU `scipy` sync) vừa không tổng quát sang hệ khác | **Bỏ hoàn toàn `GroupClsHead` (`6cls`) & `EdgeHeadV48` cũ** ở `openstroke61-poly` (`group_head = False, edge_head = False` → tổng tham số **giảm `-18.699`**!), thay bằng **`UnifiedObjectRefinerV61` (`17.504` tham số, 100 % class-agnostic, 100 % GPU, 0 `scipy` sync)** chấm 1 điểm nhị phân `z_obj` duy nhất *"cụm này có phải object ống/phụ kiện thật không?"* | Tổng quát cho mọi bộ môn (HVAC, Plumbing, FIRE, Electrical); `openstroke61-poly` giữ/vượt `Val13 POLY50 ≥ 93,2 %` và `ALL-201 ≥ 93,1 %` không cần `6cls` | `Val13 POLY50 < 92,5 %` HOẶC `ALL-201 < 92,5 %` khi bỏ `6cls` |
+| Gom nét đứt bằng rule cứng dễ gộp nhầm 2 đoạn lớn thẳng hàng qua Damper/cửa và cắt đứt nét đứt đa nhịp (`——— · ———`) | **Học cạnh `same_obj_logit` kết hợp `gap_img_feat` + vector nhúng 16D `obj_embed`:** trên mọi cạnh hình học (`ep\|gap\|tee\|facing\|contact`, loại trừ `draw_order` thuần), đọc đặc trưng hình học 10D đối xứng tuyệt đối + `cos(e_i, e_j)` + **ảnh độ phân giải `/2` (`cad_hi`) lấy mẫu tại đúng trung điểm khe hở gần nhất `mid_ij`** (thấy rõ Damper/cửa ngăn 2 ống lớn, thấy mực đen liên tục ở vi-nét đứt `NOXH1`, thấy chữ `CW/HW` trong khe nét đứt Plumbing!) | Không gộp nhầm 2 đoạn lớn qua Damper/cửa; nâng **`OBJECTS mx` Val13 từ `0,919` (`P 0,818`) → `≥ 0,930` (`P ≥ 0,87`)** tiến sát `hvac_faces`; tách sạch tuyến liên tục trên `-line` | `OBJECTS mx F2 < 0,910` HOẶC `P < 0,82` |
+| Quyết định 1 chiều ở mức nét lẻ gây sót nắp ngắn (`FULL` thấp), hụt đoạn giữa mạch FIRE, và lọt nguyên cụm giả (`0875 EAG`) | **Gom ứng viên ngưỡng thoáng (`p ≥ 0,08` + kéo 1-hop `same_obj ≥ 0,60` từ hạt `≥ 0,25`) + Phản hồi 2 chiều `Object → Stroke` (`bc_mlp` zero-init, `delta_obj ∈ [-4, +4]`):** tính mô tả 15D bất biến xoay cho toàn khối/tuyến → chấm `(z_obj, obj_ctx)` → chiếu ngược `z_final = z_stroke + delta_obj`, kèm huấn luyện khử nhiễu cấp Object (`trig_obj = 30 %`: che 30 % nét thành viên dương + gài 4 % cụm nền giả) | Nâng **`Val13 FULL @0,50` từ `0,689 → ≥ 0,740`** (`@0,25 ≥ 0,750`), giữ sạch `0875 EAG ≤ 50 pt`, bắt đủ `NOXH1 ≥ 8/10` Duct; ở `-line` nâng `Val13 Line F2 ≥ 0,956` & giảm lỗi đứt đoạn | `Val13 FULL @0,50 < 0,695` HOẶC `0875 EAG > 100 pt` HOẶC `-line Val F2 < 0,950` |
+| Dataset `-line` (FIRE / Plumbing) chưa có cột `oinst` gán tay theo từng tuyến | **`resolve_gt_instances_v61` tự sinh `run_inst` ngay trên GPU (0 sửa dataset):** `-poly` dùng thẳng `oinst` sẵn có; `-line` tự gom các nét `label > 0` cùng lớp & kiểu nét qua `ep\|gap` (giữ nguyên chuỗi thẳng, nét đứt đa nhịp, góc cua bậc 2; tách nhánh vuông góc tại ngã ba T-junction) + chấm IoU độ dài trực tiếp trên GPU (gồm cả trang âm `Neg-31`!) | Train trực tiếp trên `fire_3cls_v6` / Plumbing không cần gán lại nhãn, giữ sạch `Neg-31` (`≤ 20 pt` tổng 31 trang) | `Neg-31 > 50 pt` HOẶC `run_inst` làm tụt `main/branch` |
+
+## 3. Chi tiết
+
+- **Khối mượn / license:** giữ nguyên nền `OpenStroke60-Poly` / `OpenStroke60-Line` (`ResNet18-FPN` BSD-3-Clause, `PTv3` MIT, `PyTorch` BSD-3-Clause; `0` PyMuPDF). Toàn bộ `UnifiedObjectRefinerV61`, `object_centric_loss_v61`, `resolve_gt_instances_v61` và `decode_objects_v61` tự viết thuần PyTorch/NumPy, `0` PDF layer, đầu vào không mất thông tin (`ribbon_canon = False`).
+- **Tham số (đo trực tiếp từ `build(..., img_pretrained=False)`):**
+  - `UnifiedObjectRefinerV61`: **`17.504` tham số** (`h_norm 128` + `emb_proj 1.040` + `edge_h 2.080` + `gap_img_proj 528` + `edge_mlp 6.465` + `obj_mlp 6.383` + `bc_mlp 880`).
+  - **`openstroke61-poly`** (`group_head=False, edge_head=False`): **`17.575.985`** (**ít hơn `-18.699` tham số** so với `openstroke60-poly` `17.594.684` vì loại bỏ hoàn toàn `GroupClsHead 6cls` + `EdgeHeadV48`!).
+  - **`openstroke61-line`** (`stroke_classes=3`): **`17.602.626`** (**`+17.504` = `+0,10 %`** so với `openstroke60-line` `17.585.122`).
+- **Khởi tạo bước 0 & tương thích:** `bc_mlp[-1]` khởi tạo `0` → kiểm chứng trực tiếp **`max|diff| < 1e-5`** khi warm-start `openstroke61-poly` từ checkpoint thật `E177/fold0/best_deploy.pt` & `E173/fold0/epochs/ep14_deploy.pt` (dù đã bỏ `GroupClsHead` và `EdgeHeadV48`!), và `openstroke61-line` từ `E176/fold0/last.pt` & `best.pt` (`tests/test_os61_obj.py`). Toàn bộ `obj_refiner_v61.*` nhận `lr_scale = 2,0`.
+- **Chi phí:**
+  - Đo thực trên CPU đơn luồng (`OMP_NUM_THREADS=1`, 2.048 nét thật `e13_v9_verified`, `img_max_px=512`): `v60-poly = 2,487 s` → `v61-poly = 2,796 s` (`+12,4 %` CPU).
+  - Trên GPU: vì bỏ hẳn bước `scipy` CPU sync của `group_cls_loss` cũ và xóa `last_hi_info` (`fp16`) ngay trong `_after_belief`, tốc độ huấn luyện GPU dự kiến **ngang bằng hoặc nhanh hơn** `openstroke60-poly` (~`2,5–2,8 h` / `15` epoch trên A100-80GB, VRAM ~`48–55 GB` với `batch=4`).
+
+Sơ đồ và bảng từng lớp: mục 7 (cuối file).
+
+## 4. Chỉ số kỳ vọng (ghi TRƯỚC khi train)
+
+Chấm đầy đủ cả **raw (Val13 TTA ×8 + `OBJECTS mx` thuần model)** lẫn **object cuối sau hậu kỳ trên toàn bộ `Train + Val + OOD`** (và đo riêng đường dựng đa giác trực tiếp từ `decode_objects_v61` để đánh giá khả năng thay dần `hvac_faces`).
+
+### 4.1. Thử nghiệm A — `openstroke61-poly` (HVAC `e13_v9_verified`, warm-start từ `E178` hoặc `E177`, `15` epoch, **0 loss `6cls`**)
+
+| Thước đo (0 layer, cùng GT `e13_v9_verified`) | `E177 best` (`v59-poly`, có `6cls`) | **Kỳ vọng `E179-poly` (`v61-poly`, 0 `6cls`)** |
+|---|---:|---:|
+| Raw Val13 F2 nét (`@0,50`, TTA ×8) | `0,958` | **`≥ 0,958`** |
+| **Thuần model `OBJECTS mx` Val13 (không `hvac_faces`)** | `F2 0,919` (`P 0,818, R 0,948`) | **`F2 ≥ 0,932` (`P ≥ 0,875, R ≥ 0,950`)** |
+| **Val13 LIVE `POLY50` / `FULL @0,50`** (cùng hậu kỳ) | `93,31 %` / `0,689` (`@0,25: 0,728`) | **`≥ 93,3 %` / `FULL ≥ 0,740` (`@0,25 ≥ 0,750`)** |
+| **`Train-188` & `ALL-201` LIVE `POLY50`** (`openstroke scores split=all viewer=true`) | `93,12 %` / `93,13 %` (`0/201` sập) | **`≥ 93,2 %` / `≥ 93,2 %` (`0/201` sập)** |
+| **OOD `NOXH1 [9]`** (Duct / `micro_R` / FP) | `4/10` / `2,9 %` / `0 pt` | **`≥ 9/10` Duct / `≥ 85 %` / `0 pt`** |
+| **OOD `0875 @0,50`** (`fp_obj` / `fp_EAG` / `duct_R`) | `27 fp` / `655 pt` / `0,646` | **`≤ 4 fp` / `fp_EAG ≤ 30 pt` / `≥ 0,648`** |
+| **OOD 6 trang còn lại** (`PDF da ghep`, `MB TH4`, `M-MH`, `9062`, `VME`) | `0/0/0/0 fp`, `VME 57/52` | **`≤ 1 / 0 / 0 / 0 fp`, `VME ≥ 56/50`** |
+
+- **Đạt H199-poly:** không dùng `6cls` mà **`OBJECTS mx ≥ 0,930` (`P ≥ 0,86`)** **VÀ** `Val13 FULL @0,50 ≥ 0,730` **VÀ** `Val13 POLY50 ≥ 93,0 %`, `ALL-201 ≥ 93,0 %` **VÀ** `0875 @0,50 fp_EAG ≤ 50 pt`, `NOXH1 ≥ 8/10` Duct.
+- **Bác bỏ:** `OBJECTS mx < 0,915`, HOẶC `Val13 FULL @0,50 < 0,695`, HOẶC `ALL-201 < 92,5 %`, HOẶC `0875 EAG > 100 pt`.
+
+### 4.2. Thử nghiệm B — `openstroke61-line` (FIRE `fire_3cls_v6` / Plumbing, warm-start từ `E176/fold0/last.pt`, `15` epoch)
+
+| Thước đo (0 layer, cùng GT `fire_3cls_v6`) | `E176 last` (`v60-line`) | **Kỳ vọng `E179-line` (`v61-line`)** |
+|---|---:|---:|
+| Raw Val13 `Pipe F2` / `main` / `branch` / `fitness` (TTA ×8) | `0,9576` / `0,914` / `0,935` / `0,9375` | **`≥ 0,960` / `≥ 0,918` / `≥ 0,938` / `≥ 0,941`** |
+| **Hậu kỳ `Train-109` / `Val-13` / `ALL-122` `Line F2 @0,50`** | `0,9812` / `0,9529` / `0,9791` | **`≥ 0,982` / `≥ 0,956` / `≥ 0,980`** |
+| **Tập âm `Neg-31` `@0,50`** | `30/31` sạch (`13 pt` tổng) | **`≥ 30/31` sạch (`≤ 20 pt` tổng)** |
+
+- **Đạt H199-line:** `Val-13 Line F2 ≥ 0,956` (`ALL-122 ≥ 0,980`, `Neg-31 ≤ 25 pt`) và có cụm `same_obj` tuyến liên tục sạch (`OBJECTS mx` cho tuyến liền mạch).
+- **Bác bỏ:** `Val-13 Line F2 < 0,950` HOẶC `Neg-31 > 50 pt`.
+
+## 5. Lệnh
+
+Cài bản mới nhất từ `main`:
+
+```bash
+!pip install -U --force-reinstall --no-deps git+https://github.com/Nguyenchitrai62/OpenStroke.git@main
+```
+
+**Thử nghiệm A — `openstroke61-poly` (HVAC, warm-start từ `E178/fold0/best.pt` sau khi `E178` xong, hoặc từ `E177/fold0/best.pt`):**
+
+```bash
+!openstroke train \
+  data=/content/hvac_v9/e13_v9_verified \
+  model=openstroke61-poly \
+  weights=/content/drive/MyDrive/Train/OpenStroke60_HVAC/e178_os60_poly_hvac_v9/fold0/best.pt \
+  epochs=15 \
+  cache=/content/hvac_v9/cache \
+  project=/content/drive/MyDrive/Train/OpenStroke61_HVAC \
+  name=e179_os61_poly_obj_hvac_v9
+```
+
+Sau khi train xong, xuất điểm LIVE **đủ `201/201` trang (`viewer=true`)**:
+
+```bash
+!openstroke scores \
+  model=/content/drive/MyDrive/Train/OpenStroke61_HVAC/e179_os61_poly_obj_hvac_v9/fold0/best.pt \
+  data=/content/hvac_v9/e13_v9_verified \
+  split=all tta=1 viewer=true \
+  cache=/content/hvac_v9/cache
+```
+
+**Thử nghiệm B — `openstroke61-line` (FIRE 3 lớp / Plumbing, warm-start từ `E176/fold0/last.pt` EMA):**
+
+```bash
+!openstroke train \
+  data=/content/fire3_v6/fire_3cls_v6 \
+  model=openstroke61-line \
+  weights=/content/drive/MyDrive/Train/OpenStroke60_FIRE/e176_os60_line_fire3_v67/fold0/last.pt \
+  epochs=15 \
+  cache=/content/fire3_v6/cache \
+  project=/content/drive/MyDrive/Train/OpenStroke61_FIRE \
+  name=e179_os61_line_obj_fire3_v6
+```
+
+Sau khi train xong, xuất điểm LIVE **đủ `153/153` trang**:
+
+```bash
+!openstroke scores \
+  model=/content/drive/MyDrive/Train/OpenStroke61_FIRE/e179_os61_line_obj_fire3_v6/fold0/last.pt \
+  data=/content/fire3_v6/fire_3cls_v6 \
+  split=all tta=1 \
+  cache=/content/fire3_v6/cache
+```
+
+Cần thấy trong log:
+- `-poly`: `trains openstroke61-poly (new: obj_v61)` (KHÔNG còn `+ group_head` / `grp_loss`!), `17.58M params` (`17,575,985`), có cột `obj61_loss` và dòng `fitness ... (0.35*F1 + 0.25*F2 + 0.40*mx, class-agnostic)`.
+- `-line`: `trains openstroke61-line + stroke_classes=3 (new: obj_v61)`, `17.60M params` (`17,602,626`), có cột `obj61_loss`.
+
+## 6. Kết quả thật
+
+Chưa chạy (đang chờ kết quả `E178` và chạy thử nghiệm GPU `E179-poly` / `E179-line`).
+
+## 7. Phụ lục: kiến trúc theo lớp
+
+Kích thước ghi cho cấu hình chuẩn (`dims=(64,96,128,192,256)`, `N ≤ 65.536`). Cả `openstroke61-poly` và `openstroke61-line` chia sẻ nguyên 1 khối **`UnifiedObjectRefinerV61` (`17.504` tham số)** đặt ngay sau Stage-2 `belief_refiner` (và ở `-poly` gỡ bỏ hoàn toàn `GroupClsHead 6cls` + `EdgeHeadV48` cũ).
+
+### Luồng dữ liệu
+
+Xanh dương: mượn (pretrained ImageNet, BSD-3-Clause). Xanh lá: tự viết (kế thừa `OpenStroke60-Poly` / `OpenStroke60-Line`). Cam: mới ở `v61` (`UnifiedObjectRefinerV61`, 100 % class-agnostic). Nét đứt: tín hiệu phụ / không truyền gradient.
+
+```mermaid
+flowchart TB
+  IN[/"Nét vector 0 PDF layer: N × (47D + 16 điểm) + đồ thị g5c1"/]
+  EMB["ShapeEncoder + PathConv1D + 18D topo_mlp"]
+
+  subgraph IMG["Nhánh ảnh ImageBranchV57 / V58Line · 11,52M"]
+    direction TB
+    RN["ResNet18 (ImageNet)<br/>/4 /8 /16 /32 · 11,17M"]
+    CAD["CADStemV2 + FPN (/4) + true-ep (/4) + cad_hi (/2)"]
+    RN --> CAD
+  end
+
+  TRUNK["Thân kế thừa v60 (PTv3 U-Net + tpl_ctx + GAT×4 + StyleGlobal + CompBridge + EP)"]
+  S2["Stage-1 z0 + Layer1AffinityNet + Stage-2 BeliefRefiner → (z_stroke, h)"]
+
+  subgraph V61["UnifiedObjectRefinerV61 (mới · 17,5K, dùng chung -poly & -line, 0 6cls)"]
+    direction TB
+    ED["1. emb_proj (16D L2) + gap_img_proj (đọc cad_hi tại mid_ij)<br/>+ 10D hình học đối xứng → edge_mlp → same_obj_logit"]
+    GRP["2. Gom ứng viên GPU (p≥0,08 + kéo 1-hop same_obj≥0,60)<br/>→ Shiloach-Vishkin CC (0 CPU sync) → obj_root"]
+    OBJ["3. Pool (mean_h, max_h, 15D hình học khối/tuyến bất biến xoay)<br/>→ obj_mlp → (z_obj nhị phân, obj_ctx 16D)"]
+    BC["4. Phản hồi 2 chiều Object→Stroke (bc_mlp zero-init, trig_obj 30%)<br/>z_final = z_stroke + delta_obj"]
+    ED --> GRP --> OBJ --> BC
+  end
+
+  OUT[/"z_final + same_obj_logit → decode_objects_v61 (danh sách Object + nét bích chung)<br/>Loss: main + aff + oc + 0,50×object_centric_loss_v61 (0 6cls, 0 scipy)"/]
+
+  IN --> EMB & RN & CAD
+  EMB & CAD --> TRUNK --> S2 --> ED
+  CAD -. "hi_map (/2, fp16, xóa ngay sau đọc)" .-> ED
+  BC --> OUT
+  ED -. "same_obj_logit" .-> OUT
+
+  classDef borrowed fill:#dbeafe,stroke:#2563eb,color:#0f172a
+  classDef own fill:#dcfce7,stroke:#16a34a,color:#0f172a
+  classDef newv fill:#ffedd5,stroke:#ea580c,color:#0f172a
+  classDef io fill:#f1f5f9,stroke:#64748b,color:#0f172a
+  class RN borrowed
+  class EMB,CAD,TRUNK,S2 own
+  class ED,GRP,OBJ,BC newv
+  class IN,OUT io
+```
+
+### Phần mới: `UnifiedObjectRefinerV61` (dùng chung `-poly` & `-line`), `17.504` tham số
+
+| Khối | Lớp | Ra | Tham số |
+|---|---|---|---:|
+| `obj_refiner_v61.h_norm` | `LayerNorm(64)` | `(BN, 64)` | `128` |
+| `obj_refiner_v61.emb_proj` | `Linear(64, 16)` + chuẩn hóa L2 (tách tuyến cắt nhau & pattern) | `(BN, 16)` | `1.040` |
+| `obj_refiner_v61.edge_h` | `Linear(64, 32)` (chiếu gọn đặc trưng nét cho cạnh & object) | `(BN, 32)` | `2.080` |
+| `obj_refiner_v61.gap_img_proj` | `Linear(32, 16)` (đọc `cad_hi` `/2` tại trung điểm khe hở `mid_ij`) | `(E, 16)` | `528` |
+| `obj_refiner_v61.edge_mlp` | `LN(96) → Linear(96, 64) → GELU → Linear(64, 1)` (`bias=-0,6`) | `(E,)` | `6.465` |
+| `obj_refiner_v61.obj_mlp` | `LN(79) → Linear(79, 64) → GELU → Linear(64, 17)` (`z_obj + 16D obj_ctx`) | `(K, 17)` | `6.383` |
+| `obj_refiner_v61.bc_mlp` | `LN(23) → Linear(23, 32) → GELU → Linear(32, 2)` (zero-init, phản hồi 2 chiều) | `(BN, 2)` | `880` |
+| **Tổng khối mới `v61`** | | | **`17.504`** |
+
+### Tổng hợp
+
+| Phần (`openstroke61-poly` · không còn `6cls` & `edge_mlp` cũ) | Tham số | Tỉ lệ | Nguồn |
+|---|---:|---:|---|
+| Nhánh ảnh `ResNet18` (ImageNet) | `11.166.912` | `63,53 %` | mượn (ImageNet, BSD-3-Clause) |
+| Phần tự viết kế thừa (`OpenStroke60-Poly` base, bỏ `GroupClsHead` + `EdgeHeadV48`) | `6.391.569` | `36,37 %` | tự viết (`openstroke60-poly`) |
+| **Phần mới `v61`** (`UnifiedObjectRefinerV61`, class-agnostic) | **`17.504`** | **`0,10 %`** | tự viết |
+| **Tổng `openstroke61-poly`** *(giảm `-18.699` vs `v60-poly`)* | **`17.575.985`** | **`100 %`** | **`36,47 %` tự viết** |
+
+| Phần (`openstroke61-line` · 3 lớp) | Tham số | Tỉ lệ | Nguồn |
+|---|---:|---:|---|
+| Nhánh ảnh `ResNet18` (ImageNet) | `11.166.912` | `63,44 %` | mượn (ImageNet, BSD-3-Clause) |
+| Phần tự viết kế thừa (`OpenStroke60-Line`) | `6.418.210` | `36,46 %` | tự viết (`openstroke60-line`) |
+| **Phần mới `v61`** (`UnifiedObjectRefinerV61`, class-agnostic) | **`17.504`** | **`0,10 %`** | tự viết |
+| **Tổng `openstroke61-line`** *(tăng `+17.504` vs `v60-line`)* | **`17.602.626`** | **`100 %`** | **`36,56 %` tự viết** |
