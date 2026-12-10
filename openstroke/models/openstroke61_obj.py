@@ -505,6 +505,40 @@ class UnifiedObjectRefinerV61(nn.Module):
         obj_ctx_slot[ar] = raw_out[:, 1:]
         return z_obj_slot, obj_ctx_slot, cnt, int_same_slot, ext_fg_slot, active_roots
 
+    def _broadcast_delta(
+        self,
+        b_in: torch.Tensor,
+        z_obj_slot: torch.Tensor,
+        obj_ctx_slot: torch.Tensor,
+        cnt_slot: torch.Tensor,
+        int_same_slot: torch.Tensor,
+        ext_fg_slot: torch.Tensor,
+        obj_root: torch.Tensor,
+        in_cand: torch.Tensor,
+    ) -> torch.Tensor:
+        """Broadcast object-level ``(z_obj, obj_ctx)`` back into per-stroke ``delta_obj ∈ [-4, +4]`` (zero-init)."""
+        in_cand_f = in_cand.float()
+        z_obj_n = z_obj_slot[obj_root] * in_cand_f
+        obj_ctx_n = obj_ctx_slot[obj_root] * in_cand_f[:, None]
+        cnt_n = cnt_slot[obj_root] * in_cand_f
+        int_s_n = int_same_slot[obj_root] * in_cand_f
+        ext_f_n = ext_fg_slot[obj_root] * in_cand_f
+        bc_in = torch.cat(
+            [
+                b_in.clamp(-8.0, 8.0)[:, None] * 0.25,
+                z_obj_n.clamp(-8.0, 8.0)[:, None] * 0.25,
+                (z_obj_n - b_in).clamp(-8.0, 8.0)[:, None] * 0.25,
+                (torch.sigmoid(z_obj_n) * in_cand_f)[:, None],
+                obj_ctx_n,
+                (torch.log1p(cnt_n) / 3.0)[:, None],
+                int_s_n[:, None],
+                (torch.log1p(ext_f_n) / 3.0)[:, None],
+            ],
+            dim=-1,
+        )
+        bc_raw = self.bc_mlp(bc_in.to(self.bc_mlp[0].weight.dtype)).float()
+        return 4.0 * torch.tanh(bc_raw[:, 0] * 0.5) * torch.sigmoid(bc_raw[:, 1]) * in_cand_f
+
     def forward(
         self,
         h: torch.Tensor,
@@ -572,37 +606,16 @@ class UnifiedObjectRefinerV61(nn.Module):
             same_obj_logit = torch.zeros(0, device=dev, dtype=torch.float32)
             same_p = same_obj_logit
 
-        # Optional balanced window-level Object Denoising during training (30% of windows):
-        # drops member strokes inside positive GT objects & spikes BG clusters so obj_mlp + bc_mlp actively
-        # learn 2-way missing-stroke rescue AND whole-cluster FP suppression!
-        b_s_in = b_s
-        trig_obj_bn = torch.zeros(BN, device=dev, dtype=torch.bool)
-        if self.training and self.obj_mask_p > 0.0 and "label" in b:
-            with torch.no_grad():
-                gt_inst_m, gt_val_m = resolve_gt_instances_v61(b, gi, gj, gk, same_l1)
-                trig_w = torch.rand(B, device=dev) < self.obj_mask_p
-                trig_obj_bn = trig_w[:, None].expand(B, N).reshape(BN)
-                y_pos = (b["label"].reshape(BN) > 0) & mask_f
-                # Drop 30% of members inside positive multi-stroke GT objects to [-4.5, -0.5]
-                drop_mem = trig_obj_bn & gt_val_m & (torch.rand(BN, device=dev) < 0.30)
-                # Also spike 4% of BG strokes to [+0.5, +4.0] so obj_mlp sees false-positive clusters
-                spike_bg = trig_obj_bn & (~y_pos) & mask_f & (torch.rand(BN, device=dev) < 0.04)
-                fake_neg = -4.5 + 4.0 * torch.rand(BN, device=dev, dtype=torch.float32)
-                fake_pos = 0.5 + 3.5 * torch.rand(BN, device=dev, dtype=torch.float32)
-                b_cor = torch.where(drop_mem, fake_neg, torch.where(spike_bg, fake_pos, b_s.detach()))
-            b_s_in = torch.where(trig_obj_bn, b_cor, b_s)
-        else:
-            gt_inst_m = gt_val_m = None
+        # Always run the production z_final path on CLEAN b_s (F320: never corrupt z_final inside main BCE+Lovasz;
+        # the trig_obj denoising pass runs as a clean auxiliary loss inside object_centric_loss_v61!).
+        p_s = torch.sigmoid(b_s.detach()) * mf
 
-        p_s = torch.sigmoid(b_s_in.detach()) * mf
-
-        # Stage 3: Wide-recall GPU candidate grouping (0 CPU sync)
+        # Stage 3: Wide-recall GPU candidate grouping (0 CPU sync), guarded against cross-style contact bleed (0875 EAG)
         with torch.no_grad():
             in_cand = (p_s >= 0.08) & mask_f
             if gi.numel() > 0:
-                # 1-hop pull-in: any stroke attached by strong same_obj >= 0.60 to a confident seed (>= 0.25)
-                # enters the candidate object even if its own stroke score was suppressed (missed endcaps / mid-run drops!)
-                strong_e = same_p >= 0.60
+                # 1-hop pull-in: same-style strong link (>=0.60) OR ultra-confident physical link (>=0.85, non-contact-only)
+                strong_e = (same_l1 & (same_p >= 0.60)) | ((same_p >= 0.85) & ((gk & 15) > 0))
                 pull_i = gi[strong_e & (p_s[gj] >= 0.25)]
                 pull_j = gj[strong_e & (p_s[gi] >= 0.25)]
                 if pull_i.numel() > 0 or pull_j.numel() > 0:
@@ -612,13 +625,7 @@ class UnifiedObjectRefinerV61(nn.Module):
                     if pull_j.numel() > 0:
                         pull[pull_j] = True
                     in_cand = (in_cand | pull) & mask_f
-                if self.training and gt_val_m is not None and bool(trig_obj_bn.any()):
-                    # During trig_obj denoising, allow dropped GT members touching a bright GT peer to enter in_cand
-                    gt_same_e = gt_val_m[gi] & gt_val_m[gj] & (gt_inst_m[gi] == gt_inst_m[gj]) & trig_obj_bn[gi]
-                    in_cand = in_cand | (gt_val_m & trig_obj_bn)
-                    g_on = ((same_p >= 0.50) | gt_same_e) & in_cand[gi] & in_cand[gj]
-                else:
-                    g_on = (same_p >= 0.50) & in_cand[gi] & in_cand[gj]
+                g_on = (same_p >= 0.50) & in_cand[gi] & in_cand[gj]
                 obj_root = shiloach_vishkin_cc(BN, gi[g_on], gj[g_on], iters=self.sv_iters)
             else:
                 obj_root = torch.arange(BN, device=dev, dtype=torch.long)
@@ -629,38 +636,20 @@ class UnifiedObjectRefinerV61(nn.Module):
         )
 
         # Stage 4: Broadcast z_obj & obj_ctx back to every member stroke (zero-init -> exact Step-0 parity < 1e-5!)
-        in_cand_f = in_cand.float()
-        z_obj_n = z_obj_slot[obj_root] * in_cand_f
-        obj_ctx_n = obj_ctx_slot[obj_root] * in_cand_f[:, None]
-        cnt_n = cnt_slot[obj_root] * in_cand_f
-        int_s_n = int_same_slot[obj_root] * in_cand_f
-        ext_f_n = ext_fg_slot[obj_root] * in_cand_f
-
-        bc_in = torch.cat(
-            [
-                b_s_in.clamp(-8.0, 8.0)[:, None] * 0.25,
-                z_obj_n.clamp(-8.0, 8.0)[:, None] * 0.25,
-                (z_obj_n - b_s_in).clamp(-8.0, 8.0)[:, None] * 0.25,
-                (torch.sigmoid(z_obj_n) * in_cand_f)[:, None],
-                obj_ctx_n,
-                (torch.log1p(cnt_n) / 3.0)[:, None],
-                int_s_n[:, None],
-                (torch.log1p(ext_f_n) / 3.0)[:, None],
-            ],
-            dim=-1,
+        delta_obj = self._broadcast_delta(
+            b_s, z_obj_slot, obj_ctx_slot, cnt_slot, int_same_slot, ext_fg_slot, obj_root, in_cand
         )
-        bc_raw = self.bc_mlp(bc_in.to(self.bc_mlp[0].weight.dtype)).float()
-        delta_obj = 4.0 * torch.tanh(bc_raw[:, 0] * 0.5) * torch.sigmoid(bc_raw[:, 1]) * in_cand_f
 
         if stroke_classes > 1:
-            fg_shift = (b_s_in - b_s + delta_obj).reshape(B, N).to(z_stroke.dtype) * mask.to(z_stroke.dtype)
+            fg_shift = delta_obj.reshape(B, N).to(z_stroke.dtype) * mask.to(z_stroke.dtype)
             z_final = torch.cat([z_stroke[..., :1], z_stroke[..., 1:] + fg_shift[..., None]], dim=-1)
         else:
-            z_final = (b_s_in + delta_obj).reshape(B, N).to(z_stroke.dtype)
+            z_final = (b_s + delta_obj).reshape(B, N).to(z_stroke.dtype)
 
         obj_state = {
             "h_e": h_e,
             "emb": emb,
+            "b_s": b_s,
             "gi": gi,
             "gj": gj,
             "gk": gk,
@@ -753,7 +742,7 @@ def object_centric_loss_v61(
             lb = (per * is_bg_neg.float()).sum() / nb_.clamp(min=1.0)
             has_d = nd_ > 0.5
             has_b = nb_ > 0.5
-            l_neg = torch.where(has_d & has_b, 0.5 * ld + 0.5 * lb, torch.where(has_d, ld, lb))
+            l_neg = torch.where(has_d & has_b, 0.65 * ld + 0.35 * lb, torch.where(has_d, ld, lb))
             has_p = np_ > 0.5
             has_n = has_d | has_b
             l_edge = torch.where(has_p & has_n, 0.5 * lp + 0.5 * l_neg, torch.where(has_p, lp, torch.where(has_n, l_neg, zero_t)))
@@ -833,7 +822,37 @@ def object_centric_loss_v61(
         0.5 * l_gt_obj + 0.5 * l_pr_obj,
         torch.where(has_gt_obj, l_gt_obj, l_pr_obj),
     )
-    return float(edge_w) * l_edge + float(obj_w) * l_obj + float(emb_w) * l_emb
+
+    # --- 4. Auxiliary Object-Denoising Loss (trains bc_mlp 2-way rescue & BG suppression WITHOUT corrupting z_final!) ---
+    l_den = zero_t
+    if refiner.training and refiner.obj_mask_p > 0.0 and "b_s" in obj_state:
+        b_s_det = obj_state["b_s"].detach()
+        with torch.no_grad():
+            trig_w = torch.rand(B, device=dev) < refiner.obj_mask_p
+            trig_bn = trig_w[:, None].expand(B, N).reshape(BN)
+            drop_mem = trig_bn & gt_valid & (torch.rand(BN, device=dev) < 0.30)
+            spike_bg = trig_bn & (~y_fg) & mask_f & lw_ok & (torch.rand(BN, device=dev) < 0.04)
+            m_den = (drop_mem | spike_bg) & lw_ok
+        if bool(m_den.any()):
+            with torch.no_grad():
+                fake_neg = -4.5 + 4.0 * torch.rand(BN, device=dev, dtype=torch.float32)
+                fake_pos = 0.5 + 3.5 * torch.rand(BN, device=dev, dtype=torch.float32)
+                b_cor = torch.where(drop_mem, fake_neg, torch.where(spike_bg, fake_pos, b_s_det))
+                p_cor = torch.sigmoid(b_cor) * mask_f.float()
+                in_c = ((p_cor >= 0.08) | (gt_valid & trig_bn)) & mask_f
+                if gi.numel() > 0:
+                    gt_same_e = gt_valid[gi] & gt_valid[gj] & (gt_inst[gi] == gt_inst[gj]) & trig_bn[gi]
+                    g_on_c = ((same_p >= 0.50) | gt_same_e) & in_c[gi] & in_c[gj]
+                    root_c = shiloach_vishkin_cc(BN, gi[g_on_c], gj[g_on_c], iters=refiner.sv_iters)
+                else:
+                    root_c = torch.arange(BN, device=dev, dtype=torch.long)
+            zc_s, octx_c, cnt_c, ints_c, extf_c, _ = refiner.score_clusters(
+                h_e.detach(), b, root_c, in_c, p_cor, gi, gj, gk, same_p
+            )
+            delta_c = refiner._broadcast_delta(b_cor, zc_s, octx_c, cnt_c, ints_c, extf_c, root_c, in_c)
+            l_den, _ = _balanced_edge_bce((b_cor + delta_c)[m_den], y_fg[m_den].float())
+
+    return float(edge_w) * l_edge + float(obj_w) * l_obj + float(emb_w) * l_emb + 0.25 * l_den
 
 
 # ---------------------------------------------------------------------------

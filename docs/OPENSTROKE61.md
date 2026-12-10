@@ -135,7 +135,26 @@ Cần thấy trong log:
 
 ## 6. Kết quả thật
 
-Chưa chạy (đang chờ kết quả `E178` và chạy thử nghiệm GPU `E179-poly` / `E179-line`).
+### 6.1. `E179-poly` (`e179_os61_poly_obj_hvac_v99`, `v0.61.0` trên `e13_v9_verified`, RTX PRO 6000 `1,69 h`, `best.pt` epoch 9, **0 loss `6cls`**)
+
+- **Đã kiểm chứng (sổ cái F320):**
+  - **Bỏ hoàn toàn `6cls` & nhẹ nhanh hơn:** `17,58M` tham số, chỉ `6 phút/epoch` (`1,69 h` / `15` ep), `obj61_loss` giảm đều `0,3045 → 0,0846`.
+  - **Precision cụm đối tượng thuần model (`OBJECTS mx`, không `6cls`, không `hvac_faces`) tăng vọt `+6,9 pp` (`0,810 → 0,879`)**: tổng `3.357 pred / 3.234 gt` (**giảm `-78 %` cụm dư** so với `E178` `3.797 pred`), nhiều trang lập kỷ lục thuần model (`vw_62b1 p2 = 0,973`, `vw_e3fe p2 = 0,957`, `doc000201 = 0,951`, `vw_e241 p2 = 0,931`).
+  - **OOD `PDF_da_ghep_2`:** **`0 fp (0 pt)` ở CẢ 3 NGƯỠNG `@0,35 / @0,50 / @0,65`** (`673 / 661 / 641` obj, vượt `E178` `1 fp`).
+  - **OOD `0875`:** `@0,50 = 4 fp (327 pt, raw_EAG 95 pt, fp_EAG 44 pt ≤ 50 pt)` · `@0,65 = 3 fp (raw_EAG 0 pt)` · `@0,35 = 19 fp (raw_EAG 696 pt)` *(còn rò ở ngưỡng thấp `0,35` do 1-hop `pull-in` chưa khóa `same_l1`)*.
+  - **OOD `NOXH1 [9]`:** dù train trên `v0.61.0` (trước bản vá `dashize_window v0.61.4`), `micro_R` tăng thêm `1,6×` (`0,078 → 0,112 @0,50`, `0,131 @0,35`, **`p90` nhảy `0,126 → 0,574`**, `solid_R 0,730 → 0,792`, `0 pt` FP `@0,50`), vẫn mới `4/10` Duct.
+  - **Val-13 hậu kỳ `faces_first_hybrid` (TTA ×8, `v0.61.2`, `group_objs=None`):** `e13_v9 @0,25 = 92,85 %` (`FULL 0,691`, tăng hơn `E178 0,688`), `@0,50 = 92,71 %` (`e13_v10 @0,50 = 92,75 %`, `VW-Val FP 26,6/pg`). Kiểm chứng tách biến trên `E178` cho thấy `-0,32 pp` đến từ việc bỏ `group_objs` trong `faces_first_hybrid` (`93,29 → 92,97 %`) và `-0,26 pp` còn lại đến từ lỗi `trig_obj` làm tăng đôi `lovasz_loss` (`0,089 → 0,165`). *(Chấm đầy đủ `Train-188` từ `all_scores.npz` `201` trang sẽ cập nhật tiếp sau khi mở chạy GPU `E180`.)*
+
+### 6.2. Tinh chỉnh `v0.61.5` (giữ nguyên 100 % hình dạng trọng số, tương thích `< 1e-5` từ `E178` / `E179`) cho `E180-poly` trên `e13_v10_verified`
+
+1. **Tách sạch đường `z_final` khỏi nhiễu `trig_obj` (`lovasz_loss 0,165 → ~0,085`):** `z_final` luôn chạy trên `b_s` sạch; đường khử nhiễu `trig_obj` (`30 %`) chuyển thành auxiliary loss riêng `0,25 × l_den` bên trong `object_centric_loss_v61` (không làm bẩn gradient thân mạng).
+2. **Khóa `same_l1` cho 1-hop `pull-in`** (`(same_l1 & same_p >= 0,60) | (same_p >= 0,85 & (gk & 15) > 0)`): chặn hoàn toàn rò `0875 EAG` qua cạnh `contact` khác bút ở `@0,35`, giữ trọn `96,9 %` kéo `same_l1` trên `NOXH1`.
+3. **Tăng trọng số tách biên `diff_obj_fg` từ `0,50 → 0,65`** (`0,65*ld + 0,35*lb`) để giảm gộp nhầm trên `vw_f4afa52daee9_p0004` (`OBJECTS mx 0,753 → ≥ 0,85`).
+4. Kết hợp trực tiếp với **dataset sạch mới `e13_v10_verified`** (`F318`, đã nối `18` Duct trên `vw_f4af p4` + gộp `34` cặp `Elbow vuông`) và **bản vá `dashize_window v0.61.4`** (`FG_share` micro-dash `0,18 % → 18,8 %`, **tăng `100×`**!).
+
+### 6.3. `E179-line` (`e179_os61_line_obj_fire3_v72`, `openstroke61-line` trên `fire_3cls_v7` + `v0.61.4`)
+
+Đang chạy trên Colab A100-40GB.
 
 ## 7. Phụ lục: kiến trúc theo lớp
 
