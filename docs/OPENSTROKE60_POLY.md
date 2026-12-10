@@ -110,7 +110,28 @@ Ngay sau khi train xong (~2–3 phút GPU), xuất điểm LIVE **đủ `201/201
 
 ## 6. Kết quả thật
 
-Chưa chạy (đang chờ log train GPU `E178` và `all_scores.npz` `201` trang từ user).
+Chạy hoàn tất `E178` (`e178_os60_poly_hvac_v9`, A100-40GB, `15` epoch, `batch=2 × grad_accum=2 = 4`, warm-start từ `E177/fold0/best.pt`, `best.pt` ở **epoch 9**), chấm đủ cả **4 nhóm dữ liệu** (raw Val-13 TTA ×8 + hậu kỳ LIVE trên toàn bộ `Train-188 + Val-13 = ALL-201` ở cả `e13_v9_verified` lẫn `e13_v10_verified` + 7 trang OOD mù + `NOXH1 [9]`, sổ cái **F319**):
+
+| Thước đo (0 layer, cùng hậu kỳ `v0.61.2`) | `E173 ep14` (`v58`) | `E177 best` (`v59`) | **`E178 best` (`v60`, ep 9)** | So với tiêu chí H198 |
+|---|---:|---:|---:|---|
+| Raw Val-13 F2 nét (`@thr` / `@0,50`, TTA ×8) | `0,9515` / `0,9518` | `0,957` / `0,958` (`P 0,902`) | **`0,957` / `0,957` (`P 0,916` `+1,4 pp`)** | **ĐẠT** (`fitness 0,9287`, `+0,0033` > `E177`) |
+| Thuần model `OBJECTS strokes / mx / 6cls` (Val-13 TTA ×8) | `0,879 / 0,904 / 0,899` | `0,898 / 0,919 / 0,909` | **`0,905 / 0,919 / 0,916`** (`GT 0,916 / VW 0,916`) | **Kỷ lục mới `6cls` thuần model** (`doc000200 +9,3 pp`) |
+| **Val-13 LIVE `POLY50 / POLY75` (`e13_v9`, TTA ×8 `@0,25` / `@0,50`)** | `93,07 % / 92,25 %` | `93,31 % / 92,61 %` *(TTA ×1 `@0,50`)* | **`93,49 % / 92,79 %`** (`@0,50`: `93,29 % / 92,55 %`, **`GT-Val 95,54 %`**) | **ĐẠT** (`FP/pg 34,2 → 30,6`, `GT-Val +0,46 pp`) |
+| **Val-13 LIVE `FULL` (`≥ 2` nét) `@0,25` / `@0,50`** (TTA ×8) | `0,692 / 0,676` | `0,721 / 0,689` *(TTA ×1)* | `0,688 / 0,654` *(TTA ×1: `0,677 / 0,654`)* | Thấp hơn `E177` do `oc_final 0,25→0,18` & `P` siết cao hơn |
+| **`Train-188` & `ALL-201` LIVE `POLY50 @0,50`** (`e13_v9_verified`) | *(chưa chạy full)* | `93,12 %` / `93,13 %` | **`93,18 %` / `93,19 %`** (`POLY75 92,63 %`, **`0/201` sập**, `worst 0,764`) | **ĐẠT — Kỷ lục mới `ALL-201`** |
+| **`Train-188` / `Val-13` / `ALL-201` LIVE `@0,50`** (`e13_v10_verified` mới) | — | Val-13 `93,36 %` (`FP 33,9`) | **`93,20 %` / `93,37 %` / `93,21 %`** (`GT-Val 95,66 %`, `FP 30,3`) | **ĐẠT** |
+| **OOD `0875_MVAC_CT2_300` (`@0,35` / `@0,50` / `@0,65`)** | `3 fp / 0 pt / 68 pt` (`@0,50`) | `66/27/10 fp` (`raw_EAG 2288/1020/355 pt`) | **`3 / 3 / 3 fp` · `fp_EAG = 0 / 0 / 0 pt` · `raw_EAG = 0 / 0 / 0 pt`** (`duct_R 0,647 @0,35`) | **ĐẠT TUYỆT ĐỐI (`2.288 → 0 pt` ở mọi ngưỡng, sạch hơn cả `E173`!)** |
+| **OOD 6 trang còn lại** (`PDF da ghep`, `MB TH4`, `M-MH`, `9062`, `VME p2/p3`) | `3/0/0/0 fp`, `58/52` | `0/0/0/0 fp`, `57/52` | **`1 / 0 / 0 / 0 fp`**, `VME 54/53 @0,35` (`51/53 @0,50`), `PDF da ghep rawR 0,494` | **ĐẠT** (`≤ 1 / 0 / 0 / 0 fp`) |
+| **OOD mục tiêu `1.TKCS-NOXH1-HVAC [9]`** (Duct / `micro_R @0,35` / FP) | `4/10` / `0,0 %` / `0 pt` | `4/10` / `2,9 %` / `0 pt` | `4/10` / `8,4 %` (`@0,50: 7,8 %`, `2,7×` > `E177`) / `0 pt` FP | **CHƯA ĐẠT** (`< 8/10` Duct → bác bỏ 1 phần H198) |
+
+### Kết luận & Giải phẫu gốc nguyên nhân `NOXH1` (F319)
+
+1. **`E178` là checkpoint HVAC toàn diện nhất từ trước tới nay** (vượt cả `E173` lẫn `E177` trên `ALL-201 93,19–93,21 %`, `GT-Val 95,63–95,66 %`, `OBJECTS 6cls 0,916`, và **xóa sạch hoàn toàn `0875 EAG` từ `2.288 pt → 0 pt` ngay ở ngưỡng `@0,35`**).
+2. **Giải phẫu trực tiếp trọng số & ẩn số của `E178` trên `NOXH1 [9]` đã phát hiện nguyên nhân gốc thật sự nằm ở ngân sách token của `dashize_window`:**
+   - `l1_affinity_loss_v60_poly` **đã hoạt động đúng thiết kế:** trên `NOXH1`, `a_ij` (`micro ↔ solid`) tăng `0,078 → 0,130` (`p90 0,265 → 0,407`), đẩy `dc_seed_max AFF >= 0,5` từ `~0 % → 78,6 %` (`1.076 / 1.369`, `med = 0,577`).
+   - Nhưng kiểm tra norm trọng số của `E178` cho thấy **`tpl_trunk_gate.weight` chỉ đạt `norm = 0,0126`** (`v60_tpl_gate = 0,0463`, `v60_step = 0,3699` vs `tpl_step = 2,0778`) — cả hai cổng miễn mẫu lặp gần như không dịch chuyển (`scale ≈ 1,00`).
+   - Đo trực tiếp `dashize_window` trước khi vá trên cửa sổ thật cho thấy nguyên nhân gốc: Mode 1 gộp `fg_pick` (`~50–150` nét) chung vào 1 túi với `bg_pick` (`4.000–12.000` nét nền) rồi xáo trộn và cắt cứng ở `max_added = 3.600` token → **trên chế độ micro-dash, nền chiếm tới `99,8 %` (`FG median = 0,0`, `mean = 4,9` nét vs `BG mean = 2.759` nét!)**, và cả chế độ 1D `line=True` cũng bị nền nuốt mất quá nửa cửa sổ (`FG median = 0,0`)! Do đó cả `E177` lẫn `E178` hầu như **chưa từng thấy đủ vi-nét đứt dương trong lúc train** để mở cổng `tpl_trunk_gate / v60_tpl_gate / v60_step`.
+   - **Hướng tiếp theo:** tách ngân sách token 50/50 giữa `FG` và `BG` ở Mode 1 + round-robin không nhìn nhãn giữa các nhóm style ở Mode 2 của `dashize_window`, và kết hợp với kiến trúc hướng Object thống nhất **`OpenStroke61`** (`docs/OPENSTROKE61.md`, `E179`).
 
 ## 7. Phụ lục: kiến trúc theo lớp
 

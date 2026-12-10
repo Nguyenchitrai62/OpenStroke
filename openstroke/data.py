@@ -2471,14 +2471,30 @@ def dashize_window(
             n_bg_tgt = min(len(bg_loc), max(len(fg_pick), int(round(len(bg_loc) * float(rng.uniform(0.08, 0.25))))))
             if n_bg_tgt > 0:
                 bg_pick = rng.choice(bg_loc, size=n_bg_tgt, replace=False)
-        sel_local = np.unique(np.concatenate([fg_pick, bg_pick]))
+        sel_groups: list[tuple[np.ndarray, int]] = [(fg_pick, max_added // 2), (bg_pick, max_added)]
+        is_mode1 = True
     elif mode_u < 0.80:
-        # Mode 2: strictly label-blind selection by visual style group
+        # Mode 2: strictly label-blind selection by visual style group, round-robin interleaved across chosen groups
+        # so a single giant background hatch style never starves smaller pipe/duct styles under ``max_added`` (F319).
         sid = style_ids(x[cand_idx])
         groups = np.unique(sid)
         k_g = max(1, int(round(len(groups) * float(rng.uniform(0.15, 0.45)))))
         chosen_g = rng.choice(groups, size=min(k_g, len(groups)), replace=False)
-        sel_local = np.flatnonzero(np.isin(sid, chosen_g))
+        per_g = []
+        for g in rng.permutation(chosen_g):
+            gl = np.flatnonzero(sid == g)
+            if len(gl):
+                gl = gl[rng.permutation(len(gl))]
+                if is_micro:
+                    mod_m = arc_all[gl] <= 90.0
+                    gl = np.concatenate([gl[mod_m], gl[~mod_m]])
+                per_g.append(gl)
+        if not per_g:
+            return w
+        max_gl = max(len(a) for a in per_g)
+        rr = [a[k] for k in range(max_gl) for a in per_g if k < len(a)]
+        sel_groups = [(np.asarray(rr, dtype=np.int64), max_added)]
+        is_mode1 = False
     else:
         # Mode 3: pure background dashed negatives (architectural / grid / hidden lines)
         bg_loc = np.flatnonzero(lab[cand_idx] == 0)
@@ -2488,20 +2504,22 @@ def dashize_window(
         groups = np.unique(sid_bg)
         k_g = max(1, int(round(len(groups) * float(rng.uniform(0.15, 0.45)))))
         chosen_g = rng.choice(groups, size=min(k_g, len(groups)), replace=False)
-        sel_local = bg_loc[np.isin(sid_bg, chosen_g)]
+        sel_groups = [(bg_loc[np.isin(sid_bg, chosen_g)], max_added)]
+        is_mode1 = False
 
-    if len(sel_local) == 0:
+    def _order_sel(arr: np.ndarray) -> np.ndarray:
+        if len(arr) <= 1:
+            return arr
+        o = rng.permutation(len(arr))
+        if is_micro:
+            mod_m = arc_all[arr[o]] <= 90.0
+            o = np.concatenate([o[mod_m], o[~mod_m]])
+        return arr[o]
+
+    if is_mode1 or mode_u >= 0.80:
+        sel_groups = [(_order_sel(arr), cap) for arr, cap in sel_groups if len(arr)]
+    if not sel_groups:
         return w
-
-    # Shuffle selected shapes so token-budget truncation is unbiased across fg/bg and locations;
-    # in micro-dash mode prefer moderate-length walls first so each chain gets realistic 0.30-1.40 pt dashes.
-    order = rng.permutation(len(sel_local))
-    if is_micro:
-        # Keep moderate walls (<= 90 pt) before ultra-long borders so max_dashes_per_shape rarely rescales pitch
-        lens_s = arc_all[sel_local[order]]
-        mod_m = lens_s <= 90.0
-        order = np.concatenate([order[mod_m], order[~mod_m]])
-    sel_local = sel_local[order]
 
     # Build exploded dash segments under strict token budget ``max_added``
     # Optionally thicken micro-dash pen slightly (50% of micro runs) so raster image renders solid while vector is dashed
@@ -2515,34 +2533,45 @@ def dashize_window(
     counts: list[int] = []
     eff_gaps: list[tuple[float, float]] = []
     tot_new = 0
+    seen_loc: set[int] = set()
 
-    for loc in sel_local:
-        if tot_new >= max_added:
-            break
-        L_i = float(arc_all[loc])
-        if L_i < 2.2 * pitch:
-            continue
-        rem = max_added - tot_new
-        if rem < 2:
-            break
-        cap_i = min(max_dashes_per_shape, rem)
-        segs_i = dash_split_line(
-            ep_a[loc], ep_b[loc], dash_len, gap_len,
-            phase=float(rng.uniform(0.0, pitch)),
-            max_dashes=cap_i,
-        )
-        m = len(segs_i)
-        if m < 2:
-            continue
-        d_eff = float(np.hypot(segs_i[0, 2] - segs_i[0, 0], segs_i[0, 3] - segs_i[0, 1]))
-        g_eff = float(np.hypot(segs_i[1, 0] - segs_i[0, 2], segs_i[1, 1] - segs_i[0, 3]))
-        replaced_orig.append(int(cand_idx[loc]))
-        replaced_a.append(ep_a[loc])
-        replaced_b.append(ep_b[loc])
-        seg_chunks.append(segs_i)
-        counts.append(m)
-        eff_gaps.append((d_eff, g_eff))
-        tot_new += m
+    for gi_idx, (arr_loc, group_cap) in enumerate(sel_groups):
+        if is_mode1 and gi_idx == 1:
+            # Pair Mode-1 FG dashes with balanced BG dashes (at least max_added//4 or matching FG count) without drowning FG
+            cap_limit = min(max_added, tot_new + max(tot_new, max_added // 4))
+        else:
+            cap_limit = min(max_added, group_cap)
+        for loc_v in arr_loc:
+            loc = int(loc_v)
+            if loc in seen_loc:
+                continue
+            if tot_new >= cap_limit:
+                break
+            L_i = float(arc_all[loc])
+            if L_i < 2.2 * pitch:
+                continue
+            rem = cap_limit - tot_new
+            if rem < 2:
+                break
+            cap_i = min(max_dashes_per_shape, rem)
+            segs_i = dash_split_line(
+                ep_a[loc], ep_b[loc], dash_len, gap_len,
+                phase=float(rng.uniform(0.0, pitch)),
+                max_dashes=cap_i,
+            )
+            m = len(segs_i)
+            if m < 2:
+                continue
+            seen_loc.add(loc)
+            d_eff = float(np.hypot(segs_i[0, 2] - segs_i[0, 0], segs_i[0, 3] - segs_i[0, 1]))
+            g_eff = float(np.hypot(segs_i[1, 0] - segs_i[0, 2], segs_i[1, 1] - segs_i[0, 3]))
+            replaced_orig.append(int(cand_idx[loc]))
+            replaced_a.append(ep_a[loc])
+            replaced_b.append(ep_b[loc])
+            seg_chunks.append(segs_i)
+            counts.append(m)
+            eff_gaps.append((d_eff, g_eff))
+            tot_new += m
 
     if tot_new == 0:
         return w
