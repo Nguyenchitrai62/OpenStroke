@@ -644,6 +644,16 @@ def run_logic(job: dict, thr: float, how: str = "style", refine_shapes: bool = T
     if req_engine in ("micro_2m", "micro_4m") and suite is None:
         req_engine = "legacy_v21"
 
+    # F324: micro-dash duct walls the stroke head scores ~0.01 although the model links them to a confident elbow
+    # (OpenStroke61 / 62 same_obj edges; measured on E180 os62 only, so gated on its class-agnostic objects)
+    g_src = (d.get("group_objects") or {}).get("source")
+    if g_src == "obj_v61" and d.get("edges") is not None and how not in ("layers", "real") and not legacy:
+        from openstroke.obj_groups import promote_dash_chains
+
+        p_up, _lifted = promote_dash_chains(d["prob"], d["edges"], d["segs"], d["length"], d["attrs"], thr=thr, edge_logits=False)
+        if _lifted.any():
+            d = {**d, "prob": p_up}
+
     # Micro-Model CPU engines (work uniformly for BOTH stroke-only AND group-head models!)
     if req_engine in ("micro_2m", "micro_4m") and how not in ("layers", "real") and not legacy:
         from openstroke.hvac_micro import predict_micro_hvac

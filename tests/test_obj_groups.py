@@ -44,3 +44,43 @@ def test_nothing_to_group():
     assert group_objects_from_edges(prob, None, length) is None
     assert group_objects_from_edges(prob, (np.zeros((0, 2), int), np.zeros(0)), length) is None
     assert group_objects_from_edges(np.zeros(6), (pairs, logit), length, thr=0.5) is None
+
+
+def _attrs(n, pen):
+    rgb = np.zeros((n, 3))
+    w = np.where(np.asarray(pen) == 0, 1.14, 0.25)
+    return {"stroke_rgb": rgb, "width": w, "type_code": np.zeros(n, np.int64)}
+
+
+def test_promote_dash_chains_lifts_collinear_micro_dash_wall_only():
+    from openstroke.geometry import PageSegments
+    from openstroke.obj_groups import promote_dash_chains
+
+    # shape 0: confident elbow leg ending at x=0; shapes 1..40: 0.36 pt dashes along y=0 (pitch 0.54);
+    # shapes 41..80: a parallel BACKGROUND dash line at y=5 of the same pen that is not linked to any confident stroke;
+    # shapes 81..90: a short 10-dash chain touching the elbow (below min_chain)
+    segs, prob, L, pen = [], [], [], []
+    segs.append([-20.0, 0.0, 0.0, 0.0]); prob.append(0.99); L.append(20.0); pen.append(0)
+    for k in range(40):
+        x = 0.18 + 0.54 * k
+        segs.append([x, 0.0, x + 0.36, 0.0]); prob.append(0.01); L.append(0.36); pen.append(0)
+    for k in range(40):
+        x = 0.18 + 0.54 * k
+        segs.append([x, 5.0, x + 0.36, 5.0]); prob.append(0.01); L.append(0.36); pen.append(0)
+    for k in range(10):
+        y = -0.18 - 0.54 * k
+        segs.append([-20.0, y, -20.0, y - 0.36]); prob.append(0.01); L.append(0.36); pen.append(0)
+    n = len(segs)
+    ps = PageSegments(seg=np.asarray(segs), owner=np.arange(n), shape_offsets=np.arange(n + 1))
+    pairs = [[0, 1]] + [[k, k + 1] for k in range(1, 40)] + [[k, k + 1] for k in range(41, 80)] + [[0, 81]] + [[k, k + 1] for k in range(81, 90)]
+    logit = np.full(len(pairs), 3.0)
+    prob, L = np.asarray(prob), np.asarray(L)
+    out, up = promote_dash_chains(prob, (np.asarray(pairs), logit), ps, L, _attrs(n, pen), thr=0.5, min_chain=30)
+    assert up[1:41].all()                 # the 40-dash wall tied to the elbow
+    assert not up[41:81].any()            # unanchored background dash line
+    assert not up[81:].any()              # chain shorter than min_chain
+    assert not up[0]
+    np.testing.assert_allclose(out[up], 0.5)
+    up_p = promote_dash_chains(prob, (np.asarray(pairs), 1 / (1 + np.exp(-logit))), ps, L, _attrs(n, pen), thr=0.5,
+                               min_chain=30, edge_logits=False)[1]
+    np.testing.assert_array_equal(up, up_p)
