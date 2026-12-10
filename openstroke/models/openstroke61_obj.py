@@ -866,13 +866,14 @@ def decode_objects_v61(
     *,
     thr: float = 0.50,
     shared_boundary: bool = True,
+    lengths: np.ndarray | None = None,
 ) -> tuple[np.ndarray, list[dict]]:
-    """Decode class-agnostic objects directly from OpenStroke61 stroke probs & learned ``same_obj`` edge logits.
+    """Decode class-agnostic objects directly from OpenStroke61/62 stroke probs & learned ``same_obj`` edge logits.
 
     Uses signed mutex partition (``stroke_groups.stroke_instances``) to split foreground strokes into clean object cores
     (Duct/Elbow/Reducer/Take-off for ``-poly``, continuous pipe runs for ``-line``), and when ``shared_boundary=True``
-    records boundary strokes (e.g. a shared flange touching two adjacent HVAC objects) on both incident objects
-    so downstream polygon reconstruction never loses a closing edge.
+    records genuine short shared boundary flanges (touching >=2 strokes of a neighboring object, and when ``lengths``
+    is supplied, shorter than 65% of the neighbor's longest stroke so long duct side walls are never mistakenly shared).
     """
     from ..stroke_groups import stroke_instances
 
@@ -912,18 +913,24 @@ def decode_objects_v61(
         cj = clean_inst[ep[:, 1]]
         cross = (ci >= 0) & (cj >= 0) & (ci != cj)
         if cross.any():
-            # Record strokes of small boundary cardinality (e.g., 1-stroke flange or single touching endcap)
-            # that touch a neighboring object as shared boundary on the neighbor
-            deg_other: dict[int, set[int]] = {}
+            # Record genuine shared boundary flanges: a stroke touching >=2 strokes of a single neighboring object
+            # (or 1 stroke when the neighbor only has 1 stroke) and shorter than long side walls when lengths provided.
+            nbr_touches: dict[int, dict[int, set[int]]] = {}
             for a, b_s, ca, cb in zip(ep[cross, 0].tolist(), ep[cross, 1].tolist(), ci[cross].tolist(), cj[cross].tolist()):
-                deg_other.setdefault(a, set()).add(cb)
-                deg_other.setdefault(b_s, set()).add(ca)
-            for s_idx, nbr_objs in deg_other.items():
-                own_c = int(clean_inst[s_idx])
-                # A flange shared between 2 objects has neighbors in >=1 other object while belonging to own_c
-                if len(nbr_objs) == 1:
-                    other_c = next(iter(nbr_objs))
-                    shared_map[other_c].add(s_idx)
+                nbr_touches.setdefault(a, {}).setdefault(cb, set()).add(b_s)
+                nbr_touches.setdefault(b_s, {}).setdefault(ca, set()).add(a)
+            len_arr = np.asarray(lengths, dtype=np.float64) if lengths is not None else None
+            max_len_c = [float(len_arr[members[k]].max()) if (len_arr is not None and members[k]) else 0.0 for k in range(K)]
+            for s_idx, cmap in nbr_touches.items():
+                if len(cmap) != 1:
+                    continue
+                other_c, touched = next(iter(cmap.items()))
+                need_t = 2 if len(members[other_c]) >= 2 else 1
+                if len(touched) < need_t:
+                    continue
+                if len_arr is not None and max_len_c[other_c] > 0.0 and float(len_arr[s_idx]) > 0.65 * max_len_c[other_c]:
+                    continue
+                shared_map[other_c].add(s_idx)
 
     objs = []
     for k in range(K):

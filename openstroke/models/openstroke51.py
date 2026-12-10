@@ -1751,6 +1751,7 @@ class OpenStroke51(OpenStroke48):
         self.last_l1_affinity = None
 
         # Stage-2 Unbiased Layer-1 Affinity + Iterative Denoising Belief Refiner
+        aff_logit = None
         if self.l1_aff is not None and self.belief_refiner is not None:
             B_cur, N_cur = b["mask0"].shape
             sid, S = live_visual_style_ids(b["x"], b["length"], b["mask0"], max_styles=128)
@@ -1786,7 +1787,11 @@ class OpenStroke51(OpenStroke48):
         if self.continuation is not None:
             logit = self.continuation(h, logit, links, link_geo)
         self.last_piece = self.piece(h, logit, b) if self.piece is not None and "pc_tok" in b else None
-        logit = self._after_belief(h, logit, b, r_links, r_meta)
+        self._v62_ctx = {"links": links, "e_state": e_state, "r_ext": r_ext, "r_geo_l1": r_geo_l1, "aff_logit": aff_logit}
+        try:
+            logit = self._after_belief(h, logit, b, r_links, r_meta)
+        finally:
+            self._v62_ctx = None
         return logit
 
     def _after_belief(self, h: torch.Tensor, logit: torch.Tensor, b: dict, r_links, r_meta) -> torch.Tensor:

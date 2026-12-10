@@ -2454,7 +2454,10 @@ def dashize_window(
             duct_loc = fg_loc[(ocls_w[cand_idx[fg_loc]] == 1) & (oinst_w[cand_idx[fg_loc]] >= 0)]
             if len(duct_loc) >= 2:
                 u_inst = np.unique(oinst_w[cand_idx[duct_loc]])
-                k_inst = max(1, int(round(len(u_inst) * float(rng.uniform(0.20, 0.60)))))
+                # F321: half of micro-dash Mode-1 runs explode 80-100% of Duct instances (whole-system micro-dash like
+                # NOXH1 where l1_loo_p drops near 0 while Elbows/Reducers stay solid!), still paired 50/50 with BG dashes.
+                frac_hi = float(rng.uniform(0.80, 1.00)) if (is_micro and rng.random() < 0.50) else float(rng.uniform(0.20, 0.60))
+                k_inst = max(1, int(round(len(u_inst) * frac_hi)))
                 pick_inst = rng.choice(u_inst, size=min(k_inst, len(u_inst)), replace=False)
                 fg_pick = duct_loc[np.isin(oinst_w[cand_idx[duct_loc]], pick_inst)]
             else:

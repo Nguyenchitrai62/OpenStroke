@@ -17,7 +17,11 @@ def _pass(m, pages, sync) -> tuple[list[float], list[np.ndarray]]:
     """One TTA x1 pass over ``pages`` with the heads ``OpenStroke.predict`` runs; per-page ms and probabilities."""
     from .engine.trainer import predict_page
 
-    has_edge = getattr(m.model, "edge_mlp", None) is not None
+    has_edge = (
+        getattr(m.model, "edge_mlp", None) is not None
+        or getattr(m.model, "obj_refiner_v61", None) is not None
+        or getattr(m.model, "obj_refiner_v62", None) is not None
+    )
     has_group = getattr(m.model, "group_head", None) is not None
     has_cls = getattr(m.model, "obj_mlp", None) is not None
     has_scls = int(getattr(m.model, "stroke_classes", 1)) > 1

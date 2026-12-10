@@ -39,7 +39,7 @@ def param_groups(model, weight_decay, slow_image=True):
             continue
         nd = p.ndim < 2 or "norm" in n or n.endswith(".bias")
         slow = slow_image and n.startswith("img.") and not n.startswith(("img.proj", "img.stroke_context.", "img.cad_stem.", "img.cad_hi."))
-        fast = n.startswith(("img.proj_true_ep_", "img.cad_hi.", "img.proj_hi_", "l1_ep_blk.", "l1_aff.", "belief_refiner.", "draw_ctx.", "tpl_ctx.", "tpl_dash_proj.", "tpl_trunk_gate.", "obj_refiner_v61.")) or ".geo_l1_" in n   # OpenStroke51-61-Poly / OpenStroke58-61-Line
+        fast = n.startswith(("img.proj_true_ep_", "img.cad_hi.", "img.proj_hi_", "l1_ep_blk.", "l1_aff.", "belief_refiner.", "draw_ctx.", "tpl_ctx.", "tpl_dash_proj.", "tpl_trunk_gate.", "obj_refiner_v61.", "obj_refiner_v62.")) or ".geo_l1_" in n   # OpenStroke51-62-Poly / OpenStroke58-62-Line
         lr_scale = 0.1 if slow else (2.0 if fast else 1.0)
         groups.setdefault((nd, lr_scale), []).append(p)
     return [{"params": ps, "weight_decay": 0.0 if nd else weight_decay, "lr_scale": lr_scale}
@@ -405,7 +405,7 @@ def _predict_page(model, page: Page, window_size: int, device, batch: int = 4, t
     htotal = None
     stotal = None
     items = [(s, k) for s in eval_windows(page, window_size) for k in range(tta)]
-    edge_acc = [] if edge_out is not None and (getattr(model, "edge_mlp", None) is not None or getattr(model, "obj_refiner_v61", None) is not None) else None
+    edge_acc = [] if edge_out is not None and (getattr(model, "edge_mlp", None) is not None or getattr(model, "obj_refiner_v61", None) is not None or getattr(model, "obj_refiner_v62", None) is not None) else None
     piece_acc = [] if piece_out is not None and getattr(model, "piece", None) is not None and page.pieces is not None else None
     model.eval()
     n_page = len(page)
@@ -629,7 +629,7 @@ def evaluate(model, pages, cfg, device, amp_dtype, tta=1, layer_out: list | None
                            piece_out=piece_out if p.pieces is not None else None, group_out=group_out, cls_out=cls_out)
               for p in pages]
     equal_pages = getattr(cfg, "gt_only", False) and not any(
-        getattr(model, key, None) is not None for key in ("obj_mlp", "edge_mlp", "piece", "layer_mlp", "group_head", "obj_refiner_v61"))
+        getattr(model, key, None) is not None for key in ("obj_mlp", "edge_mlp", "piece", "layer_mlp", "group_head", "obj_refiner_v61", "obj_refiner_v62"))
     labels, lengths = [p.label for p in pages], [p.length for p in pages]
     if getattr(cfg, "hard_pairs", False):
         from ..hard_pairs import THRESHOLD
@@ -1180,10 +1180,10 @@ class Trainer:
                          "exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete",
                          "grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57",
                          "bal_grad_v58", "split_chan_v58", "tpl_belief_v58", "poly_v59", "poly_v60",
-                         "line_refiner_v58", "hier_line_loss", "line_v59", "line_v60", "obj_v61"):
+                         "line_refiner_v58", "hier_line_loss", "line_v59", "line_v60", "obj_v61", "obj_v62"):
                 if getattr(c, ok48, False) and not cfg.get(ok48):
                     extra[ok48] = True
-            if any(getattr(c, k51, False) for k51 in ("exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete", "grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57", "bal_grad_v58", "split_chan_v58", "tpl_belief_v58", "poly_v59", "poly_v60", "line_refiner_v58", "hier_line_loss", "line_v59", "line_v60", "obj_v61")):
+            if any(getattr(c, k51, False) for k51 in ("exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete", "grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57", "bal_grad_v58", "split_chan_v58", "tpl_belief_v58", "poly_v59", "poly_v60", "line_refiner_v58", "hier_line_loss", "line_v59", "line_v60", "obj_v61", "obj_v62")):
                 for k49 in ("poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate"):
                     if cfg.get(k49) and not getattr(c, k49, False):
                         extra[k49] = False
@@ -1300,6 +1300,7 @@ class Trainer:
                       line_v59=bool(getattr(c, "line_v59", False)),
                       line_v60=bool(getattr(c, "line_v60", False)),
                       obj_v61=bool(getattr(c, "obj_v61", False)),
+                      obj_v62=bool(getattr(c, "obj_v62", False)),
                       page_gate_drop_p=float(getattr(c, "page_gate_drop_p", 0.0) if getattr(c, "page_gate_drop_p", None) is not None else 0.0),
                       tpl_drop_p=float(getattr(c, "tpl_drop_p", 0.25) if getattr(c, "tpl_drop_p", None) is not None else 0.25),
                       style_drop_p=float(getattr(c, "style_drop_p", 0.30) if getattr(c, "style_drop_p", None) is not None else 0.30),
@@ -1530,6 +1531,7 @@ class Trainer:
         use_line_v60 = bool(mae_ratio <= 0 and getattr(model, "line_v60", False))
         use_poly_v60 = bool(mae_ratio <= 0 and getattr(model, "poly_v60", False))
         use_obj_v61 = bool(mae_ratio <= 0 and getattr(model, "obj_v61", False) and getattr(model, "obj_refiner_v61", None) is not None)
+        use_obj_v62 = bool(mae_ratio <= 0 and getattr(model, "obj_v62", False) and getattr(model, "obj_refiner_v62", None) is not None)
         if use_hier_line:
             if use_line_v59:
                 from ..models.openstroke59_line import hierarchical_line_loss_v59 as hierarchical_line_loss
@@ -1586,6 +1588,12 @@ class Trainer:
 
             obj_v61_w = OBJ_V61_LOSS_W
             cols = cols + ["obj61"]
+        obj_v62_w = 0.0
+        if use_obj_v62:
+            from ..models.openstroke62_obj import OBJ_V62_LOSS_W, object_centric_loss_v62
+
+            obj_v62_w = OBJ_V62_LOSS_W
+            cols = cols + ["obj62"]
         oc_final_w = oc_s1_w = 0.0
         oc_tau = 0.5
         s1_cal_w = 0.0
@@ -1657,7 +1665,7 @@ class Trainer:
             for row in by_page if len(by_page) <= 12 else []:   # every page is in before_finetune.json
                 self.say(f"  {row['stem']} F2 {row['f2']:.3f} P {row['precision']:.3f} R {row['recall']:.3f}")
             # A fine-tune that never improves over its input should keep the input.
-            if not any(getattr(model, key, None) is not None for key in ("obj_mlp", "edge_mlp", "piece", "layer_mlp", "group_head", "obj_refiner_v61")):
+            if not any(getattr(model, key, None) is not None for key in ("obj_mlp", "edge_mlp", "piece", "layer_mlp", "group_head", "obj_refiner_v61", "obj_refiner_v62")):
                 best = initial.get("macro_f2", initial["f2"])
                 torch.save({"model": ema.module.state_dict(), "config": ema.module.config, "epoch": -1,
                             "threshold": initial["threshold"], "val_f2": initial["f2"], "fitness": best,
@@ -1824,6 +1832,10 @@ class Trainer:
                         lo61 = object_centric_loss_v61(model.obj_refiner_v61, model.last_obj_v61, b)
                         total = total + obj_v61_w * lo61
                         parts = {**parts, "obj61": lo61}
+                    if obj_v62_w > 0 and getattr(model, "last_obj_v62", None) is not None:
+                        lo62 = object_centric_loss_v62(model.obj_refiner_v62, model.last_obj_v62, b)
+                        total = total + obj_v62_w * lo62
+                        parts = {**parts, "obj62": lo62}
                     if page_gate_w > 0 or fg_bnd_w > 0:
                         from ..models.openstroke49 import fg_boundary_loss, page_gate_loss
 
@@ -1984,7 +1996,7 @@ class Trainer:
                 tv = time.time()
                 ema.repair(model, self.log)
                 oval = [] if getattr(ema.module, "obj_mlp", None) is not None and all(q.ocls is not None for q in val_pages) else None
-                ev = [] if (getattr(ema.module, "edge_mlp", None) is not None or getattr(ema.module, "obj_refiner_v61", None) is not None) else None
+                ev = [] if (getattr(ema.module, "edge_mlp", None) is not None or getattr(ema.module, "obj_refiner_v61", None) is not None or getattr(ema.module, "obj_refiner_v62", None) is not None) else None
                 pv = [] if getattr(ema.module, "piece", None) is not None else None
                 gv = [] if getattr(ema.module, "group_head", None) is not None else None
                 cv = [] if int(getattr(ema.module, "stroke_classes", 1)) > 1 else None
@@ -2188,7 +2200,7 @@ class Trainer:
         tta = 8 if c.tta else 1
         lscores = [] if getattr(m, "layer_mlp", None) is not None else None
         oscores = [] if getattr(m, "obj_mlp", None) is not None else None
-        escores = [] if (getattr(m, "edge_mlp", None) is not None or getattr(m, "obj_refiner_v61", None) is not None) else None
+        escores = [] if (getattr(m, "edge_mlp", None) is not None or getattr(m, "obj_refiner_v61", None) is not None or getattr(m, "obj_refiner_v62", None) is not None) else None
         pscores = [] if getattr(m, "piece", None) is not None else None
         gscores = [] if getattr(m, "group_head", None) is not None else None
         cscores = [] if int(getattr(m, "stroke_classes", 1)) > 1 else None
@@ -2296,7 +2308,7 @@ class Trainer:
                 load_weights(ml, ema_sd)
                 ml.to(device).eval().requires_grad_(False)
                 fuse_image_branch(ml, channels_last=True)
-                l_es = [] if (getattr(ml, "edge_mlp", None) is not None or getattr(ml, "obj_refiner_v61", None) is not None) else None
+                l_es = [] if (getattr(ml, "edge_mlp", None) is not None or getattr(ml, "obj_refiner_v61", None) is not None or getattr(ml, "obj_refiner_v62", None) is not None) else None
                 l_gs = [] if getattr(ml, "group_head", None) is not None else None
                 l_cs = [] if int(getattr(ml, "stroke_classes", 1)) > 1 else None
                 l_scores, l_bst, l_at05 = evaluate(ml, val_pages, c, device, amp_dtype, tta=tta,
