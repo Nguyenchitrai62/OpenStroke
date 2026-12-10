@@ -131,6 +131,18 @@ Cần thấy trong log:
 
 Kết luận: H200 bác bỏ theo tiêu chí ghi trước (NOXH1, ALL-201 khi hậu kỳ không dùng object). Khối `UnifiedObjectRefinerV62` cho object thuần model tốt nhất từ trước (IoU75 +1,4 pp, FULL95 +1,6 pp, gộp nhầm `-31 %`) và OOD sạch nhất; phần hụt ALL-201 là do hậu kỳ bỏ qua object của model từ `v61`. Nối object `v62` vào khe `group_objects` (`p_none = 1 − score`, lớp chia đều) đưa ALL-201 lên **93,25 %** (+1,01 pp, vượt `E178`), Val-13 TTA ×8 @0,25 93,28 → 93,58 %, 7/7 OOD không thêm FP. NOXH1 hụt ở tầng chấm nét (vi-nét đứt `p` trung vị 0,026 < mồi 0,35 của kéo cụm đa bước), không ở khối object.
 
+### `E181-line` (`e181_os62_line_obj_fire3_v7`, `openstroke62-line` từ `E179-line best`, `fire_3cls_v7`, `dash_aug 0,35`, `15` epoch, `1,91 h`) — F326
+
+| Thước đo (`fire_3cls_v7`) | `E179-line best` (ep 5) | **`E181 best` (ep 5)** | `E181 last` (ep 15) | Tiêu chí |
+|---|---|---|---|---|
+| Raw Val-13 TTA ×8: ống / main / branch | 0,9642 / 0,926 / 0,937 | 0,9553 / 0,915 / 0,929 | 0,9510 / 0,892 / 0,935 | |
+| Hậu kỳ Val-13 @0,50: Line F2 / main / trang tệ nhất | 0,9601 / 0,948 / 0,850 (TTA ×1) | 0,9457 / 0,919 / **0,456** (`doc000162` main 0) | 0,9490 / 0,911 / 0,805 (TTA ×8) | ≥ 0,960 / ≥ 0,948 → chưa đạt |
+| Hậu kỳ Train-121 @0,50: Line F2 / main | 0,9798 / 0,904 | **0,9820 / 0,924** | — | |
+| `Neg-31` @0,50 | 28/31 sạch, 7.897 pt | **31/31 sạch, 0 pt** | — | ≤ 20 pt → đạt |
+| `GRP-B7 [12]/[13]` main sau hậu kỳ | 100 % / 98,0 % | 100 % / 98,0 % | 100 % / 98,5 % | ≥ 99 % → đạt (sát) |
+
+Kết luận: bác bỏ theo tiêu chí ghi trước (main Val tụt 2,8 pp so với `E179 best`). `E181` sạch tuyệt đối 31 trang âm và tốt hơn trên Train, nhưng sập lại `doc000162` (main vẽ bằng một dải tô đặc lớn đứng riêng, lỗi đã thấy ở `E179 last`, F322). Val đạt đỉnh ngay epoch 1 (F2 TTA ×1 0,9667) rồi tụt ở epoch 2 (0,9229); epoch 1 bị bỏ khi chọn `best` (cơ chế chặn epoch khởi động) và không lưu checkpoint theo epoch. `E181` khác `E179` ở 2 điểm cùng lúc (khối `v62` + lần đầu có `dash_aug`), chưa tách được nguyên nhân.
+
 ## 7. Phụ lục: kiến trúc theo lớp
 
 Kích thước ghi cho cấu hình chuẩn (`dims=(64,96,128,192,256)`, `N ≤ 65.536`). Cả `openstroke62-poly` và `openstroke62-line` chia sẻ nguyên 1 khối **`UnifiedObjectRefinerV62` (`25.686` tham số)** đặt ngay sau Stage-2 `belief_refiner` (ở `-poly` bỏ hoàn toàn `GroupClsHead 6cls` + `EdgeHeadV48` cũ).
