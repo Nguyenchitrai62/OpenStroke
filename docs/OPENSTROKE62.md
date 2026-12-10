@@ -116,7 +116,20 @@ Cần thấy trong log:
 
 ## 6. Kết quả thật
 
-Chưa chạy GPU — đăng ký thẻ và tiêu chí đạt/bác bỏ trước khi train theo quy tắc `AGENTS.md §0.8`.
+### `E180-poly` (`e180_os62_poly_obj_hvac_v10`, `openstroke62-poly` `v0.62.0`, `15` epoch, `1,77 h`, `best` = epoch 12) — F324
+
+| Thước đo (`e13_v10_verified`) | `E178` | `E180` `v61.5` | **`E180` `os62`** | H200 |
+|---|---|---|---|---|
+| Raw Val-13 F2 nét (TTA ×8) | 0,957 | 0,957 | 0,956 | — |
+| `decode_objects_v61` Val-13 @0,65 IoU50 / IoU75 / FULL95 | 0,920 / 0,760 / 0,695 (@0,70) | 0,924 / 0,767 / 0,695 | **0,925 / 0,780 / 0,711** | ≥ 0,928 / 0,785 / 0,730 → chưa đạt |
+| Gộp quá tay `vw_f4af p4` | 11 cụm (23 GT) | 13 (30) | **9 (19)** | |
+| `NOXH1 [9]` Duct / `micro_R @0,35` | 4/10 / 0,084 | 4/10 / 0,142 | 4/10 / **0,077** | ≥ 8/10 → **bác bỏ** (< 6/10) |
+| `0875 @0,50 fp_EAG` | 0 pt | 0 pt | **0 pt** | ≤ 30 pt → đạt |
+| 6 trang OOD còn lại | `PDF da ghep 1 fp` | 0 fp | **0 fp** (`MB TH4 161`, `VME 60/64`) | đạt |
+| `ALL-201` POLY50 @0,50 (`faces_first_hybrid`, `group_objs=None`) | 93,21 % | 92,31 % | 92,24 % | ≥ 92,7 % → **bác bỏ** (< 92,3 %) |
+| `ALL-201` POLY50 @0,50, object `v62` nối vào hậu kỳ (`openstroke/obj_groups.py`) | — | — | **93,25 %** (P 0,890, R 0,944, FP/trang 46,8, worst 0,740) | đạt |
+
+Kết luận: H200 bác bỏ theo tiêu chí ghi trước (NOXH1, ALL-201 khi hậu kỳ không dùng object). Khối `UnifiedObjectRefinerV62` cho object thuần model tốt nhất từ trước (IoU75 +1,4 pp, FULL95 +1,6 pp, gộp nhầm `-31 %`) và OOD sạch nhất; phần hụt ALL-201 là do hậu kỳ bỏ qua object của model từ `v61`. Nối object `v62` vào khe `group_objects` (`p_none = 1 − score`, lớp chia đều) đưa ALL-201 lên **93,25 %** (+1,01 pp, vượt `E178`), Val-13 TTA ×8 @0,25 93,28 → 93,58 %, 7/7 OOD không thêm FP. NOXH1 hụt ở tầng chấm nét (vi-nét đứt `p` trung vị 0,026 < mồi 0,35 của kéo cụm đa bước), không ở khối object.
 
 ## 7. Phụ lục: kiến trúc theo lớp
 

@@ -465,9 +465,14 @@ def run_page(job: dict, doc: dict) -> None:
                 "cprob": [b64(np.round(np.clip(cp[:, c], 0.0, 1.0) * 255).astype(np.uint8)) for c in range(1, cp.shape[1])],
             }
         step(job, "post")
+        group_objects = out.get("group_objects")
+        if group_objects is None and out.get("edges") is not None and cls_prob is None:
+            # F324: OpenStroke61 / 62 have no GroupClsHead; their own class-agnostic objects feed the same post-processing slot
+            from openstroke.obj_groups import group_objects_from_edges
+            group_objects = group_objects_from_edges(out["prob"], out["edges"], info["length"], edge_logits=False)
         job["data"] = {"payload": str(pfile), "prob": out["prob"], "cls_prob": cls_prob, "class_names": class_names or None,
                        "oprob": out.get("oprob"), "edges": out.get("edges"),
-                       "group_objects": out.get("group_objects"), "segs": seg, "attrs": attrs,
+                       "group_objects": group_objects, "segs": seg, "attrs": attrs,
                        "parent_index": info.get("parent_index"),
                        "length": info["length"].astype(np.float64)}
         raw_res = {
@@ -699,7 +704,7 @@ def run_logic(job: dict, thr: float, how: str = "style", refine_shapes: bool = T
             ocls = np.asarray([class_of(o.get("shape_name")) or 0 for o in objects] + [0], np.int64)
             seg_extra = {"sinst": b64(sobj.astype(np.int32)), "scls": b64(np.where(sobj >= 0, ocls[sobj], 0).astype(np.int8))}
             how_used, e2e = "faces_hybrid", False
-        elif d.get("group_objects") is not None:
+        elif d.get("group_objects") is not None and d["group_objects"].get("source") != "obj_v61":   # class-agnostic objects name nothing
             t_g = time.perf_counter()
             objects, cls, inst = hybrid_group_objects(
                 d["segs"], d["prob"], d["length"], d["group_objects"], face_objects=None, thr=thr
