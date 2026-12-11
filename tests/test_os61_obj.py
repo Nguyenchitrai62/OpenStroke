@@ -11,9 +11,8 @@ Verifies all unified class-agnostic object-centric guarantees on CPU:
      & whole-cluster FP suppression (false-positive BG cluster suppressed by negative ``z_obj``), PLUS strict
      8-fold dihedral invariance (k=1..7), path-reversal invariance, edge (i<->j) swap invariance, and 0-PDF-layer
      invariance with non-zero random weights in every ``UnifiedObjectRefinerV61`` submodule.
-  3. Automatic GPU continuous-run GT instance derivation (``resolve_gt_instances_v61``) on 1D ``-line`` (no ``oinst``
-     required): preserves straight continuations, degree-2 L-bends, and multi-length dashed chains (``--- . ---``)
-     as single objects while splitting perpendicular T-junction branches cleanly.
+  3. GT objects only from the dataset (``resolve_gt_instances_v61``, F334): ``oinst`` as is, or one object of all
+     foreground strokes for a window without ``oinst``.
   4. 100% class-agnostic ``object_centric_loss_v61`` (ZERO 6cls, ZERO scipy): works on HVAC ``-poly`` (no ``ocls``),
      3-class FIRE ``-line`` (no ``oinst``), AND negative-only pages (``label == 0`` everywhere).
   5. Direct class-agnostic object decoding (``decode_objects_v61``) with shared-flange boundary membership.
@@ -286,8 +285,8 @@ def test_2way_object_rescue_bg_suppression_and_exact_invariance():
     assert max_l < 1e-5, f"PDF layer scramble changed UnifiedObjectRefinerV61 output: max|diff|={max_l}"
 
 
-def test_resolve_gt_instances_v61_continuous_runs_and_negative_page_loss():
-    # 1. Auto-derived continuous-run GT instances on -line (NO oinst!)
+def test_resolve_gt_instances_v61_dataset_labels_only_and_negative_page_loss():
+    # 1. F334: object labels come only from the dataset. A window without oinst = ONE object of all its foreground strokes
     pg_line = _make_line_run_page()
     b = collate([window(pg_line, 0, len(pg_line))], n_levels=3, topo_mode="uni")
     links = flat_links(b, full=True)
@@ -297,19 +296,26 @@ def test_resolve_gt_instances_v61_continuous_runs_and_negative_page_loss():
     from openstroke.models.openstroke61_obj import _symmetric_edge_geo_v61
 
     _, _, same_l1 = _symmetric_edge_geo_v61(b, gi, gj)
+    b.pop("oinst", None)
     gt_inst, gt_valid = resolve_gt_instances_v61(b, gi, gj, gk, same_l1)
-
     orig = torch.as_tensor(pg_line.index, dtype=torch.long)[b["pos"][0]]
     pos_map = {int(orig[i]): int(gt_inst[i]) for i in range(len(orig)) if m[i]}
+    assert len({pos_map[k] for k in range(11)}) == 1 and pos_map[0] >= 0, "no oinst: all foreground must be one object"
+    assert all(pos_map[k] == -1 for k in range(11, 19))      # background never in an object
 
-    # Straight main (0,1,2) + 90-deg L-bend (3) MUST be ONE continuous run!
-    assert len({pos_map[0], pos_map[1], pos_map[2], pos_map[3]}) == 1, f"Main+L-bend should be 1 run: {[pos_map[k] for k in range(4)]}"
-    # Perpendicular T-junction branch (4,5) MUST be a SEPARATE run from main, with (4,5) together!
-    assert pos_map[4] == pos_map[5] and pos_map[4] != pos_map[0], f"Branch should split at T-junction: main={pos_map[0]}, br={pos_map[4]},{pos_map[5]}"
-    # Multi-length center-dash pipe (6..10) MUST be ONE continuous run!
-    assert len({pos_map[k] for k in range(6, 11)}) == 1, f"Center-dash pipe should be 1 run: {[pos_map[k] for k in range(6, 11)]}"
-    # Background strokes (11..18) MUST be -1
-    assert all(pos_map[k] == -1 for k in range(11, 19))
+    # With oinst on the window: used as is (no splitting / merging by the framework)
+    oi = torch.full_like(b["label"], -1, dtype=torch.long)
+    lab_oi = {0: 7, 1: 7, 2: 3, 3: 3, 4: 9, 5: 9}             # an arbitrary dataset grouping
+    for i in range(len(orig)):
+        if m[i] and int(orig[i]) in lab_oi:
+            oi.view(-1)[i] = lab_oi[int(orig[i])]
+    b["oinst"] = oi
+    gt_inst, gt_valid = resolve_gt_instances_v61(b, gi, gj, gk, same_l1)
+    pos_map = {int(orig[i]): int(gt_inst[i]) for i in range(len(orig)) if m[i]}
+    assert pos_map[0] == pos_map[1] and pos_map[2] == pos_map[3] and pos_map[4] == pos_map[5]
+    assert len({pos_map[0], pos_map[2], pos_map[4]}) == 3
+    valid = {int(orig[i]): bool(gt_valid[i]) for i in range(len(orig)) if m[i]}
+    assert not any(valid[k] for k in range(6, 11)), "foreground without oinst on a labelled window stays out of the loss"
 
     # 2. Negative-only page loss (label == 0 everywhere, simulating Neg-31): MUST still train obj_mlp to reject FP!
     b_neg = {k: (v.clone() if torch.is_tensor(v) else v) for k, v in b.items()}
@@ -408,3 +414,20 @@ def test_param_budget_cli_presets_and_multistep_grad_flow():
         (lm + OBJ_V61_LOSS_W * lo).backward()
         opt_l.step()
     assert float(ml.obj_refiner_v61.bc_mlp[-1].weight.detach().abs().max()) > 0.0
+
+
+def test_report_object_labels_warns_on_mixed_datasets():
+    from types import SimpleNamespace
+
+    from openstroke.train import report_object_labels
+
+    lab = SimpleNamespace(label=np.array([1, 1, 0]), oinst=np.array([0, -1, -1]), length=np.array([2.0, 1.0, 5.0]))
+    nol = SimpleNamespace(label=np.array([1, 0]), oinst=np.array([-1, -1]), length=np.array([1.0, 1.0]))
+    neg = SimpleNamespace(label=np.array([0, 0]), oinst=None, length=np.array([1.0, 1.0]))
+    msgs = []
+    report_object_labels({"a": lab, "b": nol, "c": neg}, msgs.append)
+    assert msgs[0].startswith("objects 1 / 2 positive pages") and "33.33 %" in msgs[0]
+    assert msgs[1].startswith("WARNING objects") and "b" in msgs[1]
+    msgs.clear()
+    report_object_labels({"b": nol, "c": neg}, msgs.append)
+    assert len(msgs) == 1 and "1 without -> one object per page" in msgs[0]

@@ -28,8 +28,8 @@ Architectural shift from isolated per-stroke prediction + discipline-specific 6-
      30% window-level object member-drop + BG-cluster-spike denoising during training!).
   4. **Zero-Dataset-Edit Supervision (`object_centric_loss_v61`, 100% GPU, 0 CPU sync)**:
      - On ``-poly`` (HVAC): reads existing ``oinst`` directly from ``e13_v9_verified``.
-     - On ``-line`` (FIRE / Plumbing): automatically derives **continuous-run** object instances on GPU (preserving
-       straight chains, dashed patterns, and degree-2 L-bends while splitting branches at T-junctions & crossings).
+     - Without ``oinst`` (any system): all foreground strokes of a window form one object (F334: object labels come
+       only from the dataset; the old in-trainer continuous-run derivation is removed).
      - Supervises ``same_obj`` edges (balanced same-obj vs diff-obj-fg vs fg-bg), GT & online GPU length-IoU binary
        objectness (including negative-only pages!), and contrastive ``obj_embed``.
 
@@ -255,13 +255,14 @@ def resolve_gt_instances_v61(
 ) -> tuple[torch.Tensor, torch.Tensor]:
     """Return batch-unique GT object IDs ``(gt_inst (BN,) int64 in [-1, ...], gt_valid (BN,) bool)``.
 
-    - When ``b["oinst"]`` provides positive object IDs (2D ``-poly`` HVAC datasets like ``e13_v9_verified``):
-      uses ``b["oinst"]`` directly (0 dataset edits!).
-    - Otherwise (1D ``-line`` datasets like ``fire_3cls_v6`` or PLUMBING without manual ``oinst``):
-      automatically constructs **continuous-run** object instances on GPU via ``shiloach_vishkin_cc``:
-        * Keeps same-class, same-style endpoint (``k & 1``) & dash-gap (``k & 2``) continuations
-        * Preserves degree-2 L-bends (90°/45° corners) AND straight collinear continuations through T-junctions
-          (``par_ij >= 0.85``), while splitting perpendicular branches at T-junctions & crossings (``k & 4``)!
+    Object labels come only from the dataset (user 2026-12-11, F334: the framework never derives or groups labels itself;
+    augmentation is the only thing it does to the data):
+    - A window with ``oinst`` on any of its foreground strokes uses ``oinst`` as is; its foreground strokes without an
+      ``oinst`` take no part in the object loss.
+    - A window without any ``oinst`` (datasets with no object labels, e.g. tasks that only need the strokes) puts all its
+      foreground strokes in ONE object (the default), so such datasets train without edits.
+    The decision is per window, so windows with and without ``oinst`` can share a batch. ``gi`` / ``gj`` / ``gk`` /
+    ``same_l1`` are kept for call compatibility (the old in-trainer "continuous run" derivation read them).
     """
     B, N = b["mask0"].shape
     BN = B * N
@@ -271,41 +272,19 @@ def resolve_gt_instances_v61(
     if "label" not in b:
         return torch.full((BN,), -1, device=dev, dtype=torch.long), torch.zeros(BN, device=dev, dtype=torch.bool)
 
-    y_cls = b["label"].reshape(BN).long()
-    y_fg = (y_cls > 0) & mask_f & lw_ok
-
+    y_fg = ((b["label"].reshape(BN).long() > 0) & mask_f & lw_ok).view(B, N)
     if "oinst" in b and b["oinst"] is not None:
-        oinst = b["oinst"].reshape(BN).long()
-        has_oi = y_fg & (oinst >= 0)
-        if bool(has_oi.any()):
-            stride = int(oinst.max().clamp(min=0).item()) + 2
-            b_off = (torch.arange(B, device=dev, dtype=torch.long) * stride)[:, None].expand(B, N).reshape(BN)
-            gt_inst = torch.where(has_oi, oinst + 1 + b_off, torch.full((BN,), -1, device=dev, dtype=torch.long))
-            return gt_inst, has_oi
-
-    # Auto-derive continuous-run instances for 1D -line systems (FIRE / PLUMBING / Electrical)
-    if not bool(y_fg.any()):
-        return torch.full((BN,), -1, device=dev, dtype=torch.long), y_fg
-
-    if gi.numel() > 0:
-        # ((gk & 3) > 0) keeps endpoint (1) & dash-gap (2) continuations and excludes pure interior T-junctions (4 only).
-        e_base = y_fg[gi] & y_fg[gj] & (y_cls[gi] == y_cls[gj]) & same_l1 & ((gk & 3) > 0)
-        deg = torch.zeros(BN, device=dev, dtype=torch.float32)
-        ef = e_base.float()
-        deg.index_add_(0, gi, ef)
-        deg.index_add_(0, gj, ef)
-
-        xf = b["x"].reshape(BN, -1).float()
-        c2 = xf[:, _DIR_COS2_I]
-        s2 = xf[:, _DIR_SIN2_I]
-        par_ij = c2[gi] * c2[gj] + s2[gi] * s2[gj]
-        # Degree <= 2 preserves L-bends & dash chains; at T-hubs (deg >= 3), only straight collinear main continues!
-        run_e = e_base & (((deg[gi] <= 2.5) & (deg[gj] <= 2.5)) | (par_ij >= 0.85))
-        root = shiloach_vishkin_cc(BN, gi[run_e], gj[run_e], iters=12)
+        oinst = b["oinst"].reshape(B, N).long()
     else:
-        root = torch.arange(BN, device=dev, dtype=torch.long)
-    gt_inst = torch.where(y_fg, root, torch.full((BN,), -1, device=dev, dtype=torch.long))
-    return gt_inst, y_fg
+        oinst = torch.full((B, N), -1, device=dev, dtype=torch.long)
+    has = y_fg & (oinst >= 0)
+    labelled = has.any(dim=1, keepdim=True)                   # (B, 1): the window carries object labels
+    default = y_fg & ~labelled                                 # unlabelled window: all foreground = one object
+    stride = int(oinst.max().clamp(min=0).item()) + 2
+    b_off = (torch.arange(B, device=dev, dtype=torch.long) * stride)[:, None].expand(B, N)
+    gt_inst = torch.where(has, oinst + 1 + b_off, torch.full_like(oinst, -1))
+    gt_inst = torch.where(default, b_off, gt_inst)             # id b_off is free: labelled ids start at b_off + 1
+    return gt_inst.reshape(BN), (has | default).reshape(BN)
 
 
 # ---------------------------------------------------------------------------

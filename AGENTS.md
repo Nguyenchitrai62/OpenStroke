@@ -20,6 +20,8 @@
         - Script tái tạo/đồng bộ (`*.py` đặt trong thư mục đó hoặc `tools/`) để khi cần rebuild dataset từ nguồn gốc hoặc chuyển sang máy khác vẫn áp lại đủ 100% nhãn đã duyệt.
      4. Ghi 1 mục ngắn trong `research/LEDGER.md` trỏ về `research/dataset_history/<phiên_bản>/` để mọi phiên agent sau đều thấy ngay và dùng đúng bản chuẩn mới nhất.
 
+5. **Nhãn chỉ đến từ dataset, framework chỉ được tăng cường (user chốt 2026-12-11 — bắt buộc, F334):** mọi nhãn model học (nét, lớp, object `oinst`) phải có sẵn trong dataset; code train không được tự gom nhóm hay tự sinh nhãn theo luật. Muốn object theo định nghĩa nào thì sinh `oinst` lúc build dataset (từ GT, từ luật hình học viết riêng, hoặc gán tay) và lưu vết theo quy tắc 4. Ngoại lệ duy nhất (user chốt): trang không có `oinst` thì mặc định toàn bộ nét ống của trang là một object, để bài toán chỉ cần bóc nét dùng ngay kiến trúc object; trainer in cảnh báo khi dataset trộn trang có và không có `oinst`.
+
 ### Các quy tắc nền trước đó (user 2026-11-11 .. 2026-12-01)
 
 Các quy tắc dưới đây thay thế những hạn chế cũ mâu thuẫn ở mục 3/4 và các thẻ version trước. Gợi ý của user để tham khảo; agent tự nghiên cứu, không hỏi lại các quyền đã cấp.

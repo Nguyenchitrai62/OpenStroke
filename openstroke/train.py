@@ -237,8 +237,8 @@ PRESETS = {
                                           "neg_boxes": 0.45, "neg_parking": 0.35, "ribbon_canon": False, "ribbon_aug": 0.25,
                                           "dash_aug": 0.45, "heavy_pen": 0.0, "lr0": 0.0005, "warmup_epochs": 1.0, "epochs": 15}),
     # OpenStroke61-Line (docs/OPENSTROKE61.md, F315 / H199): Unified Class-Agnostic Continuous-Run 1D Architecture.
-    # Shares the exact same UnifiedObjectRefinerV61 (+17.5K params) with auto-derived GPU continuous-run instances
-    # (0 dataset edits, preserves L-bends & dashed patterns while splitting T-junctions; exact Step-0 parity from E176).
+    # Shares the exact same UnifiedObjectRefinerV61 (+17.5K params); object labels = dataset ``oinst``, a page without
+    # ``oinst`` = one object of all its pipe strokes (F334, no in-trainer label derivation; exact Step-0 parity from E176).
     "openstroke61-line": ("openstroke2", {**ARCHS["openstroke61-line"], **_RECIPE,
                                           "edge_head": False, "edge_pairs": False, "group_head": False,
                                           "closure": 0.0, "select_by": "stroke", "stroke_classes": 0,
@@ -258,7 +258,7 @@ PRESETS = {
                                           "neg_boxes": 0.45, "neg_parking": 0.35, "ribbon_canon": False, "ribbon_aug": 0.25,
                                           "dash_aug": 0.45, "heavy_pen": 0.0, "lr0": 0.0005, "warmup_epochs": 1.0, "epochs": 15}),
     # OpenStroke62-Line (docs/OPENSTROKE62.md, F321 / H200): Trunk-Aware Incident-Edge + Multi-Hop Continuous-Run 1D Architecture.
-    # Shares UnifiedObjectRefinerV62 (+26.5K params) with auto-derived GPU continuous-run instances and multi-hop same_l1 pull-in.
+    # Shares UnifiedObjectRefinerV62 (+26.5K params) and multi-hop same_l1 pull-in; object labels as openstroke61-line (F334).
     "openstroke62-line": ("openstroke2", {**ARCHS["openstroke62-line"], **_RECIPE,
                                           "edge_head": False, "edge_pairs": False, "group_head": False,
                                           "closure": 0.0, "select_by": "stroke", "stroke_classes": 0,
@@ -972,6 +972,35 @@ def dataset_primitive(manifest: dict, pages: dict) -> str:
     return "region" if has_region_inst else "line"
 
 
+def report_object_labels(pages: dict, say) -> None:
+    """Object models (OpenStroke61 / 62): say where the object labels come from (F334, user 2026-12-11).
+
+    Object labels come only from the dataset ``oinst``; a positive page without ``oinst`` trains with all its foreground
+    strokes as ONE object (the default for tasks that only need strokes). A dataset that mixes both teaches two object
+    definitions at once, so that is called out loudly; foreground strokes without ``oinst`` on labelled pages are counted.
+    """
+    pos, lab, miss_len, fg_len, unlabelled = 0, 0, 0.0, 0.0, []
+    for s, p in pages.items():
+        y = np.asarray(p.label) > 0
+        if not y.any():
+            continue
+        pos += 1
+        oi = getattr(p, "oinst", None)
+        if oi is None or not (np.asarray(oi)[y] >= 0).any():
+            unlabelled.append(s)
+            continue
+        lab += 1
+        L = np.asarray(p.length, np.float64)
+        fg_len += float(L[y].sum())
+        miss_len += float(L[y & (np.asarray(oi) < 0)].sum())
+    say(f"objects {lab} / {pos} positive pages carry oinst; {len(unlabelled)} without -> one object per page"
+        + (f"; {100 * miss_len / fg_len:.2f} % of foreground length on labelled pages has no oinst (left out of the object loss)"
+           if fg_len > 0 and miss_len > 0 else ""))
+    if lab and unlabelled:
+        say(f"WARNING objects: dataset mixes pages with and without oinst ({lab} vs {len(unlabelled)}): two object "
+            f"definitions in one run. Without oinst, e.g. {', '.join(unlabelled[:5])}")
+
+
 def adapt_dataset_heads(args, manifest: dict, pages: dict, say) -> None:
     """Dynamic output-head & minimal two-primitive (`region` vs `line`) adaptation:
     - Infers stroke class count + class_names from the dataset/manifest (binary {0, 1} -> 1-logit sigmoid;
@@ -1250,6 +1279,8 @@ def main_train(args) -> int:
     for s, _, mode in entries:
         pages[s] = load_page(data, s, mode, cache, graph=graph, no_layers=no_layers, pieces=pieces)
     adapt_dataset_heads(args, manifest, pages, say)
+    if getattr(args, "obj_v61", False) or getattr(args, "obj_v62", False):
+        report_object_labels(pages, say)
     if child is None:
         (out_root / "args.json").write_text(json.dumps(vars(args), indent=1, default=str), encoding="utf-8")
     say(f"data    {len(pages)} pages, {sum(len(p) for p in pages.values()) / 1e6:.2f}M shapes "
