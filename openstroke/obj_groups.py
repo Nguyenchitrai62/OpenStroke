@@ -79,8 +79,11 @@ def promote_dash_chains(
     seed: float = 0.5,
     max_len: float = 3.0,
     min_chain: int = 30,
+    min_small: int = 4,
     edge_logits: bool = True,
     anchor_spread: bool = True,
+    gap_fill: bool = True,
+    gap_len: float = 25.0,
 ) -> tuple[np.ndarray, np.ndarray]:
     """F324: lift micro-dash duct walls the stroke head misses, from the model's own ``same_obj`` links.
 
@@ -128,19 +131,30 @@ def promote_dash_chains(
     has_anchor = np.zeros(int(lab.max()) + 1, dtype=bool)
     has_anchor[lab[np.where(prob[i[anchor]] >= seed, j[anchor], i[anchor])]] = True
     if anchor_spread:
-        # a chain with no direct link to a confident stroke inherits the anchor of a qualifying chain it is tied to by a
-        # same-pen same_obj link (the opposite wall of the same duct, the piece of a wall on the other side of a symbol)
-        ok_lab = cnt >= min_chain
-        cross = same & short[i] & short[j] & (lab[i] != lab[j]) & ok_lab[lab[i]] & ok_lab[lab[j]]
-        li, lj = lab[i[cross]], lab[j[cross]]
-        for _ in range(8):
-            new_a = has_anchor.copy()
-            new_a[lj[has_anchor[li]]] = True
-            new_a[li[has_anchor[lj]]] = True
-            if (new_a == has_anchor).all():
-                break
-            has_anchor = new_a
-    up = short & (cnt[lab] >= min_chain) & has_anchor[lab]
+        # Chains tied by same-pen same_obj links (the opposite wall of the same duct, its short end caps, the pieces of a
+        # wall split by a grille symbol) form one group; every chain of >= min_small dashes in a group holding an anchored
+        # chain of >= min_chain dashes is lifted. Short chains never lift on their own.
+        nl = int(lab.max()) + 1
+        ok_small = cnt >= min_small
+        cross = same & short[i] & short[j] & (lab[i] != lab[j]) & ok_small[lab[i]] & ok_small[lab[j]]
+        g = connected_components(coo_matrix((np.ones(int(cross.sum())), (lab[i[cross]], lab[j[cross]])), shape=(nl, nl)), directed=False)[1]
+        seed_grp = np.zeros(int(g.max()) + 1, dtype=bool)
+        seed_grp[g[has_anchor & (cnt >= min_chain)]] = True
+        up = short & ok_small[lab] & seed_grp[g[lab]]
+    else:
+        up = short & (cnt[lab] >= min_chain) & has_anchor[lab]
+    if gap_fill and up.any():
+        # Close the gaps the lifted walls leave: a same-pen stroke (<= gap_len pt) still below thr, tied by same_obj >= link
+        # to >= 2 strokes that are picked after the lift with at least one of them lifted (a reducer just under thr between two
+        # dashed duct runs, the 0.7 pt corner pieces at a duct end). One pass, never chained.
+        sel = (prob >= thr) | up
+        cand = (prob < thr) & ~up & (L <= gap_len)
+        e_ok = same & ((cand[i] & sel[j]) | (cand[j] & sel[i]))
+        c_node = np.where(cand[i[e_ok]], i[e_ok], j[e_ok])
+        o_node = np.where(cand[i[e_ok]], j[e_ok], i[e_ok])
+        n_sel = np.bincount(c_node, minlength=n)
+        n_up = np.bincount(c_node, weights=up[o_node].astype(float), minlength=n)
+        up = up | (cand & (n_sel >= 2) & (n_up >= 1))
     if not up.any():
         return prob, up
     out = prob.copy()

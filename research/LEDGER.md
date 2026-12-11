@@ -2622,3 +2622,15 @@ Tăng cường cắt / gộp nét (E139 / H158) đưa vào thẻ OpenStroke39 §
   - Nét đó có 3.520 liên kết, 98,7 % tới nét nền (3.403 chữ T: nét nền đâm vào dải), điểm tầng 1 của láng giềng trung vị 0,009 → tin nhắn tầng 2 bị nền nhấn chìm.
   - Toàn 165 trang (đồ thị cạnh `E181`): recall main @0,5 theo số láng giềng nền: 0–50 (21.213 nét, 446k pt) `E179` 0,911 / `E181` 0,912; 50–200 0,948 / 0,951; **200–1.000 (140 nét, 235k pt ≈ 24 % chiều dài main) 0,954 / 0,840**; ≥ 1.000 (17 nét) 0,932 / 0,910. `lan_uoa_q7_p018` (10 nét dải): main bị lẫn thành branch, recall 0,927 → 0,492.
   - Hệ quả: `E181` chỉ yếu ở nét main lớn nhiều láng giềng nền; chưa biết do `dash_aug` hay khối `v62` → chạy `E182` (`openstroke62-line`, `dash_aug=0`) để tách. Hướng sửa kiến trúc: gộp tin nhắn tầng 2 không để số lượng láng giềng nền áp đảo (tách kênh cùng kiểu nét / khác kiểu nét, hoặc chuẩn hóa theo độ tin của láng giềng), và hạ ngưỡng vào ứng viên của khối object cho nét có tầng 1 rất chắc.
+
+- **F328 — App HVAC: lớp "Object của model" + bước "Kéo chuỗi" trên giao diện, neo lan giữa các chuỗi gạch, sửa `/api/doc` (2026-12-11, 0 GPU):**
+  - Chế độ Vector: ô "Object của model (raw) · N cụm" tô mỗi object do `decode_objects_v61` gom (cạnh `same_obj`, không lớp) một màu; NOXH1 18 cụm. Chế độ Hậu kỳ (`micro_2m`): nút "Kéo chuỗi +N nét" hiện gạch đứt được nâng (cam) trên object cuối mờ.
+  - `promote_dash_chains` thêm neo lan: chuỗi gạch chưa chạm nét chắc được nâng khi nối bằng cạnh cùng bút `same_obj ≥ 0,65` với chuỗi đã neo. NOXH1 Duct 6 → 7 / 10; ALL-201 `micro_2m` 94,64 % và OOD7 không đổi.
+  - `/api/doc` luôn lỗi do orjson không nhận khóa số → `OPT_NON_STR_KEYS`.
+
+- **F329 — NOXH1: Chân rẽ model bắt bị M3 loại vì ống cạnh không dựng được mặt (2026-12-11, 0 GPU):**
+  - Triệu chứng (user): 4 Chân rẽ đoạn ống trên cùng NOXH1 có nét nhưng M3 cho `p_fg` 0,004 và loại; ống bên cạnh không thành Duct.
+  - Nguyên nhân không ở M3: hai ống nét đứt vi mô không khép kín nên `priority_candidates` không dựng được mặt Duct; Chân rẽ đứng một mình (không gắn ống) nên M3 đúng khi coi là nhiễu. Thiếu 3 thứ: (1) cạnh đầu ống ngắn (2–7 gạch) < `min_chain` 30 không được nâng dù dính chuỗi đã neo; (2) Concentric Reducer giữa hai ống p 0,42 < ngưỡng; (3) mẩu góc 0,7 pt ở đầu ống p 0,03.
+  - Sửa `promote_dash_chains`: nhóm chuỗi theo cạnh cùng bút `same_obj ≥ 0,65` (chuỗi ≥ 4 gạch) và nâng cả nhóm khi có một chuỗi ≥ 30 gạch được neo; thêm lấp khe một lượt: nét cùng bút ≤ 25 pt dưới ngưỡng, nối `same_obj ≥ 0,65` với ≥ 2 nét đã chọn trong đó ≥ 1 nét vừa nâng.
+  - NOXH1: object 16 → 23 (Duct 7 → 9, Chân rẽ 1 → 5, Concentric Reducer 1 → 2); đoạn trên cùng đủ 2 Duct + Reducer + 4 Chân rẽ + Elbow. ALL-201 `micro_2m` TTA ×1 POLY50 0,9464 → 0,9462 (trong nhiễu, Val-13 không đổi), OOD7 @0,50 trùng khít từng trang.
+  - App: lớp "Object của model" bật cả cho model line (FIRE `E179`: GRP-B7 [13] 272 cụm), chỉ để xem, hậu kỳ line không đọc.

@@ -471,6 +471,12 @@ def run_page(job: dict, doc: dict) -> None:
             # F324: OpenStroke61 / 62 have no GroupClsHead; their own class-agnostic objects feed the same post-processing slot
             from openstroke.obj_groups import group_objects_from_edges
             group_objects = group_objects_from_edges(out["prob"], out["edges"], info["length"], edge_logits=False)
+        view_groups = group_objects
+        if view_groups is None and out.get("edges") is not None:
+            # F328: multi-class line models (FIRE / PLUMBING OpenStroke61 / 62-line) also link strokes of one run; shown only,
+            # the line post-processing does not read them
+            from openstroke.obj_groups import group_objects_from_edges
+            view_groups = group_objects_from_edges(out["prob"], out["edges"], info["length"], edge_logits=False)
         job["data"] = {"payload": str(pfile), "prob": out["prob"], "cls_prob": cls_prob, "class_names": class_names or None,
                        "oprob": out.get("oprob"), "edges": out.get("edges"),
                        "group_objects": group_objects, "segs": seg, "attrs": attrs,
@@ -484,10 +490,10 @@ def run_page(job: dict, doc: dict) -> None:
             "ghost": b64(ghost_strokes(attrs).astype(np.uint8)),
             "layers": [str(n) for n in attrs["layer_names"]], "seconds": {s["key"]: s["seconds"] for s in job["steps"]},
             "total_s": None, **mc_extra}
-        if group_objects is not None and group_objects.get("source") == "obj_v61":
-            # F328: OpenStroke61 / 62 objects decoded from the model's same_obj links (no class), for the "model objects" layer
-            raw_res["mobj"] = b64(np.asarray(group_objects["instance_id"], np.int32))
-            raw_res["mobj_n"] = int(len(group_objects["cluster_ids"]))
+        if view_groups is not None and view_groups.get("source") == "obj_v61":
+            # F328: objects decoded from the model's same_obj links (no class), for the "model objects" layer
+            raw_res["mobj"] = b64(np.asarray(view_groups["instance_id"], np.int32))
+            raw_res["mobj_n"] = int(len(view_groups["cluster_ids"]))
         # Pre-serialize raw JSON BEFORE CPU-bound post-processing so the browser can pull raw strokes in <10ms
         # via a GIL-free socket write without waiting for post-processing to finish.
         job["raw_bytes"] = _dumps_json(raw_res)
