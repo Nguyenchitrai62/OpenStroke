@@ -161,6 +161,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #pages{flex:1;overflow:auto;padding:14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:12px;align-content:start}
 .pg{display:flex;flex-direction:column;gap:4px;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--panel);cursor:pointer;text-align:left;transition:all .12s}
 .pg:hover{border-color:var(--accent);transform:translateY(-1px);box-shadow:var(--shadow)}.pg .th{height:140px;display:flex;align-items:center;justify-content:center;background:#fff;border-radius:6px;overflow:hidden;color:var(--muted);font-size:11px;border:1px solid var(--line)}.pg img{max-width:100%;max-height:100%}
+#row-mobj[hidden], #stage-bar button[hidden] { display: none !important; }
 </style></head>
 <body><div id="app">
 <div id="side">
@@ -233,6 +234,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
     <label class="opt"><input id="rest" type="checkbox" checked><span>Hiện nét nền (xám)</span></label>
     <label class="opt"><input id="polys" type="checkbox" checked><span id="lbl-polys">Tô vùng object hậu kỳ</span></label>
     <label class="opt"><input id="objstr" type="checkbox"><span id="lbl-objstr">Hiện nét gốc gán theo object</span></label>
+    <label class="opt" id="row-mobj" hidden title="Cụm nét do model tự gom bằng liên kết cùng-object (OpenStroke61/62), chưa có lớp; xem ở chế độ Model raw"><input id="mobj" type="checkbox"><span id="lbl-mobj">Object của model (raw)</span></label>
     <label class="opt"><input id="raster" type="checkbox"><span>Hiển thị ảnh PDF làm nền</span></label>
     <button id="json" disabled style="margin-top:8px;width:100%">Tải kết quả JSON</button>
   </div>
@@ -247,6 +249,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
   </div>
   <div id="stage-wrap">
     <div id="stage-bar">
+      <button data-ms="lift" hidden>Kéo chuỗi</button>
       <button data-ms="final" class="on">Kết quả cuối</button>
       <button data-ms="m3">CAD + M3</button>
       <button data-ms="m4">M4 NMS</button>
@@ -296,7 +299,9 @@ let raster = null, rasterBmp = null, rasterWant = false, rasterVer = 0, sel = -1
 let isObjModel = false, isMultiCls = false, modelClasses = null;
 const hiddenCls = new Set();
 const S = {thr: 0.50, view: 'raw', rest: true, postSys: 'none', hvacEng: 'micro_2m', microStage: 'final'};
-const STAGE_LABELS = {final: 'Kết quả cuối', m3: 'CAD + M3', m4: 'M4 NMS', m6: 'M6 Hở miệng', m5: 'M5 + V-tri'};
+const STAGE_LABELS = {lift: 'Kéo chuỗi', final: 'Kết quả cuối', m3: 'CAD + M3', m4: 'M4 NMS', m6: 'M6 Hở miệng', m5: 'M5 + V-tri'};
+const MOBJ_COLS = ['#e6194b', '#3cb44b', '#4363d8', '#f58231', '#911eb4', '#42d4f4', '#f032e6', '#9a6324', '#469990', '#800000', '#808000', '#000075'];
+let mobjChunks = null, mobjCount = 0, liftChunks = null;
 const ENG_SHORT = {micro_2m: 'Micro v3.1', micro_4m: '4 Micro-Model', legacy_v21: 'Chuẩn v21'};
 const view = {s: 1, x: 0, y: 0};
 let minS = 1, settleTimer = null, rafId = null, resizeRaf = null, drag = null, moved = false, isInteracting = false;
@@ -358,7 +363,10 @@ function syncStageBar() {
   btns.forEach(b => {
     const k = b.dataset.ms;
     b.classList.toggle('on', k === S.microStage);
-    if (k === 'final') {
+    if (k === 'lift') {
+      b.hidden = !(L.n_lifted > 0);
+      b.innerHTML = `Kéo chuỗi <span class="sb-cnt">+${L.n_lifted || 0} nét</span>`;
+    } else if (k === 'final') {
       b.innerHTML = `Kết quả cuối <span class="sb-cnt">${L.objects || 0}</span>`;
     } else if (k === 'm3') {
       b.innerHTML = `CAD + M3 <span class="sb-cnt">${c.n_m3_kept || 0}/${c.n_cand || 0}</span>`;
@@ -372,7 +380,11 @@ function syncStageBar() {
       b.innerHTML = `M5 + V-tri <span class="sb-cnt">${c.n_m5_changed || 0}</span>`;
     }
   });
-  if (S.microStage === 'm3') {
+  if (S.microStage === 'lift') {
+    leg.innerHTML = `<span><i style="background:#f97316"></i>Gạch đứt được kéo lên ngưỡng (${L.n_lifted || 0} nét: chuỗi thẳng hàng cùng bút, model nối chắc vào ống)</span>`
+      + `<span><i style="background:#94a3b8"></i>Object cuối</span>`;
+    leg.style.display = 'flex';
+  } else if (S.microStage === 'm3') {
     const td = (L.micro_stages.m3 && L.micro_stages.m3.total_dropped) || 0;
     const sh = (L.micro_stages.m3 && L.micro_stages.m3.dropped && L.micro_stages.m3.dropped.length) || 0;
     const capTxt = td > sh ? ` (top ${sh}/${td})` : ` (${td})`;
@@ -813,6 +825,20 @@ function load(r) {
     for (let k = off[s]; k < off[s + 1]; k++) owner[k] = s;
   }
   const ghost = r.ghost ? dec(r.ghost, Uint8Array) : new Uint8Array(r.n);
+  mobjChunks = null; mobjCount = 0;
+  if (r.mobj) {
+    const mi = dec(r.mobj, Int32Array), buckets = MOBJ_COLS.map(() => []);
+    for (let s2 = 0; s2 < r.n; s2++) {
+      const id = mi[s2];
+      if (id < 0) continue;
+      const bk = buckets[((id * 2654435761) >>> 0) % MOBJ_COLS.length];
+      for (let k = off[s2]; k < off[s2 + 1]; k++) bk.push(k);
+    }
+    mobjChunks = buckets.map(b => buildSegChunkSet(b));
+    mobjCount = r.mobj_n || 0;
+  }
+  $('row-mobj').hidden = !mobjChunks;
+  $('lbl-mobj').textContent = mobjChunks ? `Object của model (raw) · ${mobjCount} cụm` : 'Object của model (raw)';
   const hasMc = !!(r.fgcls && r.class_names && r.class_names.length >= 2);
   let nFg = 0;
   if (hasMc) {
@@ -880,6 +906,12 @@ function setLogic(l) {
   if (!l) { S.microStage = 'final'; $('logicinfo').innerHTML = '<span class="muted">Đang xử lý…</span>'; syncStageBar(); updatePaneLabels(); refresh(); return; }
   if (l.error) { S.microStage = 'final'; $('logicinfo').innerHTML = `<span class="err">Lỗi: ${esc(l.error)}</span>`; syncStageBar(); updatePaneLabels(); refresh(); return; }
   L = l; L._ver = logicVer;
+  liftChunks = null;
+  if (l && l.lifted) {
+    const lf = dec(l.lifted, Uint8Array), segIdx = [];
+    for (let s2 = 0; s2 < R.n; s2++) if (lf[s2]) for (let k = off[s2]; k < off[s2 + 1]; k++) segIdx.push(k);
+    liftChunks = buildSegChunkSet(segIdx);
+  }
   if (!l.micro_stages) S.microStage = 'final';
   if (l.kind === 'none') {
     $('logicinfo').innerHTML = `<div class="muted">Chọn <b>HVAC</b>, <b>FIRE</b> hoặc <b>PLUMB</b> ở trên để chạy hậu kỳ.</div>` + renderTimingCard(l);
@@ -1125,7 +1157,7 @@ function modeSceneKey(mode) {
     }
     return `${R.id}|post|${L ? L._ver : 0}|${S.microStage}|${S.rest ? 1 : 0}|${$('polys').checked ? 1 : 0}|${$('objstr').checked ? 1 : 0}|${rOn}|${hiddenKey()}`;
   }
-  return `${R.id}|raw|${cut()}|${S.rest ? 1 : 0}|${rOn}|${hiddenKey()}`;
+  return `${R.id}|raw|${cut()}|${S.rest ? 1 : 0}|${rOn}|${hiddenKey()}|${(mobjChunks && $('mobj').checked) ? 1 : 0}`;
 }
 function currentSceneKey(sp) {
   return sp ? `split|${modeSceneKey('raw')}||${modeSceneKey('post')}` : modeSceneKey(S.view);
@@ -1359,6 +1391,11 @@ function drawMicroStageTo(tctx, vx0, vy0, vx1, vy1, polyStroke) {
   if (!ms) return;
   const st = S.microStage;
   const dash = [6 / view.s, 4 / view.s];
+  if (st === 'lift') {
+    drawDimmedFinalPolys(tctx, vx0, vy0, vx1, vy1, Math.max(1.0 / view.s, 0.35));
+    if (liftChunks) strokeChunkSet(tctx, liftChunks, vx0, vy0, vx1, vy1, '#f97316', Math.max(2.4 / view.s, 0.7), 1);
+    return;
+  }
   if (st === 'm3' && ms.m3) {
     drawStageList(tctx, ms.m3.kept, vx0, vy0, vx1, vy1, {
       color: it => HVAC_COL[it.shape_name] || '#2563eb',
@@ -1581,6 +1618,9 @@ function drawPaneTo(tctx, x0, w, mode, sx, sy) {
           if (pending > 0) tctx.stroke();
         }
       }
+    }
+    if (mobjChunks && $('mobj').checked) {
+      for (let bi = 0; bi < mobjChunks.length; bi++) strokeChunkSet(tctx, mobjChunks[bi], vx0, vy0, vx1, vy1, MOBJ_COLS[bi], bold * 1.25, 0.95);
     }
   }
   tctx.restore();
@@ -2209,7 +2249,7 @@ $('toggle-side').onclick = () => {
   $('side').classList.toggle('collapsed');
   setTimeout(() => { resize(); schedule(); }, 200);
 };
-$('rest').onchange = () => { S.rest = $('rest').checked; schedule(); }; $('polys').onchange = schedule; $('objstr').onchange = schedule;
+$('rest').onchange = () => { S.rest = $('rest').checked; schedule(); }; $('polys').onchange = schedule; $('objstr').onchange = schedule; $('mobj').onchange = schedule;
 $('raster').onchange = () => { if ($('raster').checked) loadRaster(); schedule(); };
 $('runlogic').onclick = () => runLogic(false); $('json').onclick = exportJSON;
 $('zin').onclick = () => zoom(1.4); $('zout').onclick = () => zoom(1 / 1.4); $('fit').onclick = fit;

@@ -80,6 +80,7 @@ def promote_dash_chains(
     max_len: float = 3.0,
     min_chain: int = 30,
     edge_logits: bool = True,
+    anchor_spread: bool = True,
 ) -> tuple[np.ndarray, np.ndarray]:
     """F324: lift micro-dash duct walls the stroke head misses, from the model's own ``same_obj`` links.
 
@@ -126,6 +127,19 @@ def promote_dash_chains(
     anchor = same & (((prob[i] >= seed) & short[j]) | ((prob[j] >= seed) & short[i]))
     has_anchor = np.zeros(int(lab.max()) + 1, dtype=bool)
     has_anchor[lab[np.where(prob[i[anchor]] >= seed, j[anchor], i[anchor])]] = True
+    if anchor_spread:
+        # a chain with no direct link to a confident stroke inherits the anchor of a qualifying chain it is tied to by a
+        # same-pen same_obj link (the opposite wall of the same duct, the piece of a wall on the other side of a symbol)
+        ok_lab = cnt >= min_chain
+        cross = same & short[i] & short[j] & (lab[i] != lab[j]) & ok_lab[lab[i]] & ok_lab[lab[j]]
+        li, lj = lab[i[cross]], lab[j[cross]]
+        for _ in range(8):
+            new_a = has_anchor.copy()
+            new_a[lj[has_anchor[li]]] = True
+            new_a[li[has_anchor[lj]]] = True
+            if (new_a == has_anchor).all():
+                break
+            has_anchor = new_a
     up = short & (cnt[lab] >= min_chain) & has_anchor[lab]
     if not up.any():
         return prob, up

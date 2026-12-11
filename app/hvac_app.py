@@ -419,7 +419,8 @@ def step(job: dict, key: str, detail: str = "") -> None:
 
 
 def _dumps_json(obj) -> bytes:
-    return _orjson.dumps(obj) if _orjson is not None else json.dumps(obj).encode("utf-8")
+    # OPT_NON_STR_KEYS: /api/doc keys pages by int (orjson refuses them otherwise: "Dict key must be str")
+    return _orjson.dumps(obj, option=_orjson.OPT_NON_STR_KEYS) if _orjson is not None else json.dumps(obj).encode("utf-8")
 
 
 def run_page(job: dict, doc: dict) -> None:
@@ -483,6 +484,10 @@ def run_page(job: dict, doc: dict) -> None:
             "ghost": b64(ghost_strokes(attrs).astype(np.uint8)),
             "layers": [str(n) for n in attrs["layer_names"]], "seconds": {s["key"]: s["seconds"] for s in job["steps"]},
             "total_s": None, **mc_extra}
+        if group_objects is not None and group_objects.get("source") == "obj_v61":
+            # F328: OpenStroke61 / 62 objects decoded from the model's same_obj links (no class), for the "model objects" layer
+            raw_res["mobj"] = b64(np.asarray(group_objects["instance_id"], np.int32))
+            raw_res["mobj_n"] = int(len(group_objects["cluster_ids"]))
         # Pre-serialize raw JSON BEFORE CPU-bound post-processing so the browser can pull raw strokes in <10ms
         # via a GIL-free socket write without waiting for post-processing to finish.
         job["raw_bytes"] = _dumps_json(raw_res)
@@ -647,12 +652,14 @@ def run_logic(job: dict, thr: float, how: str = "style", refine_shapes: bool = T
     # F324: micro-dash duct walls the stroke head scores ~0.01 although the model links them to a confident elbow
     # (OpenStroke61 / 62 same_obj edges; measured on E180 os62 only, so gated on its class-agnostic objects)
     g_src = (d.get("group_objects") or {}).get("source")
+    lift_extra: dict = {}
     if g_src == "obj_v61" and d.get("edges") is not None and how not in ("layers", "real") and not legacy:
         from openstroke.obj_groups import promote_dash_chains
 
         p_up, _lifted = promote_dash_chains(d["prob"], d["edges"], d["segs"], d["length"], d["attrs"], thr=thr, edge_logits=False)
         if _lifted.any():
             d = {**d, "prob": p_up}
+            lift_extra = {"lifted": b64(_lifted.astype(np.uint8)), "n_lifted": int(_lifted.sum())}
 
     # Micro-Model CPU engines (work uniformly for BOTH stroke-only AND group-head models!)
     if req_engine in ("micro_2m", "micro_4m") and how not in ("layers", "real") and not legacy:
@@ -693,7 +700,7 @@ def run_logic(job: dict, thr: float, how: str = "style", refine_shapes: bool = T
             "dropped": 0, "added_faces": len(objects), "fixed": {}, "end2end": False,
             "selected": int(len(sel)), "objects": len(objects), "texts": 0, "counts": counts,
             "classes": list(HVAC_CLASSES), "cls": b64(cls.astype(np.int8)), "inst": b64(inst.astype(np.int32)),
-            "polys": polys, **seg_extra, "micro_stages": micro_trace, "seconds": round(tot_s, 2), "timing": timing,
+            "polys": polys, **seg_extra, **lift_extra, "micro_stages": micro_trace, "seconds": round(tot_s, 2), "timing": timing,
         }
 
     # Production faces_first_hybrid (works for both group_objects and stroke-only models when hvac_faces.joblib exists)
@@ -750,7 +757,7 @@ def run_logic(job: dict, thr: float, how: str = "style", refine_shapes: bool = T
                 "dropped": 0, "added_faces": len(objects) if clf is not None else 0, "fixed": {}, "end2end": e2e,
                 "selected": int(len(sel)), "objects": len(objects), "texts": 0, "counts": counts,
                 "classes": list(HVAC_CLASSES), "cls": b64(cls.astype(np.int8)), "inst": b64(inst.astype(np.int32)),
-                "polys": polys, **seg_extra, "micro_stages": None, "seconds": round(tot_s, 2), "timing": timing,
+                "polys": polys, **seg_extra, **lift_extra, "micro_stages": None, "seconds": round(tot_s, 2), "timing": timing,
             }
 
     if how == "layers":
