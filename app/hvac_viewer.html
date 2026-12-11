@@ -161,7 +161,10 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #pages{flex:1;overflow:auto;padding:14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:12px;align-content:start}
 .pg{display:flex;flex-direction:column;gap:4px;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--panel);cursor:pointer;text-align:left;transition:all .12s}
 .pg:hover{border-color:var(--accent);transform:translateY(-1px);box-shadow:var(--shadow)}.pg .th{height:140px;display:flex;align-items:center;justify-content:center;background:#fff;border-radius:6px;overflow:hidden;color:var(--muted);font-size:11px;border:1px solid var(--line)}.pg img{max-width:100%;max-height:100%}
-#row-mobj[hidden], #stage-bar button[hidden] { display: none !important; }
+#stage-bar button[hidden] { display: none !important; }
+#vmode-bar{position:absolute;top:48px;left:50%;transform:translateX(-50%);display:none;gap:3px;padding:3px;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border:1px solid var(--line2);border-radius:10px;box-shadow:var(--shadow);z-index:5}
+#vmode-bar button{border:none;background:transparent;padding:3px 10px;border-radius:7px;font-size:11.5px;font-weight:600;color:var(--muted)}
+#vmode-bar button.on{background:#0f172a;color:#fff}
 </style></head>
 <body><div id="app">
 <div id="side">
@@ -234,7 +237,6 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
     <label class="opt"><input id="rest" type="checkbox" checked><span>Hiện nét nền (xám)</span></label>
     <label class="opt"><input id="polys" type="checkbox" checked><span id="lbl-polys">Tô vùng object hậu kỳ</span></label>
     <label class="opt"><input id="objstr" type="checkbox"><span id="lbl-objstr">Hiện nét gốc gán theo object</span></label>
-    <label class="opt" id="row-mobj" hidden title="Cụm nét do model tự gom bằng liên kết cùng-object (OpenStroke61/62), chưa có lớp; xem ở chế độ Model raw"><input id="mobj" type="checkbox"><span id="lbl-mobj">Object của model (raw)</span></label>
     <label class="opt"><input id="raster" type="checkbox"><span>Hiển thị ảnh PDF làm nền</span></label>
     <button id="json" disabled style="margin-top:8px;width:100%">Tải kết quả JSON</button>
   </div>
@@ -246,6 +248,10 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
     <button data-fv="raw" class="on">1 · Vector</button>
     <button data-fv="post">2 · Hậu kỳ</button>
     <button data-fv="split">3 · So sánh 2 bên</button>
+  </div>
+  <div id="vmode-bar" title="Cách xem nét raw của model">
+    <button data-vm="stroke" class="on">Nét</button>
+    <button data-vm="object" id="vm-obj">Object của model</button>
   </div>
   <div id="stage-wrap">
     <div id="stage-bar">
@@ -270,7 +276,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 <script>
 const $ = id => document.getElementById(id);
 const cv = $('cv'), ctx = cv.getContext('2d'), main = $('main');
-const SEL = '#e0103a', REST = '#aab2bb', PICK = '#1f6fd6';
+const SEL = '#e0103a', REST = '#aab2bb', PICK = '#1f6fd6', OBJ_FG = '#475569', OBJ_HI = '#facc15';
 const HVAC_COL = {Duct: '#e6194b', Elbow: '#2e9e44', 'Elbow vuông': '#008080', 'Concentric Reducer': '#4363d8', 'Eccentric Reducer': '#911eb4',
                   'Reducer vuông tròn': '#1fa8c9', 'Chân rẽ': '#f58231', 'Chân rẽ vuông tròn': '#9a6324', Tee: '#f032e6',
                   'Miệng gió': '#06b6d4', VCD: '#eab308', MD: '#ca8a04', MFD: '#d97706', FD: '#ea580c', FSD: '#c2410c',
@@ -298,10 +304,12 @@ let L = null, logicVer = 0, postPending = false, objChunks = null, polysByCls = 
 let raster = null, rasterBmp = null, rasterWant = false, rasterVer = 0, sel = -1, selObj = -1, selLine = -1, selStageItem = null;
 let isObjModel = false, isMultiCls = false, modelClasses = null;
 const hiddenCls = new Set();
-const S = {thr: 0.50, view: 'raw', rest: true, postSys: 'none', hvacEng: 'micro_2m', microStage: 'final'};
+const S = {thr: 0.50, view: 'raw', rest: true, postSys: 'none', hvacEng: 'micro_2m', microStage: 'final', vmode: 'stroke'};
 const STAGE_LABELS = {lift: 'Kéo chuỗi', final: 'Kết quả cuối', m3: 'CAD + M3', m4: 'M4 NMS', m6: 'M6 Hở miệng', m5: 'M5 + V-tri'};
-const MOBJ_COLS = ['#e6194b', '#3cb44b', '#4363d8', '#f58231', '#911eb4', '#42d4f4', '#f032e6', '#9a6324', '#469990', '#800000', '#808000', '#000075'];
-let mobjChunks = null, mobjCount = 0, liftChunks = null;
+// 10 well-separated hues (no grey, no amber: amber marks the selected object); the backend colours neighbouring objects differently
+const MOBJ_COLS = ['#e6194b', '#3cb44b', '#4363d8', '#f58231', '#911eb4', '#00b5d8', '#f032e6', '#9a6324', '#469990', '#808000'];
+let mobjChunks = null, mobjCount = 0, liftChunks = null, mobjId = null, gStart = null, gIdx = null, mobjSegs = null, selGroup = -1;
+const objMode = () => !!(mobjChunks && S.vmode === 'object');
 const ENG_SHORT = {micro_2m: 'Micro v3.1', micro_4m: '4 Micro-Model', legacy_v21: 'Chuẩn v21'};
 const view = {s: 1, x: 0, y: 0};
 let minS = 1, settleTimer = null, rafId = null, resizeRaf = null, drag = null, moved = false, isInteracting = false;
@@ -343,7 +351,61 @@ function syncUI() {
   $('runlogic').disabled = !R || ps === 'none';
   $('float-view').style.display = R ? 'flex' : 'none';
   document.querySelectorAll('#float-view button').forEach(b => b.classList.toggle('on', b.dataset.fv === S.view));
+  syncVmodeBar();
   syncStageBar();
+}
+
+function syncVmodeBar() {
+  const show = !!(R && mobjChunks && (S.view === 'raw' || S.view === 'split'));
+  const vb = $('vmode-bar');
+  vb.style.display = show ? 'flex' : 'none';
+  // split view: the post pane's stage bar takes the top centre, so sit at the bottom of the left (vector) pane
+  vb.style.left = split() ? '25%' : '50%';
+  vb.style.top = split() ? 'auto' : '48px';
+  vb.style.bottom = split() ? '44px' : 'auto';
+  document.querySelectorAll('#vmode-bar button').forEach(b => b.classList.toggle('on', b.dataset.vm === S.vmode));
+}
+
+function setVmode(m) {
+  S.vmode = m === 'object' && mobjChunks ? 'object' : 'stroke';
+  selGroup = -1; sel = -1; $('info').style.display = 'none';
+  syncVmodeBar(); schedule();
+}
+
+// nearest stroke that belongs to a model object (object mode picks among every grouped stroke, below threshold too)
+function pickGroupStroke(x, y, tol) {
+  if (!mobjSegs) return -1;
+  let best = tol * tol, bs = -1;
+  for (let t = 0; t < mobjSegs.length; t++) {
+    const i = mobjSegs[t] << 2, ax = P[i], ay = P[i + 1], bx = P[i + 2], by = P[i + 3];
+    if ((ax < bx ? ax : bx) - tol > x || (ax > bx ? ax : bx) + tol < x || (ay < by ? ay : by) - tol > y || (ay > by ? ay : by) + tol < y) continue;
+    const dx = bx - ax, dy = by - ay, LL = dx * dx + dy * dy;
+    const u = LL > 0 ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / LL)) : 0;
+    const qx = ax + u * dx - x, qy = ay + u * dy - y, d = qx * qx + qy * qy;
+    if (d < best) { best = d; bs = owner[mobjSegs[t]]; }
+  }
+  return bs;
+}
+
+function showGroup(g) {
+  selGroup = g; sel = -1; selObj = -1; selLine = -1; selStageItem = null; schedule();
+  if (g < 0) { $('info').style.display = 'none'; return; }
+  let n = 0, totL = 0, pSum = 0, nAbove = 0;
+  const post = {};
+  for (let k = gStart[g]; k < gStart[g + 1]; k++) {
+    const s2 = gIdx[k];
+    n++; totL += len[s2]; pSum += prob[s2] / 255 * len[s2]; if (picked(s2)) nAbove++;
+    if (L && !isNoneLogic() && L.instArr && L.instArr[s2] >= 0) {
+      const nm = `${L.classes[L.clsArr[s2]]} #${L.instArr[s2]}`; post[nm] = (post[nm] || 0) + 1;
+    }
+  }
+  const postTxt = Object.keys(post).length
+    ? Object.entries(post).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => `${esc(k)} (${v})`).join(', ')
+    : (L && !isNoneLogic() ? 'không thuộc object hậu kỳ' : '–');
+  $('info').innerHTML = `<div class="kv"><div>Object model</div><div><b>#${g}</b></div>
+    <div>Số nét</div><div>${n} (${nAbove} ≥ ngưỡng)</div><div>Tổng chiều dài</div><div>${totL.toFixed(1)} pt</div>
+    <div>Xác suất TB</div><div>${totL > 0 ? (pSum / totL).toFixed(3) : '–'}</div><div>Hậu kỳ</div><div>${postTxt}</div></div>`;
+  $('info').style.display = 'block';
 }
 
 function hasMicroStages() {
@@ -415,7 +477,7 @@ function setMicroStage(st) {
   if (!STAGE_LABELS[st]) st = 'final';
   if (S.microStage === st) return;
   S.microStage = st;
-  selStageItem = null; selObj = -1; selLine = -1; sel = -1;
+  selStageItem = null; selObj = -1; selLine = -1; sel = -1; selGroup = -1;
   $('info').style.display = 'none';
   overview.post = null;
   syncStageBar();
@@ -825,20 +887,31 @@ function load(r) {
     for (let k = off[s]; k < off[s + 1]; k++) owner[k] = s;
   }
   const ghost = r.ghost ? dec(r.ghost, Uint8Array) : new Uint8Array(r.n);
-  mobjChunks = null; mobjCount = 0;
+  mobjChunks = null; mobjCount = 0; mobjId = null; gStart = null; gIdx = null; mobjSegs = null; selGroup = -1;
   if (r.mobj) {
-    const mi = dec(r.mobj, Int32Array), buckets = MOBJ_COLS.map(() => []);
+    const mi = dec(r.mobj, Int32Array), mc = r.mobj_col ? dec(r.mobj_col, Uint8Array) : null;
+    const buckets = MOBJ_COLS.map(() => []), segAll = [];
+    let K = 0;
+    for (let s2 = 0; s2 < r.n; s2++) if (mi[s2] + 1 > K) K = mi[s2] + 1;
+    const cnt = new Int32Array(K + 1);
     for (let s2 = 0; s2 < r.n; s2++) {
       const id = mi[s2];
       if (id < 0) continue;
-      const bk = buckets[((id * 2654435761) >>> 0) % MOBJ_COLS.length];
-      for (let k = off[s2]; k < off[s2 + 1]; k++) bk.push(k);
+      cnt[id + 1]++;
+      const ci = mc && id < mc.length ? mc[id] % MOBJ_COLS.length : ((id * 2654435761) >>> 0) % MOBJ_COLS.length;
+      const bk = buckets[ci];
+      for (let k = off[s2]; k < off[s2 + 1]; k++) { bk.push(k); segAll.push(k); }
     }
+    for (let g = 0; g < K; g++) cnt[g + 1] += cnt[g];
+    gStart = cnt; gIdx = new Int32Array(cnt[K]);
+    const fill = cnt.slice(0, K);
+    for (let s2 = 0; s2 < r.n; s2++) if (mi[s2] >= 0) gIdx[fill[mi[s2]]++] = s2;
+    mobjId = mi; mobjSegs = Int32Array.from(segAll);
     mobjChunks = buckets.map(b => buildSegChunkSet(b));
-    mobjCount = r.mobj_n || 0;
+    mobjCount = r.mobj_n || K;
   }
-  $('row-mobj').hidden = !mobjChunks;
-  $('lbl-mobj').textContent = mobjChunks ? `Object của model (raw) · ${mobjCount} cụm` : 'Object của model (raw)';
+  if (!mobjChunks) S.vmode = 'stroke';
+  $('vm-obj').textContent = mobjChunks ? `Object của model · ${mobjCount}` : 'Object của model';
   const hasMc = !!(r.fgcls && r.class_names && r.class_names.length >= 2);
   let nFg = 0;
   if (hasMc) {
@@ -1157,7 +1230,7 @@ function modeSceneKey(mode) {
     }
     return `${R.id}|post|${L ? L._ver : 0}|${S.microStage}|${S.rest ? 1 : 0}|${$('polys').checked ? 1 : 0}|${$('objstr').checked ? 1 : 0}|${rOn}|${hiddenKey()}`;
   }
-  return `${R.id}|raw|${cut()}|${S.rest ? 1 : 0}|${rOn}|${hiddenKey()}|${(mobjChunks && $('mobj').checked) ? 1 : 0}`;
+  return `${R.id}|raw|${cut()}|${S.rest ? 1 : 0}|${rOn}|${hiddenKey()}|${objMode() ? 1 : 0}`;
 }
 function currentSceneKey(sp) {
   return sp ? `split|${modeSceneKey('raw')}||${modeSceneKey('post')}` : modeSceneKey(S.view);
@@ -1566,6 +1639,7 @@ function drawPaneTo(tctx, x0, w, mode, sx, sy) {
     }
   } else {
     // Raw vector view: completely uniform across every model — renders each checkpoint class identically
+    const om = objMode();
     if (S.rest) drawRestBackground(tctx, vx0, vy0, vx1, vy1, c, hair, 0.6);
     if (SI && SI.nCh) {
       const {SP, S_META, nCh, chStart, chEnd, chX0, chY0, chX1, chY1, chMaxBin, chClsMask} = SI;
@@ -1576,13 +1650,13 @@ function drawPaneTo(tctx, x0, w, mode, sx, sy) {
         visFg.push(ci);
       }
       if (visFg.length) {
-        tctx.lineWidth = bold; tctx.globalAlpha = 1; tctx.lineCap = 'round'; tctx.lineJoin = 'round';
+        tctx.lineWidth = bold; tctx.globalAlpha = om ? 0.75 : 1; tctx.lineCap = 'round'; tctx.lineJoin = 'round';
         if (hasMultiRaw()) {
           const names = R.class_names;
           for (let clsIdx = names.length - 2; clsIdx >= 0; clsIdx--) {
             if (hiddenCls.has(names[clsIdx + 1])) continue;
             const bit = 1 << (clsIdx < 31 ? clsIdx : 31);
-            tctx.strokeStyle = rawClsCol(clsIdx);
+            tctx.strokeStyle = om ? OBJ_FG : rawClsCol(clsIdx);
             let pending = 0;
             tctx.beginPath();
             for (let vi = 0; vi < visFg.length; vi++) {
@@ -1601,7 +1675,7 @@ function drawPaneTo(tctx, x0, w, mode, sx, sy) {
             if (pending > 0) tctx.stroke();
           }
         } else if (!hiddenCls.has('foreground')) {
-          tctx.strokeStyle = SEL;
+          tctx.strokeStyle = om ? OBJ_FG : SEL;
           let pending = 0;
           tctx.beginPath();
           for (let vi = 0; vi < visFg.length; vi++) {
@@ -1619,8 +1693,8 @@ function drawPaneTo(tctx, x0, w, mode, sx, sy) {
         }
       }
     }
-    if (mobjChunks && $('mobj').checked) {
-      for (let bi = 0; bi < mobjChunks.length; bi++) strokeChunkSet(tctx, mobjChunks[bi], vx0, vy0, vx1, vy1, MOBJ_COLS[bi], bold * 1.25, 0.95);
+    if (om) {
+      for (let bi = 0; bi < mobjChunks.length; bi++) strokeChunkSet(tctx, mobjChunks[bi], vx0, vy0, vx1, vy1, MOBJ_COLS[bi], bold * 1.3, 1);
     }
   }
   tctx.restore();
@@ -1703,7 +1777,8 @@ function drawSelectionInPane(x0, w, mode, sx, sy) {
   const hasLine = selLine >= 0 && isLineLogic() && mode === 'post' && L && L.lines[selLine];
   const hasStage = !!(selStageItem && mode === 'post' && hasMicroStages() && S.microStage !== 'final');
   const hasObj = selObj >= 0 && L && !isLineLogic() && !isNoneLogic() && mode === 'post' && L.polys[selObj];
-  if (!hasStroke && !hasLine && !hasObj && !hasStage) return;
+  const hasGroup = selGroup >= 0 && gStart && selGroup + 1 < gStart.length;
+  if (!hasStroke && !hasLine && !hasObj && !hasStage && !hasGroup) return;
   ctx.save();
   ctx.setTransform(sx, 0, 0, sy, 0, 0);
   ctx.beginPath(); ctx.rect(x0, 0, w, mainH); ctx.clip();
@@ -1724,6 +1799,15 @@ function drawSelectionInPane(x0, w, mode, sx, sy) {
       : PICK;
     drawHi(it._pf, hiCol);
     if (it._opf) drawHi(it._opf, '#f59e0b');
+  }
+  if (hasGroup) {
+    const gp = new Path2D();
+    for (let k = gStart[selGroup]; k < gStart[selGroup + 1]; k++) {
+      const s2 = gIdx[k];
+      for (let q = off[s2]; q < off[s2 + 1]; q++) { const i = q << 2; gp.moveTo(P[i], P[i + 1]); gp.lineTo(P[i + 2], P[i + 3]); }
+    }
+    ctx.globalAlpha = 0.95; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = Math.max(7 / view.s, 2.2); ctx.stroke(gp);
+    ctx.globalAlpha = 1; ctx.strokeStyle = OBJ_HI; ctx.lineWidth = Math.max(3.6 / view.s, 1.1); ctx.stroke(gp);
   }
   if (hasStroke) {
     ctx.strokeStyle = PICK; ctx.lineWidth = Math.max(4 / view.s, 1);
@@ -2146,6 +2230,7 @@ function pick(ex, ey, pane) {
   const W = mainW || main.clientWidth;
   if (split() && ex > W / 2) ex -= W / 2;
   if (pane === 'post' && L && !isNoneLogic()) {
+    selGroup = -1;
     const wx = (ex - view.x) / view.s, wy = (ey - view.y) / view.s;
     if (isLineLogic()) showLine(pickLine(wx, wy));
     else if (hasMicroStages() && S.microStage !== 'final') {
@@ -2156,8 +2241,12 @@ function pick(ex, ey, pane) {
     } else showObject(pickObject(wx, wy));
     return;
   }
-  selObj = -1; selLine = -1; selStageItem = null;
+  selObj = -1; selLine = -1; selStageItem = null; selGroup = -1;
   const x = (ex - view.x) / view.s, y = (ey - view.y) / view.s, tol = 6 / view.s;
+  if (objMode()) {
+    const gs = pickGroupStroke(x, y, tol);
+    if (gs >= 0) { showGroup(mobjId[gs]); return; }
+  }
   let best = tol * tol, bs = -1;
   if (SI && SI.nCh) {
     const {SP, S_ORIG, nCh, chStart, chEnd, chX0, chY0, chX1, chY1} = SI;
@@ -2244,12 +2333,13 @@ document.querySelectorAll('input[name=hvaceng]').forEach(el => el.onchange = () 
 });
 document.querySelectorAll('input[name=view]').forEach(el => el.onchange = () => setView(el.value));
 document.querySelectorAll('#float-view button').forEach(b => b.onclick = () => setView(b.dataset.fv));
+document.querySelectorAll('#vmode-bar button').forEach(b => b.onclick = () => setVmode(b.dataset.vm));
 document.querySelectorAll('#stage-bar button').forEach(b => b.onclick = () => setMicroStage(b.dataset.ms));
 $('toggle-side').onclick = () => {
   $('side').classList.toggle('collapsed');
   setTimeout(() => { resize(); schedule(); }, 200);
 };
-$('rest').onchange = () => { S.rest = $('rest').checked; schedule(); }; $('polys').onchange = schedule; $('objstr').onchange = schedule; $('mobj').onchange = schedule;
+$('rest').onchange = () => { S.rest = $('rest').checked; schedule(); }; $('polys').onchange = schedule; $('objstr').onchange = schedule;
 $('raster').onchange = () => { if ($('raster').checked) loadRaster(); schedule(); };
 $('runlogic').onclick = () => runLogic(false); $('json').onclick = exportJSON;
 $('zin').onclick = () => zoom(1.4); $('zout').onclick = () => zoom(1 / 1.4); $('fit').onclick = fit;
@@ -2301,7 +2391,7 @@ addEventListener('keydown', e => {
   else if (e.key === '2') setView('post');
   else if (e.key === '3') setView('split');
   else if (e.key === '[') $('toggle-side').click();
-  else if (e.key === 'Escape') { sel = -1; selObj = -1; selLine = -1; selStageItem = null; $('info').style.display = 'none'; schedule(); }
+  else if (e.key === 'Escape') { sel = -1; selObj = -1; selLine = -1; selStageItem = null; selGroup = -1; $('info').style.display = 'none'; schedule(); }
 });
 new ResizeObserver(() => {
   if (resizeRaf !== null) return;

@@ -160,3 +160,51 @@ def promote_dash_chains(
     out = prob.copy()
     out[up] = thr
     return out, up
+
+
+def color_groups(instance_id, segs, *, n_colors: int = 10, radius: float = 10.0, step: float = 5.0,
+                 max_points: int = 400_000) -> np.ndarray:
+    """Colour index (K,) uint8 per object so that objects within ``radius`` pt of each other get different colours.
+
+    Strokes are sampled every ``step`` pt along their segments; two objects are neighbours when any of their samples lie
+    within ``radius``. Greedy colouring, most-connected object first, each picking the globally least used colour its
+    neighbours do not use (or, when all are taken, the one fewest neighbours use)."""
+    from scipy.spatial import cKDTree
+
+    inst = np.asarray(instance_id, np.int64)
+    k = int(inst.max()) + 1 if inst.size else 0
+    if k <= 0:
+        return np.zeros(0, np.uint8)
+    m = inst[segs.owner] >= 0
+    s = np.asarray(segs.seg, np.float64)[m]
+    g = inst[segs.owner[m]]
+    if not len(s):
+        return np.zeros(k, np.uint8)
+    seg_len = np.hypot(s[:, 2] - s[:, 0], s[:, 3] - s[:, 1])
+    step = max(step, float(seg_len.sum()) / max_points)
+    n = np.maximum(1, np.ceil(seg_len / step)).astype(np.int64)
+    rep = np.repeat(np.arange(len(s)), n)
+    first = np.repeat(np.cumsum(n) - n, n)
+    t = ((np.arange(len(rep)) - first) + 0.5) / n[rep]
+    pts = s[rep, :2] + t[:, None] * (s[rep, 2:4] - s[rep, :2])
+    pg = g[rep]
+    pairs = cKDTree(pts).query_pairs(radius, output_type="ndarray")
+    a, b = pg[pairs[:, 0]], pg[pairs[:, 1]]
+    keep = a != b
+    e = np.unique(np.sort(np.stack([a[keep], b[keep]], 1), axis=1), axis=0) if keep.any() else np.zeros((0, 2), np.int64)
+    nbr: list[list[int]] = [[] for _ in range(k)]
+    for u, v in e.tolist():
+        nbr[u].append(v)
+        nbr[v].append(u)
+    col = np.full(k, -1, np.int64)
+    used = np.zeros(n_colors, np.int64)
+    for u in sorted(range(k), key=lambda q: -len(nbr[q])):
+        cnt = np.zeros(n_colors, np.int64)
+        for v in nbr[u]:
+            if col[v] >= 0:
+                cnt[col[v]] += 1
+        free = np.flatnonzero(cnt == 0)
+        c = int(free[np.argmin(used[free])]) if len(free) else int(np.lexsort((used, cnt))[0])
+        col[u] = c
+        used[c] += 1
+    return col.astype(np.uint8)

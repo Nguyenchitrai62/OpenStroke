@@ -84,3 +84,21 @@ def test_promote_dash_chains_lifts_collinear_micro_dash_wall_only():
     up_p = promote_dash_chains(prob, (np.asarray(pairs), 1 / (1 + np.exp(-logit))), ps, L, _attrs(n, pen), thr=0.5,
                                min_chain=30, edge_logits=False)[1]
     np.testing.assert_array_equal(up, up_p)
+
+
+def test_color_groups_neighbours_differ():
+    from openstroke.geometry import PageSegments
+    from openstroke.obj_groups import color_groups
+
+    # 4 vertical bars 5 pt apart (each touches the next within 10 pt), one bar far away; groups = one bar each
+    segs = [[x, 0.0, x, 100.0] for x in (0.0, 5.0, 10.0, 15.0)] + [[500.0, 0.0, 500.0, 100.0]]
+    n = len(segs)
+    ps = PageSegments(seg=np.asarray(segs), owner=np.arange(n), shape_offsets=np.arange(n + 1))
+    inst = np.arange(n)
+    col = color_groups(inst, ps, n_colors=10, radius=10.0)
+    assert col.shape == (n,)
+    for a in range(4):
+        for b in range(a + 1, 4):
+            if abs(a - b) <= 2:  # within 10 pt
+                assert col[a] != col[b]
+    assert color_groups(np.full(3, -1), ps) .shape == (0,)

@@ -494,6 +494,9 @@ def run_page(job: dict, doc: dict) -> None:
             # F328: objects decoded from the model's same_obj links (no class), for the "model objects" layer
             raw_res["mobj"] = b64(np.asarray(view_groups["instance_id"], np.int32))
             raw_res["mobj_n"] = int(len(view_groups["cluster_ids"]))
+            from openstroke.obj_groups import color_groups
+            # neighbouring objects never share a colour, so two touching groups cannot be read as one
+            raw_res["mobj_col"] = b64(color_groups(view_groups["instance_id"], seg))
         # Pre-serialize raw JSON BEFORE CPU-bound post-processing so the browser can pull raw strokes in <10ms
         # via a GIL-free socket write without waiting for post-processing to finish.
         job["raw_bytes"] = _dumps_json(raw_res)
