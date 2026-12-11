@@ -213,6 +213,7 @@ def test_hvac_app_fire_logic_schema():
                 "length": np.array([80.0, 30.0], dtype=np.float64),
             },
         }
+        mod.DOCS["d0"] = {"name": "test.pdf", "dir": str(mod.WORK)}
         mod.APP["info"] = {"is_multiclass": True, "is_object_model": False, "class_names": ["other", "main", "branch"]}
         # Default post_system is 'none' (user picks HVAC / FIRE / PLUMBING explicitly)
         res_def = mod.run_logic(job, 0.30)
@@ -339,36 +340,36 @@ def test_v3_virtual_valve_gap_2core_ring_and_collinear_chain_bridge():
     and collinear multi-edge main-to-main chain bridges repair split mains while preserving exact Oracle."""
     from openstroke.line_decoder import decode_fire_network
 
-    # 120x80 ring main with a 5pt open valve gap at top-center (57.5..62.5, y=80)
-    # Bottom + right are main; left + top-left + top-right are misclassified branch (pM=0.015, pB=0.85)
+    # 120x80 ring main (3 sides main = 280/395 = 71% >= 60%) with a 5pt open valve gap at top-center (57.5..62.5, y=80);
+    # top-left + top-right are uncertain misclassified branch (pM=0.18, pB=0.72 -> ratio=0.25 >= 0.10).
     # Plus 3 leaf sprinkler branches hanging off the ring -> MUST stay branch!
-    # Plus a horizontal 2-edge branch chain split by a Tee between two main stubs on the right.
+    # Plus a horizontal 2-edge uncertain branch chain (pM=0.28, pB=0.64 -> ratio=0.44 >= 0.30) split by a Tee between two main stubs.
     segs = _segs([
         [0.0, 0.0, 120.0, 0.0],       # 0: bottom main (120)
         [120.0, 0.0, 120.0, 80.0],    # 1: right main (80)
-        [0.0, 0.0, 0.0, 80.0],        # 2: left side misclassified branch (80)
-        [0.0, 80.0, 57.5, 80.0],      # 3: top-left misclassified branch (57.5) -- 5pt valve gap to #4!
-        [62.5, 80.0, 120.0, 80.0],    # 4: top-right misclassified branch (57.5)
+        [0.0, 0.0, 0.0, 80.0],        # 2: left main (80)
+        [0.0, 80.0, 57.5, 80.0],      # 3: top-left uncertain branch (57.5) -- 5pt valve gap to #4!
+        [62.5, 80.0, 120.0, 80.0],    # 4: top-right uncertain branch (57.5)
         [40.0, 0.0, 40.0, -35.0],     # 5: leaf branch 1
         [80.0, 0.0, 80.0, -35.0],     # 6: leaf branch 2
         [0.0, 40.0, -35.0, 40.0],     # 7: leaf branch 3
         # Collinear 2-edge chain bridge from (120, 40) -> (180, 40) -> (240, 40) -> main stub (240, 40..90)
-        [120.0, 40.0, 180.0, 40.0],   # 8: chain edge 1 (misclassified branch)
-        [180.0, 40.0, 240.0, 40.0],   # 9: chain edge 2 (misclassified branch)
+        [120.0, 40.0, 180.0, 40.0],   # 8: chain edge 1 (uncertain branch)
+        [180.0, 40.0, 240.0, 40.0],   # 9: chain edge 2 (uncertain branch)
         [180.0, 40.0, 180.0, 10.0],   # 10: intermediate Tee leaf branch (MUST stay branch!)
         [240.0, 40.0, 240.0, 90.0],   # 11: far main anchor
     ])
     cls_prob = np.array([
         [0.05, 0.90, 0.05],  # 0: main
         [0.05, 0.90, 0.05],  # 1: main
-        [0.10, 0.015, 0.885],# 2: ring branch -> main
-        [0.10, 0.015, 0.885],# 3: ring branch -> main
-        [0.10, 0.015, 0.885],# 4: ring branch -> main
+        [0.05, 0.90, 0.05],  # 2: main
+        [0.10, 0.18, 0.72],  # 3: ring gap -> main
+        [0.10, 0.18, 0.72],  # 4: ring gap -> main
         [0.05, 0.01, 0.94],  # 5: leaf branch
         [0.05, 0.01, 0.94],  # 6: leaf branch
         [0.05, 0.01, 0.94],  # 7: leaf branch
-        [0.08, 0.06, 0.86],  # 8: chain edge 1 -> main
-        [0.08, 0.06, 0.86],  # 9: chain edge 2 -> main
+        [0.08, 0.28, 0.64],  # 8: chain edge 1 -> main
+        [0.08, 0.28, 0.64],  # 9: chain edge 2 -> main
         [0.05, 0.01, 0.94],  # 10: Tee leaf branch
         [0.05, 0.90, 0.05],  # 11: far main anchor
     ], dtype=np.float32)
@@ -527,7 +528,7 @@ def test_v4_short_sprinkler_drop_low_rho_wall_guard_and_single_shape_consistency
     assert out["cls"][3] == 0, "Long 120pt monochrome wall at p=0.10 must be blocked on low-rho page"
 
     # 2. Filled-main parallel companion header + multi-segment single-shape consistency
-    #    Shape 0 (tc=2 filled main ribbon, 250pt); Shape 1 (tc=0 stroked parallel companion 3.5pt away, pM=0.01, pB=0.98)
+    #    Shape 0 (tc=2 filled main ribbon, 250pt); Shape 1 (tc=0 solid stroked parallel companion 3.5pt away, uncertain pM=0.18, pB=0.81)
     #    Shape 2 (multi-segment polyline: 150pt parallel to main + 80pt tail -> BOTH segments must unify to main!)
     rows2 = [
         [0.0, 0.0, 250.0, 0.0],       # shape 0: filled main ribbon (tc=2)
@@ -539,8 +540,8 @@ def test_v4_short_sprinkler_drop_low_rho_wall_guard_and_single_shape_consistency
     segs2 = SimpleNamespace(seg=np.asarray(rows2, np.float64), owner=np.array([0, 1, 2, 2, 3], np.int64))
     cp2 = np.array([
         [0.01, 0.98, 0.01],  # 0: filled main
-        [0.01, 0.01, 0.98],  # 1: parallel companion
-        [0.01, 0.01, 0.98],  # 2: multi-seg polyline
+        [0.01, 0.18, 0.81],  # 1: uncertain parallel companion
+        [0.01, 0.18, 0.81],  # 2: uncertain multi-seg polyline
         [0.01, 0.01, 0.98],  # 3: perpendicular branch
     ], dtype=np.float32)
     len2 = np.array([250.0, 250.0, 230.0, 60.0], dtype=np.float64)
@@ -697,30 +698,169 @@ def _ring_page(loop_pm):
 
 
 def test_ring_closure_hybrid_keeps_confident_branch_loop_off_main_ring():
-    """F277: a branch loop hanging off a big main ring is its own biconnected block; the ring no longer votes it to main."""
+    """F277 + F339: a branch loop hanging off a big main ring is its own biconnected block; confident branches stay branch."""
     from openstroke.line_decoder import _smooth_fire_topology
 
     old = _ring_page(0.003)
-    _smooth_fire_topology(old, ring_mode="core")
-    assert sum(ln["pipe_class"] == "main" for ln in old[4:9]) >= 4          # previous behaviour: loop + path flipped
+    _smooth_fire_topology(old, ring_mode="core", ring_ratio=1e-4)
+    assert sum(ln["pipe_class"] == "main" for ln in old[4:9]) >= 4          # legacy loose core mode flipped loop + path
     new = _ring_page(0.003)
     _smooth_fire_topology(new)
     assert all(ln["pipe_class"] == "branch" for ln in new[4:9] + new[10:])
-    unsure = _ring_page(0.2)                                                 # model unsure (p_main >= 0.05 p_branch): still promoted
+    unsure = _ring_page(0.25)                                                # genuinely uncertain (pm/pb >= 0.20): promoted
     _smooth_fire_topology(unsure)
     assert sum(ln["pipe_class"] == "main" for ln in unsure[5:9]) >= 3
 
 
 def test_ring_closure_hybrid_still_repairs_mislabeled_side_of_main_ring():
+    """F339: repairs genuinely uncertain side of a >=60% main ring, while protecting confident 99.7% branch sides."""
     from openstroke.line_decoder import _smooth_fire_topology
 
     sq = [(0, 0), (300, 0), (300, 300), (0, 300)]
     lines = [_ln(sq[i], sq[(i + 1) % 4], "main", 0.99, 0.01, i) for i in range(4)]
-    lines[2] = _ln(sq[2], sq[3], "branch", 0.003, 0.99, 2)                  # confident but wrong: one side of a main ring
+    lines[2] = _ln(sq[2], sq[3], "branch", 0.15, 0.85, 2)                   # uncertain mislabeled side (ratio=0.176 >= 0.10)
     lines.append(_ln((150, 0), (150, -40), "branch", 0.01, 0.99, 7))
     lines.append(_ln((0, 150), (-40, 150), "branch", 0.01, 0.99, 8))
     _smooth_fire_topology(lines)
     assert lines[2]["pipe_class"] == "main"
+    assert lines[4]["pipe_class"] == "branch" and lines[5]["pipe_class"] == "branch"
+
+    # Confident branch side (pM=0.003, pB=0.99 -> ratio=0.003 << 0.10) must NOT be overridden!
+    lines_conf = [_ln(sq[i], sq[(i + 1) % 4], "main", 0.99, 0.01, i) for i in range(4)]
+    lines_conf[2] = _ln(sq[2], sq[3], "branch", 0.003, 0.99, 2)
+    _smooth_fire_topology(lines_conf)
+    assert lines_conf[2]["pipe_class"] == "branch"
+
+
+def test_f339_parallel_dashed_pipes_never_collapse_or_spawn_fake_tees():
+    """F339: Two parallel dashed branch pipes 1.56 pt apart (7. FP_page 16.pdf geometry) entering a filled main
+    rectangle must remain strictly separate with clean Elbows (0 fake Tees, 0 deg-2 fragmentation, 0 branch->main flip)."""
+    from openstroke.line_decoder import decode_fire_network
+
+    def _dashes(p0, p1, dash=1.8, gap=0.9):
+        p0, p1 = np.asarray(p0, float), np.asarray(p1, float)
+        v = p1 - p0
+        L = float(np.hypot(v[0], v[1]))
+        u = v / L
+        out = []
+        t = 0.0
+        while t < L - 1e-4:
+            t2 = min(L, t + dash)
+            a, b = p0 + u * t, p0 + u * t2
+            out.append([a[0], a[1], b[0], b[1]])
+            t += dash + gap
+        return out
+
+    # Filled main rectangle at x=[953.4..1050], y=[1017.5..1023.6] (4 sides, tc=2)
+    main_rows = [
+        [953.4, 1017.5, 1050.0, 1017.5],
+        [1050.0, 1017.5, 1050.0, 1023.6],
+        [1050.0, 1023.6, 953.4, 1023.6],
+        [953.4, 1023.6, 953.4, 1017.5],
+    ]
+    # Left parallel dashed branch (x=928.20): (915,1000.5)->(928.2,1000.5)->(928.2,1022.3)->(953.4,1022.3)
+    # Right parallel dashed branch (x=929.76, dx=1.56pt!): (946.7,989.4)->(929.76,989.4)->(929.76,1018.9)->(953.4,1018.9)
+    branch_rows = (
+        _dashes((915.0, 1000.5), (928.20, 1000.5))
+        + _dashes((928.20, 1000.5), (928.20, 1022.32))
+        + _dashes((928.20, 1022.32), (953.4, 1022.32))
+        + _dashes((946.74, 989.44), (929.76, 989.44))
+        + _dashes((929.76, 989.44), (929.76, 1018.90))
+        + _dashes((929.76, 1018.90), (953.4, 1018.90))
+    )
+    rows = main_rows + branch_rows
+    n_m = len(main_rows)
+    n_tot = len(rows)
+    segs = _segs(rows)
+    cp = np.zeros((n_tot, 3), dtype=np.float32)
+    cp[:n_m] = [0.01, 0.98, 0.01]
+    cp[n_m:] = [0.005, 0.010, 0.985]   # confident dashed branch!
+    prob = 1.0 - cp[:, 0]
+    L = np.hypot(segs.seg[:, 2] - segs.seg[:, 0], segs.seg[:, 3] - segs.seg[:, 1])
+    tc = np.array([2] * n_m + [0] * (n_tot - n_m), dtype=np.int8)
+    w = np.array([0.0] * n_m + [0.42] * (n_tot - n_m), dtype=np.float32)
+    rgb = np.zeros((n_tot, 3), dtype=np.float32)
+    attrs = {"type_code": tc, "stroke_rgb": rgb, "fill_rgb": rgb, "width": w}
+
+    out = decode_fire_network(segs, prob, cp, L, thr=0.10, class_names=("other", "main", "branch"), mode="fire", attrs=attrs)
+    # 1) ZERO branch strokes flipped to main!
+    assert np.all(out["cls"][n_m:] == 2), "Confident dashed branches entering filled main must NEVER flip to main"
+    # 2) Two strictly separate vertical branch lines at x=928.20 and x=929.76 (NO collapse to 928.98!)
+    vert_b = [
+        ln for ln in out["lines"]
+        if ln["pipe_class"] == "branch"
+        and abs(ln["vertices"][0][0] - ln["vertices"][1][0]) < 0.2
+        and ln["length"] >= 15.0
+    ]
+    xs = sorted(round(ln["vertices"][0][0], 2) for ln in vert_b)
+    assert len(vert_b) == 2 and abs(xs[0] - 928.20) < 0.1 and abs(xs[1] - 929.76) < 0.1, f"Parallel pipes collapsed: {vert_b}"
+    # 3) Zero fake Tees along the two parallel vertical pipes (x < 945): only clean Elbows!
+    par_tees = [f for f in out["fittings"] if f["shape_name"] == "Tee" and f["point"][0] < 945.0]
+    assert len(par_tees) == 0, f"Unexpected fake Tees on parallel pipes: {par_tees}"
+
+
+def test_f339_parallel_rack_preserved_while_exact_double_wall_collapses():
+    """F339: 3 staggered parallel corridor rack pipes 1.1 pt apart stay 3 lines, while an exact double-wall stroked
+    pipe (0.96 pt apart, identical endpoints) collapses cleanly to 1 centerline."""
+    # Left group: 3 parallel rack pipes at x=100.0, 101.1, 102.2 with staggered top turns (distinct spans)
+    rack = [
+        [100.0, 0.0, 100.0, 40.0],
+        [101.1, -5.0, 101.1, 40.0],
+        [102.2, -15.0, 102.2, 40.0],
+        [100.0, 0.0, 80.0, 0.0],
+        [101.1, -5.0, 80.0, -5.0],
+        [102.2, -15.0, 80.0, -15.0],
+    ]
+    # Right group: exact double-wall stroked pipe at x=300.0 and x=300.96 (identical y=[0..80])
+    dwall = [
+        [300.0, 0.0, 300.0, 80.0],
+        [300.96, 80.0, 300.96, 0.0],
+    ]
+    segs = _segs(rack + dwall)
+    out = decode_lines(segs, np.ones(len(rack) + len(dwall)), thr=0.5, mode="fire")
+    rack_verts = [ln for ln in out["lines"] if 99.0 <= ln["vertices"][0][0] <= 103.0 and abs(ln["vertices"][0][0] - ln["vertices"][1][0]) < 0.2]
+    dwall_verts = [ln for ln in out["lines"] if 299.0 <= ln["vertices"][0][0] <= 302.0]
+    assert len(rack_verts) == 3, f"Expected 3 separate rack pipes, got {rack_verts}"
+    assert len(dwall_verts) == 1 and abs(dwall_verts[0]["vertices"][0][0] - 300.48) < 0.05
+
+
+def test_f339_small_bridge_hop_arc_and_zero_floating_fittings_and_micro_dots():
+    """F339:
+    1) Small 1.4pt-radius bridge-hop arc chords do not explode into stacked Elbows;
+    2) Pure-axial T-junction extension eliminates floating fittings with zero trunk kink;
+    3) Sub-0.8pt micro-dots are never accepted by hysteresis."""
+    import math
+    from openstroke.line_decoder import decode_fire_network
+
+    # 1) Small 1.4pt semicircular hop arc of 8 short chords (0.55pt each) on a horizontal pipe
+    arc = []
+    for k in range(8):
+        a0 = math.pi * k / 8.0
+        a1 = math.pi * (k + 1) / 8.0
+        arc.append([50.0 - 1.4 * math.cos(a0), 1.4 * math.sin(a0), 50.0 - 1.4 * math.cos(a1), 1.4 * math.sin(a1)])
+    rows_arc = [[0.0, 0.0, 48.6, 0.0], [51.4, 0.0, 100.0, 0.0]] + arc
+    out_arc = decode_lines(_segs(rows_arc), np.ones(len(rows_arc)), thr=0.5, mode="fire")
+    assert len(out_arc["fittings"]) <= 3, f"Bridge-hop arc exploded into stacked fittings: {out_arc['fittings']}"
+
+    # 2) Branch stopping 0.9pt short of horizontal trunk -> extends axially (0.00pt float, 0.00pt trunk kink)
+    rows_t = [
+        [0.0, 100.0, 120.0, 100.0],   # 0: trunk
+        [60.0, 100.9, 60.0, 140.0],   # 1: branch 0.9pt below trunk
+        [60.0, 100.0, 60.12, 100.0],  # 2: 0.12pt micro-dot at p=0.04 -> MUST be rejected by hysteresis!
+    ]
+    segs_t = _segs(rows_t)
+    cp_t = np.array([[0.01, 0.95, 0.04], [0.01, 0.04, 0.95], [0.96, 0.02, 0.02]], dtype=np.float32)
+    L_t = np.hypot(segs_t.seg[:, 2] - segs_t.seg[:, 0], segs_t.seg[:, 3] - segs_t.seg[:, 1])
+    attrs_t = {"type_code": np.zeros(3, np.int8), "stroke_rgb": np.ones((3, 3), np.float32), "fill_rgb": np.ones((3, 3), np.float32), "width": np.full(3, 0.5, np.float32)}
+    out_t = decode_fire_network(segs_t, 1.0 - cp_t[:, 0], cp_t, L_t, thr=0.20, attrs=attrs_t)
+    assert out_t["cls"][2] == 0, "Sub-0.8pt micro-dot must be rejected by hysteresis"
+    assert len(out_t["fittings"]) == 1 and out_t["fittings"][0]["shape_name"] == "Tee"
+    fx, fy = out_t["fittings"][0]["point"]
+    assert abs(fx - 60.0) < 1e-3 and abs(fy - 100.0) < 1e-3
+    # Branch endpoint must meet the Tee at exact (60.0, 100.0) with 0.00pt floating gap!
+    br = [ln for ln in out_t["lines"] if ln["pipe_class"] == "branch"][0]
+    d_min = min(math.hypot(p[0] - fx, p[1] - fy) for p in br["vertices"])
+    assert d_min < 1e-2, f"Floating Tee fitting detected: {d_min:.3f} pt"
 
 
 def test_glyph_box_rule_blocks_text_but_keeps_dashes():

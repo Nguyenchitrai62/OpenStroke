@@ -206,8 +206,14 @@ def _seg_dir_len(s: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
 
 
 def _split_at_t_junctions(seg: np.ndarray, owner: np.ndarray, tol: float = 1.5) -> tuple[np.ndarray, np.ndarray]:
-    """Split any segment whose interior (not endpoints) is touched within ``tol`` by another segment's endpoint.
-    Non-touching X-crossings are intentionally NOT split (pipes crossing at different elevations)."""
+    """Split any segment whose interior (not endpoints) is touched within ``tol`` by a NON-PARALLEL segment's endpoint.
+
+    Enforces two CAD invariants (F339):
+      1. Non-parallel filter (|u_i . u_j| < cos(20 deg)): parallel pipes running 1..2 pt sideways never T-split each other.
+      2. Exact-touch ownership: an endpoint that already terminates cleanly on a closer non-parallel segment (dist d0)
+         cannot also reach sideways past that corner to slice a second parallel pipe behind it (max reach max(0.35, d0+0.20)).
+    Non-touching X-crossings are intentionally NOT split (pipes crossing at different elevations).
+    """
     if len(seg) <= 1:
         return seg, owner
     p0 = seg[:, 0:2]
@@ -219,40 +225,60 @@ def _split_at_t_junctions(seg: np.ndarray, owner: np.ndarray, tol: float = 1.5) 
     if len(seg) <= 1:
         return seg, owner
 
+    n = len(seg)
+    u_all = v / L[:, None]
+    cos_par = math.cos(math.radians(20.0))
     pts = np.vstack([p0, p1])
-    pt_seg = np.concatenate([np.arange(len(seg)), np.arange(len(seg))])
+    pt_seg = np.concatenate([np.arange(n, dtype=np.int64), np.arange(n, dtype=np.int64)])
     tree = cKDTree(pts)
     mid = 0.5 * (p0 + p1)
     rad = 0.5 * L + tol + 0.5
 
-    out_s = []
-    out_o = []
-    for i in range(len(seg)):
-        if L[i] < 2.0 * tol:
-            out_s.append(seg[i])
-            out_o.append(owner[i])
-            continue
+    # Pass A: nearest non-parallel segment distance for every endpoint (includes short corner dashes!)
+    best_dist = np.full(2 * n, np.inf, dtype=np.float64)
+    cand_cache: list[tuple[np.ndarray, np.ndarray, np.ndarray] | None] = [None] * n
+    for i in range(n):
         cand = tree.query_ball_point(mid[i], float(rad[i]))
         if not cand:
-            out_s.append(seg[i])
-            out_o.append(owner[i])
             continue
-        c = np.asarray(cand, np.int64)
-        c = c[pt_seg[c] != i]
+        c = np.asarray(cand, dtype=np.int64)
+        c_seg = pt_seg[c]
+        keep_c = (c_seg != i) & (np.abs(u_all[c_seg, 0] * u_all[i, 0] + u_all[c_seg, 1] * u_all[i, 1]) < cos_par)
+        c = c[keep_c]
         if not len(c):
-            out_s.append(seg[i])
-            out_o.append(owner[i])
             continue
+        ui = u_all[i]
         d = pts[c] - p0[i]
-        ui = v[i] / L[i]
         t = d[:, 0] * ui[0] + d[:, 1] * ui[1]
         perp = np.abs(d[:, 0] * (-ui[1]) + d[:, 1] * ui[0])
-        hit = (perp <= tol) & (t > tol) & (t < L[i] - tol)
+        near = (perp <= tol) & (t >= -tol) & (t <= L[i] + tol)
+        if not near.any():
+            continue
+        cn, tn, pn = c[near], t[near], perp[near]
+        along_out = np.maximum(0.0, np.maximum(-tn, tn - L[i]))
+        d_seg = np.hypot(pn, along_out)
+        np.minimum.at(best_dist, cn, d_seg)
+        if L[i] >= 2.0 * tol:
+            cand_cache[i] = (cn, tn, pn)
+
+    # Pass B: split interior only for endpoints whose closest non-parallel target includes segment i
+    out_s = []
+    out_o = []
+    for i in range(n):
+        cached = cand_cache[i]
+        if cached is None:
+            out_s.append(seg[i])
+            out_o.append(owner[i])
+            continue
+        cn, tn, pn = cached
+        reach = np.maximum(0.35, best_dist[cn] + 0.20)
+        hit = (pn <= tol) & (pn <= reach) & (tn > tol) & (tn < L[i] - tol)
         if not hit.any():
             out_s.append(seg[i])
             out_o.append(owner[i])
             continue
-        ts = np.sort(t[hit])
+        ui = u_all[i]
+        ts = np.sort(tn[hit])
         # Cluster nearby split parameters within tol
         cuts = [0.0]
         for tv in ts:
@@ -294,28 +320,14 @@ def _merge_collinear(
     cos_min = math.cos(math.radians(angle_deg))
     track_len = isinstance(members[0], dict)
 
-    # Build endpoint spatial index to detect degree >= 3 non-collinear branch junctions
+    # Build endpoint spatial index for tight on-track non-parallel T-junction barriers (F339: uses actual perpendicular
+    # branch endpoints with <= 0.55 pt lateral tolerance so elbows never chop their last dash and neighboring parallel
+    # pipes 1.0..2.0 pt away never project phantom barriers across tracks!)
     pts = np.vstack([seg[:, 0:2], seg[:, 2:4]])
     pt_tree = cKDTree(pts)
     n = len(seg)
-    is_junc = np.zeros(len(pts), dtype=bool)
-    nbrs = pt_tree.query_ball_point(pts, node_tol)
-    for k, js in enumerate(nbrs):
-        si = k % n
-        if L[si] < 1.0:
-            continue
-        other_k = k + n if k < n else k - n
-        pk, po = pts[k], pts[other_k]
-        # Only mark the endpoint of si that is ACTUALLY closer to the meeting branch (never the far end of a short 1.8pt dash!)
-        for j in js:
-            sj = j % n
-            if sj != si and L[sj] >= 1.0 and abs(float(u[si, 0] * u[sj, 0] + u[si, 1] * u[sj, 1])) < cos_min:
-                pj = pts[j]
-                if float(np.hypot(*(pk - pj))) <= float(np.hypot(*(po - pj))) + 1e-6:
-                    is_junc[k] = True
-                    break
-    junc_pts = pts[is_junc]
-    junc_tree = cKDTree(junc_pts) if len(junc_pts) else None
+    track_perp = min(float(perp_tol), 0.55)
+    junc_lat = min(float(perp_tol), 0.55)
 
     order = np.argsort(-L)   # longest segments anchor the line direction first
     used = np.zeros(n, dtype=bool)
@@ -335,13 +347,17 @@ def _merge_collinear(
         ni = np.array([-ui[1], ui[0]])
         origin = seg[seed, 0:2]
         seed_c = int(seg_cls[seed]) if seg_cls is not None else 0
-        # Gather all unused segments collinear with seed's infinite line (within perp_tol & angle_deg)
-        # Iterate expanding along the line so long chains of dashes get collected completely
+        # Gather all unused segments collinear with seed's infinite line:
+        #   - Normal dashes / collinear segments require tight lateral alignment (<= track_perp = 0.55 pt) so parallel
+        #     pipes running 0.9..1.5 pt apart never fuse sideways.
+        #   - Exact overlapping double-wall stroked pipes (sep in (0.55, perp_tol], >=85% mutual span overlap & matching
+        #     ends within 1.5 pt) still collapse cleanly to their centerline.
         chain = [int(seed)]
         used[seed] = True
         p0s = float((seg[seed, 0:2] - origin) @ ui)
         p1s = float((seg[seed, 2:4] - origin) @ ui)
-        lo, hi = min(p0s, p1s), max(p0s, p1s)
+        lo_seed, hi_seed = min(p0s, p1s), max(p0s, p1s)
+        lo, hi = lo_seed, hi_seed
 
         changed = True
         while changed:
@@ -361,10 +377,16 @@ def _merge_collinear(
                     continue
                 d0 = seg[j, 0:2] - origin
                 d1 = seg[j, 2:4] - origin
-                if abs(float(d0 @ ni)) > perp_tol or abs(float(d1 @ ni)) > perp_tol:
+                p_lat = max(abs(float(d0 @ ni)), abs(float(d1 @ ni)))
+                if p_lat > perp_tol:
                     continue
                 t0, t1 = float(d0 @ ui), float(d1 @ ui)
                 jlo, jhi = min(t0, t1), max(t0, t1)
+                if p_lat > track_perp:
+                    ov = min(hi_seed, jhi) - max(lo_seed, jlo)
+                    max_l = max(hi_seed - lo_seed, jhi - jlo, 1e-6)
+                    if ov < 0.85 * max_l or abs(jlo - lo_seed) > 1.5 or abs(jhi - hi_seed) > 1.5:
+                        continue
                 if jlo <= hi + gap and jhi >= lo - gap:
                     chain.append(int(j))
                     used[j] = True
@@ -372,7 +394,7 @@ def _merge_collinear(
                     hi = max(hi, jhi)
                     changed = True
 
-        # Project chain segments onto 1D line axis and merge intervals that don't cross a branch junction
+        # Project chain segments onto 1D line axis and merge intervals that don't cross an interior T-junction
         ivals = []
         for idx in chain:
             t0 = float((seg[idx, 0:2] - origin) @ ui)
@@ -381,38 +403,40 @@ def _merge_collinear(
             ivals.append((min(t0, t1), max(t0, t1), o_off, idx))
         ivals.sort(key=lambda x: x[0])
 
-        # Find any branch junctions lying along this infinite line
+        # Find actual non-parallel branch endpoints lying tightly on THIS track (<= junc_lat = 0.55 pt)
         line_juncs: list[float] = []
-        if junc_tree is not None:
-            center = origin + ui * (0.5 * (lo + hi))
-            jc = junc_tree.query_ball_point(center, float(0.5 * (hi - lo) + node_tol + 1.0))
-            for jk in jc:
-                dj = junc_pts[jk] - origin
-                if abs(float(dj @ ni)) <= node_tol:
-                    line_juncs.append(float(dj @ ui))
+        center = origin + ui * (0.5 * (lo + hi))
+        jc = pt_tree.query_ball_point(center, float(0.5 * (hi - lo) + junc_lat + 1.0))
+        for jk in jc:
+            sk = jk % n
+            if L[sk] < 1.0 or abs(float(u[sk] @ ui)) >= cos_min:
+                continue
+            dj = pts[jk] - origin
+            if abs(float(dj @ ni)) <= junc_lat:
+                line_juncs.append(float(dj @ ui))
 
         cur_a, cur_b = ivals[0][0], ivals[0][1]
         s0len = max(cur_b - cur_a, 1e-6)
         w_off, w_len = ivals[0][2] * s0len, s0len
         cur_mem: Any = dict(members[ivals[0][3]]) if track_len else list(members[ivals[0][3]])
-        junc_pad = 0.5   # only block a gap when a branch sits at/inside the gap, not 2pt away past an adjacent 1.8pt dash
+        junc_pad = 0.5
         for a, b, off, idx in ivals[1:]:
             seglen = max(b - a, 1e-6)
             blocked = False
+            u_end = max(cur_b, b)
             if a > cur_b:
-                # Check if a branch junction sits inside the gap or right at its boundary
+                # Only block a gap if a non-parallel branch sits strictly INSIDE the union (never an Elbow at the far end b!)
                 for jt in line_juncs:
-                    if cur_b - junc_pad <= jt <= a + junc_pad:
+                    if cur_b - junc_pad <= jt <= a + junc_pad and cur_a + 0.6 < jt < u_end - 0.6:
                         blocked = True
                         break
             else:
-                # Overlapping/touching: split if a branch junction sits right at the meeting point (strictly inside union)
                 for jt in line_juncs:
-                    if cur_a + junc_pad < jt < max(cur_b, b) - junc_pad and abs(jt - cur_b) <= junc_pad and abs(jt - a) <= junc_pad:
+                    if cur_a + 0.6 < jt < u_end - 0.6 and abs(jt - cur_b) <= junc_pad and abs(jt - a) <= junc_pad:
                         blocked = True
                         break
             if (a <= cur_b + gap) and not blocked:
-                cur_b = max(cur_b, b)
+                cur_b = u_end
                 w_off += off * seglen
                 w_len += seglen
                 if track_len:
@@ -437,8 +461,21 @@ def _merge_collinear(
     return np.asarray(out_s, np.float64), out_m
 
 
-def _radius_bounded_nodes(pts: np.ndarray, n_seg: int, snap_tol: float) -> tuple[np.ndarray, np.ndarray]:
-    """Radius-bounded, self-non-collapsing endpoint clustering (no transitive chaining across adjacent short pipes)."""
+def _radius_bounded_nodes(
+    pts: np.ndarray,
+    n_seg: int,
+    snap_tol: float,
+    seg: np.ndarray | None = None,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Radius-bounded, self-non-collapsing, parallel-track-safe endpoint clustering (F339).
+
+    When ``seg`` is provided:
+      - Never snaps two parallel non-collinear pipe tracks (> 0.55 pt lateral offset) together sideways unless they are
+        an exact overlapping double-wall pair with no independent exact-touch corners.
+      - Never fuses two already-satisfied exact CAD corners (<= 0.35 pt non-parallel touch) separated by > 0.50 pt.
+      - Places each node at its exact CAD intersection (collinear through-trunk point or 2-way line-line intersection
+        within snap_tol) instead of drifting off-axis to the naive endpoint mean.
+    """
     tree = cKDTree(pts)
     pairs = sorted(
         (float(np.hypot(*(pts[a] - pts[b]))), a, b)
@@ -448,13 +485,43 @@ def _radius_bounded_nodes(pts: np.ndarray, n_seg: int, snap_tol: float) -> tuple
     parent = list(range(2 * n_seg))
     c_pts: dict[int, list[int]] = {k: [k] for k in range(2 * n_seg)}
 
+    has_seg = seg is not None and len(seg) == n_seg
+    if has_seg:
+        assert seg is not None
+        u_seg, L_seg = _seg_dir_len(seg)
+        # Identify endpoints that ALREADY form a true sharp CAD corner (both pipes >= 3 pt, angle >= 45 deg, touch <= 0.35 pt)
+        # (excludes tiny 0.2..2.5 pt polyline arc / bridge-hop chords so small jump arcs collapse cleanly without stacked Elbows!)
+        ep_exact_np = np.zeros(2 * n_seg, dtype=bool)
+        for d_ab, a, b in pairs:
+            if d_ab > 0.35:
+                break
+            sa, sb = a % n_seg, b % n_seg
+            if (
+                L_seg[sa] >= 3.0
+                and L_seg[sb] >= 3.0
+                and abs(float(u_seg[sa, 0] * u_seg[sb, 0] + u_seg[sa, 1] * u_seg[sb, 1])) < 0.70
+            ):
+                ep_exact_np[a] = True
+                ep_exact_np[b] = True
+    else:
+        u_seg = L_seg = ep_exact_np = None
+
     def find(x: int) -> int:
         while parent[x] != x:
             parent[x] = parent[parent[x]]
             x = parent[x]
         return x
 
-    for _, a, b in pairs:
+    def _is_exact_double_wall(si: int, sj: int) -> bool:
+        assert seg is not None and L_seg is not None
+        li, lj = float(L_seg[si]), float(L_seg[sj])
+        if min(li, lj) < 0.80 * max(li, lj, 1e-6):
+            return False
+        d_same = max(float(np.hypot(*(seg[si, 0:2] - seg[sj, 0:2]))), float(np.hypot(*(seg[si, 2:4] - seg[sj, 2:4]))))
+        d_flip = max(float(np.hypot(*(seg[si, 0:2] - seg[sj, 2:4]))), float(np.hypot(*(seg[si, 2:4] - seg[sj, 0:2]))))
+        return min(d_same, d_flip) <= snap_tol + 0.05
+
+    for d_ab, a, b in pairs:
         ra, rb = find(a), find(b)
         if ra == rb:
             continue
@@ -465,6 +532,42 @@ def _radius_bounded_nodes(pts: np.ndarray, n_seg: int, snap_tol: float) -> tuple
         ctr = xy.mean(axis=0)
         if float(np.hypot(*(xy - ctr).T).max()) > snap_tol:   # radius-bounded: blocks transitive chaining
             continue
+        if has_seg and d_ab > 0.50:
+            assert u_seg is not None and ep_exact_np is not None and seg is not None
+            ra_corner = any(ep_exact_np[k] for k in c_pts[ra])
+            rb_corner = any(ep_exact_np[k] for k in c_pts[rb])
+            if ra_corner and rb_corner:
+                continue
+            blocked_par = False
+            for ka in c_pts[ra]:
+                sa = ka % n_seg
+                oa = seg[sa, 2:4] if ka < n_seg else seg[sa, 0:2]
+                va_out = oa - pts[ka]
+                la_out = float(np.hypot(va_out[0], va_out[1]))
+                if la_out < 3.0:
+                    continue
+                va_out = va_out / la_out
+                na = (-va_out[1], va_out[0])
+                p0a = seg[sa, 0:2]
+                for kb in c_pts[rb]:
+                    sb = kb % n_seg
+                    ob = seg[sb, 2:4] if kb < n_seg else seg[sb, 0:2]
+                    vb_out = ob - pts[kb]
+                    lb_out = float(np.hypot(vb_out[0], vb_out[1]))
+                    if lb_out < 3.0:
+                        continue
+                    # Same-direction parallel pipe tracks (>= 3pt) running side-by-side (dot >= +0.94), NOT arc chords or opposite-side entries!
+                    if float((va_out[0] * vb_out[0] + va_out[1] * vb_out[1]) / lb_out) >= 0.94:
+                        dv = pts[kb] - p0a
+                        lat = abs(float(dv[0] * na[0] + dv[1] * na[1]))
+                        if lat > 0.55:
+                            if ra_corner or rb_corner or not _is_exact_double_wall(sa, sb):
+                                blocked_par = True
+                                break
+                if blocked_par:
+                    break
+            if blocked_par:
+                continue
         if len(c_pts[ra]) < len(c_pts[rb]):
             ra, rb = rb, ra
         parent[rb] = ra
@@ -473,10 +576,155 @@ def _radius_bounded_nodes(pts: np.ndarray, n_seg: int, snap_tol: float) -> tuple
     node_id = np.empty(2 * n_seg, np.int64)
     node_xy = np.empty((len(c_pts), 2), np.float64)
     for idx, ks in enumerate(c_pts.values()):
-        node_xy[idx] = pts[ks].mean(axis=0)
+        pos = pts[ks].mean(axis=0)
+        if has_seg and len(ks) >= 2:
+            assert seg is not None and u_seg is not None
+            found_anchor = False
+            if len(ks) >= 3:
+                for ii in range(len(ks)):
+                    ka = ks[ii]
+                    sa = ka % n_seg
+                    oa = seg[sa, 2:4] if ka < n_seg else seg[sa, 0:2]
+                    va = oa - pts[ka]
+                    la = float(np.hypot(va[0], va[1]))
+                    if la <= 1e-6:
+                        continue
+                    va /= la
+                    for jj in range(ii + 1, len(ks)):
+                        kb = ks[jj]
+                        sb = kb % n_seg
+                        if float(np.hypot(*(pts[ka] - pts[kb]))) > 0.15:
+                            continue
+                        ob = seg[sb, 2:4] if kb < n_seg else seg[sb, 0:2]
+                        vb = ob - pts[kb]
+                        lb = float(np.hypot(vb[0], vb[1]))
+                        if lb <= 1e-6:
+                            continue
+                        if float((va[0] * vb[0] + va[1] * vb[1]) / lb) <= -0.99:
+                            pos = 0.5 * (pts[ka] + pts[kb])
+                            found_anchor = True
+                            break
+                    if found_anchor:
+                        break
+            if not found_anchor and len(ks) == 2:
+                ka, kb = ks[0], ks[1]
+                sa, sb = ka % n_seg, kb % n_seg
+                if float(np.hypot(*(pts[ka] - pts[kb]))) > 0.05 and abs(float(u_seg[sa] @ u_seg[sb])) <= 0.70:
+                    da = seg[sa, 2:4] - seg[sa, 0:2]
+                    db = seg[sb, 2:4] - seg[sb, 0:2]
+                    det = float(da[0] * db[1] - da[1] * db[0])
+                    if abs(det) > 1e-6:
+                        diff = seg[sb, 0:2] - seg[sa, 0:2]
+                        ta = float(diff[0] * db[1] - diff[1] * db[0]) / det
+                        pint = seg[sa, 0:2] + ta * da
+                        if (
+                            float(np.hypot(*(pint - pts[ka]))) <= snap_tol
+                            and float(np.hypot(*(pint - pts[kb]))) <= snap_tol
+                        ):
+                            pos = pint
+        node_xy[idx] = pos
         for k in ks:
             node_id[k] = idx
     return node_id, node_xy
+
+
+def _contract_collinear_deg2(
+    lines: list[dict[str, Any]],
+    node_xy: np.ndarray,
+    *,
+    respect_class: bool = True,
+    perp_tol: float = 0.25,
+) -> tuple[list[dict[str, Any]], bool]:
+    """Contract redundant degree-2 straight collinear nodes sharing the same pipe class (F339).
+
+    Eliminates residual straight-pipe fragmentation (e.g. short 1.4..2.6 pt end dashes split from a straight run)
+    without ever merging across an inline class boundary (main -> branch) or across any bend/branch node.
+    """
+    n = len(lines)
+    if n < 2 or not all("_uv" in ln for ln in lines):
+        return lines, False
+    alive = [True] * n
+    adj: dict[int, list[int]] = {}
+    for i, ln in enumerate(lines):
+        u, v = ln["_uv"]
+        adj.setdefault(u, []).append(i)
+        adj.setdefault(v, []).append(i)
+
+    merged_any = False
+    changed = True
+    while changed:
+        changed = False
+        for u in list(adj.keys()):
+            inc = [ei for ei in adj.get(u, ()) if alive[ei]]
+            if len(inc) != 2:
+                continue
+            i, j = inc[0], inc[1]
+            if i == j:
+                continue
+            li, lj = lines[i], lines[j]
+            if respect_class and li.get("pipe_class") != lj.get("pipe_class"):
+                continue
+            if not respect_class and li.get("_seg_cls", 0) > 0 and lj.get("_seg_cls", 0) > 0 and li.get("_seg_cls") != lj.get("_seg_cls"):
+                continue
+            ui0, ui1 = li["_uv"]
+            uj0, uj1 = lj["_uv"]
+            oa = ui1 if ui0 == u else ui0
+            ob = uj1 if uj0 == u else uj0
+            if oa == ob or oa == u or ob == u:
+                continue
+            pi_u = np.asarray(li["vertices"][0 if ui0 == u else 1], np.float64)
+            pi_o = np.asarray(li["vertices"][1 if ui0 == u else 0], np.float64)
+            pj_u = np.asarray(lj["vertices"][0 if uj0 == u else 1], np.float64)
+            pj_o = np.asarray(lj["vertices"][1 if uj0 == u else 0], np.float64)
+            if float(np.hypot(*(pi_u - pj_u))) > 0.50:
+                continue
+            va = pi_o - pi_u
+            vb = pj_o - pj_u
+            la = float(np.hypot(va[0], va[1]))
+            lb = float(np.hypot(vb[0], vb[1]))
+            if la <= 1e-6 or lb <= 1e-6:
+                continue
+            if float((va[0] * vb[0] + va[1] * vb[1]) / (la * lb)) > -0.996:
+                continue
+            ab = pj_o - pi_o
+            lab = float(np.hypot(ab[0], ab[1]))
+            if lab <= 1e-6:
+                continue
+            perp = abs(float((pi_u[0] - pi_o[0]) * (-ab[1] / lab) + (pi_u[1] - pi_o[1]) * (ab[0] / lab)))
+            if perp > perp_tol:
+                continue
+            li["vertices"] = [
+                [round(float(pi_o[0]), 3), round(float(pi_o[1]), 3)],
+                [round(float(pj_o[0]), 3), round(float(pj_o[1]), 3)],
+            ]
+            li["length"] = round(lab, 3)
+            li["_uv"] = (oa, ob)
+            li["members"] = sorted(set(li["members"]) | set(lj["members"]))
+            if "_member_lengths" in li and "_member_lengths" in lj:
+                ml = dict(li["_member_lengths"])
+                for km, vl in lj["_member_lengths"].items():
+                    ml[km] = ml.get(km, 0.0) + float(vl)
+                li["_member_lengths"] = ml
+            if "score" in li and "score" in lj:
+                li["score"] = round((la * float(li["score"]) + lb * float(lj["score"])) / (la + lb), 4)
+            if "class_scores" in li and "class_scores" in lj and li["class_scores"] and lj["class_scores"]:
+                cs_new = {}
+                for k_c in li["class_scores"]:
+                    cs_new[k_c] = round(
+                        (la * float(li["class_scores"][k_c]) + lb * float(lj["class_scores"].get(k_c, 0.0))) / (la + lb),
+                        4,
+                    )
+                li["class_scores"] = cs_new
+            if "_seg_cls" in li or "_seg_cls" in lj:
+                li["_seg_cls"] = li.get("_seg_cls", 0) or lj.get("_seg_cls", 0)
+            alive[j] = False
+            adj[u] = []
+            adj[ob] = [i if ei == j else ei for ei in adj.get(ob, ()) if alive[ei] or ei == j]
+            changed = True
+            merged_any = True
+    if not merged_any:
+        return lines, False
+    return [ln for ln, k in zip(lines, alive) if k], True
 
 
 def _snap_and_graph(
@@ -488,19 +736,20 @@ def _snap_and_graph(
     perp_tol: float = PERP_TOL,
     return_member_lengths: bool = False,
     return_graph: bool = False,
+    seg_cls: np.ndarray | None = None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]] | tuple[list[dict[str, Any]], list[dict[str, Any]], np.ndarray]:
-    """Radius-bounded endpoint snapping (no transitive chaining and never collapsing a short dash's own two endpoints),
-    zero-kink trunk coordinate preservation, centerline averaging of double-wall filled pipes, micro-stub pruning, and
-    topology fittings."""
+    """Radius-bounded parallel-safe endpoint snapping (no transitive chaining, no sideways parallel collapse),
+    zero-kink pure-axial coordinate alignment, centerline averaging of exact double-wall pipes, micro-stub pruning,
+    degree-2 collinear contraction, and topology fittings (F339)."""
     if not len(seg):
         return ([], [], np.zeros((0, 2), np.float64)) if return_graph else ([], [])
     n = len(seg)
     track_len = isinstance(members[0], dict)
     pts = np.vstack([seg[:, 0:2], seg[:, 2:4]])
-    node_id, node_xy = _radius_bounded_nodes(pts, n, snap_tol)
+    node_id, node_xy = _radius_bounded_nodes(pts, n, snap_tol, seg=seg)
 
-    # Deduplicate overlapping edges sharing (u, v) (averaging double-wall filled pipe walls to centerline),
-    # while preserving exact CAD trunk alignment (never tilting straight trunks perpendicular to their axis at Tees).
+    # Deduplicate overlapping edges sharing (u, v) (exact double-wall pipes -> centerline; distinct parallel tracks kept),
+    # while extending endpoints strictly along each pipe's CAD axis (zero perpendicular kink, zero floating fittings!).
     dedup_tol = max(perp_tol, snap_tol)
     buckets: dict[tuple[int, int], list[list[Any]]] = {}
     for i in range(n):
@@ -515,34 +764,42 @@ def _snap_and_graph(
             ni = np.array([-dv[1] / sl, dv[0] / sl])
             da = node_xy[u] - p0
             db = node_xy[v] - p1
-            pa = node_xy[u] if (float(np.hypot(da[0], da[1])) <= 0.5 and abs(float(da @ ni)) <= 0.04) else p0
-            pb = node_xy[v] if (float(np.hypot(db[0], db[1])) <= 0.5 and abs(float(db @ ni)) <= 0.04) else p1
+            da_d = float(np.hypot(da[0], da[1]))
+            db_d = float(np.hypot(db[0], db[1]))
+            da_p = abs(float(da @ ni))
+            db_p = abs(float(db @ ni))
+            pa = node_xy[u] if ((da_d <= 0.5 and da_p <= 0.04) or (da_d <= snap_tol + 0.05 and da_p <= 0.12)) else p0
+            pb = node_xy[v] if ((db_d <= 0.5 and db_p <= 0.04) or (db_d <= snap_tol + 0.05 and db_p <= 0.12)) else p1
         else:
             pa, pb = p0, p1
         geom = np.array([pa[0], pa[1], pb[0], pb[1]], np.float64)
+        sc_i = int(seg_cls[i]) if seg_cls is not None else 0
         lst = buckets.setdefault(key, [])
         mi = 0.5 * (pa + pb)
+        li = float(np.hypot(*(pb - pa)))
         merged = False
         for entry in lst:
             og = entry[1]
             om = 0.5 * (og[:2] + og[2:])
-            if float(np.hypot(*(mi - om))) <= dedup_tol:
+            lo = float(np.hypot(*(og[2:] - og[:2])))
+            mid_d = float(np.hypot(*(mi - om)))
+            if mid_d <= 0.60 or (mid_d <= dedup_tol and min(li, lo) >= 0.80 * max(li, lo, 1e-6)):
                 if track_len:
                     for km, vl in members[i].items():
                         entry[0][km] = entry[0].get(km, 0.0) + vl
                 else:
                     entry[0].update(members[i])
-                li = float(np.hypot(*(pb - pa)))
-                lo = float(np.hypot(*(og[2:] - og[:2])))
                 if min(li, lo) >= 0.8 * max(li, lo, 1e-6):
                     g_al = np.array([pb[0], pb[1], pa[0], pa[1]], np.float64) if float((pb - pa) @ (og[2:] - og[:2])) < 0 else geom
                     entry[1] = 0.5 * (og + g_al)
                 elif li > lo:
                     entry[1] = geom
+                if entry[2] == 0:
+                    entry[2] = sc_i
                 merged = True
                 break
         if not merged:
-            lst.append([dict(members[i]) if track_len else set(members[i]), geom])
+            lst.append([dict(members[i]) if track_len else set(members[i]), geom, sc_i])
 
     # Compute node degrees and drop tiny dangling stubs (< min_stub with at least one leaf endpoint)
     deg = np.zeros(len(node_xy), np.int64)
@@ -550,22 +807,16 @@ def _snap_and_graph(
         deg[u] += len(lst)
         deg[v] += len(lst)
 
-    kept_edges: list[tuple[int, int, Any, float, np.ndarray]] = []
+    kept_edges: list[tuple[int, int, Any, float, np.ndarray, int]] = []
     for (u, v), lst in buckets.items():
-        for mems, geom in lst:
+        for mems, geom, sc_i in lst:
             L = float(np.hypot(geom[2] - geom[0], geom[3] - geom[1]))
             if L < min_stub and (deg[u] <= 1 or deg[v] <= 1):
                 continue
-            kept_edges.append((u, v, mems, L, geom))
-
-    # Recompute incident edges per node for exact fitting classification
-    adj: dict[int, list[int]] = {}
-    for u, v, _, _, _ in kept_edges:
-        adj.setdefault(u, []).append(v)
-        adj.setdefault(v, []).append(u)
+            kept_edges.append((u, v, mems, L, geom, sc_i))
 
     lines = []
-    for u, v, mems, L, geom in kept_edges:
+    for u, v, mems, L, geom, sc_i in kept_edges:
         entry_ln: dict[str, Any] = {
             "shape_name": "Line",
             "vertices": [
@@ -574,12 +825,28 @@ def _snap_and_graph(
             ],
             "length": round(L, 3),
             "members": sorted(mems.keys()) if track_len else sorted(mems),
+            "_uv": (u, v),
         }
         if return_member_lengths and track_len:
             entry_ln["_member_lengths"] = mems
-        if return_graph:
-            entry_ln["_uv"] = (u, v)
+        if sc_i:
+            entry_ln["_seg_cls"] = sc_i
         lines.append(entry_ln)
+
+    # Contract residual straight collinear degree-2 junctions (respecting seg_cls barrier!)
+    lines, _ = _contract_collinear_deg2(lines, node_xy, respect_class=False)
+    for ln in lines:
+        ln.pop("_seg_cls", None)
+
+    # Recompute incident edges per node for exact fitting classification
+    adj: dict[int, list[int]] = {}
+    for ln in lines:
+        u, v = ln["_uv"]
+        adj.setdefault(u, []).append(v)
+        adj.setdefault(v, []).append(u)
+    if not return_graph:
+        for ln in lines:
+            ln.pop("_uv", None)
 
     fittings: list[dict[str, Any]] = []
     for u, nbrs in adj.items():
@@ -666,16 +933,33 @@ def decode_lines(
         else:
             members = [members[int(k)] for k in orig_idx]
 
-    # Pass 4: snap endpoints, drop dangling micro-ticks, derive Elbow / Tee / Cross
+    # Pass 4: snap endpoints, drop dangling micro-ticks, contract collinear deg-2 fragments, derive Elbow / Tee / Cross
+    seg_cls_post: np.ndarray | None = None
+    if shape_cls is not None and len(seg):
+        sc_arr = np.asarray(shape_cls, np.int8)
+        seg_cls_post = np.zeros(len(seg), dtype=np.int8)
+        for i_m, m_obj in enumerate(members):
+            if isinstance(m_obj, dict):
+                w_by_c: dict[int, float] = {}
+                for k_m, v_l in m_obj.items():
+                    c_m = int(sc_arr[k_m])
+                    if c_m > 0:
+                        w_by_c[c_m] = w_by_c.get(c_m, 0.0) + float(v_l)
+                if w_by_c:
+                    seg_cls_post[i_m] = max(w_by_c.items(), key=lambda kv: kv[1])[0]
+            else:
+                cs_m = [int(sc_arr[k_m]) for k_m in m_obj if int(sc_arr[k_m]) > 0]
+                if cs_m:
+                    seg_cls_post[i_m] = Counter(cs_m).most_common(1)[0][0]
     if return_graph:
         lines, fittings, node_xy = _snap_and_graph(
             seg, members, snap_tol=snap_tol, min_stub=min_stub, perp_tol=perp_tol,
-            return_member_lengths=return_member_lengths, return_graph=True,
+            return_member_lengths=return_member_lengths, return_graph=True, seg_cls=seg_cls_post,
         )
         return {"lines": lines, "fittings": fittings, "_node_xy": node_xy}
     lines, fittings = _snap_and_graph(
         seg, members, snap_tol=snap_tol, min_stub=min_stub, perp_tol=perp_tol,
-        return_member_lengths=return_member_lengths,
+        return_member_lengths=return_member_lengths, seg_cls=seg_cls_post,
     )
     return {"lines": lines, "fittings": fittings}
 
@@ -699,10 +983,13 @@ def _recompute_fittings(
         nxy = node_xy
     else:
         pts = np.empty((2 * n, 2), np.float64)
+        seg_tmp = np.empty((n, 4), np.float64)
         for i, ln in enumerate(lines):
             pts[i] = ln["vertices"][0]
             pts[n + i] = ln["vertices"][1]
-        nid, nxy = _radius_bounded_nodes(pts, n, snap_tol + 0.05)
+            seg_tmp[i, 0:2] = pts[i]
+            seg_tmp[i, 2:4] = pts[n + i]
+        nid, nxy = _radius_bounded_nodes(pts, n, snap_tol + 0.05, seg=seg_tmp)
         edge_uv = [(int(nid[i]), int(nid[n + i])) for i in range(n)]
 
     adj: dict[int, list[tuple[int, int]]] = {}  # node -> [(nbr_node, edge_idx)]
@@ -1093,7 +1380,7 @@ def _hysteresis_bridge_collinear(
     if p_floor >= thr:
         return fg
 
-    cand_shapes = (prob >= p_floor) & (~fg)
+    cand_shapes = (prob >= p_floor) & (~fg) & (len_arr >= 0.8)
     if not cand_shapes.any():
         return fg
     if has_style:
@@ -1810,31 +2097,28 @@ def _smooth_fire_topology(
     lines: list[dict[str, Any]],
     *,
     style: tuple[np.ndarray, np.ndarray, np.ndarray] | None = None,
+    sh_len: np.ndarray | None = None,
     main_id: int = 1,
-    ring_frac: float = 0.45,
-    ring_ratio: float = 1e-4,
-    bridge_alpha: float = 0.06,
+    ring_frac: float = 0.60,
+    ring_ratio: float = 0.10,
+    bridge_alpha: float = 0.25,
     topo_gap: float = 10.0,
     snap_tol: float = NODE_TOL,
     ring_mode: str = "hybrid",
-    hybrid_ratio: float = 0.05,
-    chain_ratio: float = 0.05,
+    hybrid_ratio: float = 0.20,
+    chain_ratio: float = 0.30,
+    parallel_ratio: float = 0.10,
     skip: frozenset[str] | set[str] = frozenset(),
 ) -> bool:
-    """Graph-level main/branch consistency smoothing v4 (0 layers; 0.00% exact-Oracle flip):
-      1. Hydraulic 2-core ring closure with virtual valve/symbol-gap bridging (``topo_gap`` pt ONLY for cycle
-         detection, never synthesizing fake geometry): promotes remaining mid-loop ``branch`` gaps with
-         ``p_main > 0`` & ``p_main >= ring_ratio * p_branch``. ``ring_mode="hybrid"`` (default, F277): a line the model
-         calls branch with ``p_main < hybrid_ratio * p_branch`` is promoted only when its own biconnected block is a main
-         ring, so a branch loop hanging off a big main ring (often closed by a virtual gap edge or a weak FP) is no longer
-         voted into main by the ring's length. ``"core"`` = previous behaviour, ``"block"`` = blocks only.
-      2. Filled-main-page parallel-header propagation: on drawings whose main trunks are drawn as filled ribbons
-         (>= 30% of main length has ``tc >= 1``), promotes companion stroked pipes running tightly parallel
-         (1.2..5.0pt) to an existing main or forming a main-touching / tight <=3.3pt 3+ pipe header bundle
-         (88.1% main purity across 122 GT pages, ``p_main > 0``).
+    """Graph-level main/branch consistency smoothing v5 (0 layers; 0.00% exact-Oracle flip; F339):
+      - Respects confident raw model predictions AND visual linetype compatibility (never paints a confident dashed
+        stroked branch red on drawings whose mains are filled ribbons or solid stroked trunks!).
+      1. Hydraulic 2-core / biconnected ring closure with virtual valve/symbol-gap bridging (``topo_gap`` pt ONLY for
+         cycle detection, never synthesizing fake geometry): requires >= 60% main length and uncertain probability ratio.
+      2. Filled-main-page parallel companion propagation: strictly stroked solid companions running 1.2..5.0 pt parallel
+         to an existing main with ``pm >= parallel_ratio * pb`` (never promotes dashed branch pairs touching a main).
       3. Main-bridge continuity (single interior edge & multi-edge collinear chain between two main junctions).
-      4. Multi-segment single-shape class consistency: if a single CAD polyline shape has >= 55% of its decoded
-         length promoted to ``main``, unifies its remaining solely-owned segments (``p_main > 0``).
+      4. Multi-segment single-shape class consistency.
     Returns True if any line changed class."""
     n = len(lines)
     if n < 2:
@@ -1843,10 +2127,13 @@ def _smooth_fire_topology(
         edge_uv = [ln["_uv"] for ln in lines]
     else:
         pts = np.empty((2 * n, 2), np.float64)
+        seg_tmp = np.empty((n, 4), np.float64)
         for i, ln in enumerate(lines):
             pts[i] = ln["vertices"][0]
             pts[n + i] = ln["vertices"][1]
-        nid, _ = _radius_bounded_nodes(pts, n, snap_tol + 0.05)
+            seg_tmp[i, 0:2] = pts[i]
+            seg_tmp[i, 2:4] = pts[n + i]
+        nid, _ = _radius_bounded_nodes(pts, n, snap_tol + 0.05, seg=seg_tmp)
         edge_uv = [(int(nid[i]), int(nid[n + i])) for i in range(n)]
 
     adj: dict[int, list[tuple[int, int]]] = {}
@@ -1854,19 +2141,46 @@ def _smooth_fire_topology(
         adj.setdefault(u, []).append((v, ei))
         adj.setdefault(v, []).append((u, ei))
 
-    # Detect filled-ribbon main drawings (>= 30% of current main length has tc >= 1)
-    has_filled_main = False
-    if style is not None:
-        tc_a = style[0]
-        m_fill = 0.0
-        m_tot = 0.0
-        for ln in lines:
-            if ln["pipe_class"] == "main":
-                lv = float(ln["length"])
-                m_tot += lv
-                if any(int(tc_a[m]) >= 1 for m in ln["members"]):
-                    m_fill += lv
-        has_filled_main = (m_tot >= 200.0) and (m_fill >= 0.30 * m_tot)
+    # Per-line visual linetype profile (filled vs dashed stroked vs solid stroked) for linetype compatibility guard
+    is_fill = np.zeros(n, dtype=bool)
+    is_dash = np.zeros(n, dtype=bool)
+    tc_a = style[0] if style is not None else None
+    for i, ln in enumerate(lines):
+        mems = ln.get("members") or ()
+        if not mems:
+            continue
+        if tc_a is not None:
+            fl = sum(1 for m in mems if int(tc_a[m]) >= 1) >= 0.5 * len(mems)
+            is_fill[i] = fl
+        else:
+            fl = False
+        if not fl and sh_len is not None:
+            med_sl = float(np.median(sh_len[np.asarray(mems, dtype=np.int64)]))
+            if (len(mems) >= 3 and med_sl <= 8.0) or (len(mems) >= 2 and float(ln["length"]) / len(mems) <= 6.0):
+                is_dash[i] = True
+
+    m_tot = sum(float(ln["length"]) for ln in lines if ln["pipe_class"] == "main")
+    m_fill = sum(float(lines[i]["length"]) for i in range(n) if lines[i]["pipe_class"] == "main" and is_fill[i])
+    m_dash = sum(float(lines[i]["length"]) for i in range(n) if lines[i]["pipe_class"] == "main" and is_dash[i])
+    m_fill_frac = m_fill / max(m_tot, 1e-6)
+    m_dash_frac = m_dash / max(m_tot, 1e-6)
+    has_filled_main = (m_tot >= 200.0) and (m_fill_frac >= 0.30)
+
+    def _can_promote(ei: int, min_ratio: float) -> bool:
+        cs = lines[ei].get("class_scores") or {}
+        pm = float(cs.get("main", 0.0))
+        if pm <= 0.0:
+            return False
+        pb_ = max(float(cs.get("branch", 1e-6)), 1e-6)
+        r = pm / pb_
+        if r < min_ratio:
+            return False
+        if is_dash[ei]:
+            if m_fill_frac >= 0.40:
+                return False
+            if m_dash_frac <= 0.15 and r < 0.40:
+                return False
+        return True
 
     # Virtual valve/fitting-symbol gap closure strictly for 2-core ring detection
     v_adj: dict[int, list[tuple[int, int]]] = {u: list(inc) for u, inc in adj.items()}
@@ -1934,13 +2248,10 @@ def _smooth_fire_topology(
                 if ring_mode == "hybrid":
                     continue
                 for ei in real:
-                    if lines[ei]["pipe_class"] == "branch":
-                        cs = lines[ei].get("class_scores") or {}
-                        pm = float(cs.get("main", 0.0))
-                        if pm > 0.0 and pm >= ring_ratio * max(float(cs.get("branch", 1e-6)), 1e-6):
-                            lines[ei]["pipe_class"] = "main"
-                            lines[ei]["class_id"] = main_id
-                            changed_any = True
+                    if lines[ei]["pipe_class"] == "branch" and _can_promote(ei, ring_ratio):
+                        lines[ei]["pipe_class"] = "main"
+                        lines[ei]["class_id"] = main_id
+                        changed_any = True
 
     # 1. Hydraulic 2-core loop closure
     deg = {u: len(inc) for u, inc in v_adj.items()}
@@ -1998,18 +2309,13 @@ def _smooth_fire_topology(
             if frac >= ring_frac and (frac >= 0.65 or (span >= 100.0 and n_off >= 2)):
                 for ei in es:
                     if lines[ei]["pipe_class"] == "branch":
-                        cs = lines[ei].get("class_scores") or {}
-                        pm = float(cs.get("main", 0.0))
-                        pb_ = max(float(cs.get("branch", 1e-6)), 1e-6)
-                        # hybrid: a confident branch line is promoted only when its own biconnected block is a main ring
-                        if ring_mode == "hybrid" and ei not in block_ok and pm < hybrid_ratio * pb_:
-                            continue
-                        if pm > 0.0 and pm >= ring_ratio * pb_:
+                        req_r = ring_ratio if (ring_mode != "hybrid" or ei in block_ok) else max(ring_ratio, hybrid_ratio)
+                        if _can_promote(ei, req_r):
                             lines[ei]["pipe_class"] = "main"
                             lines[ei]["class_id"] = main_id
                             changed_any = True
 
-    # 2. Filled-main-page parallel-to-main & parallel-header bundle propagation
+    # 2. Filled-main-page parallel-to-main companion propagation (strictly solid companions running parallel to a main!)
     if has_filled_main and "parallel" not in skip:
         P = np.array(
             [[ln["vertices"][0][0], ln["vertices"][0][1], ln["vertices"][1][0], ln["vertices"][1][1]] for ln in lines],
@@ -2019,7 +2325,7 @@ def _smooth_fire_topology(
         mids = 0.5 * (P[:, :2] + P[:, 2:])
         mtr = cKDTree(mids)
         max_h = float(0.5 * Lp.max())
-        par_nbrs: list[list[tuple[int, bool, float]]] = [[] for _ in range(n)]
+        par_nbrs: list[list[tuple[int, float]]] = [[] for _ in range(n)]
         for i in range(n):
             if Lp[i] < 18.0:
                 continue
@@ -2037,43 +2343,22 @@ def _smooth_fire_topology(
                 pd0 = abs(float(d0 @ ni))
                 pd1 = abs(float(d1 @ ni))
                 pd = 0.5 * (pd0 + pd1)
-                if not (1.2 <= pd <= 5.5) or abs(pd0 - pd1) > 1.2:
+                if not (1.2 <= pd <= 5.0) or abs(pd0 - pd1) > 1.2:
                     continue
                 t0, t1 = float(d0 @ ui), float(d1 @ ui)
                 ov = min(float(Lp[i]), max(t0, t1)) - max(0.0, min(t0, t1))
                 if ov >= 0.55 * min(float(Lp[i]), float(Lp[j])):
-                    is_twin = (ov >= 0.45 * max(float(Lp[i]), float(Lp[j]))) and (
-                        min(Lp[i], Lp[j]) >= 0.60 * max(Lp[i], Lp[j])
-                    )
-                    par_nbrs[i].append((j, is_twin, pd))
-                    par_nbrs[j].append((i, is_twin, pd))
+                    par_nbrs[i].append((j, pd))
+                    par_nbrs[j].append((i, pd))
 
-        twin_mask = np.array([any(tw for _, tw, _ in par_nbrs[i]) and Lp[i] >= 20.0 for i in range(n)], dtype=bool)
-        for _ in range(4):
+        for _ in range(3):
             step = False
-            node_m: Counter[int] = Counter()
-            for ei, (u, v) in enumerate(edge_uv):
-                if lines[ei]["pipe_class"] == "main":
-                    node_m[u] += 1
-                    node_m[v] += 1
             for i in range(n):
                 if lines[i]["pipe_class"] != "branch":
                     continue
-                cs = lines[i].get("class_scores") or {}
-                if float(cs.get("main", 0.0)) <= 0.0:
+                if not _can_promote(i, parallel_ratio):
                     continue
-                if any(lines[j]["pipe_class"] == "main" and pd <= 5.0 for j, _, pd in par_nbrs[i]):
-                    lines[i]["pipe_class"] = "main"
-                    lines[i]["class_id"] = main_id
-                    step = True
-                    changed_any = True
-                    continue
-                u, v = edge_uv[i]
-                n_tight_twins = sum(1 for _, tw, pd in par_nbrs[i] if tw and pd <= 3.3)
-                if twin_mask[i] and (
-                    (Lp[i] >= 25.0 and (node_m[u] > 0 or node_m[v] > 0))
-                    or (n_tight_twins >= 2 and Lp[i] >= 60.0)
-                ):
+                if any(lines[j]["pipe_class"] == "main" and pd <= 5.0 for j, pd in par_nbrs[i]):
                     lines[i]["pipe_class"] = "main"
                     lines[i]["class_id"] = main_id
                     step = True
@@ -2091,9 +2376,7 @@ def _smooth_fire_topology(
         step_chg = False
         for ei, (u, v) in enumerate(edge_uv):
             if lines[ei]["pipe_class"] == "branch" and node_main.get(u, 0) >= 1 and node_main.get(v, 0) >= 1:
-                cs = lines[ei].get("class_scores") or {}
-                pm = float(cs.get("main", 0.0))
-                if pm > 0.0 and pm >= bridge_alpha * max(float(cs.get("branch", 1e-6)), 1e-6):
+                if _can_promote(ei, bridge_alpha):
                     lines[ei]["pipe_class"] = "main"
                     lines[ei]["class_id"] = main_id
                     step_chg = True
@@ -2146,8 +2429,7 @@ def _smooth_fire_topology(
             w_b = sum(float(lines[ei]["length"]) * float((lines[ei].get("class_scores") or {}).get("branch", 1e-6)) for ei in es)
             if w_m > 0.0 and w_m >= chain_ratio * max(w_b, 1e-6):
                 for ei in es:
-                    cs = lines[ei].get("class_scores") or {}
-                    if float(cs.get("main", 0.0)) > 0.0:
+                    if _can_promote(ei, 0.0):
                         lines[ei]["pipe_class"] = "main"
                         lines[ei]["class_id"] = main_id
                         changed_any = True
@@ -2352,8 +2634,13 @@ def decode_fire_network(
             if c_st:
                 cls_changed = True
         if not is_chrom_disjoint and len(lines) >= 2:
-            if _smooth_fire_topology(lines, style=style, main_id=main_idx, snap_tol=snap_tol):
+            if _smooth_fire_topology(lines, style=style, sh_len=len_arr, main_id=main_idx, snap_tol=snap_tol):
                 cls_changed = True
+    # Final same-class collinear degree-2 contraction (after pruning / smoothing may expose straight deg-2 nodes)
+    if node_xy is not None and len(lines) >= 2:
+        lines, c_deg2 = _contract_collinear_deg2(lines, node_xy, respect_class=True)
+        if c_deg2:
+            cls_changed = True
     if cls_changed:
         _, fittings = _recompute_fittings(lines, snap_tol=snap_tol, node_xy=node_xy)
 
