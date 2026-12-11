@@ -42,3 +42,22 @@ def test_respond_contract():
 def test_respond_needs_shapes():
     with pytest.raises(ValueError, match="payload.shapes"):
         endpoint.respond(FakePredictor(), {"payload": {}})
+
+
+class FakeObjPredictor(FakePredictor):
+    """OpenStroke61 / 62 checkpoints: no group_objects, only same_obj link probabilities."""
+
+    def predict_payload(self, payload, tta=1):
+        n = len(payload["shapes"])
+        prob = np.array([0.9, 0.95, 0.1, 0.92])[:n]
+        edges = (np.array([[0, 1], [1, 2], [2, 3]]), np.array([0.99, 0.2, 0.1]))
+        return {"prob": prob, "edges": edges, "info": {"length": np.ones(n)}}
+
+
+def test_respond_objects_from_links():
+    resp = endpoint.respond(FakeObjPredictor(), {"payload": {"shapes": [{}] * 4}})
+    json.dumps(resp)
+    g = resp["group_objects"]
+    inst = g["instance_id"]
+    assert len(inst) == 4 and inst[0] == inst[1] >= 0 and inst[3] != inst[0]
+    assert len(g["cluster_probs"]) == len(g["cluster_ids"]) and all(len(r) == 8 for r in g["cluster_probs"])

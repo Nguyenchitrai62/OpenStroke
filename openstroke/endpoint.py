@@ -35,6 +35,14 @@ def respond(predictor, body: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("request needs payload.shapes (the page JSON drawing)")
     out = predictor.predict_payload(payload, tta=int(body.get("tta", 1) or 1))
     groups = out.get("group_objects")
+    if groups is None and out.get("edges") is not None:
+        # OpenStroke61 / 62 (no GroupClsHead): their own class-agnostic objects from the learned same_obj links, in the same
+        # group_objects schema (p_none = 1 - object score, the rest spread over the 7 classes; F324), so modules that need
+        # group_objects keep working with these checkpoints
+        from .obj_groups import group_objects_from_edges
+
+        length = (out.get("info") or {}).get("length")
+        groups = group_objects_from_edges(out["prob"], out["edges"], length, edge_logits=False)
     info = predictor.describe()
     resp: dict[str, Any] = {
         "prob": np.round(np.asarray(out["prob"], np.float64), 5).tolist(),
