@@ -308,7 +308,7 @@ const S = {thr: 0.50, view: 'raw', rest: true, postSys: 'none', hvacEng: 'micro_
 const STAGE_LABELS = {lift: 'Kéo chuỗi', final: 'Kết quả cuối', m3: 'CAD + M3', m4: 'M4 NMS', m6: 'M6 Hở miệng', m5: 'M5 + V-tri'};
 // 10 well-separated hues (no grey, no amber: amber marks the selected object); the backend colours neighbouring objects differently
 const MOBJ_COLS = ['#e6194b', '#3cb44b', '#4363d8', '#f58231', '#911eb4', '#00b5d8', '#f032e6', '#9a6324', '#469990', '#808000'];
-let mobjChunks = null, mobjCount = 0, liftChunks = null, mobjId = null, gStart = null, gIdx = null, mobjSegs = null, selGroup = -1;
+let mobjChunks = null, mobjCount = 0, liftChunks = null, mobjId = null, mobjCls = null, gStart = null, gIdx = null, mobjSegs = null, selGroup = -1;
 const objMode = () => !!(mobjChunks && S.vmode === 'object');
 const ENG_SHORT = {micro_2m: 'Micro v3.1', micro_4m: '4 Micro-Model', legacy_v21: 'Chuẩn v21'};
 const view = {s: 1, x: 0, y: 0};
@@ -402,7 +402,10 @@ function showGroup(g) {
   const postTxt = Object.keys(post).length
     ? Object.entries(post).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => `${esc(k)} (${v})`).join(', ')
     : (L && !isNoneLogic() ? 'không thuộc object hậu kỳ' : '–');
-  $('info').innerHTML = `<div class="kv"><div>Object model</div><div><b>#${g}</b></div>
+  const clsCode = (mobjCls && g < mobjCls.length) ? mobjCls[g] : 0;
+  const clsName = (clsCode > 0 && R && R.class_names && R.class_names[clsCode]) ? R.class_names[clsCode] : '';
+  const clsRow = clsName ? `<div>Lớp</div><div><b>${esc(clsName)}</b></div>` : '';
+  $('info').innerHTML = `<div class="kv"><div>Object model</div><div><b>#${g}</b></div>${clsRow}
     <div>Số nét</div><div>${n} (${nAbove} ≥ ngưỡng)</div><div>Tổng chiều dài</div><div>${totL.toFixed(1)} pt</div>
     <div>Xác suất TB</div><div>${totL > 0 ? (pSum / totL).toFixed(3) : '–'}</div><div>Hậu kỳ</div><div>${postTxt}</div></div>`;
   $('info').style.display = 'block';
@@ -887,9 +890,10 @@ function load(r) {
     for (let k = off[s]; k < off[s + 1]; k++) owner[k] = s;
   }
   const ghost = r.ghost ? dec(r.ghost, Uint8Array) : new Uint8Array(r.n);
-  mobjChunks = null; mobjCount = 0; mobjId = null; gStart = null; gIdx = null; mobjSegs = null; selGroup = -1;
+  mobjChunks = null; mobjCount = 0; mobjId = null; mobjCls = null; gStart = null; gIdx = null; mobjSegs = null; selGroup = -1;
   if (r.mobj) {
     const mi = dec(r.mobj, Int32Array), mc = r.mobj_col ? dec(r.mobj_col, Uint8Array) : null;
+    mobjCls = r.mobj_cls ? dec(r.mobj_cls, Uint8Array) : null;
     const buckets = MOBJ_COLS.map(() => []), segAll = [];
     let K = 0;
     for (let s2 = 0; s2 < r.n; s2++) if (mi[s2] + 1 > K) K = mi[s2] + 1;

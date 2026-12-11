@@ -120,3 +120,178 @@ def test_stroke_networks_joins_tees_and_dashes_not_crossings():
     assert inst[4] != inst[0] and inst[5] != inst[0] and inst[4] != inst[5]
     keep[3] = False
     assert stroke_networks(segs, owner, keep)[3] == -1
+
+
+def test_stroke_networks_splits_classes_and_visual_pens():
+    from openstroke.obj_groups import stroke_networks
+
+    # 0-1: red 0.8pt cls=1 T-junction (same class & pen -> 1 group)
+    # 2:   red 0.8pt cls=2 touching shape 0 at (20, 0) (different class -> separate group!)
+    # 3:   blue 0.8pt cls=1 touching shape 0 at (40, 0) (different RGB -> separate group!)
+    # 4:   red 2.4pt cls=1 touching shape 0 at (60, 0) (different width -> separate group!)
+    segs = np.array([
+        [0, 0, 80, 0],
+        [10, 0, 10, 30],
+        [20, 0, 20, 30],
+        [40, 0, 40, 30],
+        [60, 0, 60, 30],
+    ], float)
+    owner = np.arange(5)
+    keep = np.ones(5, bool)
+    cls = np.array([1, 1, 2, 1, 1], np.int64)
+    attrs = {
+        "stroke_rgb": np.array([[1, 0, 0], [1, 0, 0], [1, 0, 0], [0, 0, 1], [1, 0, 0]], np.float32),
+        "fill_rgb": np.zeros((5, 3), np.float32),
+        "width": np.array([0.8, 0.8, 0.8, 0.8, 2.4], np.float32),
+        "type_code": np.zeros(5, np.int64),
+    }
+    inst = stroke_networks(segs, owner, cls, attrs=attrs)
+    assert inst[0] == inst[1] >= 0
+    assert len({int(inst[0]), int(inst[2]), int(inst[3]), int(inst[4])}) == 4
+
+
+def test_stroke_networks_dashed_bends_tees_long_gaps_and_solid_split():
+    from openstroke.obj_groups import stroke_networks
+
+    segs, owner = [], []
+    sid = 0
+
+    def add_seg(x0, y0, x1, y1):
+        nonlocal sid
+        segs.append([x0, y0, x1, y1])
+        owner.append(sid)
+        sid += 1
+
+    # Group A (Test-2 style apartment dashed branch network):
+    # horizontal dashed trunk y=0 (x=0..70, dash=4, gap=3) + 90-deg corner down at x=71.5 + tee branch down at x=29.5 (gap below)
+    a_start = sid
+    for k in range(10):
+        x = k * 7.0
+        add_seg(x, 0.0, x + 4.0, 0.0)
+    for k in range(6):
+        y = 2.0 + k * 7.0
+        add_seg(71.5, y, 71.5, y + 4.0)
+    for k in range(5):
+        y = 2.5 + k * 7.0
+        add_seg(29.5, y, 29.5, y + 4.0)
+    a_end = sid
+
+    # Group B: parallel dashed pipe 8 pt above Group A (must stay SEPARATE!)
+    b_start = sid
+    for k in range(10):
+        x = k * 7.0
+        add_seg(x, -8.0, x + 4.0, -8.0)
+    b_end = sid
+
+    # Group C: long unbroken solid pipe touching Group A at x=0, y=0 (same RGB & width, different dash pattern -> SEPARATE!)
+    c_id = sid
+    add_seg(-90.0, 0.0, 0.0, 0.0)
+
+    # Group D: long-dash run (L=35, gap=31.8 like lan_tcb_q9) at y=200
+    d_start = sid
+    for k in range(4):
+        x = k * 66.8
+        add_seg(x, 200.0, x + 35.0, 200.0)
+    d_end = sid
+
+    # Group E: dash-dot-dot network with a 45-degree elbow (like doc000267) at y=350
+    e_start = sid
+    x = 0.0
+    for L in (12.0, 1.5, 1.5, 12.0, 1.5, 1.5, 12.0):
+        add_seg(x, 350.0, x + L, 350.0)
+        x += L + 2.0
+    # 45-deg elbow starting 1.5 pt from end of horizontal leg
+    px, py = x - 0.5, 350.0
+    inv = 1.0 / np.sqrt(2.0)
+    for L in (10.0, 1.5, 1.5, 10.0):
+        add_seg(px, py, px + L * inv, py + L * inv)
+        px += (L + 2.0) * inv
+        py += (L + 2.0) * inv
+    e_end = sid
+
+    n = sid
+    attrs = {
+        "stroke_rgb": np.zeros((n, 3), np.float32),
+        "fill_rgb": np.zeros((n, 3), np.float32),
+        "width": np.full(n, 0.8, np.float32),
+        "type_code": np.zeros(n, np.int64),
+    }
+    inst = stroke_networks(np.asarray(segs, float), np.asarray(owner), np.ones(n, np.int64), attrs=attrs)
+    assert len(set(inst[a_start:a_end].tolist())) == 1, "Connected dashed trunk + corner + tee must form 1 group"
+    assert len(set(inst[b_start:b_end].tolist())) == 1
+    assert inst[a_start] != inst[b_start], "Parallel dashed pipe 8 pt away must stay separate"
+    assert inst[c_id] != inst[a_start], "Long unbroken solid pipe must stay separate from dense periodic dashed pipe"
+    assert len(set(inst[d_start:d_end].tolist())) == 1, "35pt/31.8pt long-dash run must unify into 1 group"
+    assert len(set(inst[e_start:e_end].tolist())) == 1, "Dash-dot-dot run + 45-deg elbow must unify into 1 group"
+
+
+def test_stroke_networks_filled_right_triangle_dashes():
+    from openstroke.obj_groups import stroke_networks
+
+    # Paired overlapping filled right triangles forming 10.5 x 1.0 pt rectangular dashes (exactly like lan_cciii_p009)
+    # with 9.5 pt gap along y=0 + 90-deg corner going down at x=100
+    segs, owner = [], []
+    sid = 0
+    for k in range(5):
+        x = k * 20.0
+        for pts in (
+            [(x, 0.0), (x + 10.5, 0.0), (x, 1.0)],
+            [(x + 10.5, 1.0), (x, 1.0), (x + 10.5, 0.0)],
+        ):
+            for a, b in ((0, 1), (1, 2), (2, 0)):
+                segs.append([pts[a][0], pts[a][1], pts[b][0], pts[b][1]])
+                owner.append(sid)
+            sid += 1
+    for k in range(4):
+        y = 5.0 + k * 20.0
+        for pts in (
+            [(100.0, y), (100.0, y + 10.5), (101.0, y)],
+            [(101.0, y + 10.5), (101.0, y), (100.0, y + 10.5)],
+        ):
+            for a, b in ((0, 1), (1, 2), (2, 0)):
+                segs.append([pts[a][0], pts[a][1], pts[b][0], pts[b][1]])
+                owner.append(sid)
+            sid += 1
+    n = sid
+    attrs = {
+        "stroke_rgb": np.zeros((n, 3), np.float32),
+        "fill_rgb": np.tile(np.array([1.0, 0.0, 0.0], np.float32), (n, 1)),
+        "width": np.zeros(n, np.float32),
+        "type_code": np.ones(n, np.int64),
+    }
+    inst = stroke_networks(np.asarray(segs, float), np.asarray(owner), np.ones(n, np.int64), attrs=attrs)
+    assert len(set(inst.tolist())) == 1 and inst[0] >= 0
+
+
+def test_network_groups_returns_cluster_cls_and_separates_classes():
+    from openstroke.geometry import PageSegments
+    from openstroke.obj_groups import network_groups
+
+    segs = np.array([
+        [0, 0, 50, 0],     # 0: main (cls 1)
+        [50, 0, 100, 0],   # 1: main (cls 1)
+        [25, 0, 25, 40],   # 2: branch (cls 2) teeing off main
+        [25, 40, 60, 40],  # 3: branch (cls 2) corner
+        [0, 200, 50, 200], # 4: below threshold
+    ], float)
+    ps = PageSegments(seg=segs, owner=np.arange(5), shape_offsets=np.arange(6))
+    prob = np.array([0.95, 0.92, 0.90, 0.88, 0.10], np.float32)
+    cls_prob = np.array([
+        [0.05, 0.90, 0.05],
+        [0.08, 0.87, 0.05],
+        [0.10, 0.05, 0.85],
+        [0.12, 0.04, 0.84],
+        [0.90, 0.05, 0.05],
+    ], np.float32)
+    attrs = {
+        "stroke_rgb": np.zeros((5, 3), np.float32),
+        "fill_rgb": np.zeros((5, 3), np.float32),
+        "width": np.full(5, 0.8, np.float32),
+        "type_code": np.zeros(5, np.int64),
+    }
+    g = network_groups(prob, ps, cls_prob=cls_prob, attrs=attrs)
+    assert g is not None and g["source"] == "network"
+    inst = g["instance_id"]
+    assert inst[0] == inst[1] >= 0 and inst[2] == inst[3] >= 0 and inst[0] != inst[2] and inst[4] == -1
+    assert g["cluster_cls"][inst[0]] == 1 and g["cluster_cls"][inst[2]] == 2
+    assert len(g["cluster_ids"]) == 2

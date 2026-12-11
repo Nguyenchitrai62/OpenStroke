@@ -473,10 +473,11 @@ def run_page(job: dict, doc: dict) -> None:
             group_objects = group_objects_from_edges(out["prob"], out["edges"], info["length"], edge_logits=False)
         view_groups = group_objects
         if view_groups is None and out.get("edges") is not None:
-            # F331: multi-class line models (FIRE / PLUMBING): one object = one connected pipe network (all dashes, branches
-            # and main / branch together; crossings without a joint stay apart). Shown only, the line post-processing does not read it
+            # F335: multi-class line models (FIRE / PLUMBING): one object = one connected same-class, same-pattern
+            # pipe network (crossings without a joint, different classes, and distinct pen/dash patterns stay apart).
+            # Shown only; the line post-processing does not read it.
             from openstroke.obj_groups import network_groups
-            view_groups = network_groups(out["prob"], seg)
+            view_groups = network_groups(out["prob"], seg, cls_prob=cls_prob, attrs=attrs)
         job["data"] = {"payload": str(pfile), "prob": out["prob"], "cls_prob": cls_prob, "class_names": class_names or None,
                        "oprob": out.get("oprob"), "edges": out.get("edges"),
                        "group_objects": group_objects, "segs": seg, "attrs": attrs,
@@ -491,9 +492,11 @@ def run_page(job: dict, doc: dict) -> None:
             "layers": [str(n) for n in attrs["layer_names"]], "seconds": {s["key"]: s["seconds"] for s in job["steps"]},
             "total_s": None, **mc_extra}
         if view_groups is not None and view_groups.get("source") in ("obj_v61", "network"):
-            # F328: objects decoded from the model's same_obj links (no class), for the "model objects" layer
+            # F328 / F335: objects decoded from model same_obj links (poly) or class+pattern-pure pipe networks (line)
             raw_res["mobj"] = b64(np.asarray(view_groups["instance_id"], np.int32))
             raw_res["mobj_n"] = int(len(view_groups["cluster_ids"]))
+            if "cluster_cls" in view_groups and len(view_groups["cluster_cls"]):
+                raw_res["mobj_cls"] = b64(np.asarray(view_groups["cluster_cls"], np.uint8))
             from openstroke.obj_groups import color_groups
             # neighbouring objects never share a colour, so two touching groups cannot be read as one
             raw_res["mobj_col"] = b64(color_groups(view_groups["instance_id"], seg))

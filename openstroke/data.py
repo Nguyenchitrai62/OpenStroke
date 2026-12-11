@@ -2443,12 +2443,21 @@ def dashize_window(
         ocls_w = w.get("ocls")
         oinst_w = w.get("oinst")
         if line:
-            # 1D pipes: one class at a time (main drawn dashed, branch solid, or the reverse), or every pipe class
+            # 1D pipes: one class at a time (main drawn dashed, branch solid, or the reverse), or every pipe class.
+            # F335: when object labels (oinst >= 0) exist, select whole objects so augmentation never turns an object
+            # half-dashed / half-solid (violating the pattern-pure object contract).
             fg_cls = np.unique(lab[cand_idx[fg_loc]])
             if len(fg_cls) > 1 and rng.random() < 0.70:
                 fg_loc = fg_loc[lab[cand_idx[fg_loc]] == fg_cls[int(rng.integers(len(fg_cls)))]]
-            k_fg = max(1, int(round(len(fg_loc) * float(rng.uniform(0.30, 0.85)))))
-            fg_pick = rng.choice(fg_loc, size=min(k_fg, len(fg_loc)), replace=False)
+            if oinst_w is not None and (oinst_w[cand_idx[fg_loc]] >= 0).any():
+                inst_loc = fg_loc[oinst_w[cand_idx[fg_loc]] >= 0]
+                u_inst = np.unique(oinst_w[cand_idx[inst_loc]])
+                k_inst = max(1, int(round(len(u_inst) * float(rng.uniform(0.30, 0.85)))))
+                pick_inst = rng.choice(u_inst, size=min(k_inst, len(u_inst)), replace=False)
+                fg_pick = inst_loc[np.isin(oinst_w[cand_idx[inst_loc]], pick_inst)]
+            else:
+                k_fg = max(1, int(round(len(fg_loc) * float(rng.uniform(0.30, 0.85)))))
+                fg_pick = rng.choice(fg_loc, size=min(k_fg, len(fg_loc)), replace=False)
         elif ocls_w is not None and oinst_w is not None:
             # Prefer exploding Duct instances (ocls == 1) while leaving Elbows/Reducers solid!
             duct_loc = fg_loc[(ocls_w[cand_idx[fg_loc]] == 1) & (oinst_w[cand_idx[fg_loc]] >= 0)]

@@ -162,46 +162,613 @@ def promote_dash_chains(
     return out, up
 
 
-def stroke_networks(seg: np.ndarray, owner: np.ndarray, keep: np.ndarray, *, long_gap: bool = True) -> np.ndarray:
-    """Pipe-network objects of 1D line systems (FIRE / PLUMBING, F331): (n,) object id of every kept shape, -1 elsewhere.
+def _filled_dash_centerlines(
+    s_ord: np.ndarray,
+    offs: np.ndarray,
+    tc_fg: np.ndarray,
+    max_w: float = 4.0,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Collapse small filled dashes / right-triangle dash pairs (``tc >= 1, nseg <= 8``) to exact 0-deg centerlines."""
+    k_fg = len(offs) - 1
+    eff_w = np.zeros(k_fg, np.float64)
+    seg_parts, own_parts = [], []
 
-    One object = every kept shape connected through the universal CAD links computed on the kept shapes alone
-    (``graph.all_edges``: end-to-end, dash gap / collinear long-dash bridge, tee). Main and branch, the branches at every
-    tee and all dashes of a run end in one object. Two pipes that cross without a joint share no link (a crossing touches
-    neither shape's end), so separate systems drawn over each other stay apart. Ids are 0..K-1 in order of first shape.
-    The same function labels the dataset (``oinst``) and groups model strokes in the app, so both share one definition.
+    for ci in range(k_fg):
+        a0, a1 = int(offs[ci]), int(offs[ci + 1])
+        if a1 <= a0:
+            continue
+        ss = s_ord[a0:a1]
+        if tc_fg[ci] >= 1 and len(ss) <= 8:
+            raw_pts = np.vstack([ss[:, :2], ss[:, 2:4]])
+            _, uidx = np.unique(np.round(raw_pts, 3), axis=0, return_index=True)
+            vpts = raw_pts[np.sort(uidx)]
+            cl = None
+            w_est = 0.0
+            if len(vpts) == 3:
+                e = np.array([vpts[1] - vpts[0], vpts[2] - vpts[1], vpts[0] - vpts[2]], np.float64)
+                el = np.hypot(e[:, 0], e[:, 1])
+                ord_e = np.argsort(el)
+                if el[ord_e[1]] >= 1.0 and el[ord_e[0]] <= max_w and el[ord_e[1]] >= 2.2 * max(el[ord_e[0]], 1e-6):
+                    i_ax = int(ord_e[1])
+                    p_a = vpts[i_ax]
+                    p_b = vpts[(i_ax + 1) % 3]
+                    p_c = vpts[(i_ax + 2) % 3]
+                    axis = (p_b - p_a) / float(el[i_ax])
+                    perp = np.array([-axis[1], axis[0]], np.float64)
+                    h = float((p_c - p_a) @ perp)
+                    if abs(h) <= max_w and float(el[i_ax]) >= 2.2 * max(abs(h), 1e-6):
+                        shift = 0.5 * h * perp
+                        q0, q1 = p_a + shift, p_b + shift
+                        cl = np.array([[q0[0], q0[1], q1[0], q1[1]]], dtype=np.float64)
+                        w_est = max(0.2, abs(h))
+            elif len(vpts) >= 4:
+                ctr = vpts.mean(0)
+                d = vpts - ctr
+                _, vecs = np.linalg.eigh(d.T @ d)
+                axis, perp = vecs[:, 1], vecs[:, 0]
+                pa, pp = d @ axis, d @ perp
+                long_s = float(pa.max() - pa.min())
+                short_s = float(pp.max() - pp.min())
+                if long_s >= 1.0 and short_s <= max_w and long_s >= 2.2 * max(short_s, 1e-6):
+                    q0 = ctr + axis * pa.min()
+                    q1 = ctr + axis * pa.max()
+                    cl = np.array([[q0[0], q0[1], q1[0], q1[1]]], dtype=np.float64)
+                    w_est = max(0.2, short_s)
+            if cl is not None:
+                eff_w[ci] = w_est
+                seg_parts.append(cl)
+                own_parts.append(np.full(len(cl), ci, np.int64))
+                continue
+        seg_parts.append(ss)
+        own_parts.append(np.full(len(ss), ci, np.int64))
+
+    if seg_parts:
+        return np.vstack(seg_parts), np.concatenate(own_parts), eff_w
+    return np.zeros((0, 4), np.float64), np.zeros(0, np.int64), eff_w
+
+
+def _extract_visual_pen(
+    attrs: dict | None, n: int, fg_idx: np.ndarray, eff_w_fg: np.ndarray
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    k_fg = len(fg_idx)
+    if attrs is None:
+        return np.zeros((k_fg, 3), np.float64), np.zeros(k_fg, np.float64), np.zeros(k_fg, dtype=bool)
+    tc = np.asarray(attrs["type_code"], np.int64)[:n]
+    is_fill = tc >= 1
+    srgb = np.asarray(attrs["stroke_rgb"], np.float64)[:n]
+    frgb = np.asarray(attrs["fill_rgb"], np.float64)[:n]
+    rgb = np.where(is_fill[:, None], np.where(np.isnan(frgb), srgb, frgb), srgb)
+    rgb = np.nan_to_num(rgb, nan=-1.0)
+    w = np.nan_to_num(np.asarray(attrs["width"], np.float64)[:n], nan=0.0)
+    rgb_k = rgb[fg_idx]
+    w_k = w[fg_idx].copy()
+    fill_k = is_fill[fg_idx]
+    w_k = np.where(fill_k & (eff_w_fg > 0), eff_w_fg, w_k)
+    return rgb_k, w_k, fill_k
+
+
+def _same_pen(
+    a: np.ndarray,
+    b: np.ndarray,
+    cls_k: np.ndarray,
+    rgb_k: np.ndarray,
+    w_k: np.ndarray,
+    fill_k: np.ndarray,
+    check_pen: bool,
+) -> np.ndarray:
+    ok = cls_k[a] == cls_k[b]
+    if not check_pen or not ok.any():
+        return ok
+    ok &= fill_k[a] == fill_k[b]
+    if not ok.any():
+        return ok
+    drgb = np.abs(rgb_k[a] - rgb_k[b]).max(axis=1)
+    ok &= drgb <= 0.08
+    wa, wb = w_k[a], w_k[b]
+    dw = np.abs(wa - wb)
+    w_tol = np.maximum(0.09, 0.22 * np.minimum(wa, wb))
+    ok &= dw <= w_tol
+    return ok
+
+
+def stroke_networks(
+    seg: np.ndarray,
+    owner: np.ndarray,
+    keep: np.ndarray,
+    attrs: dict | None = None,
+    *,
+    long_gap: bool = True,
+    max_dash_gap: float = 42.0,
+    solid_touch_tol: float = 2.0,
+) -> np.ndarray:
+    """Pattern-aware, class-pure pipe-network objects of 1D line systems (FIRE / PLUMBING, F331/F334, 0 PDF layers).
+
+    ``keep`` can be either a boolean foreground mask or an integer class array (``0`` background, ``1..C`` pipe classes
+    such as ``1=main, 2=branch``). Every resulting object ``0..K-1`` (in order of first shape; ``-1`` for background)
+    satisfies:
+      1. **Class-pure**: shapes of different classes never share a group (class is a group-level attribute).
+      2. **Pattern-consistent** (when ``attrs`` is supplied): stroke vs fill, RGB (``<= 0.08``), stroke width, and
+         solid vs dense periodic dashed linetype stay separate.
+      3. **Full connected network within (class, pattern)**: bridges collinear dashes (including 32-40 pt dashed mains,
+         dash-dot / dash-dot-dot, filled right-triangle dashes, and inline text gaps), preserves every original segment
+         endpoint touch, and links dashed T-junctions and L-bend corners onto reconstructed virtual dash lines — while
+         keeping non-touching X-crossings and side-by-side parallel pipes strictly apart.
+
+    The exact same function builds dataset ``oinst`` labels (``fire_3cls_v8``, ``plumbing_v6``) and viewer groups.
     """
+    import shapely
+    from shapely import STRtree
     from scipy.sparse import coo_matrix
     from scipy.sparse.csgraph import connected_components
+    from scipy.spatial import cKDTree
 
-    from .graph import all_edges
-
-    keep = np.asarray(keep, bool)
-    n = len(keep)
+    cls_arr = np.asarray(keep)
+    cls = cls_arr.astype(np.int64) if cls_arr.dtype != bool else cls_arr.astype(np.int64)
+    n = len(cls)
     out = np.full(n, -1, np.int64)
-    idx = np.flatnonzero(keep)
-    if not len(idx):
+    fg_idx = np.flatnonzero(cls > 0)
+    if not len(fg_idx):
         return out
+
     owner = np.asarray(owner, np.int64)
-    m = keep[owner]
-    sub_own = np.searchsorted(idx, owner[m])
-    e, _ = all_edges(np.asarray(seg, np.float64)[m], sub_own, long_gap=long_gap)
-    k = len(idx)
-    _, lab = connected_components(coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), shape=(k, k)), directed=False)
-    _, first, inv = np.unique(lab, return_index=True, return_inverse=True)
+    seg = np.asarray(seg, np.float64)
+    k_fg = len(fg_idx)
+    fg_mask = cls > 0
+    m = fg_mask[owner]
+    s_raw = seg[m]
+    o_raw = np.searchsorted(fg_idx, owner[m])
+
+    # Step 0: Exact centerlines for small filled dashes / right-triangle dash pairs (tc >= 1, nseg <= 8)
+    check_pen = attrs is not None
+    if attrs is not None and len(s_raw):
+        tc = np.asarray(attrs["type_code"], np.int64)[:n]
+        tc_fg = tc[fg_idx]
+        if (tc_fg >= 1).any():
+            ord_o = np.argsort(o_raw, kind="stable")
+            s_ord = s_raw[ord_o]
+            o_ord = o_raw[ord_o]
+            cnts = np.bincount(o_ord, minlength=k_fg)
+            offs = np.zeros(k_fg + 1, np.int64)
+            np.cumsum(cnts, out=offs[1:])
+            s_fg, o_fg, eff_w_fg = _filled_dash_centerlines(s_ord, offs, tc_fg)
+        else:
+            s_fg, o_fg = s_raw, o_raw
+            eff_w_fg = np.zeros(k_fg, np.float64)
+    else:
+        s_fg, o_fg = s_raw, o_raw
+        eff_w_fg = np.zeros(k_fg, np.float64)
+
+    if len(s_fg):
+        dv = s_fg[:, 2:4] - s_fg[:, :2]
+        sl = np.hypot(dv[:, 0], dv[:, 1])
+        nz = sl > 1e-6
+        s_fg, o_fg, dv, sl = s_fg[nz], o_fg[nz], dv[nz], sl[nz]
+    else:
+        dv = np.zeros((0, 2), np.float64)
+        sl = np.zeros(0, np.float64)
+
+    if not len(s_fg):
+        out[fg_idx] = np.arange(k_fg, dtype=np.int64)
+        return out
+
+    cls_k = cls[fg_idx]
+    rgb_k, w_k, fill_k = _extract_visual_pen(attrs, n, fg_idx, eff_w_fg)
+
+    u = dv / sl[:, None]
+    n_seg = len(s_fg)
+    pts = np.vstack([s_fg[:, :2], s_fg[:, 2:4]])
+    p_seg = np.r_[np.arange(n_seg, dtype=np.int64), np.arange(n_seg, dtype=np.int64)]
+    p_out = np.vstack([-u, u])
+
+    # Step 1: Collinear straight runs (within same class & pen)
+    tree = cKDTree(pts)
+    run_a, run_b = [], []
+
+    # 1a. Collinear touching / overlapping segments
+    col_touched = np.zeros(len(pts), dtype=bool)
+    t_pairs = tree.query_pairs(2.5, output_type="ndarray")
+    if len(t_pairs):
+        pa, pb = t_pairs[:, 0], t_pairs[:, 1]
+        sa, sb = p_seg[pa], p_seg[pb]
+        neq = sa != sb
+        if neq.any():
+            pa, pb, sa, sb = pa[neq], pb[neq], sa[neq], sb[neq]
+            oa, ob = o_fg[sa], o_fg[sb]
+            ok = _same_pen(oa, ob, cls_k, rgb_k, w_k, fill_k, check_pen)
+            if ok.any():
+                pa, pb, sa, sb, oa, ob = pa[ok], pb[ok], sa[ok], sb[ok], oa[ok], ob[ok]
+                cab = np.abs((u[sa] * u[sb]).sum(1))
+                v = pts[pb] - pts[pa]
+                dist = np.hypot(v[:, 0], v[:, 1])
+                perp = np.abs(u[sa, 0] * v[:, 1] - u[sa, 1] * v[:, 0])
+                w_m = np.maximum(w_k[oa], w_k[ob])
+                touch_d = np.minimum(2.5, np.maximum(0.8, 0.75 * w_m + 0.4))
+                side_t = np.maximum(0.6, 0.5 * w_m + 0.3)
+                opp_out = (p_out[pa] * p_out[pb]).sum(1) < -0.5
+                near_col = (cab >= 0.995) & (perp <= side_t) & (dist <= 0.4) & opp_out
+                if near_col.any():
+                    col_touched[pa[near_col]] = True
+                    col_touched[pb[near_col]] = True
+                hi_sl = np.maximum(sl[sa], sl[sb])
+                lo_sl = np.minimum(sl[sa], sl[sb])
+                # Leave long-solid <-> short-dash collinear touches to Step 3b so solid vs dense-dashed stays split,
+                # while genuine solid fragments (neutral stubs with no gaps) still merge cleanly in Step 3b.
+                no_sd = ~((hi_sl > 25.0) & (lo_sl <= 15.0) & (hi_sl >= 3.0 * np.maximum(lo_sl, 0.5)))
+                is_col = (cab >= 0.995) & (perp <= side_t) & (dist <= touch_d) & no_sd
+                if is_col.any():
+                    run_a.append(sa[is_col])
+                    run_b.append(sb[is_col])
+
+    # 1b. Nearest-1 collinear dash gap along outward ray:
+    # short-range (<= 8 pt, all endpoints incl. dash-dot ticks) + long-range ((8, max_dash_gap], >= 2.5 pt segments
+    # only so tiny inline text / arrow strokes inside gaps never exhaust k_q).
+    def _query_collinear_gaps(q_idx: np.ndarray, d_lo: float, d_hi: float) -> None:
+        if len(q_idx) < 2 or d_hi <= d_lo:
+            return
+        q_pts = pts[q_idx]
+        q_tree = cKDTree(q_pts) if len(q_idx) < len(pts) else tree
+        k_use = min(24, len(q_idx))
+        dd, ii = q_tree.query(q_pts, k=k_use, distance_upper_bound=d_hi)
+        if dd.ndim == 1:
+            dd, ii = dd[:, None], ii[:, None]
+        valid = (dd > d_lo) & np.isfinite(dd) & (ii < len(q_idx))
+        if not valid.any():
+            return
+        r_idx, c_idx = np.nonzero(valid)
+        p0 = q_idx[r_idx]
+        p1 = q_idx[ii[r_idx, c_idx]]
+        sa, sb = p_seg[p0], p_seg[p1]
+        diff = sa != sb
+        if not diff.any():
+            return
+        p0, p1, sa, sb = p0[diff], p1[diff], sa[diff], sb[diff]
+        dist = dd[r_idx[diff], c_idx[diff]]
+        oa, ob = o_fg[sa], o_fg[sb]
+        ok = _same_pen(oa, ob, cls_k, rgb_k, w_k, fill_k, check_pen)
+        if not ok.any():
+            return
+        p0, p1, sa, sb, dist, oa, ob = p0[ok], p1[ok], sa[ok], sb[ok], dist[ok], oa[ok], ob[ok]
+        v = pts[p1] - pts[p0]
+        vu = v / dist[:, None]
+        fwd0 = (p_out[p0] * vu).sum(1)
+        fwd1 = (p_out[p1] * (-vu)).sum(1)
+        cab = np.abs((u[sa] * u[sb]).sum(1))
+        perp = np.abs(u[sa, 0] * v[:, 1] - u[sa, 1] * v[:, 0])
+        w_m = np.maximum(w_k[oa], w_k[ob])
+        side_t = np.maximum(0.75, 0.5 * w_m + 0.35)
+        max_seg = np.maximum(sl[sa], sl[sb])
+        min_seg = np.minimum(sl[sa], sl[sb])
+        gap_ok = (
+            ((dist <= 8.0) & (dist <= 2.4 * max_seg + 2.0))
+            | ((dist > 8.0) & (dist <= 12.0) & (dist <= 2.0 * max_seg + 2.5))
+            | ((dist > 12.0) & (min_seg >= 2.5) & (dist <= 1.8 * max_seg + 4.0))
+        ) & (~((max_seg > 50.0) & (min_seg <= 15.0)))
+        good = (fwd0 >= 0.992) & (fwd1 >= 0.992) & (cab >= 0.995) & (perp <= side_t) & gap_ok
+        if good.any():
+            gp0, gsa, gsb, gd = p0[good], sa[good], sb[good], dist[good]
+            ord_d = np.lexsort((gd, gp0))
+            gp0, gsa, gsb, gd = gp0[ord_d], gsa[ord_d], gsb[ord_d], gd[ord_d]
+            first = np.empty(len(gp0), dtype=bool)
+            first[0] = True
+            if len(gp0) > 1:
+                first[1:] = gp0[1:] != gp0[:-1]
+            run_a.append(gsa[first])
+            run_b.append(gsb[first])
+
+    free_ep = np.flatnonzero(~col_touched)
+    _query_collinear_gaps(free_ep, 0.4, 8.0)
+    if long_gap and max_dash_gap > 8.0:
+        _query_collinear_gaps(free_ep[sl[p_seg[free_ep]] >= 2.5], 8.0, float(max_dash_gap))
+
+    if run_a:
+        ra = np.concatenate(run_a)
+        rb = np.concatenate(run_b)
+        n_runs, seg_run = connected_components(
+            coo_matrix((np.ones(len(ra)), (ra, rb)), shape=(n_seg, n_seg)), directed=False
+        )
+    else:
+        n_runs = n_seg
+        seg_run = np.arange(n_seg, dtype=np.int64)
+
+    # Step 2: Virtual continuous line + clean CAD pattern signature per collinear run
+    ord_r = np.argsort(seg_run, kind="stable")
+    r_cnt = np.bincount(seg_run, minlength=n_runs)
+    r_off = np.zeros(n_runs + 1, np.int64)
+    np.cumsum(r_cnt, out=r_off[1:])
+
+    vseg = np.zeros((n_runs, 4), np.float64)
+    vdir = np.zeros((n_runs, 2), np.float64)
+    vspan = np.zeros(n_runs, np.float64)
+    r_kind = np.zeros(n_runs, np.int8)   # 0=neutral/short, 1=solid, 2=dashed/dash-dot
+    r_dash = np.zeros(n_runs, np.float64)
+    r_gap = np.zeros(n_runs, np.float64)
+    r_own = np.zeros(n_runs, np.int64)
+    r_reach = np.full(n_runs, solid_touch_tol, np.float64)
+    r_ngaps = np.zeros(n_runs, np.int64)
+    r_dense_dash = np.zeros(n_runs, dtype=bool)
+
+    sing_r = np.flatnonzero(r_cnt == 1)
+    if len(sing_r):
+        s_s = ord_r[r_off[sing_r]]
+        vseg[sing_r] = s_fg[s_s]
+        vdir[sing_r] = u[s_s]
+        vspan[sing_r] = sl[s_s]
+        r_own[sing_r] = o_fg[s_s]
+        r_dash[sing_r] = sl[s_s]
+        r_kind[sing_r] = np.where(sl[s_s] > 20.0, 1, 0)
+        r_reach[sing_r] = np.where(sl[s_s] > 20.0, solid_touch_tol, 5.5)
+
+    for r in np.flatnonzero(r_cnt > 1).tolist():
+        sids = ord_r[r_off[r]:r_off[r + 1]]
+        r_own[r] = o_fg[sids[0]]
+        ss = s_fg[sids]
+        ls = sl[sids]
+        u0 = u[sids[int(np.argmax(ls))]]
+        rpts = np.vstack([ss[:, :2], ss[:, 2:4]])
+        ctr = rpts.mean(0)
+        ts = (rpts - ctr) @ u0
+        t_min, t_max = float(ts.min()), float(ts.max())
+        p_lo = ctr + u0 * t_min
+        p_hi = ctr + u0 * t_max
+        vseg[r] = [p_lo[0], p_lo[1], p_hi[0], p_hi[1]]
+        vdir[r] = u0
+        span = max(t_max - t_min, 1e-6)
+        vspan[r] = span
+
+        p0_t = (ss[:, :2] - ctr) @ u0
+        p1_t = (ss[:, 2:4] - ctr) @ u0
+        lo_t = np.minimum(p0_t, p1_t)
+        hi_t = np.maximum(p0_t, p1_t)
+        ord_iv = np.argsort(lo_t)
+        lo_t, hi_t = lo_t[ord_iv], hi_t[ord_iv]
+        dashes, gaps = [], []
+        cur_a, cur_b = float(lo_t[0]), float(hi_t[0])
+        for a_t, b_t in zip(lo_t[1:].tolist(), hi_t[1:].tolist()):
+            if a_t <= cur_b + 0.6:
+                if b_t > cur_b:
+                    cur_b = b_t
+            else:
+                dashes.append(cur_b - cur_a)
+                gaps.append(a_t - cur_b)
+                cur_a, cur_b = a_t, b_t
+        dashes.append(cur_b - cur_a)
+        dashes_a = np.asarray(dashes, np.float64)
+        gaps_a = np.asarray(gaps, np.float64)
+        n_g = len(gaps_a)
+        r_ngaps[r] = n_g
+        ink_ratio = float(dashes_a.sum()) / span
+        ref_d = float(np.quantile(dashes_a, 0.85))
+        maj_d = dashes_a[dashes_a >= 0.35 * ref_d]
+        dash_l = float(np.quantile(maj_d, 0.75)) if len(maj_d) else ref_d
+        med_g = float(np.median(gaps_a)) if n_g else 0.0
+        r_dash[r] = dash_l
+        r_gap[r] = med_g
+
+        if n_g == 0:
+            r_kind[r] = 1 if span > 20.0 else 0
+            r_reach[r] = solid_touch_tol if span > 20.0 else 5.5
+        elif ink_ratio >= 0.88 and float(dashes_a.min()) >= 25.0:
+            r_kind[r] = 1
+            r_reach[r] = solid_touch_tol
+        else:
+            r_kind[r] = 2
+            r_reach[r] = min(float(max_dash_gap), max(solid_touch_tol, 1.75 * med_g + 1.5))
+            gap_reg = (float(np.quantile(gaps_a, 0.90)) / max(float(np.quantile(gaps_a, 0.10)), 0.3) <= 2.4) if n_g >= 3 else False
+            if n_g >= 3 and gap_reg and dash_l <= 15.0 and ink_ratio <= 0.78 and med_g >= 0.25 * dash_l:
+                r_dense_dash[r] = True
+
+    # Step 3: Junction linking — original segment endpoint touches + virtual-run adaptive ray intersections
+    core_edges: list[tuple[int, int]] = []
+    stub_edges: list[tuple[int, int, float]] = []
+
+    def _emit_checked(ra_c: np.ndarray, rb_c: np.ndarray, is_direct: np.ndarray, d_pt: np.ndarray) -> None:
+        ka_l, kb_l = r_kind[ra_c], r_kind[rb_c]
+        da_l, db_l = r_dash[ra_c], r_dash[rb_c]
+        ga_l, gb_l = r_gap[ra_c], r_gap[rb_c]
+        sa_l, sb_l = vspan[ra_c], vspan[rb_c]
+        na_l, nb_l = r_ngaps[ra_c], r_ngaps[rb_c]
+        dda, ddb = r_dense_dash[ra_c], r_dense_dash[rb_c]
+
+        conflict_12 = (
+            ((ka_l == 1) & (kb_l == 2) & ((~is_direct) | (ddb & (na_l == 0) & (sa_l > np.maximum(25.0, 3.0 * db_l)))))
+            | ((kb_l == 1) & (ka_l == 2) & ((~is_direct) | (dda & (nb_l == 0) & (sb_l > np.maximum(25.0, 3.0 * da_l)))))
+        )
+        d_lim = np.where(is_direct, 4.5, 2.5)
+        g_lim = np.where(is_direct, 3.5, 2.8)
+        conflict_22 = (ka_l == 2) & (kb_l == 2) & (
+            (np.maximum(da_l, db_l) / np.maximum(np.minimum(da_l, db_l), 0.5) > d_lim)
+            | (np.maximum(ga_l, gb_l) / np.maximum(np.minimum(ga_l, gb_l), 0.5) > g_lim)
+        )
+        conflict_01 = (((ka_l == 0) & (kb_l == 1)) | ((kb_l == 0) & (ka_l == 1))) & (~is_direct)
+        conflict_02 = (
+            ((ka_l == 0) & (kb_l == 2) & (~is_direct) & (da_l > 2.0 * db_l + 1.5))
+            | ((kb_l == 0) & (ka_l == 2) & (~is_direct) & (db_l > 2.0 * da_l + 1.5))
+        )
+
+        pat_ok = (~conflict_12) & (~conflict_22) & (~conflict_01) & (~conflict_02)
+        if not pat_ok.any():
+            return
+        ra_p, rb_p, ka_p, kb_p, d_p = ra_c[pat_ok], rb_c[pat_ok], ka_l[pat_ok], kb_l[pat_ok], d_pt[pat_ok]
+        is_st = (ka_p == 0) | (kb_p == 0) | (ka_p != kb_p)
+        if (~is_st).any():
+            core_edges.extend(zip(ra_p[~is_st].tolist(), rb_p[~is_st].tolist()))
+        if is_st.any():
+            stub_edges.extend(zip(ra_p[is_st].tolist(), rb_p[is_st].tolist(), d_p[is_st].tolist()))
+
+    # 3a. Multi-segment shapes link their own runs directly
+    ord_so = np.argsort(o_fg, kind="stable")
+    so_own = o_fg[ord_so]
+    so_run = seg_run[ord_so]
+    m_sr = (so_own[1:] == so_own[:-1]) & (so_run[1:] != so_run[:-1])
+    if m_sr.any():
+        core_edges.extend(zip(so_run[:-1][m_sr].tolist(), so_run[1:][m_sr].tolist()))
+
+    # 3b. Direct touches using all original segment endpoints -> original segments
+    s_env = np.empty((n_seg, 2, 2), np.float64)
+    s_env[:, 0, 0] = np.minimum(s_fg[:, 0], s_fg[:, 2]) - 2.5
+    s_env[:, 0, 1] = np.minimum(s_fg[:, 1], s_fg[:, 3]) - 2.5
+    s_env[:, 1, 0] = np.maximum(s_fg[:, 0], s_fg[:, 2]) + 2.5
+    s_env[:, 1, 1] = np.maximum(s_fg[:, 1], s_fg[:, 3]) + 2.5
+    stree = STRtree(shapely.linestrings(s_env))
+    sqi, sri = stree.query(shapely.points(pts), predicate=None)
+    if len(sqi):
+        sa_c = p_seg[sqi]
+        sb_c = sri
+        ra_c, rb_c = seg_run[sa_c], seg_run[sb_c]
+        ok = ra_c != rb_c
+        if ok.any():
+            sqi, sa_c, sb_c, ra_c, rb_c = sqi[ok], sa_c[ok], sb_c[ok], ra_c[ok], rb_c[ok]
+            oa_c, ob_c = o_fg[sa_c], o_fg[sb_c]
+            ok = _same_pen(oa_c, ob_c, cls_k, rgb_k, w_k, fill_k, check_pen)
+            if ok.any():
+                sqi, sa_c, sb_c, ra_c, rb_c, oa_c, ob_c = sqi[ok], sa_c[ok], sb_c[ok], ra_c[ok], rb_c[ok], oa_c[ok], ob_c[ok]
+                p_e = pts[sqi]
+                b0 = s_fg[sb_c, :2]
+                bv = dv[sb_c]
+                bl2 = np.maximum(bv[:, 0] * bv[:, 0] + bv[:, 1] * bv[:, 1], 1e-12)
+                t_proj = np.clip(((p_e - b0) * bv).sum(1) / bl2, 0.0, 1.0)
+                d_vec = (b0 + t_proj[:, None] * bv) - p_e
+                d_pt = np.hypot(d_vec[:, 0], d_vec[:, 1])
+                w_m = np.maximum(w_k[oa_c], w_k[ob_c])
+                touch_ab = np.minimum(2.5, np.maximum(solid_touch_tol, 0.75 * w_m + 0.5))
+                ua, ub = u[sa_c], u[sb_c]
+                cos_ab = np.abs((ua * ub).sum(1))
+                perp_ab = np.abs(ua[:, 0] * d_vec[:, 1] - ua[:, 1] * d_vec[:, 0])
+                side_t = np.maximum(0.75, 0.5 * w_m + 0.35)
+                hit = (d_pt <= touch_ab) & ((cos_ab < 0.95) | (d_pt <= 0.6) | (perp_ab <= side_t))
+                if hit.any():
+                    _emit_checked(ra_c[hit], rb_c[hit], np.ones(int(hit.sum()), dtype=bool), d_pt[hit])
+
+    # 3c. Virtual-run adaptive ray intersections & T-junctions onto dashed virtual lines
+    v_dv = vseg[:, 2:4] - vseg[:, :2]
+    vep = np.vstack([vseg[:, :2], vseg[:, 2:4]])
+    vep_r = np.r_[np.arange(n_runs, dtype=np.int64), np.arange(n_runs, dtype=np.int64)]
+    vep_out = np.vstack([-vdir, vdir])
+
+    pad = np.maximum(r_reach, solid_touch_tol)
+    env = np.empty((n_runs, 2, 2), np.float64)
+    env[:, 0, 0] = np.minimum(vseg[:, 0], vseg[:, 2]) - pad
+    env[:, 0, 1] = np.minimum(vseg[:, 1], vseg[:, 3]) - pad
+    env[:, 1, 0] = np.maximum(vseg[:, 0], vseg[:, 2]) + pad
+    env[:, 1, 1] = np.maximum(vseg[:, 1], vseg[:, 3]) + pad
+    rtree = STRtree(shapely.linestrings(env))
+    q_pad = r_reach[vep_r]
+    q_env = np.empty((len(vep), 2, 2), np.float64)
+    q_env[:, 0, 0] = vep[:, 0] - q_pad
+    q_env[:, 0, 1] = vep[:, 1] - q_pad
+    q_env[:, 1, 0] = vep[:, 0] + q_pad
+    q_env[:, 1, 1] = vep[:, 1] + q_pad
+    qi, ri = rtree.query(shapely.linestrings(q_env), predicate=None)
+    if len(qi):
+        ra_c = vep_r[qi]
+        rb_c = ri
+        ok = ra_c != rb_c
+        if ok.any():
+            qi, ra_c, rb_c = qi[ok], ra_c[ok], rb_c[ok]
+            oa_c, ob_c = r_own[ra_c], r_own[rb_c]
+            ok = _same_pen(oa_c, ob_c, cls_k, rgb_k, w_k, fill_k, check_pen)
+            if ok.any():
+                qi, ra_c, rb_c, oa_c, ob_c = qi[ok], ra_c[ok], rb_c[ok], oa_c[ok], ob_c[ok]
+                ka_c, kb_c = r_kind[ra_c], r_kind[rb_c]
+                p_e = vep[qi]
+                ray = vep_out[qi]
+                ua, ub = vdir[ra_c], vdir[rb_c]
+                b0, bv = vseg[rb_c, :2], v_dv[rb_c]
+                bl2 = np.maximum(bv[:, 0] * bv[:, 0] + bv[:, 1] * bv[:, 1], 1e-12)
+                t_proj = np.clip(((p_e - b0) * bv).sum(1) / bl2, 0.0, 1.0)
+                d_vec = (b0 + t_proj[:, None] * bv) - p_e
+                d_pt = np.hypot(d_vec[:, 0], d_vec[:, 1])
+
+                cos_ab = np.abs((ua * ub).sum(1))
+                w_m = np.maximum(w_k[oa_c], w_k[ob_c])
+                touch_ab = np.minimum(2.5, np.maximum(solid_touch_tol, 0.75 * w_m + 0.5))
+                perp_ab = np.abs(ua[:, 0] * d_vec[:, 1] - ua[:, 1] * d_vec[:, 0])
+                side_t = np.maximum(0.75, 0.5 * w_m + 0.35)
+                is_direct = (d_pt <= touch_ab) & ((cos_ab < 0.95) | (d_pt <= 0.6) | (perp_ab <= side_t))
+
+                ray_a = np.maximum(touch_ab, r_reach[ra_c])
+                ext_b = np.maximum(touch_ab, r_reach[rb_c])
+                denom = ray[:, 0] * ub[:, 1] - ray[:, 1] * ub[:, 0]
+                diff = b0 - p_e
+                safe_d = np.where(np.abs(denom) > 1e-6, denom, 1.0)
+                s_ray = (diff[:, 0] * ub[:, 1] - diff[:, 1] * ub[:, 0]) / safe_d
+                t_b = (diff[:, 0] * ray[:, 1] - diff[:, 1] * ray[:, 0]) / safe_d
+                is_ray = (
+                    (cos_ab < 0.95) & (np.abs(denom) > 1e-6) & ((ka_c != 1) | (kb_c != 1))
+                    & (s_ray >= -touch_ab) & (s_ray <= ray_a)
+                    & (t_b >= -ext_b) & (t_b <= vspan[rb_c] + ext_b)
+                )
+                linked = is_direct | is_ray
+                if linked.any():
+                    _emit_checked(ra_c[linked], rb_c[linked], is_direct[linked], d_pt[linked])
+
+    # Step 4: Union core runs first, then stubs closest-first (blocking unbroken solid <-> dense periodic dashed merges)
+    par = np.arange(n_runs, dtype=np.int64)
+    comp_dense_dash = r_dense_dash.copy()
+    comp_pure_solid = (r_kind == 1) & (r_ngaps == 0) & (vspan > 25.0)
+
+    def find(x: int) -> int:
+        while par[x] != x:
+            par[x] = par[par[x]]
+            x = int(par[x])
+        return x
+
+    def union(x: int, y: int) -> None:
+        rx, ry = find(x), find(y)
+        if rx == ry:
+            return
+        if (comp_pure_solid[rx] and comp_dense_dash[ry]) or (comp_dense_dash[rx] and comp_pure_solid[ry]):
+            return
+        par[ry] = rx
+        comp_dense_dash[rx] = bool(comp_dense_dash[rx] or comp_dense_dash[ry])
+        comp_pure_solid[rx] = bool(comp_pure_solid[rx] or comp_pure_solid[ry])
+
+    for a_i, b_i in core_edges:
+        union(a_i, b_i)
+    stub_edges.sort(key=lambda t: t[2])
+    for a_i, b_i, _ in stub_edges:
+        union(a_i, b_i)
+
+    roots_run = np.array([find(r) for r in range(n_runs)], dtype=np.int64)
+    shape_root = np.full(k_fg, -1, np.int64)
+    shape_root[o_fg] = roots_run[seg_run]
+    miss = np.flatnonzero(shape_root < 0)
+    if len(miss):
+        shape_root[miss] = n_runs + np.arange(len(miss), dtype=np.int64)
+
+    _, first, inv = np.unique(shape_root, return_index=True, return_inverse=True)
     rank = np.empty(len(first), np.int64)
     rank[np.argsort(first, kind="stable")] = np.arange(len(first))
-    out[idx] = rank[inv]
+    out[fg_idx] = rank[inv]
     return out
 
 
-def network_groups(prob: np.ndarray, segs, *, thr: float = 0.5) -> dict | None:
-    """``group_objects``-style dict of the pipe networks of the strokes at ``prob >= thr`` (view layer of line models)."""
-    inst = stroke_networks(segs.seg, segs.owner, np.asarray(prob) >= thr)
+def network_groups(
+    prob: np.ndarray,
+    segs,
+    *,
+    thr: float = 0.5,
+    cls_prob: np.ndarray | None = None,
+    attrs: dict | None = None,
+) -> dict | None:
+    """``group_objects``-style dict of pattern-aware, class-pure pipe networks at ``prob >= thr`` (view layer of line models)."""
+    p = np.asarray(prob)
+    keep = p >= thr
+    if cls_prob is not None and np.asarray(cls_prob).ndim == 2 and np.asarray(cls_prob).shape[1] >= 2:
+        cp = np.asarray(cls_prob)
+        cls = np.where(keep, 1 + np.argmax(cp[:, 1:], axis=1), 0).astype(np.int64)
+    else:
+        cls = keep.astype(np.int64)
+    inst = stroke_networks(segs.seg, segs.owner, cls, attrs=attrs)
     if (inst < 0).all():
         return None
-    ids = np.arange(int(inst.max()) + 1, dtype=np.int64)
-    return {"instance_id": inst, "cluster_ids": ids, "source": "network"}
+    k = int(inst.max()) + 1
+    ids = np.arange(k, dtype=np.int64)
+    # Class is a group-level property (every member of group g shares cls)
+    fg = inst >= 0
+    g_cls = np.zeros(k, dtype=np.int64)
+    g_cls[inst[fg]] = cls[fg]
+    return {"instance_id": inst, "cluster_ids": ids, "cluster_cls": g_cls, "source": "network"}
 
 
 def color_groups(instance_id, segs, *, n_colors: int = 10, radius: float = 10.0, step: float = 5.0,

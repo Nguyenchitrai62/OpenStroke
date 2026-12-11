@@ -172,3 +172,44 @@ def test_line_dash_edge_bits_match_graph_thresholds():
                 assert (kv & 31) == 0, f"physical edge bit leaked across gap={g:.2f} pt > GAP_LONG (k={kv})"
                 checked_wide = True
     assert checked_mid and checked_wide, (checked_mid, checked_wide)
+
+
+def test_line_dash_selects_whole_oinst_objects():
+    """F335: When 1D datasets carry object IDs (oinst >= 0), Mode-1 dash augmentation picks whole objects so an object
+    never becomes half-dashed / half-solid, and dash children inherit parent oinst while fillers stay -1."""
+    pg = _fire_page()
+    # Assign 4 distinct multi-stroke branch objects (6 strokes each) and 2 multi-stroke main objects (2 strokes each)
+    oinst = np.full(len(pg.label), -1, dtype=np.int32)
+    m_idx = np.flatnonzero(pg.label == 1)
+    b_idx = np.flatnonzero(pg.label == 2)
+    oinst[m_idx[:2]] = 0
+    oinst[m_idx[2:]] = 1
+    for g in range(4):
+        oinst[b_idx[g * 6 : (g + 1) * 6]] = 2 + g
+    pg.oinst = oinst
+
+    whole_checks = 0
+    for seed in range(50):
+        w = window(pg, 0, len(pg))
+        pos0 = w["pos"].copy()
+        oi0 = w["oinst"].copy()
+        w2 = dashize_window(w, np.random.default_rng(5000 + seed), max_added=2500, max_dashes_per_shape=200, line=True)
+        if len(w2["x"]) == len(w["x"]):
+            continue
+        kept = np.isin(pos0, w2["pos"])
+        gone = ~kept
+        n_kept = int(kept.sum())
+        # Verify dash children inherit parent oinst and grey filler dashes have oinst == -1
+        new_oi = w2["oinst"][n_kept:]
+        new_lab = w2["label"][n_kept:]
+        assert (new_oi[new_lab == 0] == -1).all()
+        assert (new_oi[new_lab > 0] >= 0).all()
+        # Whenever a branch object (2..5) was exploded with budget to spare, all 6 strokes of that object must explode together
+        if len(w2["x"]) < len(w["x"]) + 2000:
+            for g in (2, 3, 4, 5):
+                g_mask = oi0 == g
+                n_gone = int((gone & g_mask).sum())
+                if n_gone > 0:
+                    assert n_gone == int(g_mask.sum()), f"seed={seed}: branch obj {g} split ({n_gone}/{int(g_mask.sum())})"
+                    whole_checks += 1
+    assert whole_checks >= 5
