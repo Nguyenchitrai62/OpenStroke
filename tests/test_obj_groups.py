@@ -102,3 +102,21 @@ def test_color_groups_neighbours_differ():
             if abs(a - b) <= 2:  # within 10 pt
                 assert col[a] != col[b]
     assert color_groups(np.full(3, -1), ps) .shape == (0,)
+
+
+def test_stroke_networks_joins_tees_and_dashes_not_crossings():
+    from openstroke.obj_groups import stroke_networks
+    # main: 3 dashes along y=0 (gap 2 pt); branch tee from (5,0) up; a separate pipe crossing the main at x=15 without a joint
+    segs = np.array([
+        [0, 0, 10, 0], [12, 0, 22, 0], [24, 0, 34, 0],      # 0, 1, 2: dashed main
+        [5, 0, 5, 20],                                        # 3: tee branch
+        [15, -10, 15, 10],                                    # 4: crossing pipe (body crosses body, no end on the main)
+        [100, 100, 120, 100],                                 # 5: far away
+    ], float)
+    owner = np.arange(len(segs))
+    keep = np.ones(len(segs), bool)
+    inst = stroke_networks(segs, owner, keep)
+    assert inst[0] == inst[1] == inst[2] == inst[3]
+    assert inst[4] != inst[0] and inst[5] != inst[0] and inst[4] != inst[5]
+    keep[3] = False
+    assert stroke_networks(segs, owner, keep)[3] == -1

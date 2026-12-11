@@ -162,6 +162,48 @@ def promote_dash_chains(
     return out, up
 
 
+def stroke_networks(seg: np.ndarray, owner: np.ndarray, keep: np.ndarray, *, long_gap: bool = True) -> np.ndarray:
+    """Pipe-network objects of 1D line systems (FIRE / PLUMBING, F331): (n,) object id of every kept shape, -1 elsewhere.
+
+    One object = every kept shape connected through the universal CAD links computed on the kept shapes alone
+    (``graph.all_edges``: end-to-end, dash gap / collinear long-dash bridge, tee). Main and branch, the branches at every
+    tee and all dashes of a run end in one object. Two pipes that cross without a joint share no link (a crossing touches
+    neither shape's end), so separate systems drawn over each other stay apart. Ids are 0..K-1 in order of first shape.
+    The same function labels the dataset (``oinst``) and groups model strokes in the app, so both share one definition.
+    """
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+
+    from .graph import all_edges
+
+    keep = np.asarray(keep, bool)
+    n = len(keep)
+    out = np.full(n, -1, np.int64)
+    idx = np.flatnonzero(keep)
+    if not len(idx):
+        return out
+    owner = np.asarray(owner, np.int64)
+    m = keep[owner]
+    sub_own = np.searchsorted(idx, owner[m])
+    e, _ = all_edges(np.asarray(seg, np.float64)[m], sub_own, long_gap=long_gap)
+    k = len(idx)
+    _, lab = connected_components(coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), shape=(k, k)), directed=False)
+    _, first, inv = np.unique(lab, return_index=True, return_inverse=True)
+    rank = np.empty(len(first), np.int64)
+    rank[np.argsort(first, kind="stable")] = np.arange(len(first))
+    out[idx] = rank[inv]
+    return out
+
+
+def network_groups(prob: np.ndarray, segs, *, thr: float = 0.5) -> dict | None:
+    """``group_objects``-style dict of the pipe networks of the strokes at ``prob >= thr`` (view layer of line models)."""
+    inst = stroke_networks(segs.seg, segs.owner, np.asarray(prob) >= thr)
+    if (inst < 0).all():
+        return None
+    ids = np.arange(int(inst.max()) + 1, dtype=np.int64)
+    return {"instance_id": inst, "cluster_ids": ids, "source": "network"}
+
+
 def color_groups(instance_id, segs, *, n_colors: int = 10, radius: float = 10.0, step: float = 5.0,
                  max_points: int = 400_000) -> np.ndarray:
     """Colour index (K,) uint8 per object so that objects within ``radius`` pt of each other get different colours.
