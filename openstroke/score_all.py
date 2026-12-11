@@ -83,6 +83,7 @@ def score_all(model: Path, data: Path, out: Path | None = None, folds: Path | No
             getattr(m, "edge_mlp", None) is not None
             or getattr(m, "obj_refiner_v61", None) is not None
             or getattr(m, "obj_refiner_v62", None) is not None
+            or getattr(m, "obj_refiner_v63", None) is not None
         )
         use_cls = int(getattr(m, "stroke_classes", 1)) > 1
         if f.exists():
