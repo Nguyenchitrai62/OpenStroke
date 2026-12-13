@@ -103,6 +103,9 @@ def resolve_micro_batch(
     return mb, accum, note
 
 
+PROFILE_ENV = "OPENSTROKE_PROFILE_STEPS"
+
+
 def _worker_init_fn(_worker_id: int) -> None:
     """Prevent DataLoader CPU workers from spawning nested OpenMP/MKL thread pools that thrash the host CPU."""
     import torch
@@ -1705,6 +1708,8 @@ class Trainer:
             cycle_recovered = 0
             cycle_regions = 0
             n_dl = len(dl)
+            prof_steps = int(os.environ.get(PROFILE_ENV, "0") or 0)   # F341: opt-in GPU op profile of epoch 1
+            prof = None
             for bi, b in enumerate(dl):
                 step_pairs = 0
                 recovered, regions = 0, 0
@@ -1963,6 +1968,8 @@ class Trainer:
                 n += 1
                 it += 1
                 step_idx += 1
+                if prof_steps and epoch == start_epoch:
+                    prof = self._profile_tick(prof, step_idx, prof_steps, device)
                 cycle_finite_t = torch.ones((), device=device, dtype=torch.bool)
                 cycle_count = 0
                 cycle_parts = {}
@@ -2408,6 +2415,30 @@ class Trainer:
 
             report(Path(c.data), out / "val_scores.npz", say=self.say, folds=Path(c.folds) if c.folds else None)
         return result
+
+    def _profile_tick(self, prof, step_idx: int, n_steps: int, device):
+        """``OPENSTROKE_PROFILE_STEPS=N``: profile optimizer steps 4 .. 3+N of the first epoch (after warm-up / compile)
+        and print the ops that take the most GPU (or CPU) time. Off by default; only measures, changes no math."""
+        from torch.profiler import ProfilerActivity, profile
+
+        if prof is False:
+            return prof
+        if prof is None and step_idx == 3:
+            acts = [ProfilerActivity.CPU] + ([ProfilerActivity.CUDA] if device.type == "cuda" else [])
+            prof = profile(activities=acts, record_shapes=False, with_stack=False)
+            prof.__enter__()
+            self._prof_t0 = time.perf_counter()
+            return prof
+        if prof is not None and step_idx == 3 + n_steps:
+            if device.type == "cuda":
+                torch.cuda.synchronize(device)
+            wall = time.perf_counter() - self._prof_t0
+            prof.__exit__(None, None, None)
+            key = "self_cuda_time_total" if device.type == "cuda" else "self_cpu_time_total"
+            self.say(f"profile {n_steps} steps: {wall / n_steps:.2f} s/step wall (sorted by {key})\n"
+                     + prof.key_averages().table(sort_by=key, row_limit=25, max_name_column_width=60))
+            return False   # done for this run
+        return prof
 
     @staticmethod
     def _decode_groups(model, val_pages, scores, thr, escores, gscores, device):

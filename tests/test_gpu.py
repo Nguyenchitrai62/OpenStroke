@@ -188,3 +188,14 @@ def test_time_plan_inference_disables_autograd_and_releases_prev_output(monkeypa
     ms_tr = gpu._time_plan(model, plan, torch.device("cpu"), fn, warmup=1, runs=2, train=True)
     assert ms_tr >= 0.0
     assert seen == [(True, False, True)] * 3
+
+
+def test_compile_supported_covers_every_later_version():
+    """F341: the compile allow-list stopped at 62, so openstroke63-* trained eager (E182 ~8 min / epoch)."""
+    from openstroke.gpu import compile_supported
+
+    for arch in ("openstroke48", "openstroke49", "openstroke51-poly", "openstroke62-poly", "openstroke63-poly",
+                 "openstroke58-line", "openstroke62-line", "openstroke63-line", "openstroke70-line"):
+        assert compile_supported(arch), arch
+    for arch in ("openstroke47", "openstroke50-poly", "openstroke57-line", "openstroke28", ""):
+        assert not compile_supported(arch), arch

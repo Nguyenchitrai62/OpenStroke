@@ -596,6 +596,18 @@ def _resolve_compile_mode(mode: str | bool | None) -> tuple[str | None, bool]:
     return v, False
 
 
+def compile_supported(arch: str) -> bool:
+    """Architectures whose image frontend + embed (``_iter_compile_targets``) are compiled: OpenStroke48 / 49 and every
+    later ``-poly`` (51+) / ``-line`` (58+) version. Open-ended on purpose: a fixed list stopped at 62 and left
+    ``openstroke63-*`` eager (E182 ~8 min / epoch, F341)."""
+    import re
+
+    if arch in ("openstroke48", "openstroke49"):
+        return True
+    m = re.fullmatch(r"openstroke(\d+)-(poly|line)", arch or "")
+    return bool(m) and int(m.group(1)) >= (51 if m.group(2) == "poly" else 58)
+
+
 def compile_os48_49(model, device, mode: str | bool | None = None, *, train: bool = False) -> bool:
     """Selectively ``torch.compile`` hot fixed/clean-graph submodules of OpenStroke48+ on sm_70+ GPUs.
 
@@ -619,15 +631,7 @@ def compile_os48_49(model, device, mode: str | bool | None = None, *, train: boo
 
     cfg = getattr(model, "config", None) or {}
     arch = canonical_arch(cfg.get("arch") or "")
-    if arch not in (
-        "openstroke48", "openstroke49",
-        *(f"openstroke{n}-poly" for n in range(51, 63)),
-        "openstroke58-line",
-        "openstroke59-line",
-        "openstroke60-line",
-        "openstroke61-line",
-        "openstroke62-line",
-    ):
+    if not compile_supported(arch):
         return False
     try:
         try:
