@@ -24,18 +24,52 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 PKG = ROOT / "openstroke"
 
-#: source module -> exported module name
-MODULES = {"geometry": "_geometry", "labels": "_labels", "build": "_attributes", "objects": "_objects",
-           "hvac_cycles": "_cycles", "hvac_faces": "_faces"}
-#: what the module calls
-ENTRY = {
-    "geometry": ["page_segments", "PageSegments", "canonicalize_shapes"],
-    "build": ["shape_attributes"],
-    "hvac_faces": ["detect_inner_mieng_gio", "faces_first_hybrid", "hybrid_group_objects", "segment_objects",
-                   "load_classifier"],
+#: source module -> exported module name, entry points, data files shipped next to the code, per target module
+PROFILES = {
+    # extract-duct (HVAC): faces / end2end engines, micro_2m engine and the dash-chain lift (F324 / F328 / F329)
+    "duct": {
+        "title": "HVAC duct post-processing",
+        "modules": {"geometry": "_geometry", "labels": "_labels", "build": "_attributes", "objects": "_objects",
+                    "hvac_cycles": "_cycles", "hvac_faces": "_faces", "hvac_micro": "_micro", "obj_groups": "_groups"},
+        "entry": {
+            "geometry": ["page_segments", "PageSegments", "canonicalize_shapes"],
+            "build": ["shape_attributes"],
+            "hvac_faces": ["detect_inner_mieng_gio", "faces_first_hybrid", "hybrid_group_objects", "segment_objects",
+                           "load_classifier"],
+            "hvac_micro": ["predict_micro_hvac", "load_micro_suite"],
+            "obj_groups": ["promote_dash_chains"],
+        },
+        # sklearn-only bundles (no package classes inside the pickles)
+        "data": ["hvac_faces.joblib", "hvac_micro_suite.joblib"],
+    },
+    # extract-line (FIRE): layer-free pipe network decoder of the FIRE stroke model (F277 / F278)
+    "fire": {
+        "title": "FIRE pipe-network post-processing",
+        "modules": {"geometry": "_geometry", "build": "_attributes", "line_decoder": "_lines"},
+        "entry": {
+            "geometry": ["page_segments", "PageSegments", "canonicalize_shapes"],
+            "build": ["shape_attributes"],
+            "line_decoder": ["decode_fire_network"],
+        },
+        "data": [],
+    },
 }
+MODULES: dict[str, str] = dict(PROFILES["duct"]["modules"])
+ENTRY: dict[str, list[str]] = dict(PROFILES["duct"]["entry"])
+PROFILE = "duct"
+
+
+def use_profile(name: str) -> None:
+    global PROFILE
+    PROFILE = name
+    MODULES.clear()
+    MODULES.update(PROFILES[name]["modules"])
+    ENTRY.clear()
+    ENTRY.update(PROFILES[name]["entry"])
+
+
 FORBIDDEN = re.compile(r"openstroke|hicasstroke|openobb|hicasobb|ai_takeoff|github|anybim", re.IGNORECASE)
-HEADER = ('"""Generated: HVAC duct post-processing ({name}). Do not edit by hand; regenerate it from the model team."""\n'
+HEADER = ('"""Generated: {title} ({name}). Do not edit by hand; regenerate it from the model team."""\n'
           "# ruff: noqa\n# fmt: off\n")
 
 
@@ -68,9 +102,19 @@ def references(node: ast.AST) -> tuple[set[str], list[tuple[str, str]]]:
     return names, rel
 
 
+def module_aliases(tree: ast.Module) -> dict[str, str]:
+    """``from . import hvac_faces as hf`` at top level -> {"hf": "hvac_faces"}."""
+    out = {}
+    for node in tree.body:
+        if isinstance(node, ast.ImportFrom) and node.level == 1 and node.module is None:
+            out.update({a.asname or a.name: a.name for a in node.names})
+    return out
+
+
 def shake() -> dict[str, list[ast.stmt]]:
     trees = {m: ast.parse((PKG / f"{m}.py").read_text(encoding="utf-8")) for m in MODULES}
     tables = {m: top_level(t) for m, t in trees.items()}
+    aliases = {m: module_aliases(t) for m, t in trees.items()}
     keep: dict[str, set[int]] = {m: set() for m in MODULES}
     used: dict[int, set[str]] = {}   # top-level relative import -> the names really needed from it
     todo = [(m, n) for m, names in ENTRY.items() for n in names]
@@ -83,6 +127,10 @@ def shake() -> dict[str, list[ast.stmt]]:
         if mod not in MODULES:
             raise SystemExit(f"{name} needs module {mod!r}, which is not exported: add it to MODULES")
         for node in tables[mod].get(name, []):
+            if isinstance(node, ast.ImportFrom) and node.level == 1 and node.module is None:
+                keep[mod].add(id(node))   # module alias: its attributes are followed where they are used
+                used.setdefault(id(node), set()).add(name)
+                continue
             if isinstance(node, ast.ImportFrom) and node.level == 1:
                 keep[mod].add(id(node))
                 used.setdefault(id(node), set()).add(name)
@@ -96,6 +144,9 @@ def shake() -> dict[str, list[ast.stmt]]:
             names, rel = references(node)
             todo += [(mod, n) for n in names if n in tables[mod]]
             todo += rel
+            for a in ast.walk(node):   # hf.name -> (hvac_faces, name)
+                if isinstance(a, ast.Attribute) and isinstance(a.value, ast.Name) and a.value.id in aliases[mod]:
+                    todo.append((aliases[mod][a.value.id], a.attr))
     for tree in trees.values():
         for node in tree.body:
             if id(node) in used:
@@ -107,6 +158,12 @@ class Rewrite(ast.NodeTransformer):
     """Relative imports -> the exported names; docstrings out."""
 
     def visit_ImportFrom(self, node: ast.ImportFrom):
+        if node.level == 1 and node.module is None:
+            for a in node.names:
+                if a.name not in MODULES:
+                    raise SystemExit(f"exported code imports .{a.name}: export it too or cut the dependency")
+                a.asname, a.name = a.asname or a.name, MODULES[a.name]
+            return node
         if node.level == 1:
             if node.module not in MODULES:
                 raise SystemExit(f"exported code imports .{node.module}: export it too or cut the dependency")
@@ -129,7 +186,7 @@ def render(mod: str, nodes: list[ast.stmt]) -> str:
                         + [n for n in nodes if not (isinstance(n, ast.ImportFrom) and n.module == "__future__")],
                         type_ignores=[])
     module = ast.fix_missing_locations(Rewrite().visit(module))
-    code = HEADER.format(name=MODULES[mod].lstrip("_")) + ast.unparse(module) + "\n"
+    code = HEADER.format(title=PROFILES[PROFILE]["title"], name=MODULES[mod].lstrip("_")) + ast.unparse(module) + "\n"
     return code
 
 
@@ -150,26 +207,24 @@ def export(out: Path) -> dict[str, str]:
         (out / f"{MODULES[mod]}.py").write_text(code, encoding="utf-8")
         files[f"{MODULES[mod]}.py"] = hashlib.sha256(code.encode()).hexdigest()
     init = out / "__init__.py"
-    init.write_text('"""Generated HVAC duct post-processing (see the module README). Do not edit by hand."""\n\n'
-                    "from ._attributes import shape_attributes\n"
-                    "from ._faces import (detect_inner_mieng_gio, faces_first_hybrid, hybrid_group_objects, "
-                    "load_classifier, segment_objects)\n"
-                    "from ._geometry import PageSegments, canonicalize_shapes, page_segments\n\n"
-                    '__all__ = ["PageSegments", "canonicalize_shapes", "detect_inner_mieng_gio", "faces_first_hybrid", "hybrid_group_objects", '
-                    '"load_classifier", "page_segments", "segment_objects", "shape_attributes"]\n', encoding="utf-8")
+    names = sorted(n for mod in ENTRY for n in ENTRY[mod])
+    lines = [f"from .{MODULES[mod]} import {', '.join(sorted(ENTRY[mod]))}\n" for mod in sorted(ENTRY, key=lambda m: MODULES[m])]
+    init.write_text(f'"""Generated {PROFILES[PROFILE]['title']} (see the module README). Do not edit by hand."""\n\n'
+                    + "".join(lines) + "\n__all__ = [" + ", ".join(f'"{n}"' for n in names) + "]\n", encoding="utf-8")
     from openstroke import __version__
 
-    faces = ROOT / "models" / "hvac_faces.joblib"   # face classifier shipped with the module (sklearn only, no package classes)
-    if faces.exists():
-        import shutil
+    import shutil
 
-        shutil.copyfile(faces, out / "hvac_faces.joblib")
-        files["hvac_faces.joblib"] = hashlib.sha256(faces.read_bytes()).hexdigest()
+    for name in PROFILES[PROFILE]["data"]:
+        src = ROOT / "models" / name
+        if src.exists():
+            shutil.copyfile(src, out / name)
+            files[name] = hashlib.sha256(src.read_bytes()).hexdigest()
     (out / "SOURCE.json").write_text(json.dumps({"version": __version__, "files": files}, indent=2) + "\n", encoding="utf-8")
     return files
 
 
-def check(out: Path, page: Path, faces_model: Path) -> None:
+def check(out: Path, page: Path, faces_model: Path, raw: Path | None = None) -> None:
     """Original vs exported code on one real page: identical objects / classes / instances."""
     import gzip
     import importlib.util
@@ -206,18 +261,108 @@ def check(out: Path, page: Path, faces_model: Path) -> None:
                         len(o1), len(o2)))
     assert results[0] == results[1], "exported post-processing differs from the original"
     print(f"parity OK on {page.name}: {results[0][7]} faces-hybrid objects, {results[0][8]} end-to-end objects")
+    check_micro(vp, shapes, raw)
+
+
+def check_micro(vp, shapes: list, raw: Path | None) -> None:
+    """micro_2m engine + dash-chain lift: original vs exported, on the model's real output when ``raw`` is given
+    (npz with ``prob``, ``pairs``, ``ep`` of the same page) or on random probabilities / links otherwise."""
+    import numpy as np
+
+    from openstroke import hvac_micro as hm
+    from openstroke import obj_groups as og
+    from openstroke.build import shape_attributes
+    from openstroke.geometry import page_segments
+
+    n = len(shapes)
+    if raw is not None:
+        z = np.load(raw)
+        prob, pairs, ep = z["prob"].astype(np.float64), z["pairs"].astype(np.int64), z["ep"].astype(np.float64)
+        if len(prob) != n:   # the model scored the canonical (split) shapes
+            from openstroke.geometry import canonicalize_shapes
+
+            shapes = canonicalize_shapes(shapes)
+            n = len(shapes)
+            assert len(prob) == n, f"{raw}: {len(prob)} probabilities for {n} shapes"
+    else:
+        rng = np.random.default_rng(1)
+        prob = rng.random(n) ** 3
+        i = rng.integers(0, n - 1, 4 * n)
+        pairs, ep = np.stack([i, i + 1], 1), rng.random(len(i))
+    suite = ROOT / "models" / "hvac_micro_suite.joblib"
+    results = []
+    for lib_m, lib_g, segf, attf in ((hm, og, page_segments, shape_attributes), (vp, vp, vp.page_segments, vp.shape_attributes)):
+        segs = segf(shapes)
+        attrs = attf(shapes, segs)
+        length = segs.shape_length().astype(np.float64)
+        p_up, lifted = lib_g.promote_dash_chains(prob, (pairs, ep), segs, length, attrs, thr=0.5, edge_logits=False)
+        objs, cls, inst = lib_m.predict_micro_hvac(segs, p_up, np.asarray(attrs["op_counts"])[:, 1] > 0,
+                                                   lib_m.load_micro_suite(suite), engine="micro_2m", thr=0.5,
+                                                   length=length, attrs=attrs)
+        results.append((p_up.tobytes(), lifted.tobytes(), json.dumps(objs, sort_keys=True, default=str), cls.tobytes(),
+                        inst.tobytes(), len(objs), int(lifted.sum())))
+    assert results[0] == results[1], "exported micro post-processing differs from the original"
+    print(f"micro parity OK: {results[0][5]} micro_2m objects, {results[0][6]} strokes lifted")
+
+
+def check_fire(out: Path, page: Path, raw: Path | None) -> None:
+    """FIRE decoder: original vs exported on one page, on the model's real output when ``raw`` is a JSON page of the
+    endpoint (``prob``, ``cls_prob``, ``class_names``, ``threshold``) or on random probabilities otherwise."""
+    import gzip
+    import importlib.util
+
+    import numpy as np
+
+    from openstroke import line_decoder as ld
+    from openstroke.build import shape_attributes
+    from openstroke.geometry import canonicalize_shapes, page_segments
+
+    spec = importlib.util.spec_from_file_location("fire_post", out / "__init__.py", submodule_search_locations=[str(out)])
+    fp = importlib.util.module_from_spec(spec)
+    sys.modules["fire_post"] = fp
+    spec.loader.exec_module(fp)
+    opener = gzip.open if page.suffix == ".gz" else open
+    shapes = json.load(opener(page, "rt", encoding="utf-8"))["shapes"]
+    if raw is not None:
+        r = json.loads(raw.read_text(encoding="utf-8"))
+        prob, cp = np.asarray(r["prob"], np.float64), np.asarray(r["cls_prob"], np.float64)
+        names, thr = tuple(r["class_names"]), float(r["threshold"])
+        if len(prob) != len(shapes):
+            shapes = canonicalize_shapes(shapes)
+        assert len(prob) == len(shapes), f"{len(prob)} probabilities for {len(shapes)} shapes"
+    else:
+        rng = np.random.default_rng(2)
+        prob = rng.random(len(shapes)) ** 4
+        cp = rng.dirichlet(np.ones(3), len(shapes))
+        names, thr = ("other", "main", "branch"), 0.1
+    results = []
+    for lib, segf, attf in ((ld, page_segments, shape_attributes), (fp, fp.page_segments, fp.shape_attributes)):
+        segs = segf(shapes)
+        attrs = attf(shapes, segs)
+        d = lib.decode_fire_network(segs, prob, cp, segs.shape_length(), thr=thr, class_names=names, mode="fire",
+                                    attrs=attrs)
+        results.append(json.dumps({k: (v.tolist() if hasattr(v, "tolist") else v) for k, v in d.items()},
+                                  sort_keys=True, default=str))
+    assert results[0] == results[1], "exported FIRE post-processing differs from the original"
+    d = json.loads(results[0])
+    print(f"fire parity OK on {page.name}: {len(d['lines'])} lines, {len(d['fittings'])} fittings")
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("out", type=Path)
+    ap.add_argument("--profile", choices=sorted(PROFILES), default="duct", help="target module: duct (HVAC) or fire")
     ap.add_argument("--check", type=Path, help="page JSON (.json / .json.gz) for the parity check")
     ap.add_argument("--faces-model", type=Path, default=ROOT / "models" / "hvac_faces.joblib")
+    ap.add_argument("--raw", type=Path, help="npz of the model output on that page (prob, pairs, ep) for the micro check")
     a = ap.parse_args()
+    use_profile(a.profile)
     files = export(a.out)
     print(f"exported {len(files)} files to {a.out}: " + ", ".join(files))
-    if a.check:
-        check(a.out, a.check, a.faces_model)
+    if a.check and a.profile == "fire":
+        check_fire(a.out, a.check, a.raw)
+    elif a.check:
+        check(a.out, a.check, a.faces_model, a.raw)
 
 
 if __name__ == "__main__":
