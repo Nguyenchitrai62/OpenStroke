@@ -418,3 +418,19 @@ def test_v63_budget_cli_loss_purity_and_multistep_training():
         (lm + OBJ_V63_LOSS_W * lo).backward()
         opt_p.step()
     assert float(mp.obj_refiner_v63.bc_s1_proj.weight.detach().abs().max()) > 0.0
+
+
+def test_v63_validation_collects_same_object_links():
+    """E182 crash (2026-12-13): validation only gathered `same_obj` links for v61/v62, so the per-page link list of a
+    v63 model stayed empty and the epoch object score indexed into it (IndexError). The links must come back per page."""
+    from openstroke.engine.trainer import predict_page
+
+    small_no_eg = {k: v for k, v in SMALL.items() if k not in ("edge_head", "edge_pairs", "group_head")}
+    torch.manual_seed(632)
+    pg = _make_long_dash_fire_page()
+    m = build("openstroke63-line", N_FEATURES, stroke_classes=3, **small_no_eg).eval()
+    edges: list = []
+    predict_page(m, pg, len(pg), torch.device("cpu"), 1, 1, None, edge_out=edges)
+    assert len(edges) == 1
+    pairs, logits = edges[0]
+    assert len(pairs) > 0 and len(pairs) == len(logits)

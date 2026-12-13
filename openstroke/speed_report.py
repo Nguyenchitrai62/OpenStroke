@@ -21,6 +21,7 @@ def _pass(m, pages, sync) -> tuple[list[float], list[np.ndarray]]:
         getattr(m.model, "edge_mlp", None) is not None
         or getattr(m.model, "obj_refiner_v61", None) is not None
         or getattr(m.model, "obj_refiner_v62", None) is not None
+        or getattr(m.model, "obj_refiner_v63", None) is not None
     )
     has_group = getattr(m.model, "group_head", None) is not None
     has_cls = getattr(m.model, "obj_mlp", None) is not None

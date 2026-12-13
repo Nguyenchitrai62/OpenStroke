@@ -59,34 +59,41 @@ Sơ đồ và bảng từng lớp: mục 7 (cuối file).
 
 ## 5. Lệnh
 
+Notebook mẫu `colab/OpenStroke_train.ipynb` (mount Drive, cài `main`, giải nén, train). Giải nén:
+
 ```bash
-openstroke train \
-  data=datasets/fire_3cls_v8 \
+!unzip -qo /content/drive/MyDrive/Dataset/openstroke_fire3_v8_data.zip -d /content/fire3_v8
+```
+
+`E182-line`:
+
+```bash
+!openstroke train \
+  data=/content/fire3_v8/fire_3cls_v8 \
   model=openstroke63-line \
-  weights=/content/drive/MyDrive/openstroke/e179_os61_line_fire3_v7/fold0/best.pt \
+  weights=/content/drive/MyDrive/Train/OpenStroke61_FIRE/e179_os61_line_obj_fire3_v7/fold0/best.pt \
   epochs=15 \
-  project=/content/drive/MyDrive/openstroke \
+  batch=2 \
+  grad_accum=2 \
+  cache=/content/fire3_v8/cache \
+  project=/content/drive/MyDrive/Train/OpenStroke63_FIRE \
   name=e182_os63_line_fire3_v8
 ```
 
 Đối chứng cùng data (`v62-line` trên `fire_3cls_v8`):
 
 ```bash
-openstroke train \
-  data=datasets/fire_3cls_v8 \
+!openstroke train \
+  data=/content/fire3_v8/fire_3cls_v8 \
   model=openstroke62-line \
-  weights=/content/drive/MyDrive/openstroke/e179_os61_line_fire3_v7/fold0/best.pt \
+  weights=/content/drive/MyDrive/Train/OpenStroke61_FIRE/e179_os61_line_obj_fire3_v7/fold0/best.pt \
   epochs=15 \
-  project=/content/drive/MyDrive/openstroke \
+  batch=2 \
+  grad_accum=2 \
+  cache=/content/fire3_v8/cache \
+  project=/content/drive/MyDrive/Train/OpenStroke63_FIRE \
   name=e182c_os62_line_fire3_v8
 ```
-
-Điều cần thấy trong log đầu run:
-- `objects 134 / 134 positive pages carry oinst; 0 without -> one object per page` (**không có `WARNING objects`**).
-- `openstroke63-line + stroke_classes=3` và cột loss có `obj63`, `pipe`, `role`, `s1`, `aff`, `pg`, `fgb`.
-- `dash_aug 0.35` (mặc định của `adapt_dataset_heads` cho dataset 1D, cắt trọn object `oinst`).
-
-## 6. Kết quả thật
 
 Chưa chạy trên GPU (chờ user upload `datasets/openstroke_fire3_v8_data.zip` và chạy lệnh mục 5 trên Colab).
 

@@ -405,7 +405,7 @@ def _predict_page(model, page: Page, window_size: int, device, batch: int = 4, t
     htotal = None
     stotal = None
     items = [(s, k) for s in eval_windows(page, window_size) for k in range(tta)]
-    edge_acc = [] if edge_out is not None and (getattr(model, "edge_mlp", None) is not None or getattr(model, "obj_refiner_v61", None) is not None or getattr(model, "obj_refiner_v62", None) is not None) else None
+    edge_acc = [] if edge_out is not None and (getattr(model, "edge_mlp", None) is not None or getattr(model, "obj_refiner_v61", None) is not None or getattr(model, "obj_refiner_v62", None) is not None or getattr(model, "obj_refiner_v63", None) is not None) else None
     piece_acc = [] if piece_out is not None and getattr(model, "piece", None) is not None and page.pieces is not None else None
     model.eval()
     n_page = len(page)
@@ -629,7 +629,7 @@ def evaluate(model, pages, cfg, device, amp_dtype, tta=1, layer_out: list | None
                            piece_out=piece_out if p.pieces is not None else None, group_out=group_out, cls_out=cls_out)
               for p in pages]
     equal_pages = getattr(cfg, "gt_only", False) and not any(
-        getattr(model, key, None) is not None for key in ("obj_mlp", "edge_mlp", "piece", "layer_mlp", "group_head", "obj_refiner_v61", "obj_refiner_v62"))
+        getattr(model, key, None) is not None for key in ("obj_mlp", "edge_mlp", "piece", "layer_mlp", "group_head", "obj_refiner_v61", "obj_refiner_v62", "obj_refiner_v63"))
     labels, lengths = [p.label for p in pages], [p.length for p in pages]
     if getattr(cfg, "hard_pairs", False):
         from ..hard_pairs import THRESHOLD
@@ -2416,7 +2416,7 @@ class Trainer:
 
         out = []
         for i, p in enumerate(val_pages):
-            if escores is not None and len(escores[i][0]):
+            if escores and len(escores[i][0]):
                 inst = stroke_instances(scores[i], thr, escores[i][0], escores[i][1])
             else:
                 inst = np.where(scores[i] >= thr, np.arange(len(scores[i]), dtype=np.int64), -1)
@@ -2438,7 +2438,7 @@ class Trainer:
                 ("strokes", {p.stem: oe.stroke_counts(p, s, thr, escores[i] if escores else None)
                              for i, (p, s) in enumerate(zip(val_pages, scores))})
             )
-        if escores is not None:
+        if escores:   # one (pairs, logits) per val page; an empty list (no link output) has nothing to decode
             suites.append(
                 ("mx", {p.stem: oe.stroke_counts(p, s, thr, escores[i], signed=True)
                         for i, (p, s) in enumerate(zip(val_pages, scores))})
@@ -2492,7 +2492,7 @@ class Trainer:
             c = oe.stroke_counts(p, scores[i], thr, escores[i] if escores else None)
             if c is not None:
                 by_stroke[p.stem] = c
-            if escores is not None:
+            if escores:
                 cm = oe.stroke_counts(p, scores[i], thr, escores[i], signed=True)
                 if cm is not None:
                     by_mx[p.stem] = cm
