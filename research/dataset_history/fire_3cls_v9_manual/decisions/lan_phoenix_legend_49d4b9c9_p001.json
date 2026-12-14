@@ -1,0 +1,48 @@
+{
+  "stem": "lan_phoenix_legend_49d4b9c9_p001",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        37285,
+        35435,
+        37306,
+        35413,
+        35410,
+        35390,
+        35584,
+        35671,
+        35445,
+        35530,
+        37380
+      ],
+      "to": 1,
+      "group_id": 0,
+      "reason": "Visually confirmed on z1_mid_main.png, z2_bot_right.png, z3_top_right.png: 11 missed w=1.32 DN100 main segments closing gaps along the unified DN100 basement main ring — top-left corner (37285, 35435, 37306), top-mid gap (35413, 35410), top-right match-line stub (35390), mid-left 45-deg bend (35584), lower-mid Y-junction segment (35671), lower-right diagonal bend (35445), lower-right gap (35530), and bottom-right match-line stub (37380)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        0,
+        21,
+        13,
+        48,
+        27
+      ],
+      "reason": "Visually confirmed on z1_mid_main.png and tight_group_ids.png: g0 (top DN100), g21 (left vertical DN100), g13 (diagonal DN100), g48 (diagonal tie-in DN100), and g27 (bottom-right horizontal DN100) form one single physically connected DN100 basement main network."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        35509,
+        36398
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=25 (n=2, len=157.1pt)"
+    }
+  ],
+  "notes": "Phoenix Legend Basement 02 (Sheet 1, ICE G018-F-201.1). Recovered 11 missed w=1.32 DN100 main segments closing corner/junction/match-line gaps and unified all 5 fragmented main groups (g0, g21, g13, g48, g27) into 1 unified DN100 main network (mg 5->1). Visually verified dashed-dot FH fire-hydrant line (y=737.5) and FH/FDH shaft pipes stay y=0, and all 77 sprinkler branch groups are clean. | [Pass2 oinst] main_grp 1->1, br_grp 77->78 (1 explicit set_group edits)"
+}

@@ -1,0 +1,309 @@
+{
+  "stem": "lan_time_square_8304eb11_p001",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        267930,
+        267931,
+        267932,
+        267933,
+        267934,
+        267935,
+        267936,
+        267937,
+        267938,
+        267939,
+        267940,
+        267941
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on crop_tl_wing + list: g199 and g200 (12 triangle edges) are 2 double-triangle fire hose cabinet symbols wrongly labeled branch."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        274129,
+        274130,
+        274143,
+        274144,
+        274145,
+        274146,
+        274147,
+        274157,
+        274158,
+        274159,
+        274160,
+        274161,
+        274162,
+        274163,
+        274172,
+        274173,
+        274174,
+        274175,
+        274176,
+        274205,
+        274214,
+        274279,
+        274280,
+        274281,
+        274282,
+        274283,
+        274286,
+        274300,
+        274317,
+        274318,
+        274319,
+        274320,
+        274321,
+        274322,
+        274343,
+        274344,
+        274351,
+        274353,
+        274358,
+        274376,
+        274377,
+        274378,
+        274387,
+        274388,
+        274389,
+        274390,
+        274391,
+        274394,
+        274395,
+        274396,
+        274406,
+        274407
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on crop_tl_wing, crop_mid_dashed, crop_tr_dashed, crop_pumproom: 52 thick dashed 2-hour fire-rated wall (NGAN CHAY 2H) architectural boundary strokes (g201-g208 + dashed strokes mixed into g4, g150, g170) wrongly labeled main."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        207434,
+        207430,
+        207644,
+        207641,
+        207438,
+        207441,
+        207444,
+        207445
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_garage_stub + list-box: 8 shapes (211.7pt) forming a dead-end horizontal DN65 feeder extending right from the closed Garage DN80/DN100 ring to x=1079 into DN25 motorbike-bay branches, wrongly labeled main."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        209346,
+        209347,
+        209354,
+        209355,
+        211211
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_r_stub + list-box: 5 shapes (81.7pt) forming a dead-end DN40 branch into PHONG KTH XLNT feeding DN25 sprinkler heads, wrongly labeled main."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        210974,
+        210995,
+        210998,
+        210980
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_tl_wing + list-box: 4 shapes (84.6pt) forming a dead-end DN50->DN40 branch into Engineering Workshop & Office, wrongly labeled main."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        211050,
+        211056,
+        211075
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_tl_wing + list-box: 3 shapes (80.2pt) forming a dead-end DN50->DN40 branch into Diesel Storage, wrongly labeled main."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        211030,
+        211062,
+        211059,
+        211047,
+        210956
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_tl_wing + list-box: 5 shapes (97.7pt) forming the dead-end DN32->DN25 tail of Buggy Park & Charging beyond the DN65 corridor trunk, wrongly labeled main."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        4,
+        2,
+        5,
+        6,
+        7,
+        8,
+        9,
+        21,
+        40,
+        75,
+        76,
+        82,
+        83,
+        106,
+        109,
+        110,
+        150,
+        151,
+        170,
+        171,
+        172,
+        173,
+        174,
+        175,
+        177,
+        178,
+        179,
+        180,
+        183
+      ],
+      "reason": "Unified all 29 remaining fragmented segments of the single physically connected Level-01 ground-floor DN65/DN80/DN100 main ring network (west Garage ring + central BOH loops + NW DN65 corridor main + pump-room headers + east Garage ring) into 1 unified main group."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        205610,
+        205731
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=18 (n=2, len=32.1pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        205528,
+        205695
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=25 (n=2, len=35.5pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        207258
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=34 (n=1, len=15.2pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        205612,
+        205614
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=39 (n=2, len=62.2pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        205958
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=46 (n=1, len=43.9pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        206022
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=54 (n=1, len=7.4pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        206394,
+        206455
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=62 (n=2, len=54.7pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        207616,
+        208593
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=72 (n=2, len=66.6pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        208591
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=72 (n=1, len=65.8pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        207339
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=72 (n=1, len=59.2pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        209463
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=99 (n=1, len=33.2pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        208890,
+        208912
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=116 (n=2, len=47.8pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        210980
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=172 (n=1, len=24.6pt)"
+    }
+  ],
+  "notes": "Removed 12 double-triangle fire hose cabinet strokes (g199, g200) from branch to other and 52 thick dashed 2H fire-wall architectural strokes (g201-g208 + dashed strokes in g4/g150/g170) from main to other; reclassed 5 dead-end room/bay feeders (25 shapes: Garage DN65 bay stub, PHONG KTH XLNT DN40, Engineering Workshop DN50/40, Diesel Storage DN50/40, Buggy Park DN32 tail) from main to branch; merged 29 remaining fragmented main groups into 1 unified Level-01 main object (mg 38->1). | [Pass2 oinst] main_grp 1->1, br_grp 174->187 (13 explicit set_group edits)"
+}

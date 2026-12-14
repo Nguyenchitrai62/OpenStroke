@@ -1,0 +1,123 @@
+{
+  "stem": "lan_vng_cpe_6c8e38ba_p003",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        5862
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on q3_BL + crop_bl_g116: sh=5862 (g116, len=125.6pt) is a dead-end vertical DN50 feeder going down from the left-building DN100 ring to DN25 branches, wrongly labeled main."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        19479
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on q4_BR + crop_br_g153: sh=19479 (g153, len=117.7pt) is a dead-end DN80 stub extending past the right-building closed DN100 ring to feed DN40/DN32/DN25 branches, wrongly labeled main."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        5879,
+        6559
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on crop_stray_g117: sh=5879 and sh=6559 (g117) are curved pipe-break squiggle symbols inside a detail callout circle on the outdoor hydrant/drencher line, wrongly labeled branch."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        1189,
+        1193,
+        3786,
+        3796
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on crop_left_g68, crop_gt_3796, crop_gt_1189_1193: 4 tiny 1.6-1.7pt stems connecting FS (flow switch) box symbols to DN100 main pipes, wrongly labeled branch."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        66,
+        68,
+        70
+      ],
+      "reason": "Unified left-building DN100 closed main ring (g66) with its connected left DN100/DN150 riser header (g68) and right DN100 Lobby-2 riser header (g70)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        0,
+        1,
+        2,
+        6,
+        41,
+        118
+      ],
+      "reason": "Unified physically connected right-building tilted DN100 main ring network and pump-room riser headers (g0, g1, g2, g6, g41, g118) into 1 main object."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        2451,
+        20227
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=22 (n=2, len=490.1pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        15555,
+        15556
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=24 (n=2, len=204.0pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        2106
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=30 (n=1, len=16.8pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        2215
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=31 (n=1, len=233.0pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        18946
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=36 (n=1, len=17.2pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        19242
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=135 (n=1, len=46.5pt)"
+    }
+  ],
+  "notes": "Reclassed 2 dead-end feeders (DN50 sh=5862, DN80 sh=19479) from main to branch; removed 2 pipe-break squiggle symbol strokes (g117) and 4 FS flow-switch symbol stems from branch to other; merged 9 remaining main groups into 2 clean per-building main objects (mg 11->2). | [Pass2 oinst] main_grp 2->2, br_grp 153->159 (6 explicit set_group edits)"
+}

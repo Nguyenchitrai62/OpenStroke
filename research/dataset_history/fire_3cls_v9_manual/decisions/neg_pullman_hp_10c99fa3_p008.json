@@ -1,0 +1,8 @@
+{
+  "stem": "neg_pullman_hp_10c99fa3_p008",
+  "split": "train",
+  "is_negative": true,
+  "status": "verified_clean",
+  "edits": [],
+  "notes": "Visually verified clean negative: Fire alarm floorplan (HANG MUC BAO CHAY Level 6)."
+}

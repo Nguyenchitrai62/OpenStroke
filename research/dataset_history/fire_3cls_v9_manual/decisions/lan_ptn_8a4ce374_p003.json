@@ -1,0 +1,161 @@
+{
+  "stem": "lan_ptn_8a4ce374_p003",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        443086
+      ],
+      "to": 1,
+      "group_id": 212,
+      "reason": "Visually confirmed on crop_z2_top.png + list-box: missed 4.6pt horizontal PTN-PIPE-D150 connector (x=2113.7..2118.2, y=852.7) bridging Zone 2 riser header 435179 (g212) to its lower leg 443085 (g214)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        212,
+        214
+      ],
+      "reason": "Visually confirmed on crop_z2_top.png: unify Zone 2 DN150 riser header leg 443085 (g214) with Zone 2 DN150 main ring (g212)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        439993
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_z2_top.png: dead-end 34.2pt DN65 wall fire-hose cabinet (FHC) tap off Zone 2 top DN150 main at (1736..1741, 772..801)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        440008
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_z2_top.png: dead-end 34.2pt DN65 wall fire-hose cabinet (FHC) tap off Zone 2 top DN150 main at (1956..1962, 772..801)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        297789,
+        297791
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on crop_z1_riser.png (Zone 1 KT NUOC + CC): D50 drain pipe (297791+297789, x=965.3..979.9, y=852.8..873.7) running from DN150 riser header to DP D50 drain riser."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        297711,
+        297806,
+        298024,
+        298025,
+        298125
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=11 (n=5, len=239.4pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        297949,
+        297950,
+        298164
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=11 (n=3, len=103.8pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        297635,
+        297772,
+        297835,
+        297859
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=18 (n=4, len=258.5pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        297637,
+        297774,
+        297836,
+        297862,
+        297863
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=19 (n=5, len=258.5pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        297639,
+        297776,
+        297837,
+        297865
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=20 (n=4, len=258.5pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        297641,
+        297777,
+        297838,
+        297867
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=21 (n=4, len=258.5pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        297646,
+        297782,
+        297872,
+        298116
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=26 (n=4, len=255.4pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        297648,
+        297784,
+        297874,
+        298117
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=27 (n=4, len=255.4pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        297692,
+        297981,
+        297982,
+        298150
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=63 (n=4, len=145.9pt)"
+    }
+  ],
+  "notes": "Jade Square Basement B2 (PTN, 3 fire zones): recovered missed 4.6pt DN150 riser connector 443086 and merged Zone 2 split riser g214 into g212 (mg 4->3 clean per-zone DN150 rings + dual riser headers); demoted 2 dead-end DN65 FHC wall-cabinet taps (439993, 440008 -> branch); removed Zone 1 DP D50 drain pipe (297789, 297791 -> other). | [Pass2 oinst] main_grp 3->3, br_grp 211->220 (9 explicit set_group edits)"
+}

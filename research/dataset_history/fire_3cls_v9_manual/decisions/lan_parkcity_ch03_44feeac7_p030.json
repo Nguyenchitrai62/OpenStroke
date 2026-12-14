@@ -1,0 +1,186 @@
+{
+  "stem": "lan_parkcity_ch03_44feeac7_p030",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        329795,
+        329821,
+        329778,
+        330964,
+        330959
+      ],
+      "to": 1,
+      "group_id": 0,
+      "reason": "Visually confirmed on shaft_left.png: twin 2xFSP DN100 main riser header pipes inside P.KI THUAT feeding Left Wing main 329777 (g0); shaft head stub 330309 stays branch."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        330163,
+        330162,
+        330152,
+        331103
+      ],
+      "to": 1,
+      "group_id": 13,
+      "reason": "Visually confirmed on shaft_top.png + corr_top.png: twin FSP DN100 main riser header pipes inside P.KI THUAT + 2.8pt left end cap (331103) of Top Wing main 329822 (g13)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        334473,
+        334474
+      ],
+      "group_id": "new",
+      "reason": "Separate lift-lobby lower DN25 branch (334473, 334474) from upper branch 330302 after promoting riser header 330163 to main."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        330299
+      ],
+      "group_id": "new",
+      "reason": "Separate corridor sprinkler stub 330299 from DN25 branch 330307 after promoting riser header 330162 to main."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        330301
+      ],
+      "group_id": "new",
+      "reason": "Separate shaft sprinkler head stub 330301 from DN25 branch 330307 after promoting riser header 330162 to main."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        330707,
+        330719,
+        330765,
+        330776,
+        330867,
+        330869,
+        330879,
+        330880,
+        330922,
+        330924,
+        330934,
+        330935,
+        330580,
+        330592,
+        330637,
+        330648
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on shaft_left.png + shaft_top.png: 16 tiny 1.3pt vertical hatch ticks inside circular mechanical riser symbols in P.KI THUAT shafts, not branch pipes."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        330300
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on corr_top.png + q1_TL.png: missed corridor sprinkler head T-stub off Top Wing FSP DN100 main (x=1091..1099, lay=CPG-FF-FSP)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        330065
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on corr_top.png + q2_TR.png: missed corridor sprinkler head T-stub off Top Wing FSP DN100 main (x=1409..1418, lay=CPG-FF-FSP)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        330305
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on corr_top.png + q2_TR.png: missed corridor sprinkler head T-stub off Top Wing FSP DN100 main (x=1596..1605, lay=CPG-FF-FSP)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        330306
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on corr_top.png + q2_TR.png: missed corridor sprinkler head T-stub off Top Wing FSP DN100 main (x=1643..1652, lay=CPG-FF-FSP)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        330980
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=4 (n=1, len=20.1pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        329786
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=4 (n=1, len=18.8pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        330302
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=18 (n=1, len=105.4pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        330328,
+        330329,
+        330330,
+        330331,
+        330332,
+        330333,
+        330334,
+        330335,
+        330336,
+        330681,
+        330682
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=28 (n=11, len=677.1pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        331073,
+        331074,
+        331075,
+        331076,
+        331077,
+        331078,
+        331079,
+        331080,
+        331081,
+        331082,
+        331083,
+        331084,
+        331085,
+        331099,
+        331100
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=39 (n=15, len=874.6pt)"
+    }
+  ],
+  "notes": "Promoted both P.KI THUAT twin FSP DN100 main riser headers (+ left end cap 331103) into their respective 2 main groups (g0 Left Wing, g13 Top Wing); removed 16 tiny 1.3pt riser-circle hatch ticks (to=0); recovered 4 missed Top Wing corridor sprinkler head stubs (330300, 330065, 330305, 330306). | [Pass2 oinst] main_grp 2->2, br_grp 50->55 (5 explicit set_group edits)"
+}

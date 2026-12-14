@@ -1,0 +1,13 @@
+{
+  "stem": "doc000154_p0001_gt104",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "merge_groups",
+      "groups": [88, 93, 94, 171],
+      "reason": "Unify all 5 physically connected Block A DN100 main ring/header shapes meeting at P. KY THUAT NUOC (216676 & 222823 in g88, 217000 in g93, 217001 in g94, 222814 in g171) into 1 unified main group for Block A (matching Block B's single unified main group g98). Reduces main groups 5 -> 2 (1 per separate building Block B and Block A)."
+    }
+  ],
+  "notes": "Visually verified on tight_class + tight_group + 4 quadrants + 4 zoomed crops (Block A main, Block B east/midbot/riser). Two separate buildings on one sheet (Block B north, Block A south). All DN100 mains are cleanly red (tc=2 wide polylines), all DN50/40/32/25 branches and wall-cabinet feeds are cleanly blue, 0 leaders/dims/outdoor hydrants/FM200 labeled. Merged Block A's 4 fragmented main groups (88, 93, 94, 171) -> 1 unified main group (total main groups 5 -> 2, one per building)."
+}

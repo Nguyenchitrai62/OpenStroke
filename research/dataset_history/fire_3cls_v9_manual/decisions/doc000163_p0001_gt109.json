@@ -1,0 +1,54 @@
+{
+  "stem": "doc000163_p0001_gt109",
+  "split": "val",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_group",
+      "shapes": [
+        51584
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=17 (n=1, len=25.4pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        51589,
+        51594,
+        52860
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=22 (n=3, len=133.8pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        51654,
+        51659,
+        51664,
+        51669,
+        52028,
+        52033
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=26 (n=6, len=246.4pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        51770,
+        51775,
+        51783,
+        51788
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=31 (n=4, len=160.0pt)"
+    }
+  ],
+  "notes": "Visually verified on tight_class + tight_group (TOWER Z35.1 [39]): 1 unified main group covering left DN80 + center DN100 + right DN80 corridor loop, 38 clean branch trees, 0 callout leaders (leader 28589 already y=0). | [Pass2 oinst] main_grp 1->1, br_grp 38->42 (4 explicit set_group edits)"
+}

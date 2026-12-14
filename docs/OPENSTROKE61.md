@@ -160,14 +160,41 @@ Cần thấy trong log:
      - **Nút thắt 2 (`NOXH1` `hop ≥ 2..60` chưa vào `in_cand`):** probe nội bộ `UnifiedObjectRefinerV61` trên `NOXH1 [9]` cho thấy **`0 / 64.122` nét nền bị kéo nhầm**, còn **`288 / 1.369` vi-nét đứt gần Elbow vào được `in_cand` đã nhận `delta_obj` tới `+3,841` (`p90 = +1,815`)**; toàn bộ `1.081` vi-nét đứt còn lại ở `hop = 2..60` có `delta = 0,000` chỉ vì `pull-in` dừng ở `1-hop`!
      - **Nút thắt 3 (`trig_obj` làm bẩn `z_final` & `shared_strokes` quá rộng):** đã tách sạch `z_final` + khóa `same_l1` ở `v0.61.5` và nâng cấp trọn bộ (trunk context + leave-edge-out incident-edge + multi-hop `same_l1` CC pull-in + whole-system micro-dash augmentation) sang **`OpenStroke62` (`docs/OPENSTROKE62.md`, `H200` / `F321`)**.
 
-### 6.2. Tinh chỉnh `v0.61.5` (giữ tương thích trọng số `v61`) & chuyển tiếp `OpenStroke62` (`v0.62.0`)
+### 6.2. `E180-poly` (`e180_os61_poly_obj_hvac_v10`, `v0.61.5` trên `e13_v10_verified` + `dashize_window v0.61.4`, RTX PRO 6000 `1,70 h`, `best.pt = ep 15`, **0 loss `6cls`**)
 
-1. **`v0.61.5` (`openstroke61_obj.py`):** tách sạch `z_final` khỏi nhiễu `trig_obj` (chuyển sang auxiliary `0,25 × l_den`), khóa `same_l1` cho 1-hop `pull-in`, tăng trọng số `diff_obj_fg` lên `0,65`, và lọc `shared_strokes` trong `decode_objects_v61` bằng ngưỡng chiều dài `≤ 0,65 × max_len` + chạm `≥ 2` nét của object kề.
-2. **Nâng cấp kiến trúc `OpenStroke62` (`docs/OPENSTROKE62.md`, `H200` / `F321`):** giải quyết dứt điểm cả 3 nút thắt trên (`vw_f4af p4` + `NOXH1 hop=1..60` + `0875 EAG 0% bleed`) cho đợt train HVAC trên dataset mới **`e13_v10_verified`** (`E180-poly`).
+Đã chấm đủ **toàn bộ 4 nhóm** (`Train-188 + Val-13 = ALL-201` LIVE trên cả `e13_v9` & `e13_v10`, `Val-13 TTA ×8`, giải mã thuần model `decode_objects_v61`, đủ `7/7` trang OOD mù, và `NOXH1 [9]` — sổ cái `F323`):
 
-### 6.3. `E179-line` (`e179_os61_line_obj_fire3_v72`, `openstroke61-line` trên `fire_3cls_v7` + `v0.61.4`)
+| Thước đo (`0` PDF layer, `v0.61.2` hậu kỳ) | `E178` (`v60-poly`, có `6cls`) | `E179` (`v61.0`, `0` `6cls`) | **`E180` (`v61.5 + e13_v10`, `0` `6cls`)** |
+|---|---:|---:|---:|
+| `lovasz_loss` hội tụ / `fitness` Val-13 | `0,089` / `0,9287` | `0,165` / `0,9297` | **`0,0808–0,0849` / `0,9400` (kỷ lục mới!)** |
+| Raw `StrF2` `Val-13 @0,50` (`TTA ×8`) / `ALL-201` (`TTA ×1`) | `0,959` (`P 0,916`) / `0,9725` *(Train)* | `0,957` (`P 0,911`) / `0,9717` | **`0,958` (`P 0,922`, `@0,65 P 0,934`) / `0,9732` (`Train 0,9740`, cao nhất!)** |
+| **Thuần model `decode_objects_v61` Val-13 `IoU50` / `IoU75` / `FULL95`** | `0,9197` (`P 0,816`) / `0,7602` / `0,6950` | `0,9055` (`P 0,879`) / `0,7656` / `0,7095` | **`0,9242 @0,65` (`P 0,872, R 0,938`) / `0,7756 @0,70` (+1,54 pp!) / `0,7039`** |
+| **Thuần model `vw_f4afa52daee9_p0004` `OBJECTS mx`** (cụm gộp nhầm) | `0,856` (`11` cụm / `23` GT) | `0,753` (`31` cụm / `106` GT) | **`0,881` (`P 0,842, R 0,892`, `13` cụm / `30` GT — giảm `-72 %` gộp nhầm!)** |
+| **Hậu kỳ `Val-13 TTA ×8 @0,25`** (`e13_v9` / `e13_v10`) | `93,49 %` (`FULL 0,688`) / — | `92,85 %` (`FULL 0,691`) / — | **`93,44 %` / `93,49 %` (`GT-Val 95,92 %` kỷ lục!, `FULL 0,702`, `FP 29,8`)** |
+| **Hậu kỳ `ALL-201` LIVE `@0,50`** (`Train / Val / ALL`, `e13_v10`) | `93,20 / 93,37 / 93,21 %` *(có `group_objs`)* | `92,16 / 92,90 / 92,19 %` (`FP 52,7`) | **`92,28 / 92,91 / 92,31 %`** (`P 0,883`, **`FP/pg 49,6`**, `Val FP 25,8`, **`0/201` sập**, `worst 0,718`) |
+| **OOD `0875` (`EAG`, `@0,35 / @0,50 / @0,65`)** | `3 fp / 0 pt EAG` cả 3 ngưỡng | `19/4/3 fp` (`696/95/0 pt`) | **`3 fp (chỉ SMOKE) / 0 pt EAG` ở `@0,50 & @0,65`** (`@0,35: 27 pt`, giảm `-96 %`) |
+| **OOD `6` trang còn lại (`PDF da ghep`, `VME`, `MB TH4`, `M-MH`, `9062`)** | `1 fp PDF_da_ghep`, `VME 54/53`, `MB 142` | `0/0/0/0 fp`, `VME 60/54`, `MB 162` | **`0/0/0/0 fp` cả 3 ngưỡng (`PDF da ghep 0 fp`!), `VME 56/52`, `MB 162 / 0 fp`, `9062 dR 0,201`** |
+| **OOD `NOXH1 [9]`** (`Duct` / `micro_R @0,35` / `FP @0,50`) | `4/10` / `8,4 %` / `0 pt` | `4/10` / `13,1 %` / `0 pt` | `4/10` / **`14,2 %`** (`10,4 % @0,50`, `bg_FP 9 pt`, `0 pt @0,80`) *(chờ `v62` kéo đa bước)* |
 
-Đang chạy trên Colab A100-40GB.
+- **Kết luận `v0.61.5` (`E180-poly`):** xác nhận 100 % cả 3 cải tiến sạch (`z_final` sạch giảm đôi `lovasz`, khóa `same_l1` quét sạch `0875 EAG` xuống `0 pt @0,50/@0,65`, tăng `diff_obj_fg 0,65` + `e13_v10` cứu `vw_f4af p4` từ `0,753 → 0,881`). Đạt kỷ lục mới về thuần model `decode_objects_v61` & bộ `7/7` OOD mù; còn duy nhất `NOXH1 hop ≥ 2..60` (chờ **`OpenStroke62` `v0.62.0`** kéo cụm đa bước `same_l1` + bung `80–100 %` toàn hệ `Duct`) và `Concentric Reducer` hậu kỳ cũ (`0,807` do `faces_first_hybrid` bỏ fallback mở khi `group_objs=None`).
+
+### 6.3. `E179-line` (`e179_os61_line_obj_fire3_v75` `v0.61.0` & `e179_os61_line_obj_fire3_v7` `v0.61.4` trên `fire_3cls_v7`)
+
+Đã chấm đầy đủ **Raw Val-13**, **Hậu kỳ trọn bộ `ALL-165` (`Train-121 + Val-13 + Neg-31`)** từ `all_scores.npz.parts` của `e179_os61_line_obj_fire3_v7` (`v0.61.4`, có `dash_aug=0,35`), và **OOD mù `GRP-B7-FIRE [12]` & `[13]`** từ `v75` (sổ cái `F322` / `F323`):
+
+| Thước đo (`0` PDF layer, `fire_3cls_v7`) | `E176 last` (`v60-line`, `v6`) | **`E179_v7`** (`v0.61.4`, `dash_aug=0,35`, `all_scores 165p`) | `E179_v75 best` (`v0.61.0`, `dash_aug=null`, ep 5) |
+|---|---:|---:|---:|
+| **Raw Val-13 `Pipe F2` / `main` / `branch`** | `0,9576 / 0,914 / 0,935` (`TTA ×8`) | **`0,9647 / 0,917 / 0,941`** *(mới `TTA ×1 @0,50`!)* | `0,9642 / 0,926 / 0,937` (`TTA ×8 @0,10`; `last` sập `main 0,819`) |
+| **Hậu kỳ Val-13 `@0,50`: `Line F2` / `main` / `macro`** | `0,9529 / 0,9232 / 0,9287` | **`0,9601 (+0,72 pp) / 0,9476 (+2,44 pp) / 0,9409 (+1,22 pp)`** | `0,9518 / 0,9204 / 0,9287` |
+| **Hậu kỳ Val-13 Phụ kiện `Fit pos` / `Fit typed` (`@0,50`)** | `0,8702 / 0,8596` | **`0,9118 (+4,16 pp) / 0,8929 (+3,33 pp)`** | `0,8804 / 0,8673` |
+| **Hậu kỳ Val-13 `worst page` (`@0,50`)** | `0,7915` | **`0,8498 (+5,83 pp!)`** | `0,8115` |
+| **Hậu kỳ `Train` / `ALL` (`@0,50`)** | `Train-109 0,9812` / `ALL-122 0,9791` | **`Train-121 0,9798` / `ALL-134 0,9786`** (`worst 0,8211`) | Chưa xuất `all_scores` |
+| **Tập âm `Neg-31` (`@0,50`, hậu kỳ / raw)** | **`30/31` sạch (`13 pt` tổng)** | **Rò `28/31` sạch (`7.897 pt` hậu kỳ; `neg_jrp_0845 = 6.463 pt` raw)** | Chưa xuất `all_scores` |
+| **OOD mù `GRP-B7-FIRE [12]` / `[13]` (`main @0,50`)** | `0,0 %` / `1,8 %` (`Pipe 0,885 / 0,881`) | *(chưa tải `.pt` để chạy riêng)* | **`92,5 %` / `99,3 %` (`Pipe 0,996 / 0,999`)** |
+
+- **Kết luận & chẩn đoán gốc (F322 / F323):**
+  1. `E179_v7` (có `dash_aug=0,35`) tạo bước nhảy rất lớn trên các trang có FIRE (`Val Line F2 0,9601`, `main 0,9476`, `Fit typed 0,8929 +3,33 pp`, `worst 0,8498 +5,83 pp`) và `v75` chứng minh `fire_3cls_v7` giải quyết triệt để OOD `GRP-B7-FIRE [12]/[13]` (`0–1,8 % → 92,5–99,3 %`).
+  2. **2 lỗ hổng của `v0.61.0–0.61.4` (đều đã sửa dứt điểm ở `v0.62.0`):** (a) `trig_obj` cũ làm bẩn `z_final` khiến `E179_v7` rò `neg_jrp_0845` (`6.463 pt`) trên `Neg-31` (bị chạm tiêu chí bác bỏ `Neg-31 > 50 pt`), và (b) khiến `v75 last.pt` ở epoch 10–15 đẩy dải tô đặc cô lập (`doc000162`, `uoa_q7_p018`) xuống `-4,00 < 0,08` rơi khỏi `in_cand`. Đợt train FIRE tiếp theo nên chạy **`openstroke62-line` (`v0.62.0`)** trên `fire_3cls_v7` để giữ trọn bước nhảy `Val 0,960 + GRP-B7 99 %` đồng thời đưa `Neg-31` về sạch `≤ 20 pt` như `E176`.
 
 ## 7. Phụ lục: kiến trúc theo lớp
 

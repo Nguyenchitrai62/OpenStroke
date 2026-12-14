@@ -1,0 +1,221 @@
+{
+  "stem": "lan_y45_b40901eb_p031",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        102868,
+        102998,
+        102991
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on raw_sub_a1_L_top and raw_sub_a1_R_left: drencher deluge-valve (DV) tap 102868 (left tower) and drencher water-curtain loop 102998+102991 after DV valve (right tower, g68), not sprinkler piping."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        102815,
+        102821,
+        102799
+      ],
+      "to": 1,
+      "group_id": 46,
+      "reason": "Visually confirmed on raw_sub_a1_L_van: parallel D125 main header pipe to right gate valves (102815, g62) and parallel main header linking P. VAN PCCC to lower main loop (102821+102799, g60)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        46,
+        61,
+        63
+      ],
+      "reason": "Unified Left Tower Y4 D125/D100 main ring + P. VAN PCCC headers + right gate-valve feed (g46+g61+g63) into 1 main group."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        102955,
+        103009,
+        102934,
+        102990,
+        102935,
+        102938
+      ],
+      "to": 1,
+      "group_id": 57,
+      "reason": "Visually confirmed on raw_sub_a1_R_left and raw_sub_a1_R_van: parallel left main pipe to twin gate valves (102955+103009, g67/g69) and one of the 4 parallel main header pipes in P. VAN PCCC bundle (102934/102990/102935/102938, g65/g66), unified into Right Tower Y5 main g57."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        95627,
+        95628,
+        95629
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on raw_sub_a1_L_van: dead-end D40->D32 under-duct sprinkler branch with 3 heads crossing bottom of left P. VAN PCCC (was inside main g46)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        95630
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on raw_sub_a1_L_van: dead-end D32 sprinkler branch stub with head inside left P. VAN PCCC (was inside main g46)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        103321
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on raw_sub_a1_L_van: dead-end D32 sprinkler branch stub with head at upper left P. VAN PCCC (was inside main g46)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        102736,
+        102737
+      ],
+      "to": 2,
+      "group_id": 59,
+      "reason": "Visually confirmed on raw_sub_a1_R_left: D50 tail of under-duct sprinkler branch g59 (was inside main g57)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        102530
+      ],
+      "to": 2,
+      "group_id": 56,
+      "reason": "Visually confirmed on raw_sub_a1_R_van: tiny D32 sprinkler drop at end of branch 102529 (g56, was inside main g57)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        95587,
+        95588
+      ],
+      "to": 2,
+      "group_id": 4,
+      "reason": "Visually confirmed on sub_a1_L_top: D32 sprinkler head drops on branch g4 (were single-shape main g30/g31)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        95593
+      ],
+      "to": 2,
+      "group_id": 33,
+      "reason": "Visually confirmed on sub_a1_L_top: short D32 tap connecting vertical D32 branch g33 (95592) to main (was main g34)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        102379,
+        102382
+      ],
+      "to": 2,
+      "group_id": 2,
+      "reason": "Visually confirmed on sub_a1_L: D32 sprinkler head drops on branch g2 (were single-shape main g49/g50)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        94722
+      ],
+      "to": 2,
+      "group_id": 10,
+      "reason": "Visually confirmed on sub_a1_R: D32 sprinkler head drop on top branch g10 (was main g11)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        95579
+      ],
+      "to": 2,
+      "group_id": 12,
+      "reason": "Visually confirmed on sub_a1_R: D32 sprinkler head drop on top branch g12 (was main g27)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        95575
+      ],
+      "to": 2,
+      "group_id": 13,
+      "reason": "Visually confirmed on sub_a1_R: D32 sprinkler head drop on top branch g13 (was main g26)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        95582
+      ],
+      "to": 2,
+      "group_id": 9,
+      "reason": "Visually confirmed on sub_a1_R_left: D32 sprinkler head drop on branch g9 (was main g28)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        95567
+      ],
+      "to": 2,
+      "group_id": 23,
+      "reason": "Visually confirmed on sub_a1_R_van: D32 sprinkler head drop on branch g23 (was main g24)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        102526
+      ],
+      "to": 2,
+      "group_id": 54,
+      "reason": "Visually confirmed on sub_a1_R_van: D32 sprinkler head drop on branch g54 (was main g55)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        95459,
+        95461,
+        95552,
+        95553,
+        95554,
+        95555
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=19 (n=6, len=187.7pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        95467,
+        95469,
+        102738,
+        103206
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=20 (n=4, len=235.2pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        102734,
+        102735,
+        102736,
+        102737
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=48 (n=4, len=214.7pt)"
+    }
+  ],
+  "notes": "Cleaned Y45 B1 under-duct sprinkler plan: removed drencher DV lines (102868/102998/102991), promoted missing parallel main headers on both towers (102815/102821/102799 on Y4, 102955/103009/102934/102990/102935/102938 on Y5), demoted 19 mislabeled D32/D40/D50 branch drops/stems to branch, and unified 15 fragmented main groups into 2 clean tower main groups (Y4 + Y5). | [Pass2 oinst] main_grp 2->2, br_grp 52->55 (3 explicit set_group edits)"
+}

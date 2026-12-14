@@ -1,0 +1,117 @@
+{
+  "stem": "lan_celadon_0804_f77cbb93_p018",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "merge_groups",
+      "groups": [
+        0,
+        45
+      ],
+      "reason": "Visually confirmed on crop_corridor_bl.png: unified DN80 corridor main (g0: 33650) with connected DN100 high-level transfer main header (g45: 35075)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        34075,
+        34097,
+        34059,
+        34057
+      ],
+      "to": 1,
+      "group_id": 0,
+      "reason": "Visually confirmed on crop_left_top.png & crop_corridor_bl.png: main riser feeder connections entering PS/SER riser shaft (34075, 34097) and Lift Lobby F riser shaft (34059, 34057)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        33652
+      ],
+      "to": 2,
+      "group_id": 19,
+      "reason": "Visually confirmed on crop_left_top.png: vertical DN25 4-head corridor sprinkler branch wrongly labeled main (g2); unified with T-tap g19 (33813)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        33653
+      ],
+      "to": 2,
+      "group_id": 18,
+      "reason": "Visually confirmed on crop_left_top.png: vertical DN25 3-head corridor sprinkler branch wrongly labeled main (g3); unified with T-tap g18 (33800)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        33654
+      ],
+      "to": 2,
+      "group_id": 17,
+      "reason": "Visually confirmed on crop_left_top.png: vertical DN25 3-head corridor sprinkler branch wrongly labeled main (g4); unified with T-tap g17 (33795)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        33655
+      ],
+      "to": 2,
+      "group_id": 16,
+      "reason": "Visually confirmed on crop_corridor_bl.png: vertical DN25 4-head corridor sprinkler branch wrongly labeled main (g5); unified with T-tap g16 (33778)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        33692
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_corridor_bl.png: horizontal DN25 3-head corridor sprinkler branch wrongly labeled main (g12)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        33691
+      ],
+      "to": 2,
+      "group_id": 15,
+      "reason": "Visually confirmed on crop_corridor_bl.png: horizontal DN25 3-head corridor sprinkler branch wrongly labeled main (g11); unified with T-tap g15 (33765)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        33689
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_corridor_bl.png: horizontal DN25 4-head corridor sprinkler branch wrongly labeled main (g9)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        33688
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_bot_right.png: horizontal DN25 3-head corridor sprinkler branch wrongly labeled main (g8)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        33687
+      ],
+      "to": 2,
+      "group_id": 14,
+      "reason": "Visually confirmed on crop_bot_right.png: horizontal DN25 3-head corridor sprinkler branch wrongly labeled main (g7); unified with T-tap g14 (33728) and right end stub g6 (33686)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        14,
+        6
+      ],
+      "reason": "Unified corridor sprinkler branch 33687 (g14) with its right end tail g6 (33686) across crossing pipe 34130."
+    }
+  ],
+  "notes": "MAJOR Train fix on Celadon Block F Level 15: reclassified all 9 DN25 dead-end corridor sprinkler branches (33652..33655, 33687..33689, 33691, 33692) from main -> branch, added PS/SER and Lift Lobby F riser connections (34075, 34097, 34059, 34057) -> main, and collapsed main from 11 fragmented groups into 1 clean unified DN100/DN80 main object."
+}

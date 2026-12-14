@@ -1,0 +1,103 @@
+{
+  "stem": "lan_celadon_0804_f77cbb93_p008",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "merge_groups",
+      "groups": [
+        0,
+        2
+      ],
+      "reason": "Visually confirmed on crop_corridor_tl.png & crop_mid_top.png: unified DN80 corridor main (g0: 24460, 24916) with connected w=1.44 DN100 high-level main header (g2: 24573, 24533, 24548)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        24524,
+        24575,
+        24550,
+        24571,
+        24572,
+        26640
+      ],
+      "to": 1,
+      "group_id": 0,
+      "reason": "Visually confirmed on crop_corridor_tl.png & crop_mid_top.png: main riser header drop stubs entering B2 and B1 TCC sprinkler risers (w=1.44 stubs 24524/24575 + DN80 riser drops 24550/24571/24572 + missed 16.4pt riser drop 26640)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        24851
+      ],
+      "to": 2,
+      "group_id": 22,
+      "reason": "Visually confirmed on crop_corridor_tl.png: DN25 3-head corridor sprinkler branch wrongly labeled main (g10); connects to branch g22 (25615)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        24852
+      ],
+      "to": 2,
+      "group_id": 23,
+      "reason": "Visually confirmed on crop_corridor_tl.png: DN25 3-head corridor sprinkler branch wrongly labeled main (g11); connects to branch g23 (25684)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        24853
+      ],
+      "to": 2,
+      "group_id": 24,
+      "reason": "Visually confirmed on crop_corridor_tl.png: DN25 3-head corridor sprinkler branch wrongly labeled main (g11); connects to branch g24 (25725)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        24854
+      ],
+      "to": 2,
+      "group_id": 25,
+      "reason": "Visually confirmed on crop_mid_top.png: DN25 3-head corridor sprinkler branch wrongly labeled main (g12); connects to branch g25 (25979)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        24855
+      ],
+      "to": 2,
+      "group_id": 27,
+      "reason": "Visually confirmed on crop_mid_top.png: DN25 3-head corridor sprinkler branch wrongly labeled main (g12); connects to branch g27 (26069)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        24857
+      ],
+      "to": 2,
+      "group_id": 6,
+      "reason": "Visually confirmed on crop_mid_top.png: DN25 4-head corridor sprinkler branch in Sanh Thang May B1 wrongly labeled main (g14); connects to branch g6 (24808)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        24919
+      ],
+      "to": 2,
+      "group_id": 21,
+      "reason": "Visually confirmed on crop_left_wing.png: DN25 4-head left-corridor sprinkler branch wrongly labeled main (g16), identical to adjacent blue DN25 branches 24917/24920/24921/24922; connects to branch g21 (25592)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        24917,
+        24955
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=6 (n=2, len=216.7pt)"
+    }
+  ],
+  "notes": "MAJOR Train fix on Celadon Block B Level 16: reclassified 7 DN25 dead-end corridor sprinkler branches (24851..24855, 24857, 24919) from main -> branch, recovered missed 16.4pt B1 riser drop 26640 + riser stubs (24524/24575/24550/24571/24572) -> main, and unified main from 7 fragmented groups into 1 clean DN100/DN80 main object. | [Pass2 oinst] main_grp 1->1, br_grp 19->20 (1 explicit set_group edits)"
+}

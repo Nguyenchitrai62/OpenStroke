@@ -1,0 +1,35 @@
+{
+  "stem": "lan_hh12_0884_550e741c_p038",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        26657
+      ],
+      "to": 2,
+      "group_id": 43,
+      "reason": "Visually confirmed on zoom_riser.png: 6.6pt w=0.72 vertical 0-JRP-SPK PIPE leg (1020.2, 835.8..842.4) of DN25 riser-shaft sprinkler branch 23938 (g43), wrongly labeled main as g47 (mirrors p035 28033:g34 and p041 19457:g41)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        23899
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_fh_left.png: 3.1pt dead-end FH wall-cabinet tap at x=771.9 off combined DN100 main 23462, wrongly labeled main as g41 (mirrors p041 16516:g39)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        23900
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_fh_left.png: 3.1pt dead-end FH wall-cabinet tap at x=757.1 off combined DN100 main 23462, wrongly labeled main as g42 (mirrors p041 16515:g40)."
+    }
+  ],
+  "notes": "Reclassed 3 mislabeled 0-JRP-SPK PIPE stubs from main -> branch (riser-shaft DN25 leg 26657 merged into g43, plus 2 dead-end FH cabinet taps 23899/23900), unifying main cleanly from 4 grp -> 1 unified DN100 ring (g0)."
+}

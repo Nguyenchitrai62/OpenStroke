@@ -1,0 +1,117 @@
+{
+  "stem": "doc000149_p0001_gt100",
+  "split": "val",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_group",
+      "shapes": [
+        237251,
+        237335,
+        237981,
+        241332,
+        241333,
+        245314
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=0 (n=6, len=409.3pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        237323
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=6 (n=1, len=88.2pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        241186,
+        241188,
+        241189,
+        241190,
+        245339
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=10 (n=5, len=228.7pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        238023,
+        238027,
+        238028,
+        238029,
+        241312,
+        244493
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=12 (n=6, len=455.2pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        238004,
+        238005,
+        238011,
+        238016,
+        238017,
+        238018,
+        238747
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=12 (n=7, len=423.6pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        238748,
+        238756,
+        238765,
+        241289,
+        241291,
+        241292,
+        241294,
+        245978
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=19 (n=8, len=566.3pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        238783,
+        238784,
+        238788,
+        238789,
+        241230
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=21 (n=5, len=327.9pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        238785,
+        238786,
+        238787,
+        241204,
+        241205,
+        241207,
+        245332
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=22 (n=7, len=393.2pt)"
+    }
+  ],
+  "notes": "Visually verified on tight_class + tight_group + crop_st02: 1 unified DN100 corridor ring (+ ST-02 riser), 26 clean shop branch trees, 0 leaders/symbols. | [Pass2 oinst] main_grp 1->1, br_grp 26->34 (8 explicit set_group edits)"
+}

@@ -1,0 +1,43 @@
+{
+  "stem": "lan_sheraton_dn_543a22fb_p027",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        29879,
+        29880,
+        29881,
+        29882,
+        29883
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on crop_top_fcv_h1: 5 tiny dashed test-drain segments (2.6-5.7pt, g24) running out of the FCV box up to the drain riser, not a sprinkler pipe (policy A_strict_v3 -> other)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        28803
+      ],
+      "to": 2,
+      "group_id": 11,
+      "reason": "Visually confirmed on crop_bot_main + list-box: 68.4pt vertical D50 sprinkler branch feeder (x=1414.3, y=954.2..1022.6) feeding the D32/D25 PRE-FUNCTION sprinkler branch (g11), exact mirror of left-side D50 branch 28802."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        2,
+        0,
+        1,
+        3,
+        4,
+        5,
+        7,
+        30
+      ],
+      "reason": "Visually confirmed on tight_group_ids, crop_top_fcv_h1, crop_bot_main, crop_bl_corner, crop_br_corner: unified all 8 fragmented segments of the single combined D100/D80 Ballroom fire-fighting main ring into 1 unified main group."
+    }
+  ],
+  "notes": "Removed 5 dashed FCV test-drain segments (29879..29883); demoted D50 PRE-FUNCTION branch feeder 28803 from main to branch (merged into connected branch g11); unified all 8 fragmented Ballroom main ring groups into 1 unified main group (8 grp -> 1 grp)."
+}

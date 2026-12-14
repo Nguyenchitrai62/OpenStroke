@@ -1,0 +1,346 @@
+{
+  "stem": "lan_ht3_hbl_c4d014ca_p047",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        176085,
+        176084,
+        175823,
+        176091
+      ],
+      "to": 1,
+      "group_id": 68,
+      "reason": "Visually verified on z_A_riser.png: 176085 closes the 75.9pt gap on Tower A DN100 main ring (176090, g68; mirror of Tower B 175251); 176084 and 175823 are the two DN100 main riser headers feeding the ring; 176091 is the DN100 ZCV sprinkler riser stem connecting shaft to 175823."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        175352,
+        177989,
+        175351,
+        175353
+      ],
+      "to": 1,
+      "group_id": 42,
+      "reason": "Visually verified on z_B_riser.png + raw_B_177989.png + raw_B_ff_callout.png: 175352 and 175351 are the two DN100 main riser headers feeding Tower B DN100 main ring (175251, g42); 175353 is the DN100 ZCV sprinkler riser stem; 177989 (100.1pt, lay=FP-PIPE) is the Level 27 LP-DN100 riser transfer header from FF.B connecting directly into 175352."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        175272
+      ],
+      "group_id": "new",
+      "reason": "Separate disconnected 3.1pt DN25 sprinkler stub 175272 from garbage-room branch 175273 (formerly joined via 175351 in g43)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        175825
+      ],
+      "group_id": "new",
+      "reason": "Separate garbage-room DN25 branch 175825 from disconnected branches formerly joined via 176085/175823 in g58."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        175824
+      ],
+      "group_id": "new",
+      "reason": "Separate 3.0pt DN25 sprinkler stub 175824 from disconnected branches formerly in g58."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        175926
+      ],
+      "group_id": "new",
+      "reason": "Separate corridor sprinkler L-drop 175926 from disconnected branches formerly in g58."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        175925
+      ],
+      "group_id": "new",
+      "reason": "Separate corridor sprinkler L-drop 175925 from disconnected branches formerly in g58."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        175697
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually verified on hl_B_missed.png: missed 11.9pt corridor sprinkler L-drop off Tower B DN100 ring (y=273..280)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        175657
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually verified on hl_B_missed.png: missed 12.0pt corridor sprinkler L-drop off Tower B DN100 ring (y=438..445)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        175554
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually verified on hl_B_missed.png + raw_B_177989.png: missed 12.0pt corridor sprinkler L-drop off Tower B DN100 ring (y=635..642)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        175462
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually verified on hl_B_missed.png: missed 11.8pt corridor sprinkler L-drop off Tower B DN100 ring (y=704..711)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        175452
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually verified on hl_B_missed.png: missed 11.9pt corridor sprinkler L-drop off Tower B DN100 ring (y=740..747)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        175442
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually verified on hl_B_missed.png: missed 11.9pt corridor sprinkler L-drop off Tower B DN100 ring (y=780..787)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        175422
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually verified on hl_B_missed.png: missed 11.9pt corridor sprinkler L-drop off Tower B DN100 ring (y=860..867)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        175402
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually verified on hl_B_missed.png: missed 11.9pt corridor sprinkler L-drop off Tower B DN100 ring (y=947..954)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        175279
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually verified on hl_B_missed.png: missed 11.9pt corridor sprinkler L-drop off Tower B DN100 ring (y=987..994)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        175929
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually verified on hl_A_missed.png: missed 12.0pt corridor sprinkler L-drop off Tower A DN100 ring (y=366..373)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        175924
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually verified on hl_A_missed.png: missed 11.9pt corridor sprinkler L-drop off Tower A DN100 ring (y=601..608)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        175923
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually verified on hl_A_missed.png: missed 11.9pt corridor sprinkler L-drop off Tower A DN100 ring (y=634..641)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        175920
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually verified on hl_A_missed.png: missed 11.9pt corridor sprinkler L-drop off Tower A DN100 ring (y=741..749)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        175917
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually verified on hl_A_missed.png: missed 11.9pt corridor sprinkler L-drop off Tower A DN100 ring (y=866..874)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        175916
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually verified on hl_A_missed.png: missed 12.0pt corridor sprinkler L-drop off Tower A DN100 ring (y=908..915)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        175349
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually verified on hl_B_missed.png: missed 4.6pt DN50 FHC-02 wall-cabinet tap off Tower B DN100 ring."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        175350
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually verified on hl_B_missed.png: missed 4.5pt DN50 FHC-02 wall-cabinet tap off Tower B DN100 ring."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        175374
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually verified on hl_B_missed.png: missed 4.5pt DN50 FHC-02 wall-cabinet tap off Tower B DN100 ring (mirrors 175373)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        176088
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually verified on hl_A_missed.png: missed 6.2pt DN50 FHC-02 wall-cabinet tap off Tower A DN100 ring."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        176089
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually verified on hl_A_missed.png: missed 4.5pt DN50 FHC-02 wall-cabinet tap off Tower A DN100 ring."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        176086
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually verified on hl_A_missed.png: missed 4.5pt DN50 FHC-02 wall-cabinet tap off Tower A DN100 ring."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        176087
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually verified on hl_A_missed.png: missed 4.6pt DN50 FHC-02 wall-cabinet tap off Tower A DN100 ring."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        171834
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=0 (n=1, len=147.9pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        171855
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=0 (n=1, len=147.9pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        171813
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=0 (n=1, len=147.8pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        173571
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=14 (n=1, len=147.9pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        173592
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=14 (n=1, len=147.8pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        173550
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=14 (n=1, len=147.8pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        174327,
+        174328,
+        174329
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=34 (n=3, len=216.7pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        175170,
+        175171,
+        175172
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=39 (n=3, len=216.7pt)"
+    }
+  ],
+  "notes": "Closed Tower A split DN100 main ring (176085 -> main g68), promoted all DN100 main riser headers + ZCV stems + Level 27 LP-DN100 FF.B transfer header 177989 across both towers to main (Tower B: 175352/177989/175351/175353 -> g42; Tower A: 176084/175823/176091 -> g68; 2 unified tower main groups), separated unlinked riser/corridor branches formerly merged into g43/g58, and recovered 15 missed corridor sprinkler L-drops + 7 missed DN50 FHC-02 cabinet taps as branch. | [Pass2 oinst] main_grp 2->2, br_grp 98->106 (8 explicit set_group edits)"
+}

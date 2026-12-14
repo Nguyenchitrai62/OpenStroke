@@ -1,0 +1,308 @@
+{
+  "stem": "lan_v11_12_14_2a34c696_p033",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "merge_groups",
+      "groups": [
+        0,
+        1,
+        2
+      ],
+      "reason": "Unified physically connected basement D200/D150/D100 main ring (23398, 23399, 23400) into 1 single main object."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        24177
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on q1_TL.png: dead-end D65 horizontal tap left into wall fire-hose cabinet at (990, 96)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        24175
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on q1_TL.png: short 5.5pt dead-end D65 tap down into wall fire-hose cabinet at (1217, 313)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        24176
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on q1_TL.png + q2_TR.png: dead-end D65 vertical tap up into wall fire-hose cabinet at (1542, 154)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        24174
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on q2_TR.png: short 4.4pt dead-end D65 tap down into wall fire-hose cabinet at (1860, 312)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        24170
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on q2_TR.png: dead-end D65 vertical tap up into wall fire-hose cabinet at (1860, 324)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        24169
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on q2_TR.png + edge_right.png: dead-end D65 tap up into wall fire-hose cabinet at (2047, 481)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        30487
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on q1_TL.png + q3_BL.png: dead-end D65 tap left-and-up into wall fire-hose cabinet at (1387, 488)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        24173
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on q3_BL.png + q4_BR.png: dead-end D65 horizontal tap right into wall fire-hose cabinet at (1542, 820)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        24172,
+        30341
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on q4_BR.png: dead-end D65 vertical tap down into wall fire-hose cabinet at (1711, 1159)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        24171
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on q4_BR.png + edge_right.png: dead-end D65 vertical tap up into wall fire-hose cabinet at (2058, 1005)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        30646,
+        30647
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on edge_right.png: missed right-edge vertical D32 sprinkler branch + head stub (x=2077, y=40..308)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        30648,
+        30649,
+        30650,
+        30651
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on edge_right.png: missed right-edge vertical D50/D40/D32 sprinkler branch tree (x=2089..2100, y=40..308)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        30652
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on edge_right.png: missed right-edge vertical D32 sprinkler branch (x=2100, y=196..308)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        30625
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on edge_right.png: missed right-edge vertical D32 sprinkler branch (x=2100, y=366..523)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        30626
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on edge_right.png: missed right-edge vertical D32 sprinkler stub (x=2121, y=488..523)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        30518
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on edge_right.png: missed right-edge vertical D32 sprinkler branch (x=2100, y=523..611)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        30506,
+        30507
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on edge_right.png: missed right-edge vertical D40/D32 sprinkler branch (x=2103, y=660..809)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        30397,
+        30398,
+        30399
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on edge_right.png: missed right-edge vertical D50/D40/D32 sprinkler branch (x=2103, y=827..1024)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        30357,
+        30356,
+        30358
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on edge_right.png: missed right-edge vertical D50/D40/D32 sprinkler branch (x=2100, y=1024..1282)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        30337
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=4 (n=1, len=95.5pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        30498,
+        30499
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=5 (n=2, len=148.9pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        30500,
+        30501
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=6 (n=2, len=148.9pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        30362
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=14 (n=1, len=79.7pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        30361
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=14 (n=1, len=55.0pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        30502,
+        30503
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=23 (n=2, len=148.9pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        30504,
+        30505
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=24 (n=2, len=148.9pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        30594,
+        30595,
+        30596
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=84 (n=3, len=184.0pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        30611,
+        30612
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=92 (n=2, len=283.5pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        30627,
+        30628,
+        30629
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=92 (n=3, len=282.4pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        30613,
+        30614,
+        30615
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=92 (n=3, len=184.0pt)"
+    }
+  ],
+  "notes": "Unified 3 fragmented D200/D150/D100 main groups into 1 unified main ring; demoted all 10 dead-end D65 wall fire-hose cabinet taps (11 shapes) to branch; recovered 18 missed right-edge D50/D40/D32 sprinkler branch strokes along x=2077..2121. | [Pass2 oinst] main_grp 1->1, br_grp 119->130 (11 explicit set_group edits)"
+}

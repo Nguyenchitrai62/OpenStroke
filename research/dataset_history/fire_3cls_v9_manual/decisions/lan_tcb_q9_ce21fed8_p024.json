@@ -1,0 +1,97 @@
+{
+  "stem": "lan_tcb_q9_ce21fed8_p024",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        67332
+      ],
+      "to": 1,
+      "group_id": 77,
+      "reason": "Visually confirmed on zoom_right_top.png + list-box: missed thick black vertical main pipe (tc=2 filled 2.9pt path, bbox x=1731.0..1733.9, y=312.9..945.7) feeding all KHOANG 7 horizontal branches and connecting 67331 (g76) directly to 67333 (g77)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        77,
+        76
+      ],
+      "reason": "Unify physically connected KHOANG 7 main loop (67331 + 67332 + 67333..67339) into 1 main group."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        68499
+      ],
+      "to": 1,
+      "group_id": 81,
+      "reason": "Visually confirmed on zoom_right_bot.png + list-box: missed thick black horizontal main pipe (tc=2 filled 2.9pt path, bbox x=1609.7..1977.6, y=1401.8..1404.7) directly connecting KHOANG 6 main 68498 (g81) to 68500/68502 (g82)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        81,
+        82
+      ],
+      "reason": "Unify physically connected KHOANG 6 main (68496..68498 + 68499 + 68500/68502) into 1 main group."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        65001
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on zoom_right_top.png + list-box: callout leader line (bbox 1663.2,139.8-1827.5,536.6) underlining 'KHU VUC BO TRI CHUA CHAY KHI SACH' and pointing with arrowhead 65000 into P.MAY PHAT (clean-agent gas zone, no sprinklers)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        63504,
+        63505
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=10 (n=2, len=104.2pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        63508
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=12 (n=1, len=51.2pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        63534
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=25 (n=1, len=286.3pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        63565
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=50 (n=1, len=159.1pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        65203,
+        67996
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=54 (n=2, len=218.3pt)"
+    }
+  ],
+  "notes": "Basement 1 Sheet 5 (3 separate fire compartments: KHOANG 5, KHOANG 7, KHOANG 6). Recovered 2 missed tc=2 filled thick main segments (67332 connecting KHOANG 7 main g76+g77; 68499 connecting KHOANG 6 main g81+g82) reducing main groups 5->3; removed mislabeled clean-agent gas callout leader 65001 -> other. | [Pass2 oinst] main_grp 3->3, br_grp 77->82 (5 explicit set_group edits)"
+}

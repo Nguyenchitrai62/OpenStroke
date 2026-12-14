@@ -1,0 +1,7 @@
+{
+  "stem": "lan_tcb_hk_f352f7a7_p022",
+  "split": "val",
+  "status": "verified_clean",
+  "edits": [],
+  "notes": "Visually verified on tight_class + tight_group + crop_left/mid/right_rail + list-box: all 5 main shapes (1 grp) are the DN100 ring polylines (13208/11009/11010 are continuous CAD polylines spanning the DN100 sides + end tails); 41 clean branch trees, 0 leaders/symbols."
+}

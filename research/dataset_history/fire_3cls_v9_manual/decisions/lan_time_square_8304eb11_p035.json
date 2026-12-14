@@ -1,0 +1,64 @@
+{
+  "stem": "lan_time_square_8304eb11_p035",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        202270,
+        202271,
+        202272,
+        202273,
+        202274,
+        202275,
+        202276,
+        202277,
+        202278,
+        202279,
+        202280,
+        202281,
+        202282,
+        202283,
+        202284,
+        202285,
+        202286,
+        202287
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on crop_tl, crop_mid, crop_tr_sym + list-box: 18 triangle edges forming 3 double-triangle fire hose cabinet symbols (marked (6)) wrongly labeled branch."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        188011
+      ],
+      "to": 2,
+      "group_id": 3,
+      "reason": "Visually confirmed on crop_mid + list-box: sh=188011 (len=33.9pt) is a dead-end DN32 branch feeding DN25 elevator-lobby branch 188010 (g3), wrongly labeled main."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        188311
+      ],
+      "to": 2,
+      "group_id": 7,
+      "reason": "Visually confirmed on crop_mid + list-box: sh=188311 (len=21.8pt) is a dead-end DN32 branch feeding staff-room DN25 branch 188023 (g7), wrongly labeled main."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        0,
+        4,
+        32,
+        34,
+        36,
+        37,
+        41
+      ],
+      "reason": "Unified all 7 fragmented segments of the single continuous curved Level-11 DN65/DN100 corridor main and its DN80 central riser feeder (188900) into 1 main object."
+    }
+  ],
+  "notes": "Removed 3 double-triangle fire hose cabinet symbols (18 strokes) from branch to other; reclassed 2 dead-end DN32 branches (188011, 188311) from main to branch; merged 7 fragmented corridor main segments into 1 unified main group (mg 7->1)."
+}

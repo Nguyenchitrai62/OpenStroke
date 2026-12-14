@@ -1,0 +1,79 @@
+{
+  "stem": "lan_matrix_one_hh2_db22033b_p066",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        26624,
+        56980,
+        56981
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on crop_top_riser.png and crop_bot_riser.png: test-drain lines inside KT.Nuoc shafts connecting flow-switch/valve test ports to DWP drain risers (drain pipe -> other)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        18408,
+        18409,
+        18410,
+        28147
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=10 (n=4, len=148.4pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        28503,
+        28641,
+        29184
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=17 (n=3, len=165.9pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        18891,
+        18892
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=17 (n=2, len=136.4pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        28504
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=17 (n=1, len=48.2pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        49311,
+        49312
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=60 (n=2, len=129.1pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        58854
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=83 (n=1, len=50.3pt)"
+    }
+  ],
+  "notes": "Two separate towers on Floor 23 (2 clean unified D80 mains g0 & g44, all branches and D65 stubs clean). Removed 3 DWP test-drain strokes (26624 top, 56980/56981 bottom) inside KT.Nuoc shafts. | [Pass2 oinst] main_grp 2->2, br_grp 87->93 (6 explicit set_group edits)"
+}

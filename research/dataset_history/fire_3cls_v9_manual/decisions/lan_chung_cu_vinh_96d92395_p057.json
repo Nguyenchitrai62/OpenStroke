@@ -1,0 +1,247 @@
+{
+  "stem": "lan_chung_cu_vinh_96d92395_p057",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        247741,
+        247742,
+        247745,
+        247746,
+        247749,
+        247750,
+        247753,
+        247754,
+        251395,
+        251396,
+        251399,
+        251400,
+        251403,
+        251404,
+        251407,
+        251408
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on m1_valve_top.png, m2_endcap_tl.png, m8_br.png, m9_valve_bot.png: 16 perpendicular 4.3pt red (rgb=1,0,0) blind-flange/end-cap symbol ticks at the 8 pipe terminations/expansion-joint caps (4 corners + 4 mid-joint caps), each paired with an already-y=0 white wipeout rectangle; removing them turns main from 17 groups into 1 unified DN150 basement loop (g0)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        294921,
+        294922,
+        294927,
+        294928,
+        294933,
+        294934,
+        294939,
+        294940,
+        294945,
+        294946,
+        294951,
+        294952,
+        294957,
+        294958,
+        294963,
+        294964,
+        294969,
+        294970,
+        294975,
+        294976,
+        294981,
+        294982,
+        294987,
+        294988
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on m7_bl.png: g202 consists of 24 stacked 2.1-2.2pt detached stray CAD marks inside a concrete column at (360.5,1302.9)-(364.1,1304.9), not connected to any sprinkler pipe or head."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        248866,
+        248867,
+        248868,
+        248869,
+        248870
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=104 (n=5, len=153.1pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        248882,
+        248883,
+        248884,
+        248885,
+        248886
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=105 (n=5, len=153.1pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        248898,
+        248899,
+        248900,
+        248901,
+        248902
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=106 (n=5, len=153.1pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        248914,
+        248915,
+        248916,
+        248917,
+        248918
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=107 (n=5, len=153.1pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        248930,
+        248931,
+        248932,
+        248933,
+        248934
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=108 (n=5, len=153.1pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        248946,
+        248947,
+        248948,
+        248949,
+        248950
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=109 (n=5, len=153.1pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        248962,
+        248963,
+        248964,
+        248965,
+        248966
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=110 (n=5, len=153.1pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        248978,
+        248979,
+        248980,
+        248981,
+        248982
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=111 (n=5, len=153.1pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        248994,
+        248995,
+        248996,
+        248997,
+        248998
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=112 (n=5, len=153.1pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        249010,
+        249011,
+        249012,
+        249013,
+        249014
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=113 (n=5, len=153.1pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        249026,
+        249027,
+        249028,
+        249029,
+        249030
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=114 (n=5, len=153.1pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        249042,
+        249043,
+        249044,
+        249045,
+        249046
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=115 (n=5, len=153.1pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        249058,
+        249059,
+        249060,
+        249061,
+        249062
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=116 (n=5, len=153.1pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        248903,
+        248904,
+        248905,
+        249306,
+        249307,
+        253445,
+        253451,
+        253452
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=125 (n=8, len=253.5pt)"
+    }
+  ],
+  "notes": "Basement ceiling sprinkler plan (PCCC 51). Removed 16 perpendicular blind-flange/end-cap symbol ticks from main (mg 17->1 unified DN150 main loop g0) and 24 stacked detached stray CAD strokes (g202) inside a concrete column from branch. Verified all 4 quadrants + KT NUOC shafts + short DN25 stubs (g159, g188, 50449) clean. | [Pass2 oinst] main_grp 1->1, br_grp 185->199 (14 explicit set_group edits)"
+}

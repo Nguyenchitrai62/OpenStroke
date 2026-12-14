@@ -1,0 +1,464 @@
+{
+  "stem": "lan_v11_12_14_2a34c696_p031",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        51060
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on zoom_tl.png: 380.2pt stray diagonal CAD line completely outside the building at top-left (118.6, 224.2)-(250.0, 361.7), not a sprinkler pipe."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        55624
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on zoom_fm_shaft.png: closed 177.6pt rectangular outline around FM-200 electrical room (KT DIEN / FM inside revision cloud), disconnected from all sprinkler pipes and heads."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        51053
+      ],
+      "to": 1,
+      "group_id": 0,
+      "reason": "Visually confirmed on edge_right_bot.png: missed 254.6pt D100 main segment along right edge (2114.3, 1126.5)-(2122.9, 1372.6) connecting directly to bottom-right D100 main ring."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "reason": "Unified physically connected basement D200/D150/D100 main ring and central D200 riser header (D200 NOI TU B1 XUONG, 51058+51059) into 1 single main object."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        252911
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_tl.png: dead-end D65 horizontal tap off D100 ring terminating at wall fire-hose cabinet (x=567, y=468); consistent with gt110 policy."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        52664,
+        62941
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_tl.png: dead-end D65 vertical tap (overlapping duplicate pair) into wall fire-hose cabinet at (906, 525)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        52661,
+        62940,
+        63169
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_tr.png: dead-end D65 twin tap into wall fire-hose cabinet at (1556, 527)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        52660,
+        62939
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_tr.png + edge_right_top.png: dead-end D65 twin tap up into wall fire-hose cabinet at (2056, 527)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        55666,
+        62942
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_tr.png + edge_right_top.png: dead-end D65 vertical tap (overlapping duplicate pair) down into wall fire-hose cabinet at (2063, 890)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        52662
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_mid.png: dead-end D65 vertical tap up into wall fire-hose cabinet at (1247, 690)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        52663
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_mid.png: dead-end D65 L-tap into wall fire-hose cabinet at (1063, 946)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        52659,
+        62938
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_mid.png: dead-end D65 vertical tap (overlapping duplicate pair) up into wall fire-hose cabinet at (1142, 1075)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        52658,
+        62825
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_mid.png + zoom_fm_shaft.png: dead-end D65 short tap left into wall fire-hose cabinet at (1215, 1380)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        52657,
+        62937
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_br.png: dead-end D65 vertical tap (overlapping duplicate pair) up into wall fire-hose cabinet at (1538, 1133)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        56355,
+        62943
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_br.png: dead-end D65 twin vertical tap up into wall fire-hose cabinet at (1714, 1005)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        52656,
+        55625
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_br.png: dead-end D65 vertical tap up into wall fire-hose cabinet at (1897, 1224)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        52655
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_br.png + edge_right_bot.png: dead-end D65 vertical tap down into wall fire-hose cabinet at (2065, 1584)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        63025,
+        63026,
+        63027,
+        62954
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on edge_right_top.png: missed D40/D32 sprinkler branch tree along right edge (x=2099..2116, y=488..565)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        63033
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on edge_right_top.png: missed D32 sprinkler branch along right matchline (y=624)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        63034
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on edge_right_top.png: missed D32 sprinkler branch along right matchline (y=695)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        63036
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on edge_right_top.png: missed D32 sprinkler branch along right matchline (y=715..729)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        63035
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on edge_right_top.png: missed D32 sprinkler branch along right matchline (y=748)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        63037
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on edge_right_top.png: missed D32 sprinkler stub off D100 main at (2100, 792..807)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        63155
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on edge_right_top.png: missed D32 sprinkler branch along right matchline (y=863)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        63156
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on edge_right_top.png: missed D32 sprinkler branch along right matchline (y=885..899)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        63157,
+        63158,
+        63194
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on edge_right_top.png + edge_right_bot.png: missed D32/D40 sprinkler branch along right matchline (y=928..1083)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        62926
+      ],
+      "to": 2,
+      "group_id": 69,
+      "reason": "Visually confirmed on edge_right_bot.png: missed right-edge D50 continuation of branch 62925 (g69, y=1100)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        62923
+      ],
+      "to": 2,
+      "group_id": 68,
+      "reason": "Visually confirmed on edge_right_bot.png: missed right-edge D50 continuation of branch 62922 (g68, y=1178) into main 51053."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        62918
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on edge_right_bot.png: missed D32 branch off right-edge main 51053 (y=1224)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        62919
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on edge_right_bot.png: missed D32 branch off right-edge main 51053 (y=1270)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        62920
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on edge_right_bot.png: missed D32 stub off D100 main at (2100, 1347..1373)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        62889
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on edge_right_bot.png: missed D32 stub down from D100 main at (2080, 1373..1393)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        62888
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on edge_right_bot.png: missed D32 vertical branch down from D100 main at (2100, 1373..1493)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        62867
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on edge_right_bot.png: missed D32 vertical branch at bottom-right (2077, 1591..1644)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        62868,
+        62869
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on edge_right_bot.png: missed D32 vertical branch + head stub at bottom-right (2089..2100, 1565..1644)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        62795,
+        62796
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=16 (n=2, len=102.8pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        62827
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=31 (n=1, len=29.2pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        62852,
+        62898
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=40 (n=2, len=77.6pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        62853
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=41 (n=1, len=42.1pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        62899
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=41 (n=1, len=37.5pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        62963,
+        63054,
+        63055,
+        63056,
+        63057
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=79 (n=5, len=131.9pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        62990,
+        62991,
+        63120,
+        63121
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=90 (n=4, len=327.3pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        63170
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=102 (n=1, len=21.4pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        63171
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=103 (n=1, len=21.4pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        63172
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=104 (n=1, len=21.4pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        63173
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=105 (n=1, len=21.4pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        63129
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=138 (n=1, len=93.1pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        62939
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=161 (n=1, len=42.2pt)"
+    }
+  ],
+  "notes": "Removed stray outside diagonal CAD line 51060 and FM-200 electrical room rectangle 55624 (to=0); unified 4 fragmented D200/D150/D100 main groups (+ recovered missed right-edge D100 main 51053) into 1 unified main group; demoted 13 dead-end D65 wall fire-hose cabinet taps (23 shapes) to branch; recovered 24 missed right-edge D32/D40/D50 sprinkler branch strokes. | [Pass2 oinst] main_grp 1->1, br_grp 186->199 (13 explicit set_group edits)"
+}

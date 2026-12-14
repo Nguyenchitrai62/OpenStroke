@@ -1,0 +1,108 @@
+{
+  "stem": "lan_phoenix_legend_72449265_p001",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        162777,
+        162843,
+        162743,
+        162897,
+        162803,
+        162618,
+        162645
+      ],
+      "to": 1,
+      "group_id": 11,
+      "reason": "Visually confirmed on z1_top_tower.png and m1_top_util.png: 7 missed w=1.32 solid DN65 main segments closing the Condotel Tower closed corridor ring — top-left corner (162777, 162843), top horizontal gaps (162743, 162897), right vertical closing end (162803), and vertical Apartment Hall / Utility Room main run (162618, 162645) tying g15, DN80 riser header g9, and g3 together."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        11,
+        18,
+        26,
+        0,
+        3,
+        15,
+        9
+      ],
+      "reason": "Visually confirmed on z1_top_tower.png and m1_top_util.png: unify all 7 fragmented Condotel Tower DN65 corridor ring + DN80 riser header groups into 1 unified Top Tower main group."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        399235,
+        399347,
+        399315,
+        400202,
+        400203,
+        399425,
+        399427,
+        399432,
+        400144,
+        400154,
+        400245,
+        400305,
+        399271,
+        399331,
+        400275
+      ],
+      "to": 1,
+      "group_id": 41,
+      "reason": "Visually confirmed on z2_bot_tower.png and m2_bot_util.png: 15 missed w=1.32 solid DN65/DN80 main segments closing the Hotel Tower closed corridor ring + riser header — Hotel Hall left vertical (399235, 399347), Hotel Hall right vertical (399315), long horizontal connector (400202, 400203), DN80 riser header from S valve into corridor ring (399425, 399427, 399432), bottom-left corner (400144, 400154), bottom horizontal gaps (400245, 400305, 399271, 399331), and bottom-right corner (400275)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        41,
+        60,
+        61,
+        38,
+        37,
+        69,
+        75
+      ],
+      "reason": "Visually confirmed on z2_bot_tower.png and m2_bot_util.png: unify all 7 fragmented Hotel Tower DN65 corridor ring + DN80 riser header groups into 1 unified Bottom Tower main group."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        399256
+      ],
+      "to": 2,
+      "group_id": 54,
+      "reason": "Visually confirmed on m2_bot_util.png: missed 79.8pt DN40 dead-end vertical sprinkler branch (labeled DN40) running north from the Hotel DN80 riser tee (399425) into Utility Room branch g54/g55."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        54,
+        55
+      ],
+      "reason": "Unify physically connected Hotel Utility Room DN40/DN25 sprinkler branch tree (399256 + g54 + g55)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        399411
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on m2_bot_util.png: 11.3pt shaft drain/riser stub (g56) inside HKB/DA riser shaft not feeding any sprinkler head."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        400367,
+        400368,
+        400375
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=46 (n=3, len=57.6pt)"
+    }
+  ],
+  "notes": "MAJOR fix on Phoenix Legend Level 10 (Condotel + Hotel, ICE G018-F-212). Closed and unified BOTH towers' DN65/DN80 closed corridor main rings (mg 14->2: 1 Condotel ring + 1 Hotel ring), recovering 22 missed w=1.32 solid main segments (including 190.8pt 400203, 105.6pt 399235, 60.2pt 162618, 57.8pt 399432, 38.4pt 162645, 31.2pt 162803); recovered missed 79.8pt DN40 Hotel Utility Room branch 399256 (merged g54+g55); removed 11.3pt shaft drain stub 399411 -> other. Visually verified all dashed-dot FH fire-hydrant lines remain y=0. | [Pass2 oinst] main_grp 2->2, br_grp 65->66 (1 explicit set_group edits)"
+}

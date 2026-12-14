@@ -1,0 +1,176 @@
+{
+  "stem": "lan_uoa_q7_3b85b62f_p018",
+  "split": "val",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        74058
+      ],
+      "to": 2,
+      "group_id": 24,
+      "reason": "Visually confirmed on q2_TR: vertical DN65 dead-end feeder (x=1191, y=646..778) directly continuing into horizontal DN65-50-40-32-25 lobby branch 71044 (g24)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        73302
+      ],
+      "to": 1,
+      "group_id": 1,
+      "reason": "Visually confirmed on q1_TL: 12.4pt vertical end segment of KHOANG CHAY 2 DN100 main riser header (connected to 73303, layer M-_SPRK-MAIN-PIPE_E-N)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        0,
+        57,
+        58
+      ],
+      "reason": "Unified KHOANG CHAY 1 DN100 main ring (g0) with its connected 2xSPK-DN100 riser header (g57, g58)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        1,
+        56,
+        59
+      ],
+      "reason": "Unified KHOANG CHAY 2 DN100 main ring (g1) with its connected DN100 riser header (g56, g59, 73302)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        73007,
+        73008
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=3 (n=2, len=213.4pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        62957,
+        62958,
+        62959,
+        62960,
+        65888,
+        65889
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=6 (n=6, len=417.5pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        63722
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=19 (n=1, len=190.8pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        63723
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=20 (n=1, len=190.8pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        65487
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=21 (n=1, len=280.6pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        65741
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=23 (n=1, len=190.8pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        65890
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=24 (n=1, len=82.9pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        70643
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=26 (n=1, len=221.1pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        67993
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=30 (n=1, len=187.1pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        70347
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=39 (n=1, len=145.7pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        74245
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=47 (n=1, len=113.3pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        72230
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=48 (n=1, len=31.1pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        72043
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=50 (n=1, len=236.2pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        72192
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=51 (n=1, len=187.4pt)"
+    }
+  ],
+  "notes": "Fixed dead-end DN65 lobby branch 74058 -> branch, recovered 12.4pt main riser stub 73302 -> main, and unified 7 fragmented main groups into 2 clean fire-compartment main objects (KHOANG CHAY 1 + KHOANG CHAY 2). | [Pass2 oinst] main_grp 2->2, br_grp 59->73 (14 explicit set_group edits)"
+}

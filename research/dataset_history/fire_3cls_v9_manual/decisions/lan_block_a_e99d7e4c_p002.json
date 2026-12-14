@@ -1,0 +1,24 @@
+{
+  "stem": "lan_block_a_e99d7e4c_p002",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {"action": "set_label", "shapes": [56579], "to": 2, "group_id": "new", "reason": "Missed 10.5pt DN25 left corridor ceiling sprinkler drop at x=653.6, y=877.3..887.8."},
+    {"action": "set_label", "shapes": [56580], "to": 2, "group_id": "new", "reason": "Missed 10.5pt DN25 left corridor ceiling sprinkler drop at x=713.7, y=877.3..887.8."},
+    {"action": "set_label", "shapes": [56581], "to": 2, "group_id": "new", "reason": "Missed 10.5pt DN25 left corridor ceiling sprinkler drop at x=773.8, y=877.3..887.8."},
+    {"action": "set_label", "shapes": [58220], "to": 2, "group_id": "new", "reason": "Missed 7.5pt DN25 left doorway sidewall sprinkler drop at x=748.3, y=869.7..877.2."},
+    {"action": "set_label", "shapes": [58280], "to": 2, "group_id": "new", "reason": "Missed 7.5pt DN25 left doorway sidewall sprinkler drop at x=955.6, y=898.4..905.9."},
+    {"action": "set_label", "shapes": [56600], "to": 2, "group_id": "new", "reason": "Missed 10.5pt DN25 diagonal corridor ceiling sprinkler drop at x=1014..1022, y=844..851."},
+    {"action": "set_label", "shapes": [56598], "to": 2, "group_id": "new", "reason": "Missed 10.5pt DN25 diagonal corridor ceiling sprinkler drop at x=1091..1099, y=751..758."},
+    {"action": "set_label", "shapes": [56596], "to": 2, "group_id": "new", "reason": "Missed 10.5pt DN25 diagonal corridor ceiling sprinkler drop at x=1167..1175, y=659..666."},
+    {"action": "set_label", "shapes": [56593], "to": 2, "group_id": "new", "reason": "Missed 10.5pt DN25 diagonal corridor ceiling sprinkler drop at x=1282..1291, y=520..527."},
+    {"action": "set_label", "shapes": [58264], "to": 2, "group_id": "new", "reason": "Missed 7.5pt DN25 diagonal doorway sidewall sprinkler drop at x=1202..1208, y=650..655."},
+    {"action": "set_label", "shapes": [58248], "to": 2, "group_id": "new", "reason": "Missed 7.5pt DN25 diagonal doorway sidewall sprinkler drop at x=1212..1218, y=593..598."},
+    {"action": "set_label", "shapes": [56591], "to": 2, "group_id": "new", "reason": "Missed 10.5pt DN25 right corridor ceiling sprinkler drop at x=1392.8, y=473.2..483.7."},
+    {"action": "set_label", "shapes": [56590], "to": 2, "group_id": "new", "reason": "Missed 10.5pt DN25 right corridor ceiling sprinkler drop at x=1452.8, y=473.2..483.7."},
+    {"action": "set_label", "shapes": [56586], "to": 2, "group_id": "new", "reason": "Missed 10.5pt DN25 right corridor ceiling sprinkler drop at x=1693.3, y=473.2..483.7."},
+    {"action": "set_label", "shapes": [58131], "to": 2, "group_id": "new", "reason": "Missed 10.5pt DN25 right corridor ceiling sprinkler drop at x=1783.4, y=473.2..483.7."},
+    {"action": "set_label", "shapes": [58232], "to": 2, "group_id": "new", "reason": "Missed 7.6pt DN25 right doorway sidewall sprinkler drop at x=1582.1, y=465.6..473.2."}
+  ],
+  "notes": "Visually verified full corridor loop on tight_class + tight_group + 3 high-res crops (crop_left, crop_mid, crop_right). Unified DN100 closed corridor ring + 2 SPR1 D100 riser headers (1 main grp) is clean. Added 16 missed corridor ceiling (10.5pt) and apartment doorway sidewall (7.5pt) DN25 sprinkler drops that were randomly omitted in v8."
+}

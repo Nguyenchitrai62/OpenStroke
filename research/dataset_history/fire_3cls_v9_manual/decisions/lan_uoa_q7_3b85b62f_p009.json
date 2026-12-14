@@ -1,0 +1,123 @@
+{
+  "stem": "lan_uoa_q7_3b85b62f_p009",
+  "split": "val",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        73559
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on crop_mid_red: short blue stroke on 4xBREECHING INLET-DN100 symbol (x=1403, y=912..925), not a sprinkler pipe."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        75860,
+        75597
+      ],
+      "to": 2,
+      "group_id": 60,
+      "reason": "Visually confirmed on crop_mid_red: horizontal DN32-DN40-DN50-DN50-DN50-DN40-DN32-DN25 branch across SANH THANG MAY (75860) + its dead-end vertical DN65 feeder (75597), grouped with connected DN25 sprinkler stub 75861 (g60)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        77221,
+        77219,
+        77215,
+        77218,
+        77216
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_bot_loop: vertical DN50/DN32 sprinkler branch at x=1016 running beside DN65 loop leg 73044 (mirror of left-side DN40 branch 77222/77223)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        0,
+        29,
+        53,
+        79,
+        52,
+        54,
+        80
+      ],
+      "reason": "Unified entire connected DN150/DN100/DN80/DN65 main ring + central riser headers into 1 single main object."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        76687,
+        76688
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=4 (n=2, len=264.8pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        76580,
+        76581
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=4 (n=2, len=264.8pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        69976,
+        69977,
+        76696
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=9 (n=3, len=176.7pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        69994,
+        69998
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=20 (n=2, len=64.1pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        73056,
+        73115,
+        74343
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=36 (n=3, len=194.3pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        76584,
+        77154
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=59 (n=2, len=212.2pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        77214
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=64 (n=1, len=141.7pt)"
+    }
+  ],
+  "notes": "Fixed 2 major branch-as-main errors (lobby DN50/32/25 branch 75860+75597 and bottom DN50/32 branch 77221..77216), removed breeching-inlet symbol 73559, and unified 7 fragmented main groups into 1 clean main ring. | [Pass2 oinst] main_grp 1->1, br_grp 74->81 (7 explicit set_group edits)"
+}

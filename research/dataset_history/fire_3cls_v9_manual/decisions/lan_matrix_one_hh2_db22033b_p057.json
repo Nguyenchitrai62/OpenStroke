@@ -1,0 +1,167 @@
+{
+  "stem": "lan_matrix_one_hh2_db22033b_p057",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "merge_groups",
+      "groups": [
+        48,
+        50
+      ],
+      "reason": "Visually confirmed on crop_top_riser.png: unified top-tower D100 main ring (g48) with its SPR2.1 riser header (g50: 69633, 71382) split across butterfly valve."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        0,
+        2
+      ],
+      "reason": "Visually confirmed on crop_bot_riser.png: unified bottom-tower D100 main ring (g0) with its SPR2.2 riser header (g2: 33441, 35087) split across butterfly valve."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        71562
+      ],
+      "to": 1,
+      "group_id": 48,
+      "reason": "Visually confirmed on crop_top_riser.png: missed 4.7pt D65 wall hose-cabinet stub off top-tower D100 main at x=859.3 (mirror of 71429 in g48)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        35434
+      ],
+      "to": 1,
+      "group_id": 0,
+      "reason": "Visually confirmed on crop_bot_riser.png: missed 4.8pt D65 wall hose-cabinet stub off bottom-tower D100 main at x=1322.2 (mirror of 35327 in g0)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        69635,
+        71384,
+        69625,
+        69617,
+        69623,
+        33443,
+        35089,
+        33433,
+        33425,
+        33431
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on crop_top_riser.png and crop_bot_riser.png: test-drain lines inside KT.Nuoc shafts connecting flow-switch/valve test ports to DWP.1/DWP.2 drain risers (drain pipe -> other)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        35329,
+        35365
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=1 (n=2, len=288.4pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        35264,
+        35265,
+        35340,
+        35384
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=1 (n=4, len=216.2pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        35256,
+        35257,
+        35334,
+        35337,
+        35382,
+        35404
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=3 (n=6, len=227.9pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        35258,
+        35259,
+        35260,
+        35369,
+        35391,
+        35411
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=4 (n=6, len=256.0pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        35276,
+        35277,
+        35278,
+        35314,
+        35374,
+        35395,
+        35417
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=10 (n=7, len=357.4pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        69734,
+        69735,
+        69736,
+        69737,
+        69738,
+        71607
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=50 (n=6, len=224.1pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        69739,
+        69740,
+        69741,
+        71609,
+        71610,
+        71611
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=51 (n=6, len=251.7pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        69766,
+        69767,
+        69768,
+        71359,
+        71626,
+        71627,
+        71628
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=57 (n=7, len=351.6pt)"
+    }
+  ],
+  "notes": "Two separate towers on one sheet (SPR1.1/2.1 top, SPR1.2/2.2 bottom). Merged 4 fragmented main groups into 2 clean tower mains (g48+g50, g0+g2), recovered 2 missed D65 hose-cabinet stubs (71562, 35434), and removed 10 DWP test-drain pipe strokes in KT.Nuoc shafts. | [Pass2 oinst] main_grp 2->2, br_grp 93->101 (8 explicit set_group edits)"
+}

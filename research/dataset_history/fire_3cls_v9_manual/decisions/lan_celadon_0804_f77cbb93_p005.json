@@ -1,0 +1,199 @@
+{
+  "stem": "lan_celadon_0804_f77cbb93_p005",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "merge_groups",
+      "groups": [
+        9,
+        45
+      ],
+      "reason": "Visually confirmed on crop_corridor_tl.png: unified DN80/DN65 corridor main (g9: 30758) with connected DN100 riser header (g45: 31717, 31819)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        31707,
+        31708
+      ],
+      "to": 1,
+      "group_id": 9,
+      "reason": "Visually confirmed on crop_corridor_tl.png: w=1.44 horizontal end stub 31707 of DN100 riser header 31717 + DN80 riser drop 31708 connecting corridor main 30758 straight into TCC sprinkler riser (consistent with 24550 on p008)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        30761,
+        30768
+      ],
+      "to": 2,
+      "group_id": 35,
+      "reason": "Visually confirmed on crop_corridor_tl.png & crop_mid_top.png: DN25-DN40-DN50-DN32-DN25 corridor sprinkler branch (30761) wrongly labeled main + missed lower DN25 drop stub 30768 to sidewall head 30772."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        35,
+        19,
+        15
+      ],
+      "reason": "Unified corridor sprinkler branch tree 30761 with its connected T-tap (g35: 31373) and side sprinkler stubs (g19: 30804, g15: 30769)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        30762,
+        30786
+      ],
+      "to": 2,
+      "group_id": 36,
+      "reason": "Visually confirmed on crop_mid_top.png: DN32-DN40-DN50-DN40-DN32-DN25 corridor sprinkler branch (30762) wrongly labeled main + missed lower DN25 drop stub 30786 to sidewall head 30790."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        36,
+        20,
+        16,
+        17
+      ],
+      "reason": "Unified corridor sprinkler branch tree 30762 with its connected T-tap (g36: 31386) and side sprinkler stubs (g20: 30812, g16: 30778/30777, g17: 30787)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        30763,
+        30795
+      ],
+      "to": 2,
+      "group_id": 37,
+      "reason": "Visually confirmed on crop_mid_top.png: DN32-DN40-DN50-DN40-DN25 corridor sprinkler branch (30763) wrongly labeled main + missed lower DN25 drop stub 30795 to sidewall head 30799."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        37,
+        21,
+        18,
+        22
+      ],
+      "reason": "Unified corridor sprinkler branch tree 30763 with its connected T-tap (g37: 31403) and side sprinkler stubs (g21: 30820, g18: 30796, g22: 30828)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        30764
+      ],
+      "to": 2,
+      "group_id": 50,
+      "reason": "Visually confirmed on crop_right_wing.png: DN25-DN32 corridor sprinkler branch (30764) wrongly labeled main."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        50,
+        51
+      ],
+      "reason": "Unified corridor sprinkler branch tree 30764 with its connected stubs (g50: 32070/32069, g51: 32081/32080)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        30760
+      ],
+      "to": 2,
+      "group_id": 31,
+      "reason": "Visually confirmed on crop_right_wing.png: angled-wing DN25-DN50-DN40-DN32 corridor sprinkler branch (30760) wrongly labeled main."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        31,
+        49,
+        24,
+        28
+      ],
+      "reason": "Unified angled-wing corridor sprinkler branch tree 30760 with its connected T-tap (g31: 31361) and side stubs (g49, g24, g28)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        30759
+      ],
+      "to": 2,
+      "group_id": 30,
+      "reason": "Visually confirmed on crop_right_wing.png: angled-wing DN32-DN40-DN50-DN40-DN32 corridor sprinkler branch (30759) wrongly labeled main."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        30,
+        27,
+        25,
+        26,
+        29
+      ],
+      "reason": "Unified angled-wing corridor sprinkler branch tree 30759 with its connected T-tap (g30: 31360) and side stubs (g27, g25, g26, g29)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        30765
+      ],
+      "to": 2,
+      "group_id": 48,
+      "reason": "Visually confirmed on crop_corridor_tl.png: left-wing DN25-DN50-DN50-DN40 corridor sprinkler branch (30765) wrongly labeled main."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        48,
+        46,
+        8,
+        7
+      ],
+      "reason": "Unified left-wing corridor sprinkler branch tree 30765 with its connected T-tap (g48: 31864/31863) and lobby/side branches (g46: 31774/32109, g8: 30750, g7: 30742)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        30766
+      ],
+      "to": 2,
+      "group_id": 33,
+      "reason": "Visually confirmed on crop_left_wing.png: left-wing DN25-DN40-DN50-DN40-DN25 corridor sprinkler branch (30766) wrongly labeled main."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        33,
+        3,
+        2
+      ],
+      "reason": "Unified left-wing corridor sprinkler branch tree 30766 with its connected T-tap (g33: 31363) and side stubs (g3: 30710/30709, g2: 30701/30700)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        30767
+      ],
+      "to": 2,
+      "group_id": 34,
+      "reason": "Visually confirmed on crop_left_wing.png: left-wing DN25-DN32-DN50-DN50-DN40-DN40 corridor sprinkler branch (30767) wrongly labeled main."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        34,
+        6,
+        5,
+        1,
+        0,
+        4
+      ],
+      "reason": "Unified left-wing corridor sprinkler branch tree 30767 with its connected T-tap (g34: 31364) and side stubs (g6, g5, g1, g0, g4)."
+    }
+  ],
+  "notes": "MAJOR Train fix on Celadon Block B Level 1: reclassified 9 DN25-DN50 dead-end corridor sprinkler branches (30759..30767) from main -> branch (merging each cleanly with its T-tap and side stubs), recovered 3 missed DN25 drop stubs (30768, 30786, 30795), added DN100 riser stub 31707 -> main, and unified main from 7 fragmented groups into 1 clean DN100/DN80/DN65 main object."
+}

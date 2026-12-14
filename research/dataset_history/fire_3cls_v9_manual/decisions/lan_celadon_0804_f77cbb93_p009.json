@@ -1,0 +1,185 @@
+{
+  "stem": "lan_celadon_0804_f77cbb93_p009",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        36870,
+        37174,
+        37173,
+        37171
+      ],
+      "to": 1,
+      "group_id": 19,
+      "reason": "Visually confirmed on crop_right_vert.png: DN80 main riser feeder connecting FFR sprinkler riser (x=1573.2, y=639.4) directly into DN80 corridor main 35766 (g19)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        35767
+      ],
+      "to": 2,
+      "group_id": 31,
+      "reason": "Visually confirmed on crop_left.png: DN40-DN32 corridor sprinkler branch wrongly labeled main (g20); unified with T-tap g31 (36347) and sidewall stubs."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        31,
+        4,
+        0,
+        1,
+        5
+      ],
+      "reason": "Unified corridor sprinkler branch tree 35767 with T-tap g31 and attached sidewall stubs (g4: 35622, g0: 35582, g1: 35590, g5: 35630)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        35768
+      ],
+      "to": 2,
+      "group_id": 6,
+      "reason": "Visually confirmed on crop_corridor_top.png: DN25-DN40-DN50-DN40-DN32 corridor sprinkler branch wrongly labeled main (g21); unified with attached sidewall stub g6 (35638)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        35769
+      ],
+      "to": 2,
+      "group_id": 33,
+      "reason": "Visually confirmed on crop_corridor_top.png: DN25-DN25 corridor sprinkler branch wrongly labeled main (g21)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        33,
+        2
+      ],
+      "reason": "Unified corridor sprinkler branch 35769 with T-tap g33 (36349) and sidewall stub g2 (35598)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        35770
+      ],
+      "to": 2,
+      "group_id": 39,
+      "reason": "Visually confirmed on crop_corridor_top.png: DN25-DN40-DN32 corridor sprinkler branch wrongly labeled main (g22), identical to adjacent blue DN32-DN25 branch 35771."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        39,
+        25,
+        7
+      ],
+      "reason": "Unified corridor sprinkler branch 35770 with T-tap g39 (36964) and stubs (g25: 35983, g7: 35646)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        35772
+      ],
+      "to": 2,
+      "group_id": 41,
+      "reason": "Visually confirmed on crop_tr.png: DN25-DN25 corridor sprinkler branch wrongly labeled main (g23)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        41,
+        8
+      ],
+      "reason": "Unified corridor sprinkler branch 35772 with T-tap g41 (36999) and sidewall stub g8 (35662)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        35773
+      ],
+      "to": 2,
+      "group_id": 40,
+      "reason": "Visually confirmed on crop_tr.png: DN25-DN25 corridor sprinkler branch in Lift Lobby E1 wrongly labeled main (g24); unified with T-tap g40 (36986)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        36341
+      ],
+      "to": 2,
+      "group_id": 28,
+      "reason": "Visually confirmed on crop_right_vert.png: vertical DN32-DN32 corridor sprinkler branch wrongly labeled main (g26)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        28,
+        10,
+        18
+      ],
+      "reason": "Unified corridor sprinkler branch 36341 with T-tap g28 (36344) and sidewall stubs (g10: 35678, g18: 35742)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        36342
+      ],
+      "to": 2,
+      "group_id": 29,
+      "reason": "Visually confirmed on crop_right_vert.png: vertical DN32-DN32 corridor sprinkler branch wrongly labeled main (g26)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        29,
+        17,
+        11
+      ],
+      "reason": "Unified corridor sprinkler branch 36342 with T-tap g29 (36345) and sidewall stubs (g17: 35734, g11: 35686)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        36857
+      ],
+      "to": 2,
+      "group_id": 37,
+      "reason": "Visually confirmed on crop_right_vert.png: vertical DN40-DN32 corridor sprinkler branch wrongly labeled main (g27)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        37,
+        44,
+        47,
+        16
+      ],
+      "reason": "Unified corridor sprinkler branch 36857 with T-tap g37 (36858) and attached stubs (g44: 37246, g47: 37367, g16: 35726)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        36343
+      ],
+      "to": 2,
+      "group_id": 30,
+      "reason": "Visually confirmed on crop_right_vert.png: vertical DN50-DN40-DN32 corridor sprinkler branch wrongly labeled main (g27)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        30,
+        15,
+        12,
+        13,
+        14
+      ],
+      "reason": "Unified corridor sprinkler branch 36343 with T-tap g30 (36346) and sidewall stubs (g15: 35718, g12: 35694, g13: 35702, g14: 35710)."
+    }
+  ],
+  "notes": "MAJOR Train fix on Celadon Block E Ground/Level 1: reclassified all 10 DN25-DN50 dead-end corridor sprinkler branches (35767..35773, 36341..36343, 36857) from main -> branch (each unified with its T-tap and side stubs), added DN80 FFR riser feeder (36870/37174/37173/37171) -> main g19, collapsing main from 8 fragmented groups into 1 clean DN80/DN65 main object."
+}

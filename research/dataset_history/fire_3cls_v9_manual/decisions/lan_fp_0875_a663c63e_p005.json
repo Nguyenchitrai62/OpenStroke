@@ -1,0 +1,65 @@
+{
+  "stem": "lan_fp_0875_a663c63e_p005",
+  "split": "val",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_group",
+      "shapes": [
+        222043,
+        222052,
+        222080,
+        222081,
+        222704,
+        224252,
+        224253,
+        230575
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=0 (n=8, len=370.0pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        222742,
+        222743,
+        222744,
+        222842,
+        222843,
+        224241,
+        224242,
+        224243,
+        228254,
+        230577
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=5 (n=10, len=481.5pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        224190,
+        224194,
+        224195,
+        224202,
+        224203
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=18 (n=5, len=293.5pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        224196,
+        224206
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=19 (n=2, len=163.2pt)"
+    }
+  ],
+  "notes": "Visually verified on tight_class + tight_group + 4 quadrants + raw_ticks: 1 unified DN100 corridor ring, 37 clean shop branch trees (capped tenant fitout stubs verified real pipes), 0 leaders/symbols. | [Pass2 oinst] main_grp 1->1, br_grp 37->41 (4 explicit set_group edits)"
+}

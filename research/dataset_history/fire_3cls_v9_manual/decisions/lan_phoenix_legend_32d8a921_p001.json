@@ -1,0 +1,37 @@
+{
+  "stem": "lan_phoenix_legend_32d8a921_p001",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        46035,
+        46358,
+        46385
+      ],
+      "to": 1,
+      "group_id": 21,
+      "reason": "Visually confirmed on z1_mid_ring.png and z2_right.png: 46035 (12.7pt, w=1.32, x=1392.1, y=1092.1..1104.8) is the missed bottom-left vertical DN80 main segment connecting 47199 to 46250; 46358 (13.7pt, w=1.32) and 46385 (10.1pt, w=1.32) are the missed bottom-right DN80 main continuation segments from 46384 to the match line x=1934.6 (symmetric with top DN80 end 46292)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        21,
+        22,
+        32
+      ],
+      "reason": "Visually confirmed on z1_mid_ring.png and tight_group_ids.png: g21 (top DN80), g32 (left vertical DN80), and g22 (bottom DN80) form one single continuous DN80 corridor main loop."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        46167
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=10 (n=1, len=59.3pt)"
+    }
+  ],
+  "notes": "Phoenix Legend Level 01 (Sheet 1, ICE G018-F-203.1). Recovered 3 missed DN80 main segments (bottom-left vertical 46035 + bottom-right match-line continuations 46358/46385) and merged all 3 fragmented main sides (g21, g22, g32) into 1 unified DN80 main loop (mg 3->1). Visually verified independent FH 150 / FDH 100 hydrant shaft piping stays y=0 and all 30 sprinkler branch groups are clean. | [Pass2 oinst] main_grp 1->1, br_grp 30->31 (1 explicit set_group edits)"
+}

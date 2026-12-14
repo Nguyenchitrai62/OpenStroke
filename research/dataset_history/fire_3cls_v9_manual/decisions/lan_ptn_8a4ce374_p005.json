@@ -1,0 +1,318 @@
+{
+  "stem": "lan_ptn_8a4ce374_p005",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "merge_groups",
+      "groups": [
+        249,
+        245,
+        246
+      ],
+      "reason": "Visually confirmed on crop_z3_riser.png: unify Zone 3 dual DN150 main riser headers (533595:g245, 533596:g246) into Zone 3 DN150 closed main ring (g249)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        537637
+      ],
+      "to": 2,
+      "group_id": 183,
+      "reason": "Visually confirmed on crop_z1_top.png: 13.2pt dead-end DN40 vertical sprinkler branch stem (x=649.2, y=682.5..695.7) feeding branch 407466 (g183), wrongly drawn on PTN-PIPE-D150."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        537742
+      ],
+      "to": 2,
+      "group_id": 236,
+      "reason": "Visually confirmed on crop_z1_top.png: 13.2pt dead-end DN40 vertical sprinkler branch stem (x=705.3, y=682.5..695.7) feeding branch 407686 (g236)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        537847
+      ],
+      "to": 2,
+      "group_id": 237,
+      "reason": "Visually confirmed on crop_z1_top.png: 13.2pt dead-end DN40 vertical sprinkler branch stem (x=761.4, y=682.5..695.7) feeding branch 407687 (g237)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        537952
+      ],
+      "to": 2,
+      "group_id": 238,
+      "reason": "Visually confirmed on crop_z1_top.png: 13.2pt dead-end DN40 vertical sprinkler branch stem (x=822.3, y=682.5..695.7) feeding branch 407688 (g238)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        538057
+      ],
+      "to": 2,
+      "group_id": 92,
+      "reason": "Visually confirmed on crop_z1_top.png: 13.2pt dead-end DN40 vertical sprinkler branch stem (x=878.3, y=682.5..695.7) feeding branch 407689 (g92)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        538162
+      ],
+      "to": 2,
+      "group_id": 91,
+      "reason": "Visually confirmed on crop_z1_top.png: 13.2pt dead-end DN40 vertical sprinkler branch stem (x=934.4, y=682.5..695.7) feeding branch 407690 (g91)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        538267
+      ],
+      "to": 2,
+      "group_id": 239,
+      "reason": "Visually confirmed on crop_z1_top.png: 13.1pt dead-end DN40 vertical sprinkler branch stem (x=984.1, y=682.5..695.6) feeding branch 407691 (g239)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        538372
+      ],
+      "to": 2,
+      "group_id": 95,
+      "reason": "Visually confirmed on crop_z1_top.png: 13.2pt dead-end DN40 vertical sprinkler branch stem (x=1030.6, y=682.5..695.7) feeding branch 407692 (g95)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        538477
+      ],
+      "to": 2,
+      "group_id": 135,
+      "reason": "Visually confirmed on crop_z1_top.png: 13.2pt dead-end DN40 vertical sprinkler branch stem (x=1089.9, y=682.5..695.7) feeding branch 407693 (g135)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        538582
+      ],
+      "to": 2,
+      "group_id": 136,
+      "reason": "Visually confirmed on crop_z1_top.png: 13.2pt dead-end DN40 vertical sprinkler branch stem (x=1146.0, y=682.5..695.7) feeding branch 407694 (g136)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        538687
+      ],
+      "to": 2,
+      "group_id": 137,
+      "reason": "Visually confirmed on crop_z1_top.png: 13.2pt dead-end DN40 vertical sprinkler branch stem (x=1202.1, y=682.5..695.7) feeding branch 407695 (g137)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        539728
+      ],
+      "to": 2,
+      "group_id": 139,
+      "reason": "Visually confirmed on crop_z1_top.png: middle 28.9pt DN40 segment (x=1306.3, y=709.5..738.4, formerly isolated main g248) of vertical sprinkler branch between 407305 (g139) and 407495 (g187)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        139,
+        187
+      ],
+      "reason": "Visually confirmed on crop_z1_top.png: reunite vertical sprinkler branch 407305+539728+407495 at x=1306.3."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        281291,
+        281296,
+        314909,
+        314912,
+        349226,
+        349228,
+        369363,
+        369362,
+        369368,
+        369369,
+        369557,
+        369558,
+        369563,
+        369564,
+        369580,
+        369581,
+        369568,
+        369569,
+        368336,
+        368338,
+        281297,
+        281298,
+        281293,
+        281292,
+        281489,
+        281490,
+        369720,
+        369430,
+        369612,
+        369702,
+        369722,
+        281486
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on crop_ramp_z1.png + crop_ramp_z1_top.png (x=705..848, y=1149..1278): 32 non-pipe architectural/parking-ramp security guard booth, boom barrier arms, speed-bump bars, and traffic guardrail strokes mistakenly drawn on PTN-PIPE-D32 and labeled branch."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        192746,
+        192751,
+        226359,
+        226362,
+        260708,
+        260711,
+        281276,
+        281277,
+        281282,
+        281283,
+        281288,
+        281289,
+        369587,
+        369588,
+        279850,
+        279852,
+        192752,
+        192753,
+        192747,
+        192748,
+        192944,
+        192945,
+        280985,
+        281052,
+        281188,
+        192941
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on crop_box_g0.png + crop_ramp_z2_bot.png (x=2244..2371, y=1156..1297): 26 non-pipe architectural/parking-ramp security guard booth, boom barrier arms, speed-bump bars, and traffic guardrail strokes mistakenly drawn on PTN-PIPE-D32 and labeled branch."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        524437,
+        525050
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on crop_top_524437.png (TRAM BOM SINH HOAT + PCCC at x=1799..1864, y=582.6): 2 disconnected pump-manifold schematic bars inside the domestic/fire pump room block (not sprinkler piping)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        407613,
+        407614,
+        407616
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on crop_z2_riser.png + crop_z3_riser.png: DP D50 drain pipes inside Zone 2 KT NUOC + CC (407613, 407614) and Zone 3 KT NUOC + CC (407616)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        407653
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=17 (n=1, len=96.2pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        407467
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=71 (n=1, len=44.3pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        407517
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=81 (n=1, len=76.9pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        407516
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=82 (n=1, len=76.9pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        407226,
+        407312,
+        407510
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=83 (n=3, len=149.0pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        407253,
+        407582
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=83 (n=2, len=137.4pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        407488
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=83 (n=1, len=26.2pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        407254,
+        407583
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=106 (n=2, len=137.4pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        407487
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=106 (n=1, len=26.2pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        407518
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=167 (n=1, len=76.9pt)"
+    }
+  ],
+  "notes": "Jade Square Basement B1 (PTN, 3 fire zones): merged Zone 3 split dual DN150 riser headers (g245+g246 -> g249) and demoted 11 DN40 top branch stubs (537637..538687) + isolated DN40 branch segment 539728 (g248) from main -> branch into their vertical sprinkler trees (mg 6->3 clean per-zone DN150 rings + dual risers); removed 58 non-pipe parking-ramp guard booth/boom-barrier/guardrail strokes across both ramps, 2 pump-room schematic bars (524437/525050), and 3 DP D50 drain pipe strokes (407613, 407614, 407616) -> other. | [Pass2 oinst] main_grp 3->3, br_grp 222->232 (10 explicit set_group edits)"
+}

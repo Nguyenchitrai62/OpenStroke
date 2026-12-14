@@ -1,0 +1,26 @@
+{
+  "stem": "lan_hh12_0884_550e741c_p012",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        47314
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_riser.png: 10.0pt w=0.72 vertical 0-JRP-SPK PIPE stub (1047.3, 723.7..733.7) feeding upright sprinkler head 47313 inside MEP shaft (mirrors 45866:g25 on p011 and DN25 branch 41295 on p034), wrongly labeled main as 2nd main group g24."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        30,
+        31,
+        32
+      ],
+      "reason": "Visually confirmed on zoom_tl_suite.png: unified top-left hotel suite branch tree (g30: 49633/49655/49634) with its two crossing horizontal DN25 sprinkler crossbars (g31: 49669, g32: 49674)."
+    }
+  ],
+  "notes": "Reclassed riser-shaft upright sprinkler head drop 47314 from main (g24) -> branch, unifying main from 2 grp -> 1 clean DN100 closed ring + FS headers (g23), and merged split top-left suite branch tree (g30+g31+g32)."
+}

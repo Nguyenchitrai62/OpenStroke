@@ -1,0 +1,88 @@
+{
+  "stem": "lan_cciii_6e510ae7_p013",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_group",
+      "shapes": [
+        129671,
+        129672
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=5 (n=2, len=99.1pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        129673,
+        129674
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=6 (n=2, len=98.2pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        129727,
+        134001
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=7 (n=2, len=128.3pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        128792
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=7 (n=1, len=115.3pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        128794
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=9 (n=1, len=116.5pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        129733
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=12 (n=1, len=77.8pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        129707,
+        129708,
+        129709,
+        129710,
+        129711,
+        129712
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=72 (n=6, len=349.0pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        130917
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=81 (n=1, len=112.4pt)"
+    }
+  ],
+  "notes": "Visually verified on tight_class + tight_group + 4 quadrants + zoomed raw PDF crops (P. KY THUAT BOM dual pump header, bottom-left SKP-DN80 ramp loop). Complete unified SKP-DN150/DN80 main ring (1 main grp, 582 shapes, 6073pt including intact west vertical leg and pump room header), 103 clean branch trees, 0 missed pipes, 0 leaders/dims/revision clouds/dampers labeled. | [Pass2 oinst] main_grp 1->1, br_grp 103->111 (8 explicit set_group edits)"
+}

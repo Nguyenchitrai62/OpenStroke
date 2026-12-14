@@ -1,0 +1,177 @@
+{
+  "stem": "lan_solapark_d12_6265fb3f_p037",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        184393,
+        188185
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on raw_sub_a1_mid: diagonal/outline strokes of left (x=819..829, y=920..925) and right (x=1373..1383, y=920..925) D65 fire-hose cabinet symbols, not pipes."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        207599,
+        189920,
+        207600
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on raw_sub_a1_mid: dead-end D65 hydrant-only stubs feeding fire-hose cabinets (consistent with top-left 189871 and top-right 189902 D65 cabinet stubs which are 0)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        195697
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on raw_sub_a1_mid: dead-end D25 sprinkler branch into CH-10 (x=793..844, y=911..948), exact symmetric mirror of right-side D25 branch 203760 (g34)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        189910,
+        189837,
+        189909,
+        189916,
+        189905,
+        189915
+      ],
+      "to": 1,
+      "group_id": 2,
+      "reason": "Visually confirmed on raw_sub_a1_valves and raw_sub_a1_valvesR: left (189910/189837/189909) and right (189916/189905/189915) KTN riser header pipes feeding the D100 main ring through the zone control valve + flow switch."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        189912
+      ],
+      "to": 2,
+      "group_id": 29,
+      "reason": "Visually confirmed on raw_sub_a1_valves: continuation of D25 sprinkler branch 189913 (g29) into left P. RAC."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        189911
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on raw_sub_a1_valves: short D25 elbow stub feeding corridor sprinkler head at (853, 777)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        189917
+      ],
+      "to": 2,
+      "group_id": 30,
+      "reason": "Visually confirmed on raw_sub_a1_valvesR: continuation of D25 sprinkler branch 189918 (g30) into right P. RAC."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        189922
+      ],
+      "to": 2,
+      "group_id": 4,
+      "reason": "Visually confirmed on sub_a1_topL: missed D25 horizontal sprinkler branch into P. NGU connected to g4 (190591)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        191137
+      ],
+      "to": 2,
+      "group_id": 31,
+      "reason": "Visually confirmed on sub_a1_topL: missed D25 horizontal sprinkler branch into P. NGU connected to g31 (189925)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        189857
+      ],
+      "to": 2,
+      "group_id": 10,
+      "reason": "Visually confirmed on sub_a1_left: missed D32 stem connecting g10 (189855/189856) up to D100 main."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        205002
+      ],
+      "to": 2,
+      "group_id": 32,
+      "reason": "Visually confirmed on sub_a1_mid: missed D25 horizontal sprinkler branch into P. NGU connected to g32 (189929)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        189890
+      ],
+      "to": 2,
+      "group_id": 23,
+      "reason": "Visually confirmed on sub_a1_right: missed D32 stem connecting g23 (189888/189889) up to D100 main."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        204529
+      ],
+      "to": 2,
+      "group_id": 33,
+      "reason": "Visually confirmed on sub_a1_topR: missed D25 horizontal sprinkler branch into P. NGU connected to g33 (189933)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        190803
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on sub_a1_topL: missed D25 vertical sprinkler branch off D100 main at x=433."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        192846
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on sub_a1_left: missed D25 vertical sprinkler branch down from D100 main at x=427."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        204485
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on sub_a1_topR: missed D25 vertical sprinkler branch off D100 main at x=1769."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        204411
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on sub_a1_right: missed D25 vertical sprinkler branch down from D100 main at x=1775."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        189845,
+        189846
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=3 (n=2, len=97.4pt)"
+    }
+  ],
+  "notes": "Removed 2 fire-hose cabinet symbols (184393/188185) and 3 hydrant-only D65 cabinet stubs (207599/189920/207600); fixed dead-end D25 branch 195697 from main->branch; promoted left/right KTN main riser headers (189910/189837/189909, 189916/189905/189915) into unified main g2; recovered 13 missed D25/D32 sprinkler branch segments broken across sprinkler head symbols. | [Pass2 oinst] main_grp 1->1, br_grp 38->39 (1 explicit set_group edits)"
+}

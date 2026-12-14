@@ -1,0 +1,55 @@
+{
+  "stem": "lan_hh12_0884_550e741c_p035",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        24707,
+        24701,
+        27702
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_full_right.png: missed right-edge BOT DT sprinkler + floor test branch tapping DN100 main 24681 (24707 39.5pt + 24701 48.3pt + 27702 13.0pt feeding 2 sprinkler heads and test assembly; mirrors p038 g12)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        24704,
+        24703
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_full_right.png: missed bottom-right DN50->DN40->DN25 sprinkler branch tapping DN100 main 24681 (24704 39.5pt + 24703 138.1pt feeding 3 sprinkler head pairs; mirrors p038 g14)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        19,
+        40
+      ],
+      "reason": "Visually confirmed on zoom_mid_wc.png: unified horizontal VE SINH DN25 branch 27997 (g40) with its physically connected vertical DN50->DN40->DN25 branch 24929 (g19)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        24711
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=11 (n=1, len=220.9pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        24710
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=13 (n=1, len=220.9pt)"
+    }
+  ],
+  "notes": "Recovered 2 completely missed right-edge sprinkler branches (5 shapes, 278.4pt) outside x=1808.4 and merged split VE SINH branch (g19+g40). Main remains 1 clean unified DN100 ring (g0). | [Pass2 oinst] main_grp 1->1, br_grp 41->43 (2 explicit set_group edits)"
+}

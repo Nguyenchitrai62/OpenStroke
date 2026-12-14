@@ -1,0 +1,74 @@
+{
+  "stem": "lan_cciii_6e510ae7_p010",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "merge_groups",
+      "groups": [
+        1,
+        0
+      ],
+      "reason": "Merge isolated dash pair 164068 & 164069 (g0, x=1115.3..1116.2, y=915.7..925.2) of the P. NUOC main riser header into the unified SKP-DN150/DN100 main ring (g1), reducing main groups 2 -> 1."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        165056,
+        165057,
+        165060,
+        165061,
+        165064,
+        165065,
+        165068,
+        165069,
+        165072,
+        165073,
+        165076,
+        165077,
+        165080,
+        165081,
+        165084,
+        165085,
+        165088,
+        165089
+      ],
+      "to": 1,
+      "group_id": 1,
+      "reason": "Add 9 missed vertical SKP-DN150 main ring dashes (18 tc=1 dash-fill pairs, x=506.2..507.1, y=620.9..772.4) closing the west leg between 165092 and 165052 into unified main group 1."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        167388,
+        167389,
+        167392
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=5 (n=3, len=169.3pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        167390,
+        167391,
+        170624
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=5 (n=3, len=126.2pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        167413,
+        167414
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=13 (n=2, len=272.4pt)"
+    }
+  ],
+  "notes": "Visually verified on tight_class + tight_group + 4 quadrants + zoomed raw PDF crops (P. NUOC, west double-leg loop, missed west vertical leg, MFD/sprinkler drop 170139, bottom-right under-duct branches). Merged P. NUOC riser header dash g0 -> g1 (main groups 2 -> 1) and recovered 9 missed vertical dashes (18 shapes) closing the west SKP-DN150 main ring. | [Pass2 oinst] main_grp 1->1, br_grp 30->33 (3 explicit set_group edits)"
+}

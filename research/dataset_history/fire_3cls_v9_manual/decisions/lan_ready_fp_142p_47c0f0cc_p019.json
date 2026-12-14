@@ -1,0 +1,144 @@
+{
+  "stem": "lan_ready_fp_142p_47c0f0cc_p019",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        128400,
+        128488,
+        128490,
+        128492,
+        128494,
+        128496
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on crop_128488_90_92, crop_128494_96, crop_left_pump: 6 long callout leader lines (w=0.54 on MEP-F-SPK-25, each with a 3-seg arrowhead at tip) running from riser/hydrant symbols (FH1, FP DN100) out to the sheet border/title block."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        125591,
+        128395,
+        132424,
+        132449,
+        132474,
+        132735,
+        133078,
+        133099,
+        133120,
+        133143
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on crop_right_margin and crop_left_pump: 10 tiny 2.8pt white diagonal tick marks (w=0.00) inside FP/DP border continuation bubbles, not pipes."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        130777,
+        122510,
+        122509
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_bot_right and crop_128494_96: parallel DN32/DN25 sprinkler branch tree (g=111) running ~7pt above the bottom DN150 main 122504 and ending dead-end at a DN25 head."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        122454
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on q1_TL: dead-end DN80 shop feeder into TM-DV 9 (RETAIL 9) terminating into DN32/DN25 sprinkler branches."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        122518
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_bot_right: dead-end DN65 feeder beside TRUC KY THUAT terminating into DN25 sprinkler branches."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        122577
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_bot_right: dead-end DN65 room feeder into AHU FOR OFFICE HALL L1 terminating into DN25 sprinkler branches."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        122612
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_left_pump and q3_BL: dead-end DN80 feeder transitioning into DN50->DN40->DN25 branches in TRASH ROOM."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        130765
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_left_pump: dead-end 39.6pt DN65 stub transitioning into DN50->DN40->DN32->DN25 branches in FIRE PUMP ROOM."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        0,
+        1,
+        12,
+        57,
+        98,
+        190
+      ],
+      "reason": "Unified entire Basement 1 connected DN150 main ring + pump header (g0) with connected closed DN65/DN80 sub-loops (g1, g12, g57, g190) and east gridded DN80 cross-main (g98) into 1 unified main group."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        122473
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split far-right cropped-sheet DN80 vertical main run (disconnected 105.4pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        122458,
+        122459
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=87 (n=2, len=95.2pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        122511,
+        122583
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=105 (n=2, len=86.9pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        122584
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=105 (n=1, len=16.3pt)"
+    }
+  ],
+  "notes": "Removed 6 long FP/hydrant callout leaders and 10 margin bubble tick marks; demoted DN32/25 branch (g111) and 5 dead-end DN65/80 feeders (g90, g114, g145, g158, g176) from main to branch; unified remaining 6 main ring/loop/grid groups (g0, g1, g12, g57, g98, g190) into 1 unified main group. | [Pass2 oinst] main_grp 1->2, br_grp 191->194 (4 explicit set_group edits)"
+}

@@ -1,0 +1,54 @@
+{
+  "stem": "lan_sheraton_dn_543a22fb_p030",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        21697
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on crop_br_fdc: S-shaped continuation breakline symbol (24-seg curve, 23.6pt) at the right end of main supply pipe 23168, not a pipe."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        22986,
+        22987,
+        22988
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on crop_bl_fcv: 3 tiny dashed test-drain segments (4.0-4.7pt, g68) running out of the left side of the FCV box at y=838.8, not a sprinkler pipe (policy A_strict_v3 -> other)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        21094
+      ],
+      "to": 1,
+      "group_id": 1,
+      "reason": "Visually confirmed on crop_21094 + list-box: missed 32.3pt F-PIPE-MAIN continuation of 21093 (x=720.3..731.0, y=500.1..521.7) entering the [3] fire hose station across the crossing gap."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        1,
+        38,
+        39,
+        45
+      ],
+      "reason": "Visually confirmed on tight_group_ids, crop_br_fdc, crop_mid_right_main, crop_21094: unified the single combined D100 podium fire-fighting main ring + FDC-06 supply header (g1, g38, g39, g45) into 1 unified main group."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        21849
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=20 (n=1, len=26.9pt)"
+    }
+  ],
+  "notes": "Removed S-curve continuation symbol 21697 and 3 dashed FCV test-drain segments (22986..22988); recovered missed main pipe tip 21094 into [3] station; unified 4 fragmented main groups into 1 unified main group (4 grp -> 1 grp). | [Pass2 oinst] main_grp 1->1, br_grp 72->73 (1 explicit set_group edits)"
+}

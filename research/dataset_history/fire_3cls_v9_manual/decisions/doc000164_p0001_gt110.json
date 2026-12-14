@@ -1,0 +1,135 @@
+{
+  "stem": "doc000164_p0001_gt110",
+  "split": "val",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        79861
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Dead-end D65 vertical tap into wall cabinet (x=229, y=410..427); mirrors right-side 79287 which is already branch."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        78705
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Dead-end 6.9pt D65 wall-cabinet tap off bottom-left D100 loop (x=230, y=434..441)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        79271
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Dead-end 6.9pt D65 wall-cabinet tap off bottom-right D100 loop (x=817, y=434..441)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        73350,
+        73351,
+        73352
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=2 (n=3, len=89.5pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        73568,
+        73569,
+        73570
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=2 (n=3, len=89.5pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        74001,
+        74002,
+        74003,
+        74004,
+        74005,
+        77020,
+        77042
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=3 (n=7, len=129.1pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        74550,
+        74551,
+        74552
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=4 (n=3, len=89.5pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        74917,
+        74918,
+        74919
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=4 (n=3, len=89.5pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        75035,
+        75036,
+        75037,
+        75038
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=5 (n=4, len=88.0pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        79277,
+        79280,
+        79281
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=7 (n=3, len=70.7pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        76224
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=9 (n=1, len=12.1pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        78665
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=15 (n=1, len=8.6pt)"
+    }
+  ],
+  "notes": "Made all 6 dead-end D65 wall-cabinet taps left-right consistent as branch; main is strictly the unified D100 closed ring (1 grp). | [Pass2 oinst] main_grp 1->1, br_grp 38->47 (9 explicit set_group edits)"
+}

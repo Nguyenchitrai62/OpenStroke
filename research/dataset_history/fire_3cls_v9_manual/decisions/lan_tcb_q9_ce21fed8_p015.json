@@ -1,0 +1,117 @@
+{
+  "stem": "lan_tcb_q9_ce21fed8_p015",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        28231,
+        28232
+      ],
+      "to": 1,
+      "group_id": 38,
+      "reason": "Visually confirmed on spotA_k5_lobby_clean.png & raw_k5_leaders.png: sh=28231 (66.6pt, w=0.96) + sh=28232 (41.8pt, w=0.96) form the L-shaped SPK-DN150 main riser header from the ZCV assembly directly into KHOANG 5 DN150 main ring g38."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        29072
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on spotA_k5_lobby_clean.png: 47.0pt horizontal DN25 sprinkler branch teeing right off riser header 28232 to a sprinkler head."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        22727
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on spotB_left_bg.png: 64.1pt horizontal DN25 sprinkler branch connecting two sprinkler heads at y=815.8."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        23658
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on spotC_br_k7_bg.png: 38.4pt vertical DN25 sprinkler branch teeing down from KHOANG 7 main 28064 to a sprinkler head."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        23657
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on spotC_br_k7_bg.png: 38.4pt vertical DN25 sprinkler branch teeing down from KHOANG 7 main 28064 to a sprinkler head."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        23656
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on spotC_br_k7_bg.png: 38.4pt vertical DN25 sprinkler branch teeing down from KHOANG 7 main 28062 to a sprinkler head."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        30059
+      ],
+      "to": 2,
+      "group_id": 57,
+      "reason": "Visually confirmed on spotD_tr_k7_bg.png: 11.8pt vertical drop connecting sprinkler head down to DN32/DN25 branch 30058 (g57)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        27887
+      ],
+      "to": 2,
+      "group_id": 23,
+      "reason": "Visually confirmed on spotE_27887.png: 7.9pt vertical drop connecting sprinkler head up to DN32 branch 27886 (g23)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        30185
+      ],
+      "to": 2,
+      "group_id": 58,
+      "reason": "Visually confirmed on spotF_30185.png: 5.9pt vertical drop connecting sprinkler head down to DN40 branch 30071 (g58)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        24057
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=19 (n=1, len=19.7pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        29520
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=27 (n=1, len=98.8pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        25626
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=29 (n=1, len=497.3pt)"
+    }
+  ],
+  "notes": "Basement 2 Sheet 3 (4 physically separate fire compartments KHOANG 3/5/6/7 -> 4 clean unified DN150 main rings). Recovered L-shaped SPK-DN150 main riser header (28231/28232, 108.4pt) into KHOANG 5 main g38, and recovered 8 missed sprinkler branches/drops (incl. 64.1pt DN25 branch 22727, 47.0pt lobby branch 29072, and three 38.4pt DN25 vertical branches 23656/23657/23658). | [Pass2 oinst] main_grp 4->4, br_grp 64->67 (3 explicit set_group edits)"
+}

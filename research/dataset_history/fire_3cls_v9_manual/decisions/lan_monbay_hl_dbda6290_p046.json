@@ -1,0 +1,293 @@
+{
+  "stem": "lan_monbay_hl_dbda6290_p046",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_group",
+      "shapes": [
+        250308,
+        250309,
+        250310
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=1 (n=3, len=120.4pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        250300,
+        250304
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=1 (n=2, len=73.9pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        250316,
+        250317,
+        250318,
+        250319,
+        250320
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=3 (n=5, len=198.7pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        250311,
+        250312,
+        250313,
+        250314
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=3 (n=4, len=164.2pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        250327,
+        250328,
+        250329,
+        250330,
+        250331,
+        250332,
+        250333
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=5 (n=7, len=229.7pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        299083,
+        299084,
+        299085,
+        299086,
+        299087
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=5 (n=5, len=226.6pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        299088,
+        299089
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=5 (n=2, len=107.4pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        299102,
+        299103,
+        299104
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=15 (n=3, len=131.6pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        250394,
+        250395,
+        250396
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=19 (n=3, len=140.3pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        250386,
+        250387,
+        250388
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=19 (n=3, len=133.9pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        299268
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=19 (n=1, len=8.3pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        250421,
+        250422,
+        250423,
+        250424,
+        250425
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=26 (n=5, len=177.0pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        250426,
+        250427,
+        250428,
+        250429,
+        250430,
+        250431,
+        250432
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=26 (n=7, len=168.1pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        251348,
+        251349,
+        251350,
+        251351,
+        251352,
+        251353,
+        251354
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=41 (n=7, len=181.9pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        251362,
+        251363,
+        251364
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=41 (n=3, len=104.9pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        299048,
+        299049,
+        299050,
+        299051,
+        299054,
+        299055,
+        299056
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=42 (n=7, len=170.0pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        299043,
+        299044,
+        299045,
+        299046,
+        299047
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=42 (n=5, len=153.1pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        299058,
+        299059
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=42 (n=2, len=86.8pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        299052,
+        299053,
+        299057
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=42 (n=3, len=72.3pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        299071,
+        299072,
+        299073,
+        299074,
+        299075,
+        299076
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=43 (n=6, len=177.9pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        299159,
+        299160,
+        299161,
+        299162,
+        299163
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=54 (n=5, len=231.5pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        299147,
+        299148,
+        299149,
+        299150,
+        299151,
+        299152
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=54 (n=6, len=230.5pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        299140,
+        299141,
+        299142,
+        299143,
+        299144,
+        299145,
+        299146
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=54 (n=7, len=227.9pt)"
+    }
+  ],
+  "notes": "Visually verified on full_class + tight_class + tight_group_ids + crop_riser1 + crop_riser2 + crop_right (Monbay HL Basement B2 under-duct sprinkler plan): 1 unified D150 closed triple-ring main + 2 bridges + 2 KT.NUOC riser headers (7 shapes, g0), 70 clean D50/D40/D32 under-duct sprinkler branch trees, 0 missed pipes, 0 test-drain/D65/leader/dim strokes. | [Pass2 oinst] main_grp 1->1, br_grp 70->93 (23 explicit set_group edits)"
+}

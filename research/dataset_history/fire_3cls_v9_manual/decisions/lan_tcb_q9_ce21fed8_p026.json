@@ -1,0 +1,124 @@
+{
+  "stem": "lan_tcb_q9_ce21fed8_p026",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        111600
+      ],
+      "to": 1,
+      "group_id": 85,
+      "reason": "Visually confirmed on zoom_right_top.png + list-box: missed thick black vertical main pipe (tc=2 filled 2.9pt path, bbox x=1288.8..1291.7, y=309.4..942.2) feeding KHOANG 7 branches and connecting 111599 (g84) to 111601 (g85)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        111610
+      ],
+      "to": 1,
+      "group_id": 85,
+      "reason": "Visually confirmed on zoom_right_top.png + list-box: missed thick black vertical main pipe (tc=2 filled 2.9pt path, bbox x=1858.2..1861.0, y=647.1..940.2) closing the right side of KHOANG 7 main ring between 111612 (g84) and 111609 (g85)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        85,
+        84
+      ],
+      "reason": "Unify physically connected closed KHOANG 7 main ring (111595..111599 + 111600 + 111601..111609 + 111610 + 111612) into 1 main group."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        112115
+      ],
+      "to": 1,
+      "group_id": 87,
+      "reason": "Visually confirmed on zoom_right_bot.png + list-box: missed thick black horizontal main pipe (tc=2 filled 2.9pt path, bbox x=1167.5..1535.4, y=1398.3..1401.2) directly connecting KHOANG 6 main 112114 (g87) to 112116/112118 (g88)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        87,
+        88
+      ],
+      "reason": "Unify physically connected KHOANG 6 main (112112..112114 + 112115 + 112116/112118) into 1 main group."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        108851
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on q2_TR.png + list-box: callout leader line (bbox 1221.0,136.2-1385.4,533.1) underlining 'KHU VUC BO TRI CHUA CHAY KHI SACH' and pointing into P.MAY PHAT (clean-agent gas zone, no sprinklers)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        107385
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_left_missed.png + list-box: missed horizontal DN25 sprinkler branch (len=62.6pt, w=0.84, bbox 81.2,675.7-143.9,675.7) with 2 sprinkler heads (94529, 94898) at left sheet border."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        107376
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_left_missed.png + list-box: missed horizontal DN25 sprinkler branch (len=62.6pt, w=0.84, bbox 81.2,739.9-143.9,739.9) with 2 sprinkler heads (94557, 94925) at left sheet border."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        107377,
+        107378
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=6 (n=2, len=104.2pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        107381
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=8 (n=1, len=51.2pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        107405
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=19 (n=1, len=286.2pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        107439,
+        111024
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=46 (n=2, len=147.2pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        107452
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=55 (n=1, len=159.0pt)"
+    }
+  ],
+  "notes": "Basement 1 Sheet 7 (3 separate fire compartments: KHOANG 5, KHOANG 7, KHOANG 6). Recovered 3 missed tc=2 thick main segments (111600 & 111610 closing KHOANG 7 main ring g84+g85; 112115 connecting KHOANG 6 main g87+g88) reducing main groups 5->3; removed mislabeled gas callout leader 108851 -> other; recovered 2 missed DN25 sprinkler branches at left edge (107385, 107376). | [Pass2 oinst] main_grp 3->3, br_grp 85->90 (5 explicit set_group edits)"
+}

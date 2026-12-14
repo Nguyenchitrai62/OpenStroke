@@ -1,0 +1,266 @@
+{
+  "stem": "lan_sheraton_dn_543a22fb_p035",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        43095,
+        43098,
+        21825,
+        21823
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on crop_tl/tr/bl/br_riser: 4 S-shaped continuation breakline symbols (24-seg curves, 23.6-23.7pt) at the top of the 4 main supply risers, not pipes."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        43332,
+        43334,
+        43345,
+        43346,
+        43373,
+        43375,
+        43387,
+        43388,
+        43396,
+        43420,
+        43422,
+        43433,
+        43434,
+        43461,
+        43463,
+        43476,
+        43477,
+        22058,
+        22060,
+        22071,
+        22072,
+        22097,
+        22099,
+        22112,
+        22113,
+        22179,
+        22181,
+        22192,
+        22193,
+        22218,
+        22220,
+        22233,
+        22234
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on crop_tl/tr/bl/br_riser: 33 tiny strokes (1.1-2.9pt, including bogus main groups g44/g46/g99/g100) forming the 4 H [1] hydrant valve symbols on the 4 risers, wrongly labeled main."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        43489,
+        43490,
+        43491,
+        43492,
+        43493,
+        43494,
+        43495,
+        43496,
+        43497,
+        43498,
+        43499,
+        43585,
+        43691,
+        43692,
+        43693,
+        43694,
+        43537,
+        43538,
+        43539,
+        43540,
+        43541,
+        43542,
+        43543,
+        43544,
+        43545,
+        43546,
+        43547,
+        43640,
+        43687,
+        43688,
+        43689,
+        43690,
+        22125,
+        22126,
+        22127,
+        22128,
+        22129,
+        22130,
+        22131,
+        22132,
+        22133,
+        22134,
+        22135,
+        22136,
+        22154,
+        22155,
+        22156,
+        22157,
+        22158,
+        22246,
+        22247,
+        22248,
+        22249,
+        22250,
+        22251,
+        22252,
+        22253,
+        22254,
+        22255,
+        22256,
+        22311,
+        22312,
+        22313,
+        22314,
+        22315
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on crop_tl/tr/bl/br_riser: 65 dashed TO STORMWATER SYSTEM test-drain segments + their 4 S-curve breakline symbols (groups g101, g102, g45, g47), not sprinkler pipes (policy A_strict_v3 -> other)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        43586,
+        42119
+      ],
+      "to": 1,
+      "group_id": 50,
+      "reason": "Visually confirmed on crop_tl_riser: missed 15.1pt D100 riser segment 43586 and 6.5pt D80 riser segment 42119 on top-left wing (H-1..H-8) F-PIPE-MAIN."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        43630
+      ],
+      "to": 1,
+      "group_id": 65,
+      "reason": "Visually confirmed on crop_tr_riser: missed 18.1pt D80 main segment directly below FCV on top-right wing (H-9..H-15) F-PIPE-MAIN."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        22137,
+        20865
+      ],
+      "to": 1,
+      "group_id": 0,
+      "reason": "Visually confirmed on crop_bl_riser: missed 14.9pt D100 riser segment 22137 and 7.9pt D80 riser segment 20865 on bottom-left wing (H-16..H-23) F-PIPE-MAIN."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        22301
+      ],
+      "to": 1,
+      "group_id": 12,
+      "reason": "Visually confirmed on crop_br_riser: missed 18.1pt D80 main segment directly below FCV on bottom-right wing (H-24..H-29) F-PIPE-MAIN."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        41998
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_41998: missed 17.2pt corridor sprinkler-head stub off top-left D80 main."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        42005
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_42005: missed 17.2pt corridor sprinkler-head stub off top-left D80 main."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        43094
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_tl_riser: missed 9.8pt upward sprinkler-head stub off top-left D80 main at x=712.6."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        20721
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_20721: missed 14.9pt corridor sprinkler-head stub off bottom-left D80 main."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        20724
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_bl_riser: missed 14.9pt corridor sprinkler-head stub off bottom-left D80 main."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        20728
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_20728: missed 14.9pt corridor sprinkler-head stub off bottom-left D80 main."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        20735
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_br_riser: missed 14.9pt corridor sprinkler-head stub off bottom-right D80 main."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        50,
+        70,
+        76
+      ],
+      "reason": "Unified physically connected Top-Left fire compartment (H-1..H-8) D80/D100 main + FDC-03 riser header into 1 unified main group."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        65,
+        98
+      ],
+      "reason": "Unified physically connected Top-Right fire compartment (H-9..H-15) D80/D100 main + riser header into 1 unified main group."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        0,
+        16,
+        18
+      ],
+      "reason": "Unified physically connected Bottom-Left fire compartment (H-16..H-23) D80/D100 main + FDC-04 riser header into 1 unified main group."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        12,
+        43
+      ],
+      "reason": "Unified physically connected Bottom-Right fire compartment (H-24..H-29) D80/D100 main + riser header into 1 unified main group."
+    }
+  ],
+  "notes": "Removed 4 S-curve main continuation symbols, 33 tiny H [1] valve symbol strokes (eliminating bogus main groups g44/g46/g99/g100), and 65 dashed TO STORMWATER SYSTEM test-drain segments (g101/g102/g45/g47); recovered 6 missed main riser segments (43586, 42119, 43630, 22137, 20865, 22301) and 7 missed corridor sprinkler-head stubs (41998, 42005, 43094, 20721, 20724, 20728, 20735); unified 14 fragmented main groups into 4 clean physically independent fire-compartment main groups (14 grp -> 4 grp)."
+}

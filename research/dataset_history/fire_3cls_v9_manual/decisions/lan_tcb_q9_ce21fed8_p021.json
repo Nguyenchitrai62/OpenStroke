@@ -1,0 +1,145 @@
+{
+  "stem": "lan_tcb_q9_ce21fed8_p021",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        132724
+      ],
+      "to": 1,
+      "group_id": 20,
+      "reason": "Visually confirmed on spotA_k2_tc2_bg.png: sh=132724 (tc=2 filled 2.9x291.0pt black rect, len=1175.6pt) is the missing east vertical leg of KHOANG 2 DN150 main ring g20 closing 132723 to 132725."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        131771,
+        144868
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on spotC_br_right_bg.png: 50.6pt L-shaped DN40 sprinkler branch (40.2pt + 10.4pt) teeing up from KHOANG 4 main 132081 to sprinkler head and right viewport edge."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        140959,
+        144909
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on spotD_k4_bot_bg.png: 41.4pt L-shaped DN25 sprinkler branch (33.2pt + 8.2pt) connecting sprinkler head down and right into KHOANG 4 main 132073."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        141036
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on spotD_k4_bot_bg.png: 6.8pt horizontal DN25 sprinkler stub connecting head left into KHOANG 4 main 132069."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        133842
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on spotB_left_stubs_bg.png: 13.2pt horizontal DN25 sprinkler stub off KHOANG 2 main 132155."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        133841
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on spotB_left_stubs_bg.png: 13.2pt horizontal DN25 sprinkler stub off KHOANG 2 main 132155."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        133840
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on spotB_left_stubs_bg.png: 13.2pt horizontal DN25 sprinkler stub off KHOANG 2 main 132155."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        133839
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on spotB_left_stubs_bg.png: 13.2pt horizontal DN25 sprinkler stub off KHOANG 2 main 132155."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        133837
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on spotB_left_stubs_bg.png: 13.2pt horizontal DN25 sprinkler stub off KHOANG 2 main 132155."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        133843
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on spotB_left_stubs_bg.png: 10.0pt horizontal DN25 sprinkler stub off KHOANG 2 main 132155."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        138282
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=50 (n=1, len=743.9pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        139814
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=50 (n=1, len=743.4pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        139816
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=50 (n=1, len=706.7pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        139817
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=50 (n=1, len=706.1pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        144859
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=89 (n=1, len=465.7pt)"
+    }
+  ],
+  "notes": "Basement 1 Sheet 2 (4 physically separate fire compartments KHOANG 1/2/3/4 -> 4 clean unified DN150 main rings; Clean Agent room boxes remain y=0). Recovered missing 291pt filled-path (tc=2) east vertical leg (132724) of KHOANG 2 main ring g20, and recovered 11 missed sprinkler branch shapes (DN40 L-branch 131771+144868, DN25 L-branch 140959+144909, DN25 stub 141036, and six DN25 stubs along KHOANG 2 west main). | [Pass2 oinst] main_grp 4->4, br_grp 103->108 (5 explicit set_group edits)"
+}

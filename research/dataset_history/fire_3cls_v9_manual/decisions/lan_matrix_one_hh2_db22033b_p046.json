@@ -1,0 +1,190 @@
+{
+  "stem": "lan_matrix_one_hh2_db22033b_p046",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "merge_groups",
+      "groups": [
+        1,
+        0,
+        115,
+        116
+      ],
+      "reason": "Unified all 4 fragmented Basement B3 D150/D65 main groups (g1 main loop, g0 lower D150 main 162995/172428, g115 D65 stub 174087, g116 D65 stub 174089) into 1 single main object."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        174092
+      ],
+      "to": 1,
+      "group_id": 1,
+      "reason": "Visually confirmed on crop_r_bot.png: D65 hose-cabinet pipe running from D150 main (171128) to circled wall fire hose cabinet (174072), matching all other D65 hose-cabinet taps and p045 (290980)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        171128,
+        171125,
+        174015,
+        172453,
+        172452,
+        172458,
+        174086
+      ],
+      "to": 1,
+      "group_id": 1,
+      "reason": "Visually confirmed on crop_r_top.png and crop_r_bot.png: recovered completely missed right-side D150 main (171128, 171125, 174015) + coincident duplicate D150 strokes (172452, 172453, 172458) + top-right circled D65 hose-cabinet pipe (174086)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        171539,
+        171540,
+        171541,
+        173762
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_r_top.png: missed right-edge vertical D25->D32->D40 sprinkler branch connecting into D150 main 171128."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        171533,
+        171534
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_r_top.png: missed horizontal D25->D32 sprinkler branch at y=1043."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        171535
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_r_top.png: missed horizontal D25 sprinkler branch at y=1109."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        171547
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_r_top.png: missed right-side D25 sprinkler stub to head 170254 at y=1107."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        171536
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_r_top.png: missed horizontal D25 sprinkler branch at y=1175."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        171546
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_r_top.png: missed right-side D25 sprinkler stub to head 171147 at y=1173."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        171545
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_r_top.png: missed short D25 sprinkler stub left of D150 main at y=1244."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        171542,
+        171544,
+        174640
+      ],
+      "to": 2,
+      "group_id": 105,
+      "reason": "Visually confirmed on crop_r_bot.png: missed upper D25->D32 continuation of existing branch g105 (171543/174641/171552)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        174637,
+        174636,
+        174635,
+        171550,
+        171555
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_r_bot.png: missed diagonal D40->D50->D40->D32->D25 sprinkler branch tree at x=2039..2123."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        171556,
+        171549
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_r_bot.png: missed bottom-right diagonal D25/D32 sprinkler branch at x=2103..2123, y=1597..1657."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        162995,
+        172428
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split bottom-right cropped-sheet D150 main strip (disconnected >48pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        174087
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split bottom-left cropped-sheet D150 vertical main stub (disconnected)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        174086
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split top-right cropped-sheet D65 main stub (disconnected 185.4pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        171483,
+        171484
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=89 (n=2, len=116.2pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        174637
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=125 (n=1, len=26.9pt)"
+    }
+  ],
+  "notes": "MAJOR Train fix on Basement B3 Zone 1 enlarged plan: merged 4 fragmented main groups into 1 unified D150 main, fixed D65 hose-cabinet pipe 174092 -> main, and recovered 27 completely missed right-edge pipe strokes (D150 main 171128/171125/174015 + duplicates + D65 174086 + 19 sprinkler branch strokes across 9 branch trees). | [Pass2 oinst] main_grp 1->4, br_grp 126->128 (5 explicit set_group edits)"
+}

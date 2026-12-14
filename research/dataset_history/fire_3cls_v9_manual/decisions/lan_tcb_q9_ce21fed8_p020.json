@@ -1,0 +1,158 @@
+{
+  "stem": "lan_tcb_q9_ce21fed8_p020",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        118607
+      ],
+      "to": 2,
+      "group_id": 1,
+      "reason": "Visually confirmed on spotA_tl_225_bg.png: 59.3pt horizontal DN25 sprinkler branch connecting top-left corner sprinkler head to DN25/DN32 branch 116906 (g1)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        116916
+      ],
+      "to": 2,
+      "group_id": 10,
+      "reason": "Visually confirmed on spotB_left_mid_bg.png: 7.8pt vertical connector leg joining DN25/DN50 branch 116915 (g10) up into KHOANG 1 main 120354."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        119849,
+        119848
+      ],
+      "to": 2,
+      "group_id": 9,
+      "reason": "Visually confirmed on spotB_left_mid_bg.png: two 9.5pt vertical branch drops connecting sprinkler heads up to DN25/DN65 branch 116914 (g9)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        119850
+      ],
+      "to": 2,
+      "group_id": 18,
+      "reason": "Visually confirmed on spotC_k1_mid_bg.png: 13.0pt horizontal sprinkler stub connecting head right into vertical DN50 branch 116927 (g18)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        119788
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on spotB_left_mid_bg.png: 10.7pt horizontal sprinkler stub connecting head left into KHOANG 1 main 120360."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        125515
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on spotC_k1_mid_bg.png: 7.9pt horizontal sprinkler stub connecting head left into KHOANG 1 vertical main 120260."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        119358
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=22 (n=1, len=178.8pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        116936,
+        116937
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=23 (n=2, len=417.7pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        119359
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=23 (n=1, len=250.7pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        116939
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=26 (n=1, len=128.5pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        118223,
+        118981,
+        119757,
+        119758
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=43 (n=4, len=497.9pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        118624,
+        125516
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=43 (n=2, len=91.4pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        121709
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=63 (n=1, len=743.8pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        123228
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=63 (n=1, len=743.4pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        123230
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=63 (n=1, len=706.8pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        123231
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=63 (n=1, len=706.3pt)"
+    }
+  ],
+  "notes": "Basement 1 Sheet 1 (4 physically separate fire compartments KHOANG 1/2/3/4 -> 4 clean unified DN150 main rings; Clean Agent FM200 zone boxes remain y=0). Recovered 7 missed sprinkler branches/stubs (incl. 59.3pt DN25 branch 118607 into g1, vertical drops 119848/119849 into g9, connector 116916 into g10, stub 119850 into g18, and stubs 119788/125515). | [Pass2 oinst] main_grp 4->4, br_grp 81->91 (10 explicit set_group edits)"
+}

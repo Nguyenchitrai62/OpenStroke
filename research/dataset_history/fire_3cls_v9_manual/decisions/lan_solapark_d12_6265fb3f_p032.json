@@ -1,0 +1,545 @@
+{
+  "stem": "lan_solapark_d12_6265fb3f_p032",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        135379,
+        135334,
+        135324,
+        135323,
+        135281,
+        135322,
+        135191,
+        135330,
+        135329,
+        135328,
+        135325,
+        135327
+      ],
+      "to": 1,
+      "group_id": 10,
+      "reason": "Visually confirmed on sub_a1_strip_L and sub_a1_strip_R: upper left D100 corridor main (135379) + left KTN riser/valve header (135334/135324/135323/135281/135322) and right D100 upper+lower corridor loop + KTN riser/valve header (135191/135330/135329/135328/135325/135327), unified into single D100 main ring g10."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        135333,
+        135258,
+        135257,
+        135256
+      ],
+      "to": 2,
+      "group_id": 9,
+      "reason": "Visually confirmed on sub_a1_strip_R: D40 tap off main (135333) + missed D25 continuation segments (135258/135257/135256) of bottom-right branch g9."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        135300,
+        135287,
+        135270,
+        135271,
+        135284,
+        135283,
+        135267,
+        135268,
+        135274,
+        135273,
+        135280,
+        135277,
+        135276
+      ],
+      "to": 2,
+      "group_id": 11,
+      "reason": "Visually confirmed on sub_a1_strip_L: missed D25/D32 sprinkler branch segments broken across head symbols on left D50 wing g11."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        135290,
+        135289
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on sub_a1_strip_L: D25 downward branch at x=630.5 off left D100 main."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        135341,
+        135296,
+        135297
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on sub_a1_strip_L: D32/D25 upward branch at x=644.8 off left D100 main."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        135295,
+        135294,
+        135293
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on sub_a1_strip_L: missed D32/D25 upward branch at x=680.1 off left D100 main."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        135292,
+        135291,
+        135340,
+        135339
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on sub_a1_strip_L: missed D40/D32/D25 downward branch + horizontal twin-head bar at x=680.1."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        135833,
+        135832,
+        135831
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on sub_a1_strip_L: missed D32/D25 upward branch at x=729.7."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        135298
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on sub_a1_strip_L: missed D25 downward stub at x=736.9."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        135836,
+        135835,
+        135834
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on sub_a1_strip_L: missed D32/D25 upward branch at x=779.3."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        135839,
+        135838,
+        135837
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on sub_a1_strip_L: missed D32/D25 upward branch at x=836.0."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        135842,
+        135845,
+        135841,
+        135840,
+        135844,
+        135843
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on sub_a1_strip_L: D50/D32/D25 upward branch tree at x=885..928 off left D100 main."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        135336,
+        135335
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on sub_a1_strip_L: D25 horizontal branch into left P. RAC off KTN riser feeder 135334."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        135312
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on sub_a1_strip_L: missed D25 stub at (868..882, 811) off vertical D100."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        135311
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on sub_a1_strip_L: missed D25 stub at (868..882, 860) off vertical D100."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        135309
+      ],
+      "to": 2,
+      "group_id": 12,
+      "reason": "Visually confirmed on sub_a1_strip_L: missed D25 stub on bottom-left branch g12."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        135306,
+        135305,
+        135304
+      ],
+      "to": 2,
+      "group_id": 13,
+      "reason": "Visually confirmed on sub_a1_strip_L: missed D25 continuation segments of bottom-left branch g13."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        135215,
+        135214
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on sub_a1_strip_M: missed D25 downward branch at x=878.6."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        135213,
+        135212
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on sub_a1_strip_M: missed D25 downward branch at x=921.1."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        135313
+      ],
+      "to": 2,
+      "group_id": 14,
+      "reason": "Visually confirmed on sub_a1_strip_M: missed upper D25 segment of branch g14 (x=967.4)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        135210,
+        137607
+      ],
+      "to": 2,
+      "group_id": 3,
+      "reason": "Visually confirmed on sub_a1_strip_M: missed lower D25 continuation + end stub of branch g3 (x=970.7)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        135209,
+        135208,
+        137608
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on sub_a1_strip_M: missed D25 downward branch at x=1013.2."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        135217
+      ],
+      "to": 2,
+      "group_id": 4,
+      "reason": "Visually confirmed on sub_a1_strip_M: missed lower D25 stem connecting branch g4 (x=1062.8) down to D100 main."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        135193,
+        135192,
+        137512
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on sub_a1_strip_M: missed D25 downward branch at x=1055.7."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        135219
+      ],
+      "to": 2,
+      "group_id": 5,
+      "reason": "Visually confirmed on sub_a1_strip_M: missed lower D25 stem connecting branch g5 (x=1112.4) down to D100 main."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        135195,
+        135194,
+        137513
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on sub_a1_strip_M: missed D25 downward branch at x=1112.4."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        135221
+      ],
+      "to": 2,
+      "group_id": 6,
+      "reason": "Visually confirmed on sub_a1_strip_M: missed lower D25 stem connecting branch g6 (x=1169.1) down to D100 main."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        135197,
+        135196,
+        137575
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on sub_a1_strip_M: missed D25 downward branch at x=1169.1."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        135223
+      ],
+      "to": 2,
+      "group_id": 7,
+      "reason": "Visually confirmed on sub_a1_strip_M: missed lower D25 stem connecting branch g7 (x=1218.7) down to D100 main."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        135199,
+        135198,
+        137574
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on sub_a1_strip_M: missed D25 downward branch at x=1225.8."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        135201,
+        135200,
+        137606
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on sub_a1_strip_M: missed D25 downward branch at x=1268.4."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        135315
+      ],
+      "to": 2,
+      "group_id": 15,
+      "reason": "Visually confirmed on sub_a1_strip_M: missed upper D25 segment of branch g15 (x=1314.1)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        135202,
+        137605
+      ],
+      "to": 2,
+      "group_id": 1,
+      "reason": "Visually confirmed on sub_a1_strip_M: missed lower D25 continuation + end stub of branch g1 (x=1310.9)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        135205,
+        135204
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on sub_a1_strip_M: missed D25 downward branch at x=1360.6."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        135206
+      ],
+      "to": 2,
+      "group_id": 2,
+      "reason": "Visually confirmed on sub_a1_strip_R: missed lower D25 continuation of branch g2 (x=1403.0)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        135261
+      ],
+      "to": 2,
+      "group_id": 8,
+      "reason": "Visually confirmed on sub_a1_strip_R: missed D25 stub on bottom-right branch g8."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        135317
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on sub_a1_strip_R: missed D25 stub at (1399..1406, 860) off vertical D100."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        135318
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on sub_a1_strip_R: missed D25 stub at (1399..1406, 811) off vertical D100."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        136633
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on sub_a1_strip_R: D25 stub at (1399..1406, 775) off vertical D100, separated from g0."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        137158,
+        137157,
+        137156,
+        137155,
+        137154,
+        137153
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on sub_a1_strip_R: D50/D32/D25 upward branch tree at x=1353..1409 off right D100 main."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        137152,
+        137151,
+        137150
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on sub_a1_strip_R: missed D32/D25 upward branch at x=1445.5."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        137149,
+        137148,
+        137147
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on sub_a1_strip_R: missed D32/D25 upward branch at x=1502.2."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        135253
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on sub_a1_strip_R: missed D25 downward stub at x=1544.7."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        137146,
+        137145,
+        137144
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on sub_a1_strip_R: missed D32/D25 upward branch at x=1551.8."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        135250,
+        135249,
+        135248
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on sub_a1_strip_R: missed D32/D25 upward branch at x=1601.5."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        135247,
+        135246,
+        135338,
+        135337
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on sub_a1_strip_R: missed D40/D32/D25 downward branch + horizontal twin-head bar at x=1601.5."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        135345,
+        135251,
+        135252
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on sub_a1_strip_R: D32/D25 upward branch at x=1636.7 off right D100 main."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        135245,
+        135244
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on sub_a1_strip_R: D25 downward branch at x=1651.1 off right D100 main."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        135237,
+        135234,
+        135233,
+        135224,
+        135225,
+        135231,
+        135230,
+        135227,
+        135228,
+        135239,
+        135238,
+        135264,
+        135242
+      ],
+      "to": 2,
+      "group_id": 0,
+      "reason": "Visually confirmed on sub_a1_strip_R: missed D25/D32 sprinkler branch segments broken across head symbols on right D50 wing g0."
+    }
+  ],
+  "notes": "MAJOR recall + main fix: promoted upper-left D100 (135379), full right D100 corridor loop (135191), and both left/right KTN riser headers into unified D100 main g10; moved D40 tap 135333 from main->branch g9; recovered 110+ missed D25/D32/D40 sprinkler branch segments across the entire floorplan and split separate branch trees cleanly."
+}

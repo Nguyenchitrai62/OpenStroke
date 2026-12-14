@@ -1,0 +1,226 @@
+{
+  "stem": "lan_tcb_q9_ce21fed8_p049",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        85071
+      ],
+      "to": 2,
+      "group_id": 1,
+      "reason": "Visually confirmed on zoom_top_core.png + list-box: missed horizontal DN25 bathroom branch stub (len=17.6pt, w=0.84, bbox 1076.3,434.0-1093.9,434.0) from 85064 (g1) to head 82186."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        85072
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_top_core.png + list-box: missed DN25 foyer sidewall tap (len=7.6pt, w=0.84, bbox 1058.2,479.5-1065.7,479.5) from DN100 main right to sidewall head 85060."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        85040,
+        85035
+      ],
+      "to": 2,
+      "group_id": 22,
+      "reason": "Visually confirmed on zoom_top_core.png + list-box: missed DN25 bathroom drop 85040 (len=24.1pt) to head 82200 and foyer sidewall L-stub 85035 (len=18.4pt) to head 85034 connected to 85036 (g22)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        85080
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_top_core.png + list-box: missed DN25 foyer sidewall tap (len=7.6pt, w=0.84, bbox 1058.2,569.7-1065.7,569.7) from DN100 main right to sidewall head 85079."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        85017
+      ],
+      "to": 2,
+      "group_id": 14,
+      "reason": "Visually confirmed on zoom_top_core.png + list-box: missed DN25 foyer sidewall L-stub (len=29.0pt, w=0.84, bbox 1006.7,622.9-1024.1,634.5) from 82304 (g14) to sidewall head 85016."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        83699
+      ],
+      "to": 2,
+      "group_id": 17,
+      "reason": "Visually confirmed on zoom_top_core.png + list-box: missed vertical DN25 bathroom stub (len=27.8pt, w=0.84, bbox 995.5,685.2-995.5,713.0) from 83698 (g17) up to head 82299."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        83184
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_top_core.png + list-box: missed L-shaped DN25 sprinkler branch inside P.RAC (len=54.5pt, w=0.84, bbox 1058.2,736.5-1085.6,763.5) off DN100 main feeding 2 heads (82906, 82873)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        82293
+      ],
+      "to": 2,
+      "group_id": 13,
+      "reason": "Visually confirmed on zoom_top_core.png + list-box: missed vertical DN25 stub (len=15.6pt, w=0.84, bbox 991.9,857.0-991.9,872.6) from 82298 (g13) down to sidewall head 82292."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        85097
+      ],
+      "to": 2,
+      "group_id": 11,
+      "reason": "Visually confirmed on zoom_right_wing.png + list-box: missed DN25 foyer sidewall L-stub (len=27.4pt, w=0.84, bbox 1297.2,812.4-1310.2,826.8) from 82268 (g11) to sidewall head 85095."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        82277,
+        82295
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_right_wing.png + list-box: missed vertical DN25 bathroom branch 82277 (len=41.8pt, x=1479.6, y=792.6..834.3) + horizontal tip 82295 (len=7.6pt) off DN100 main to head 82274."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        85131
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_right_wing.png + list-box: missed DN25 foyer sidewall tap (len=7.6pt, w=0.84, bbox 1537.1,826.8-1537.1,834.3) off DN100 main up to sidewall head 85115."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        85125
+      ],
+      "to": 2,
+      "group_id": 12,
+      "reason": "Visually confirmed on zoom_right_wing.png + list-box: missed vertical DN25 bathroom stub (len=8.9pt, w=0.84, bbox 1577.5,797.1-1577.5,806.0) from 85119 (g12) up to head 82287."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        84989
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_right_wing.png + list-box: missed DN25 foyer sidewall tap (len=7.7pt, w=0.84, bbox 1205.0,860.7-1205.0,868.4) off DN100 main down to sidewall head 84988."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        84947
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_right_wing.png + list-box: missed DN25 foyer sidewall tap (len=7.7pt, w=0.84, bbox 1465.0,860.7-1465.0,868.4) off DN100 main down to sidewall head 84946."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        84944
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_right_wing.png + list-box: missed DN25 foyer sidewall tap (len=7.7pt, w=0.84, bbox 1554.7,860.7-1554.7,868.4) off DN100 main down to sidewall head 84934."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        84943
+      ],
+      "to": 2,
+      "group_id": 10,
+      "reason": "Visually confirmed on zoom_right_wing.png + list-box: missed vertical DN25 bathroom stub (len=12.5pt, w=0.84, bbox 1598.2,881.5-1598.2,894.0) from 84942 (g10) down to head 82255."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        85200
+      ],
+      "to": 2,
+      "group_id": 23,
+      "reason": "Visually confirmed on zoom_bot_wing.png + list-box: missed vertical DN25 bathroom stub (len=12.5pt, w=0.84, bbox 512.5,1028.0-512.5,1040.5) from 85199 (g23) up to head 85154."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        85201
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_bot_wing.png + list-box: missed DN25 foyer sidewall tap (len=7.7pt, w=0.84, bbox 556.0,1053.6-556.0,1061.2) off DN100 main up to sidewall head 85191."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        85143
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_bot_wing.png + list-box: missed DN25 foyer sidewall tap (len=7.6pt, w=0.84, bbox 867.8,1053.6-867.8,1061.1) off DN100 main up to sidewall head 85133."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        84051
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_bot_wing.png + list-box: missed vertical sprinkler branch (len=31.9pt, w=0.84, bbox 936.2,1029.3-936.2,1061.2) in lift lobby off DN100 main up to 2 heads (84016, 84048)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        85269
+      ],
+      "to": 2,
+      "group_id": 24,
+      "reason": "Visually confirmed on zoom_bot_wing.png + list-box: missed DN25 foyer sidewall L-stub (len=33.8pt, w=0.84, bbox 603.1,1095.2-619.9,1112.2) from 85231 (g24) to sidewall head 85268."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        85221
+      ],
+      "to": 2,
+      "group_id": 4,
+      "reason": "Visually confirmed on zoom_bot_wing.png + list-box: missed DN25 foyer sidewall L-stub (len=33.8pt, w=0.84, bbox 734.8,1095.2-751.6,1112.2) from 82223 (g4) to sidewall head 85220."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        85208
+      ],
+      "to": 2,
+      "group_id": 6,
+      "reason": "Visually confirmed on zoom_bot_wing.png + list-box: missed DN25 foyer sidewall L-stub (len=33.7pt, w=0.84, bbox 942.7,1095.2-959.4,1112.2) from 82235 (g6) to sidewall head 85206."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        84990,
+        84961
+      ],
+      "group_id": "new",
+      "reason": "Separate south-corridor apartment branch (84990, 84961) from north-corridor apartment branch g18 (83741, 85096) which are on opposite sides of DN100 main."
+    }
+  ],
+  "notes": "11-15th Floor Block C (1 clean unified DN100 corridor main ring g0). Recovered 25 missed DN25 apartment bathroom/foyer/P.RAC/lift-lobby sprinkler branch strokes (total ~462 pt), and separated wrongly merged cross-corridor apartment branch g18 (84990/84961 -> new group)."
+}

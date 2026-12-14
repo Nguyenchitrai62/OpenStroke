@@ -1,0 +1,152 @@
+{
+  "stem": "doc000151_p0001_gt102",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        7138,
+        7137
+      ],
+      "to": 1,
+      "group_id": 64,
+      "reason": "Visually confirmed on crop_mid.png (CHI TIET A): two missed vertical PTN-PIPE-D100 (w=2.16, green) main riser headers (64.7pt at x=1717.8 and 62.0pt at x=1725.6, y=1166.5..1231.2) feeding the DN100 closed corridor main ring 5922 (g64) from the SPR1.3-1.6 riser manifold."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        27,
+        62,
+        20,
+        42
+      ],
+      "reason": "Visually confirmed on tight_group_ids.png: unify physically connected top-left upper sprinkler branch tree (639+699+632+656+655)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        21,
+        43
+      ],
+      "reason": "Visually confirmed on tight_group_ids.png: unify physically connected top-left lower sprinkler branch tree (633+657)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        30,
+        22,
+        49
+      ],
+      "reason": "Visually confirmed on tight_group_ids.png: unify physically connected top-mid-left-1 branch tree (642+634+670)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        31,
+        50,
+        51
+      ],
+      "reason": "Visually confirmed on tight_group_ids.png: unify physically connected top-mid-left-2 branch tree (643+671+672+674+673)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        40,
+        0
+      ],
+      "reason": "Visually confirmed on tight_group_ids.png: unify physically connected top-center-1 straight DN32/DN25 branch (653+610)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        41,
+        1
+      ],
+      "reason": "Visually confirmed on tight_group_ids.png: unify physically connected top-center-2 straight DN32/DN25 branch (654+611)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        35,
+        57,
+        58
+      ],
+      "reason": "Visually confirmed on tight_group_ids.png: unify physically connected top-mid-right-1 branch tree (647+683+684+686+685)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        34,
+        25,
+        56
+      ],
+      "reason": "Visually confirmed on tight_group_ids.png: unify physically connected top-mid-right-2 branch tree (646+637+682)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        33,
+        23,
+        54
+      ],
+      "reason": "Visually confirmed on tight_group_ids.png: unify physically connected top-right upper branch tree (645+635+680+678+679)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        24,
+        55
+      ],
+      "reason": "Visually confirmed on tight_group_ids.png: unify physically connected top-right lower branch tree (636+681)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        28,
+        45,
+        44
+      ],
+      "reason": "Visually confirmed on tight_group_ids.png: unify physically connected bottom-left-1 branch tree (640+660+663+658+659+661+662+664)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        29,
+        47,
+        46
+      ],
+      "reason": "Visually confirmed on tight_group_ids.png: unify physically connected bottom-left-2 branch tree (641+668+698+665+666+667+696+697)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        32,
+        53,
+        52
+      ],
+      "reason": "Visually confirmed on tight_group_ids.png: unify physically connected bottom-mid-right branch tree (644+695+677+694+675+676)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        36,
+        60,
+        59
+      ],
+      "reason": "Visually confirmed on tight_group_ids.png: unify physically connected bottom-right-1 branch tree (650+648+690+693+687+688+689+692)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        38,
+        26,
+        18,
+        63,
+        17
+      ],
+      "reason": "Visually confirmed on tight_group_ids.png: unify physically connected bottom-far-right branch tree (651+638+629+700+628)."
+    }
+  ],
+  "notes": "Jade Square Level 1 (PTN): recovered 2 missed vertical PTN-PIPE-D100 main riser headers (7138, 7137) inside CHI TIET A into unified DN100 main ring g64 (mg 1->1); merged fragmented segments of all 15 multi-pipe sprinkler branch trees (branch groups 64->35). Visually verified all 11 corridor drops, 2 DN50 FHC cabinet taps, and 0 dimension/leader strokes."
+}

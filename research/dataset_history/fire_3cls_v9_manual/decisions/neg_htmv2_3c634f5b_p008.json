@@ -1,0 +1,8 @@
+{
+  "stem": "neg_htmv2_3c634f5b_p008",
+  "split": "train",
+  "is_negative": true,
+  "status": "verified_clean",
+  "edits": [],
+  "notes": "Visually verified clean negative: Cross-section elevation (MAT CAT NGANG HE THONG SPRINKLER), not a floor plan."
+}

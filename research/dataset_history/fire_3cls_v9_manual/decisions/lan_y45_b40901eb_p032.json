@@ -1,0 +1,225 @@
+{
+  "stem": "lan_y45_b40901eb_p032",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        73816,
+        73818,
+        73817
+      ],
+      "to": 2,
+      "group_id": 56,
+      "reason": "Visually confirmed on sub_a1_L_bot: dead-end D40->D32 under-duct sprinkler branch + drops feeding bottom wall (connected to 73912 g56; was inside main g0)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        73975
+      ],
+      "to": 2,
+      "group_id": 10,
+      "reason": "Visually confirmed on sub_a1_L_mid: tiny D32 sprinkler drop on branch 73794 (g10; was main g74)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        73806
+      ],
+      "to": 2,
+      "group_id": 15,
+      "reason": "Visually confirmed on sub_a1_L_bot: D32 head drop on bottom branch g15 (was main g16)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        73815,
+        73813
+      ],
+      "to": 2,
+      "group_id": 17,
+      "reason": "Visually confirmed on sub_a1_L_bot: D32 head drops on bottom branch g17 (were main g19/g18)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        73783,
+        73784
+      ],
+      "to": 2,
+      "group_id": 7,
+      "reason": "Visually confirmed on sub_a1_L_bot: D32 head drops on branch g7 (were main g5/g6)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        73940
+      ],
+      "to": 2,
+      "group_id": 61,
+      "reason": "Visually confirmed on sub_a1_L: D32 head drop on branch g61 (was main g62)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        73799
+      ],
+      "to": 2,
+      "group_id": 14,
+      "reason": "Visually confirmed on sub_a1_L: D32 head drop on left branch g14 (was main g13)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        73959
+      ],
+      "to": 2,
+      "group_id": 68,
+      "reason": "Visually confirmed on sub_a1_L_mid: D32 head drop on branch g68 (was main g69)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        73952
+      ],
+      "to": 2,
+      "group_id": 65,
+      "reason": "Visually confirmed on sub_a1_L_mid: D32 head drop on branch g65 (was main g66)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        73826
+      ],
+      "to": 2,
+      "group_id": 23,
+      "reason": "Visually confirmed on sub_a1_L: D32 head drop on bottom-right branch g23 (was main g24)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        73896
+      ],
+      "to": 2,
+      "group_id": 54,
+      "reason": "Visually confirmed on sub_a1_R_mid: D40 stem of sprinkler branch 73895 (g54, crossing right P. VAN PCCC; was inside main g1)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        73997,
+        73995
+      ],
+      "to": 2,
+      "group_id": 78,
+      "reason": "Visually confirmed on sub_a1_R_mid: D50/D40 lower stem + drop of dead-end sprinkler branch g78 (was inside main g1)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        73855
+      ],
+      "to": 2,
+      "group_id": 41,
+      "reason": "Visually confirmed on sub_a1_R_mid: D50->D40->D32 bottom-right dead-end sprinkler branch feeding drops g41..g44 (was inside main g1)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        41,
+        42,
+        43,
+        44
+      ],
+      "reason": "Merged all 4 D32 drops (73876..73879) with their D50/D40/D32 stem 73855 into 1 clean branch group."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        73880
+      ],
+      "to": 2,
+      "group_id": 39,
+      "reason": "Visually confirmed on sub_a1_R_mid: D32 head drop on branch g39 (was main g45)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        73988
+      ],
+      "to": 2,
+      "group_id": 76,
+      "reason": "Visually confirmed on sub_a1_R_mid: D32 head drop on branch g76 (was main g77)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        73978
+      ],
+      "to": 2,
+      "group_id": 28,
+      "reason": "Visually confirmed on sub_a1_R: D32 head drop on top branch g28 (was main g75)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        73903
+      ],
+      "to": 2,
+      "group_id": 30,
+      "reason": "Visually confirmed on sub_a1_R: D32 head drop on top branch g30 (was main g55)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        74014
+      ],
+      "to": 2,
+      "group_id": 40,
+      "reason": "Visually confirmed on sub_a1_R: D32 head drop on top-right branch g40 (was main g83)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        73854,
+        73873,
+        73874,
+        73875
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=30 (n=4, len=172.9pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        74005
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=63 (n=1, len=72.5pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        74007,
+        74017
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=64 (n=2, len=168.2pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        74011
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=64 (n=1, len=74.5pt)"
+    }
+  ],
+  "notes": "Cleaned Y45 B2 under-duct sprinkler plan: demoted 4 major mislabeled D50/D40/D32 dead-end branch trees (73816..73818, 73896, 73997/73995, 73855) and 16 single-shape D32 head drops from main->branch into their parent branch groups, reducing 18 main groups to 2 clean unified D150/D200 tower main rings (Y4 g0 + Y5 g1). | [Pass2 oinst] main_grp 2->2, br_grp 63->67 (4 explicit set_group edits)"
+}

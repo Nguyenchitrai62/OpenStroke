@@ -1,0 +1,100 @@
+{
+  "stem": "lan_ready_fp_142p_47c0f0cc_p055",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        92689,
+        100762
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on crop_left_fh1_riser and crop_right_fh1_riser: 2 isolated standalone fire hydrant (FH1) cabinet stubs (12.8pt and 3.9pt) in the two FIRE LIFT lobbies, disconnected from the sprinkler network (policy A_strict_v3 -> other)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        92255,
+        92683,
+        92690,
+        92717,
+        92723,
+        92727,
+        92731,
+        92735,
+        92739,
+        92743,
+        92747,
+        92751,
+        102576,
+        102616,
+        102624,
+        102648,
+        102692,
+        102716,
+        102720,
+        102724,
+        102728,
+        102732
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on tight_group_ids and quadrants: 22 tiny 2.8pt white diagonal tick marks (w=0.00) inside left/bottom FP/DP continuation bubbles, not pipes."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        95062
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_mid_dn65: dead-end 131.2pt DN65 shop feeder branching off DN150 main 92776 into TM-DV 7 (COMMERCIAL 7) and terminating into DN40->DN32->DN25 sprinkler branches."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        94843
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_mid_dn65: dead-end 89.6pt DN65 shop feeder branching off DN150 main 92776 into TM-DV 8 (COMMERCIAL 8) and terminating into DN50->DN40->DN32->DN25 sprinkler branches."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        0,
+        134,
+        227
+      ],
+      "reason": "Visually confirmed on q1_TL, q3_BL, crop_left_fh1_riser: unified DN150/DN100 main ring (g0) with connected closed DN65 corridor cross-tie 97225 (g134) and left S-sprinkler riser stub 103898 (g227) into 1 unified main group."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        101194
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=27 (n=1, len=118.2pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        94844
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=83 (n=1, len=28.3pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        97031
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=118 (n=1, len=28.7pt)"
+    }
+  ],
+  "notes": "Removed 2 isolated standalone FH1 hydrant stubs (92689, 100762) and 22 margin FP/DP bubble tick marks; demoted 2 dead-end DN65 shop feeders (95062, 94843) from main to branch; unified connected DN65 cross-tie (g134) and S-riser stub (g227) into main ring g0 (7 grp -> 1 grp). | [Pass2 oinst] main_grp 1->1, br_grp 202->205 (3 explicit set_group edits)"
+}

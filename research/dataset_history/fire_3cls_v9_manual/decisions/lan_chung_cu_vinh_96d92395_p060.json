@@ -1,0 +1,247 @@
+{
+  "stem": "lan_chung_cu_vinh_96d92395_p060",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        113479,
+        113480,
+        113483,
+        113484,
+        114476,
+        114477,
+        114573,
+        114574,
+        114577,
+        114578
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on z1_left.png, z2_mid.png, z3_right.png: 10 perpendicular 5.6-5.7pt blind-flange/end-cap symbol ticks at the 5 capped pipe ends (x=852/855 on left DN100 main, y=912/915 on right DN150 main, x=1471/1474 on top shop DN65, y=1018/1021 and y=1020/1023 on bottom shop DN65s)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        114436,
+        114446
+      ],
+      "to": 2,
+      "group_id": 22,
+      "reason": "Visually confirmed on z1_left.png: dead-end DN65 ceiling-drop shop feeder (ONG DN65 KET NOI ONG PHIA TREN) inside left GIAO THO (33 nguoi) shop feeding DN40/32/25 sprinkler branches and DN50 cabinet."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        114442,
+        114443,
+        114445,
+        119921
+      ],
+      "group_id": 22,
+      "reason": "Attach left GIAO THO (33 nguoi) lower branch run (formerly grouped with disconnected right shop in g23) to left shop tree g22."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        22,
+        54,
+        55,
+        56,
+        58
+      ],
+      "reason": "Unify physically connected left GIAO THO (33 nguoi) shop sprinkler branch tree (DN65 feeder + all connected DN40/32/25 branches)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        114408,
+        114447
+      ],
+      "to": 2,
+      "group_id": 21,
+      "reason": "Visually confirmed on z1_left.png: separate dead-end DN65 ceiling-drop shop feeder inside GIAO THO (19 nguoi) shop feeding DN32/25 branches and DN50 cabinet."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        114411,
+        114412,
+        114413,
+        114414
+      ],
+      "group_id": 21,
+      "reason": "Separate GIAO THO (19 nguoi) right-shop middle/lower branches (formerly cross-grouped into g22/g23 across wall) into unified right shop tree g21."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        21,
+        57,
+        59,
+        60
+      ],
+      "reason": "Unify physically connected GIAO THO (19 nguoi) shop sprinkler branch tree."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        114453
+      ],
+      "to": 2,
+      "group_id": 25,
+      "reason": "Visually confirmed on z2_mid.png: isolated dead-end DN65 ceiling-drop shop feeder (g31) in top GIAO THO (16 nguoi) shop feeding two DN25 branches and DN50 cabinet."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        25,
+        24,
+        32
+      ],
+      "reason": "Unify connected top GIAO THO (16 nguoi) shop branch tree."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        114455
+      ],
+      "to": 2,
+      "group_id": 26,
+      "reason": "Visually confirmed on z2_mid.png: isolated dead-end DN65 ceiling-drop shop feeder (g33) in second top GIAO THO (16 nguoi) shop feeding two DN25 branches and DN50 cabinet."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        26,
+        27,
+        34
+      ],
+      "reason": "Unify connected second top GIAO THO (16 nguoi) shop branch tree."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        114457
+      ],
+      "to": 2,
+      "group_id": 28,
+      "reason": "Visually confirmed on z2_mid.png: isolated dead-end DN65 ceiling-drop shop feeder (left half of g35) in third top GIAO THO (16 nguoi) shop feeding two DN25/32 branches and DN50 cabinet."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        28,
+        29
+      ],
+      "reason": "Unify connected third top GIAO THO (16 nguoi) shop branch tree."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        114464
+      ],
+      "to": 2,
+      "group_id": 39,
+      "reason": "Visually confirmed on z3_right.png: isolated dead-end DN65 ceiling-drop shop feeder (right half of g35) in top GIAO THO (23 nguoi) shop feeding three DN32/25 branches and DN50 cabinet."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        39,
+        40,
+        41,
+        36
+      ],
+      "reason": "Unify connected top GIAO THO (23 nguoi) shop branch tree."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        114467
+      ],
+      "to": 2,
+      "group_id": 37,
+      "reason": "Visually confirmed on z3_right.png: isolated dead-end DN65 ceiling-drop shop feeder (g38) in far-right GIAO THO (26 nguoi) shop feeding two DN40/32/25 branches and DN50 cabinet."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        37,
+        42
+      ],
+      "reason": "Unify connected far-right GIAO THO (26 nguoi) shop branch tree."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        114569
+      ],
+      "to": 2,
+      "group_id": 49,
+      "reason": "Visually confirmed on z3_right.png: isolated dead-end DN65 ceiling-drop shop feeder (g45) in bottom GIAO THO (14 nguoi) shop feeding two DN32/25 branches and DN50 cabinet."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        49,
+        50,
+        51
+      ],
+      "reason": "Unify connected bottom GIAO THO (14 nguoi) shop branch tree."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        114570
+      ],
+      "to": 2,
+      "group_id": 47,
+      "reason": "Visually confirmed on z3_right.png: isolated dead-end DN65 ceiling-drop shop feeder (g46) in bottom GIAO THO (17 nguoi) shop feeding two DN40/32/25 branches and DN50 cabinet."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        47,
+        48,
+        53
+      ],
+      "reason": "Unify connected bottom GIAO THO (17 nguoi) shop branch tree."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        112963
+      ],
+      "to": 2,
+      "group_id": 43,
+      "reason": "Visually confirmed on z2_mid.png: dead-end DN65 continuation off left DN100 corridor main 112964 directly feeding DN65 shop drop 114490 (already branch g43) and room branch g30."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        43,
+        30
+      ],
+      "reason": "Unify connected dead-end DN65 shop feeder 112963 with its connected room branches g43 and g30."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        117071
+      ],
+      "to": 2,
+      "group_id": 44,
+      "reason": "Visually confirmed on z2_mid.png: dead-end DN65 shop feeder turning off right DN100 corridor main 112962 into GIAO THO (15 nguoi) shop, terminating into DN32/25 branch g44 and DN50 cabinet g52."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        44,
+        52
+      ],
+      "reason": "Unify connected GIAO THO (15 nguoi) shop branch tree (DN65 feeder 117071 + branch g44 + cabinet tap g52)."
+    }
+  ],
+  "notes": "Tower CT1 Ground Floor (Tang 1). Demoted all 11 dead-end DN65 shophouse feeders (9 isolated ceiling-drop GIAO THO shop feeders + 2 dead-end DN65 shop extensions 112963/117071 off corridor mains) from main -> branch and unified each shop's connected branch tree (also fixing left/right shop cross-grouping in g22/g23); removed 10 blind-flange end-cap ticks -> other. Leaves 2 clean physically separate DN100/DN150 corridor mains (left shaft g1 + right shaft g0; mg 9->2)."
+}

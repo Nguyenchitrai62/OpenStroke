@@ -1,0 +1,146 @@
+{
+  "stem": "lan_matrix_one_hh2_db22033b_p060",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        33567,
+        33568
+      ],
+      "to": 2,
+      "group_id": 19,
+      "reason": "Visually confirmed on crop_top_left.png: 2 missed D25 sprinkler drop stubs connecting branch 24964 (g19) to sprinkler heads at y=590 and y=663."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        24961,
+        24962,
+        33540
+      ],
+      "to": 2,
+      "group_id": 18,
+      "reason": "Visually confirmed on crop_top_mid.png: missed D25 branches in H.K/H.M (24961, 24962) and KT.Dien (33540) directly connected to branch g18 (24963/34407)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        24862,
+        24863,
+        33934,
+        24864,
+        24865
+      ],
+      "to": 2,
+      "group_id": 8,
+      "reason": "Visually confirmed on crop_top_mid.png: 5 missed D25 sprinkler branch strokes in Gian Lanh Nan directly connected to D40 branch g8 (34408/24866)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        24887,
+        33560,
+        33559,
+        33591
+      ],
+      "to": 2,
+      "group_id": 25,
+      "reason": "Visually confirmed on crop_top_mid.png and crop_top_right.png: 4 missed D25 sprinkler branch strokes at x=1187..1315 directly connected to branch g25 (34406/33592)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        34112
+      ],
+      "to": 2,
+      "group_id": 26,
+      "reason": "Visually confirmed on crop_top_right.png: missed 193.6pt D25 sprinkler branch tree in Sanh directly connected to D40 branch g26 (34115)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        54117,
+        54118
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_bot_left.png: missed bottom-left D25 sprinkler branch tree (283.4pt total) in Ky Thuat Be Boi feeding off bottom-tower D100 main."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        54095,
+        54096
+      ],
+      "to": 2,
+      "group_id": 52,
+      "reason": "Visually confirmed on crop_bot_left.png: 2 missed vertical D25 sprinkler branch strokes in Ky Thuat Be Boi directly connected to D40 branch g52 (63851)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        55204,
+        55205,
+        55206
+      ],
+      "to": 2,
+      "group_id": 51,
+      "reason": "Visually confirmed on crop_bot_left.png: 3 missed D25 sprinkler branch strokes in Ky Thuat Be Boi directly connected to D32 branch g51 (55203)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        63339,
+        63850,
+        63340
+      ],
+      "to": 2,
+      "group_id": 37,
+      "reason": "Visually confirmed on crop_bot_left.png: 3 missed D25 sprinkler branch strokes in P.AHU Cho Be Boi directly connected to D32/D40 branch g37 (54092..54094)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        63334,
+        63336
+      ],
+      "to": 2,
+      "group_id": 59,
+      "reason": "Visually confirmed on crop_bot_mid.png: 2 missed horizontal D25 sprinkler branches in bottom Gian Lanh Nan directly connected to D32/D50 branch g59 (63335/63337)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        63330,
+        63331
+      ],
+      "to": 2,
+      "group_id": 58,
+      "reason": "Visually confirmed on crop_bot_mid.png: 2 missed vertical D25 sprinkler branches in bottom Gian Lanh Nan directly connected to D32/D40 branch g58 (63332/63333)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        54193,
+        54192
+      ],
+      "to": 2,
+      "group_id": 46,
+      "reason": "Visually confirmed on crop_bot_mid.png: 2 missed vertical D25 sprinkler branch strokes directly connected to D32 branch g46 (54191)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        54194,
+        54195,
+        62827
+      ],
+      "to": 2,
+      "group_id": 47,
+      "reason": "Visually confirmed on crop_bot_mid.png: 3 missed D25 sprinkler branch strokes in bottom H.K/H.M (54194, 54195) and KT.Dien (62827) directly connected to branch g47 (54196/63849)."
+    }
+  ],
+  "notes": "MAJOR Train fix on Floor 4 (2 separate towers, 2 clean unified D100 mains g0 & g30): recovered 34 completely missed D25 sprinkler branch strokes (~2032 pt!) that were drawn on layer lhp-pipe (excluded the 6 DWP test-drain strokes 25461/25462/25943/54721/54722/55207 in KT.Nuoc shafts which correctly remain other)."
+}

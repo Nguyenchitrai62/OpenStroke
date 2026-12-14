@@ -1,11 +1,61 @@
 # OpenStroke
 
-Thư viện phân loại nét vector từ lệnh vẽ PDF bản vẽ CAD. Đầu vào là **lệnh vẽ vector của một trang** (`split_countfire` JSON: hình học, màu, độ dày, nét đứt, fill); đầu ra là **kết quả raw: xác suất từng shape** (kèm xác suất cạnh cùng object và điểm cụm nếu checkpoint có đầu tương ứng).
+Thư viện phân loại nét vector từ lệnh vẽ PDF bản vẽ CAD (**0 đọc tên PDF layer**, **0 import PyMuPDF**). Đầu vào là **lệnh vẽ vector của một trang** (`split_countfire` JSON: hình học, màu, độ dày, nét đứt, fill); đầu ra là **kết quả raw: xác suất từng shape** (nhị phân hoặc `K` lớp tùy dữ liệu train), kèm **liên kết cặp nét cùng đối tượng (`same_obj`)** và nhóm đối tượng nếu checkpoint có đầu ra đó.
 
 **Thiết kế tách biệt cho triển khai dịch vụ (giống OpenOBB):**
-- **Không cần truyền hệ (`mode`) khi suy luận:** model đọc thuần lệnh vẽ vector; loại nét cần bóc hoàn toàn do dữ liệu huấn luyện quyết định (HVAC, FIRE, PLUMBING hay bộ dữ liệu tuỳ biến đều dùng chung một API).
+- **Không cần truyền hệ (`mode`) khi suy luận:** model đọc thuần lệnh vẽ vector; loại nét cần bóc hoàn toàn do dữ liệu huấn luyện quyết định (HVAC, FIRE, PLUMBING, RC, ELC/ELV hay bộ dữ liệu tuỳ biến đều dùng chung một API).
 - **Trả kết quả raw, hậu kỳ tách thành module riêng:** `OpenStroke.predict(...)` chỉ nạp model, suy luận và trả kết quả raw (không import hay chạy bất kỳ logic hậu kỳ nào), thuận tiện host độc lập từng model thành microservice.
-- Không dùng Ultralytics; không import PyMuPDF (AGPL). Hệ kiến trúc chia thành **hai nhánh phiên bản độc lập cùng khung thân 17,5M từ đời `58`**: **`openstroke59-poly`** (`openstroke-poly`, mở rộng từ mốc **`openstroke58-poly`** đang khuyến nghị cho đối tượng khối đa giác 2D / HVAC: bổ sung bảo vệ chuỗi nét đứt thẳng hàng khỏi mẫu lưới lặp, lan truyền hạt giống toàn chuỗi nét đứt tức thì trong refiner và tăng cường dữ liệu nét đứt 2D; kế thừa chuỗi **`openstroke51-poly`–`openstroke58-poly`**, vẫn giữ bí danh cũ `openstroke51`–`openstroke58`) và **`openstroke58-line`–`openstroke60-line`** (`openstroke-line`, **nhánh chuyên biệt mạng ống/dây 1D đồng khung v58 cho FIRE 3 lớp, PLUMBING, RC, dây điện**: hợp nhất nền `openstroke49` + cứu nét `openstroke58-poly` + bộ tinh chỉnh 2 kênh bảo vệ sàn recall tiền cảnh + loss phân cấp + tăng cường dim/khung nền 1D), kế thừa mốc **`openstroke48`–`openstroke49`** và nền thống nhất **`openstroke46`** / **`openstroke47`**. Mọi checkpoint nạp trực tiếp qua `model=<.pt>`.
+- **Không dùng Ultralytics, không import PyMuPDF (AGPL).** Checkpoint giữa bản phát triển và bản triển khai tương thích chéo hoàn toàn.
+- **Phiên bản hiện hành:** **`v0.63.4`**.
+
+---
+
+## Kiến trúc tốt nhất hiện tại (khuyến nghị triển khai & huấn luyện)
+
+Từ đời `58` trở đi, kiến trúc chia thành **hai nhánh phiên bản độc lập theo hình học bài toán** trên cùng khung thân ~`17,6M` tham số (`ResNet18-FPN` + `PTv3 U-Net` + `GATv51` + `StyleGlobal` + bộ tinh chỉnh 3 tầng hướng Object không phụ thuộc lớp):
+
+| Bài toán / Bộ môn | Kiến trúc tốt nhất | Tham số | Ngưỡng & Hậu kỳ chuẩn | Kết quả chốt | Tài liệu |
+|---|---|---:|---|---|---|
+| **Khối đa giác 2D (`-poly`)** — **HVAC** (ống gió, cút, thu, chân rẽ, miệng gió, máng cáp 2D) | **`openstroke62-poly`** *(giữ thay cho `openstroke63-poly` nhờ vượt trội tổng quát OOD)* | `17.584.167` *(bỏ hoàn toàn đầu `6cls` cũ)* | **`@0,50`** + **`micro_2m`** (+ kéo chuỗi nét đứt `promote_dash_chains` khi có `same_obj`) | Toàn tập (`Train + Val`): **`POLY50 94,64%`** · Val (`TTA ×8`): **`94,64%` / `POLY75 93,97%`** · Test (OOD): **`0,0 pt`** nhiễu lưới miệng gió, `0` đối tượng nhiễu trên các bản vẽ đối chứng, bắt **`9/10`** tuyến ống nét đứt siêu nhỏ khi bật kéo chuỗi | [OPENSTROKE62](docs/OPENSTROKE62.md) |
+| **Mạng ống / dây 1D (`-line`)** — **FIRE 3 lớp** (`other / main / branch`) | **`openstroke63-line`** | `17.617.972` | **`@0,50`** + **`line_decoder`** *(hậu kỳ mạng ống 1D bản hợp nhất mới nhất)* | Toàn tập (`Train + Val`): **`Line F2 98,25%`** *(**`98,90%`** trên tập chuẩn rà soát thủ công toàn phần)* · Val (`TTA ×8`): **`95,16%`** *(**`97,41%`** trên tập chuẩn thủ công)* · Tập Test âm (`31` trang): **`31/31` sạch tuyệt đối (`0,0 pt`)** · Test (OOD): **`99,9%–100%`**, `0` nhiễu nền | [OPENSTROKE63](docs/OPENSTROKE63.md) |
+| **Mạng ống / dây 1D (`-line`)** — **PLUMBING**, **RC**, **ELC/ELV** | **`openstroke63-line`** *(khuyến nghị cho lần huấn luyện mới)* | `17.617.972` *(3 lớp)* / ~`17,61M` *(nhị phân)* | **`@0,50`** + **`line_decoder`** *(hậu kỳ hợp nhất mới nhất)* | Bộ dữ liệu mới chuẩn hóa đầy đủ nhãn đối tượng (`234` trang) đã sẵn sàng huấn luyện; trần hậu kỳ trên nét chuẩn đạt **`98,5%+`**; mốc nền cũ `openstroke49` đạt `77,5%` tuyến ống trên Val | [OPENSTROKE63](docs/OPENSTROKE63.md) · [OPENSTROKE49](docs/OPENSTROKE49.md) |
+
+> **Lưu ý khi truyền `model=`:** bí danh `openstroke-poly` và `openstroke-line` trong code hiện vẫn trỏ tới `openstroke60-poly` / `openstroke60-line` để giữ tương thích script cũ. Khi huấn luyện mới, hãy truyền tường minh **`model=openstroke62-poly`** (HVAC / 2D) hoặc **`model=openstroke63-line`** (FIRE / PLUMBING / 1D).
+
+### Sơ đồ kiến trúc 3 tầng hướng Object (`openstroke62-poly` & `openstroke63-line`)
+
+```mermaid
+flowchart TB
+  IN["Đầu vào vector (0 PDF layer): N x (47 đặc trưng + 16 điểm) + đồ thị tiếp xúc g5"]
+  RN["Nhánh ảnh mượn: ResNet18-FPN (11,17M, BSD-3-Clause) tự vẽ từ vector"]
+  CAD["Nhánh ảnh CAD: cad_stem + cad_hi (/2) lấy mẫu dọc nét & đầu mút thật"]
+  TRUNK["Tầng 1 — Thân hợp nhất: PTv3 U-Net + CongruentTemplate + GATv51 + StyleGlobal (PageGate trên -line) + L1Endpoint + L1Affinity"]
+  S1["Đầu ra tầng 1: z0 (b_s1, u_s1) + ngữ cảnh cạnh thân (e_state, r_ext, r_geo_l1, aff_logit)"]
+  REF_POLY["Tầng 2 (-poly v62): Layer1BeliefRefinerV60Poly (6 bước, tách kênh cùng/chéo kiểu nét, miễn mẫu lặp nét đứt)"]
+  REF_LINE["Tầng 2 (-line v63): LineBeliefRefinerV63 (2 kênh bất biến P_pipe + v63_step chống nhấn chìm nút bậc cao)"]
+  DASH["Cầu nối nét đứt GPU (-line v63, 0 tham số): gpu_same_style_dash_links thẳng hàng cùng bút ≤ 42 pt"]
+  OBJ_POLY["Tầng 3 (-poly v62): UnifiedObjectRefinerV62 (25,7K, 0 đầu 6cls, cạnh kề loại-chính-nó + kéo cụm same_l1 + phản hồi 2 chiều)"]
+  OBJ_LINE["Tầng 3 (-line v63): UnifiedObjectRefinerV63 (neo S1 p_s1≥0.50 + pull_cc≤2048 + ±6.0 + đồng thuận lớp cấp object bất biến P_pipe)"]
+  OUT["Đầu ra raw: prob / cls_prob + liên kết same_obj (hậu kỳ chạy tách biệt ngoài predict)"]
+
+  IN --> RN
+  IN --> CAD
+  IN --> TRUNK
+  RN --> TRUNK
+  CAD --> TRUNK
+  TRUNK --> S1
+  S1 --> REF_POLY --> OBJ_POLY --> OUT
+  S1 --> REF_LINE --> OBJ_LINE --> OUT
+  CAD -.->|"hi_map (/2) tại trung điểm khe hở"| OBJ_POLY
+  CAD -.->|"hi_map (/2) tại trung điểm khe hở"| OBJ_LINE
+  S1 -.->|"ngữ cảnh cạnh thân + neo b_s1, u_s1"| OBJ_LINE
+  IN -.->|"đầu mút + kiểu nét"| DASH -.->|"cạnh khe ≤ 42 pt"| OBJ_LINE
+```
+
+### Tóm tắt quyết định chọn hai nhánh tốt nhất
+
+1. **`openstroke62-poly` cho HVAC (khối đa giác 2D):** bỏ hoàn toàn đầu phân loại cụm đặc thù HVAC (`GroupClsHead` / `6cls`) và `EdgeHeadV48` (`17,58M` tham số, không đồng bộ CPU `scipy`), thay bằng `UnifiedObjectRefinerV62` (`25,7K` tham số, 100% không phụ thuộc lớp, đọc trọn ngữ cảnh cạnh thân, tổng hợp cạnh kề loại-chính-nó, kéo cụm đa bước cùng kiểu nét trên GPU, đầu ra sạch). Giữ `openstroke62-poly` thay cho `openstroke63-poly` (`+96` tham số) vì trên bản vẽ thực tế ngoài tập (OOD), `openstroke63-poly` bị giảm recall `12%–24%` trên bản vẽ mượn nét, giảm trên bản vẽ nét đứt siêu nhỏ khi bật kéo chuỗi và rò nhiễu nhẹ ở ngưỡng thấp trên bản vẽ lưới miệng gió.
+2. **`openstroke63-line` cho FIRE 3 lớp & mạng ống 1D:** bổ sung `+7.164` tham số (`+0,04%`, tổng `17,62M`) với 4 cơ chế đồng bộ: `v63_step` chống nhấn chìm nút bậc cao (recall ống chính ở nhóm `200–999` láng giềng nền tăng `+12,4 pp` lên `96,4%`, nhóm `≥ 1.000` đạt `100%`), `UnifiedObjectRefinerV63` neo tầng 1 (`p_s1 ≥ 0,50`, `max_pull_cc = 2048`, `±6,0`), đồng thuận lớp cấp object bất biến tuyệt đối với `P(pipe)`, và cầu nối gạch đứt thẳng hàng cùng kiểu nét trên GPU `≤ 42 pt` (`0` tham số). Thay thế hoàn toàn mốc `openstroke61-line` cũ, đưa tập Test âm về **`31/31` sạch tuyệt đối (`0,0 pt`)**.
 
 ---
 
@@ -14,51 +64,48 @@ Thư viện phân loại nét vector từ lệnh vẽ PDF bản vẽ CAD. Đầu
 Các chỉ số đánh giá tách bạch hai tầng để phản ánh đúng chất lượng tổng quát trên dữ liệu thực tế:
 
 - **F2 nét (raw model):** chấm trực tiếp xác suất từng nét do model dự đoán trên **tập Val** (tách độc lập theo tài liệu PDF, không trùng dự án với tập Train), ưu tiên Recall (F2 theo chiều dài nét).
-- **F2 đối tượng sau hậu kỳ (`POLY50` / `POLY75`):** chấm đối tượng hoàn chỉnh sau bước hậu kỳ (ống gió, cút, thu, chân rẽ, miệng gió... khớp đa giác `IoU ≥ 0,50` / `0,75` đúng lớp) ở ngưỡng tối ưu riêng của từng phiên bản, đánh giá tổng quát trên **tập Train**, **tập Val**, **toàn tập (`Train + Val`)** và **tập Test (OOD — bản vẽ thực tế ngoài tập huấn luyện)**.
+- **Đối tượng sau hậu kỳ (`POLY50` / `POLY75` với HVAC; `Line F2` / `main` / `branch` / phụ kiện với FIRE):** chấm đối tượng hoàn chỉnh trên đủ **tập Train**, **tập Val**, **toàn tập (`Train + Val`)**, **tập Test âm** và **tập Test (OOD)**.
 
-### HVAC (không đọc layer — đánh giá đủ `Train + Val + Test (OOD)`)
+### 1. HVAC (không đọc layer — đánh giá đủ `Train + Val + Test (OOD)`)
 
-#### 1. Kết quả tổng quát của bản khuyến nghị (`openstroke58-poly` + hậu kỳ hiện hành)
+#### Kết quả tổng quát của bản khuyến nghị: `openstroke62-poly` + hậu kỳ `micro_2m @0,50`
 
-| Phạm vi đánh giá | Tập dữ liệu | F2 nét raw | Đối tượng `POLY50` (`P` / `R`) | `POLY75` | `FULL95` | Tóm tắt chất lượng |
-|---|---|---:|---|---:|---:|---|
-| **Hậu kỳ trên nét chuẩn** | **Tập Train** (`188` trang, `77.561` đối tượng) | — | **`96,11%`** (`P 97,47%`, `R 95,77%`) | `95,75%` | `94,61%` | Đánh giá độ chính xác bộ hậu kỳ trên toàn bộ tập huấn luyện |
-| **Hậu kỳ trên nét chuẩn** | **Tập Val** (`13` trang, `3.231` đối tượng) | — | **`93,83%`** (`P 91,65%`, `R 94,40%`) | `92,88%` | `84,92%` | Đánh giá bộ hậu kỳ trên tập thẩm định độc lập |
-| **Hậu kỳ trên nét chuẩn** | **Toàn tập `Train + Val`** (`201` trang, `80.792` đối tượng) | — | **`96,02%`** (`P 97,23%`, `R 95,72%`) | **`95,63%`** | **`94,09%`** | Trần độ chính xác hậu kỳ toàn hệ thống |
-| **End-to-end (Model + Hậu kỳ)** | **Tập Train** (`188` trang) | — | *Chưa chấm LIVE toàn bộ trên GPU* | — | — | Sẽ bổ sung khi chạy suy luận GPU toàn bộ `188` trang Train |
-| **End-to-end (Model + Hậu kỳ)** | **Tập Val** (`13` trang, `3.231` đối tượng) | **`95,3%`** *(đỉnh `95,4%`)* | **`91,75%`** (`P 86,30%`, `R 93,22%`) | `90,38%` | `65,08%` | Ngưỡng tối ưu của `openstroke58-poly` (`@0,35`) |
-| **End-to-end (Model + Hậu kỳ)** | **Tập Test (OOD)** (`8` bản vẽ thực tế ngoài tập) | — | Tổng chỉ `6` đối tượng nhiễu / `3.000+` đối tượng | — | — | `3/5` bản vẽ test đối chứng đạt **`0` nhiễu**; **`0`** cặp phụ kiện chồng lấn trên `4.000+` đối tượng; bắt đủ **`100%`** miệng gió trên bản vẽ test mật độ cao |
+| Phạm vi đánh giá | Tập dữ liệu | F2 nét raw | Đối tượng `POLY50` (`P` / `R`) | `POLY75` | Tóm tắt chất lượng |
+|---|---|---:|---|---:|---|
+| **End-to-end (`micro_2m @0,50`)** | **Tập Train** (`188` trang, `TTA ×1`) | — | **`94,65%`** | — | `0/188` trang sập |
+| **End-to-end (`micro_2m @0,50`)** | **Tập Val** (`13` trang, `TTA ×1` / **`TTA ×8`**) | `95,6%` *(TTA ×8)* | `94,50%` / **`94,64%`** (`P 91,36%`, `R 95,50%`) | **`93,97%`** | `13/13` trang `≥ 90,0%` (`trang tệ nhất 89,99%`, `22,4` FP/trang); Cút cong `98,6%`, Chân rẽ `97,3%`, Thu lệch tâm `94,1%`, Ống thẳng `93,4%`, Thu đồng tâm `92,2%` |
+| **End-to-end (`micro_2m @0,50`)** | **Toàn tập `Train + Val`** (`201` trang, `TTA ×1`) | — | **`94,64%`** | — | **`0/201` trang sập**, `41,7` FP/trang, trang tệ nhất `75,2%` |
+| **Thuần model `decode_objects_v61`** | **Tập Val** (`13` trang, `TTA ×8`, không hậu kỳ đa giác, không đầu `6cls`) | `95,6%` | **`IoU50 92,49%`** | **`IoU75 78,04%`** | `FULL95 71,08%`; cụm gộp quá tay ở ngã bích dày thấp nhất mọi phiên bản |
+| **End-to-end trên Test (OOD)** | **Tập Test (OOD)** (`8` bản vẽ thực tế ngoài tập, `@0,50`) | — | **`0,0 pt`** nhiễu lưới miệng gió (cả `@0,50` & `@0,35`); **`0`** đối tượng nhiễu trên 4 bản vẽ đối chứng | — | Dẫn đầu recall trên bản vẽ mượn nét (`59 / 72` đối tượng); trên bản vẽ vi-nét đứt `0,36 pt` đạt **`9/10` tuyến ống** khi bật kéo chuỗi `promote_dash_chains` (`0,00%` ảnh hưởng xấu) |
 
-#### 2. Đối chứng tiến hóa các phiên bản HVAC (cùng bộ hậu kỳ mới nhất, ngưỡng tối ưu riêng)
+#### Đối chứng tiến hóa các phiên bản HVAC
 
-*Lưu ý: cột `Val` dùng để đối chứng nhanh cùng giao thức giữa các phiên bản; lựa chọn bản triển khai dựa trên sự cân bằng giữa độ chính xác trên tập chuẩn và độ ổn định trên **tập Test (OOD)**.*
+| Kiến trúc | F2 nét raw (Val, `TTA ×8`) | Val `POLY50` / `POLY75` | Toàn tập `Train + Val` (`TTA ×1`) | Đánh giá tổng quát trên tập Test (OOD) | Tài liệu |
+|---|---:|---:|---:|---|---|
+| **`openstroke62-poly`** *(khuyến nghị triển khai)* | `95,6%` | **`94,64%`** / `93,97%` | **`94,64%`** (`0/201` sập) | **Tốt nhất về tổng quát OOD:** `0,0 pt` nhiễu lưới miệng gió (cả `@0,50` & `@0,35`), cao nhất trên bản vẽ mượn nét & nét đứt siêu nhỏ (+kéo chuỗi `9/10`), `0` nhiễu trên các bản đối chứng | [OPENSTROKE62](docs/OPENSTROKE62.md) |
+| `openstroke63-poly` *(+96 tham số)* | **`95,76%`** | **`94,68%`** / **`94,00%`** | **`94,94%`** (`0/201` sập) | **Không thay `openstroke62-poly`:** tụt `12%–24%` trên bản vẽ mượn nét, kém hơn trên nét đứt siêu nhỏ (`8/10`) và rò `123 pt` ở ngưỡng `@0,35` | [OPENSTROKE63](docs/OPENSTROKE63.md) |
+| `openstroke61-poly` *(0 đầu `6cls`)* | `95,7%` | `94,47%` | — | Sạch nhiễu OOD (`0 pt` lưới miệng gió, `0` đối tượng nhiễu); tách cụm thuần model kém hơn `openstroke62-poly` | [OPENSTROKE61](docs/OPENSTROKE61.md) |
+| `openstroke60-poly` *(còn đầu `6cls`)* | `95,7%` | `94,56%` | `93,21%` *(hậu kỳ cũ)* | Triệt sạch nhiễu lưới miệng gió; còn lọt `1` đối tượng nhiễu trên một bản vẽ OOD mật độ cao | [OPENSTROKE60_POLY](docs/OPENSTROKE60_POLY.md) |
+| `openstroke59-poly` / `58-poly` | `95,8%` / `95,3%` | `93,31%` / `91,75%` *(hậu kỳ cũ)* | `93,13%` *(hậu kỳ cũ)* | Các mốc nền trước khi chuyển sang kiến trúc hướng Object `v61–v62` | [OPENSTROKE59_POLY](docs/OPENSTROKE59_POLY.md) · [OPENSTROKE58_POLY](docs/OPENSTROKE58_POLY.md) |
 
-| Kiến trúc | F2 nét raw (Val) | Đối tượng end-to-end `POLY50` / `POLY75` (Val) | Đánh giá tổng quát trên tập Test (OOD) | Tài liệu |
-|---|---:|---:|---|---|
-| **`openstroke58-poly`** *(khuyến nghị)* | `95,3%` *(đỉnh `95,4%`)* | **`91,75%`** / `90,38%` | **Tốt nhất về tổng quát:** ít nhiễu nhất (`6` nhiễu / `3.000+` đối tượng), `0` nhiễu lưới nền, recall cao nhất trên bản vẽ khó & bản vẽ mượn nét | [OPENSTROKE58_POLY](docs/OPENSTROKE58_POLY.md) |
-| **`openstroke57-poly`** | `95,7%` *(đỉnh `95,8%`)* | **`92,16%`** / **`90,96%`** | Sạch nhiễu nhất trên tập Val và triệt sạch lưới nền, nhưng recall trên tập Test (OOD) thấp hơn `openstroke58-poly` | [OPENSTROKE57_POLY](docs/OPENSTROKE57_POLY.md) |
-| `openstroke51-poly` | `95,4%` | `91,81%` / `90,56%` | Cân bằng tốt trên tập Val; ở ngưỡng nhạy còn lọt nhẹ một số đối tượng nhiễu nền trên tập Test | [OPENSTROKE51_POLY](docs/OPENSTROKE51_POLY.md) |
-| `openstroke54-poly` | **`95,9%`** | `91,34%` / `90,06%` | Recall cao trên bản vẽ khó nhưng dễ lan nhiễu sang lưới kiến trúc nền trên tập Test | [OPENSTROKE54_POLY](docs/OPENSTROKE54_POLY.md) |
-| `openstroke52-poly` | `95,2%` | `91,58%` / `90,35%` | Chặn tốt vạch kẻ đỗ xe ở ngưỡng cao; ở ngưỡng thấp còn nhạy với lưới nền trên tập Test | [OPENSTROKE52_POLY](docs/OPENSTROKE52_POLY.md) |
-| `openstroke50` | `95,1%` | `91,09%` / `89,90%` | Bắt tốt ống vẽ dạng dải tam giác (`91–92%` trên bài test stress, bản cũ `0%`); còn nhiễu lưới nền | [OPENSTROKE50](docs/OPENSTROKE50.md) |
-| `openstroke48` | `94,9%` | `90,66%` / `89,48%` | Mốc nền trước khi nâng cấp đầu vào không mất thông tin; bỏ sót ống vẽ dạng dải tam giác | [OPENSTROKE48](docs/OPENSTROKE48.md) |
+### 2. FIRE 3 lớp (`other` / `main` / `branch`, không đọc layer — đánh giá đủ `Train + Val + Test âm + Test (OOD)`)
 
-### FIRE 3 lớp (`other` / `main` / `branch`, không đọc layer)
+Đánh giá bằng bộ hậu kỳ mạng ống 1D hợp nhất mới nhất (`openstroke/line_decoder.py @0,50`) trên **tập Train** (`121` trang dương), **tập Val** (`13` trang), **toàn tập (`Train + Val`)** (`134` trang dương), **tập Test âm** (`31` trang) và **tập Test (OOD)**.
 
-Đánh giá trên **tập Train** (`36` trang đối chứng), **tập Val** (`13` trang giữ ngoài theo tài liệu PDF) và **tập Test âm** (`31` trang không chứa hệ ống PCCC).
+| Kiến trúc | Raw Val (`@0,50` / đỉnh `TTA ×8`) | Val sau hậu kỳ (`Toàn bộ / Chính / Tệ nhất`) | Toàn tập `Train + Val` (`Toàn bộ / Chính / Phụ kiện đúng loại`) | Tập Test âm (`31` trang) | Tập Test (OOD) | Tài liệu |
+|---|---:|---:|---:|---|---|---|
+| **`openstroke63-line`** *(khuyến nghị triển khai)* | **`95,87%`** / `96,18%` | **`95,16%`** / `85,92%` (`P 97,7%`) / `79,81%` *(trên tập chuẩn thủ công: **`97,41%`**)* | **`98,25% / 94,41% / 91,42%`** (`0/134` sập; trên tập chuẩn thủ công: **`98,90%`**) | **`31 / 31` (`0,0 pt` cả `@0,50` & `@0,20`)** | **`99,9%–100%`** (nét đứt khe dài & mặt bằng mật độ cao), **`0` nhiễu nền** | [OPENSTROKE63](docs/OPENSTROKE63.md) |
+| `openstroke62-line` | `92,11%` / `95,53%` | `93,75%` / `84,25%` / `41,04%` *(sập ca nút bậc cao)* | `97,97% / 93,13% / 91,37%` | `31 / 31` (`0,0 pt`) | `98,0%–100%` | [OPENSTROKE62](docs/OPENSTROKE62.md) |
+| `openstroke61-line` *(bản cũ)* | `95,81%` / **`96,42%`** | `95,13%` / `86,49%` / `81,23%` | `97,98%` *(Train, hậu kỳ trước)* | `28 / 31` (**`7.897 pt` nhiễu**) | `99,8%–99,9%` | [OPENSTROKE61](docs/OPENSTROKE61.md) |
+| `openstroke60-line` | `95,44%` / `95,76%` | `95,25%` / `85,55%` / `79,66%` | `97,93% / 92,78% / 91,32%` | `30 / 31` (`13 pt`) | Kém trên ống nét đứt khe dài | [OPENSTROKE60_LINE](docs/OPENSTROKE60_LINE.md) |
+| `openstroke49` *(mốc nền cũ)* | `95,7%` | `95,2% / 93,0% / 82,9%` *(hậu kỳ trước)* | Train đối chứng `98,0%` *(hậu kỳ trước)* | `31 / 31` sạch | — | [OPENSTROKE49](docs/OPENSTROKE49.md) |
 
-| Kiến trúc | Quy mô huấn luyện | F2 nét raw trên Val (Toàn ống / Chính / Nhánh) | Tuyến ống sau hậu kỳ — **Train** (Toàn bộ / Chính / Nhánh / Phụ kiện) | Tuyến ống sau hậu kỳ — **Val** (Toàn bộ / Chính / Nhánh / Phụ kiện) | Tập Test âm (`31` trang) | Tài liệu |
-|---|---:|---:|---:|---:|---:|---|
-| **`openstroke58-line`** *(chờ huấn luyện GPU)* | `140` trang | *Đang huấn luyện (nâng cấp từ mốc `openstroke49` lên khung v58)* | — | — | — | [OPENSTROKE58_LINE](docs/OPENSTROKE58_LINE.md) |
-| **`openstroke49`** *(mốc đang dùng)* | `140` trang | **`95,7% / 88,2% / 92,7%`** | **`98,0% / 93,5% / 95,1% / 90,3%`** | **`95,2% / 93,0% / 93,3% / 86,7%`** (`0/13` trang hỏng) | **`31 / 31` sạch** (`0` nét thừa) | [OPENSTROKE49](docs/OPENSTROKE49.md) |
-| `openstroke47` *(thân `openstroke46`)* | `140` trang | `93,2% / 85,3% / 90,5%` | — | `94,7% / 94,3% / 91,5% / 85,2%` (`0/13` trang hỏng) | `31 / 31` sạch | [OPENSTROKE47](docs/OPENSTROKE47.md) |
-| `openstroke47` *(bản dữ liệu nhỏ hơn)* | `80` trang | `91,9% / 83,3% / 88,8%` | — | `91,6% / 76,2% / 88,2% / —` (`1/13` trang hỏng) | — | [OPENSTROKE47](docs/OPENSTROKE47.md) |
+### 3. PLUMBING (cấp thoát nước, không đọc layer)
 
-### PLUMBING (không đọc layer — mốc nền hiện hành)
-
-| Kiến trúc | Tập Val | F2 nét raw (Val) | Tuyến ống / Phụ kiện sau hậu kỳ (Val) | Trần hậu kỳ trên nét chuẩn | Trạng thái | Tài liệu |
-|---|---:|---:|---:|---:|---|---|
-| **`openstroke49`** | `39` trang giữ ngoài | **`74,8%`** | **`77,5%`** / **`47,4%`** | **`98,5%`** | Mốc nền, dự kiến nâng cấp lên `openstroke58-line` | [OPENSTROKE49](docs/OPENSTROKE49.md) |
+| Trạng thái | Quy mô dữ liệu | F2 nét raw (Val) | Tuyến ống / Phụ kiện sau hậu kỳ | Trần hậu kỳ trên nét chuẩn | Kiến trúc khuyến nghị | Tài liệu |
+|---|---|---:|---:|---:|---|---|
+| **Sẵn sàng huấn luyện bản mới** | `234` trang (`100%` trang dương đã chuẩn hóa nhãn đối tượng) | *Chưa chạy GPU trên bộ dữ liệu mới* | Bộ hậu kỳ hợp nhất mới nhất giảm `-61%` vỡ vụn bậc-2 và `-71%` phụ kiện lệch đầu ống | **`98,5%+`** | **`openstroke63-line`** | [OPENSTROKE63](docs/OPENSTROKE63.md) |
+| Mốc nền cũ (`openstroke49`) | `39` trang Val giữ ngoài | `74,8%` | `77,5%` / `47,4%` | `98,5%` | `openstroke49` | [OPENSTROKE49](docs/OPENSTROKE49.md) |
 
 ---
 
@@ -78,15 +125,14 @@ pip install -U torch torchvision --index-url https://download.pytorch.org/whl/cp
 pip install -U "openstroke[torch] @ git+https://git.anybim.vn/CxDP/worker/modules/openanything/hicasstroke.git"
 ```
 
-**Chỉ tiền xử lý / hậu kỳ (worker CPU, không torch, ví dụ module extract-duct gọi model qua endpoint):**
+**Chỉ tiền xử lý / hậu kỳ (worker CPU, không torch, ví dụ module `extract-duct` / `extract-line` gọi model qua endpoint):**
 
 ```bash
 pip install -U "openstroke @ git+https://git.anybim.vn/CxDP/worker/modules/openanything/hicasstroke.git"
 ```
 
-
 - Repo GitLab nội bộ cần token: `git+https://<user>:<token>@git.anybim.vn/CxDP/worker/modules/openanything/hicasstroke.git`.
-- Python ≥ 3.10. GPU RTX 50xx: đổi `cu126` thành `cu130`.
+- Python ≥ 3.10. GPU RTX 50xx / Blackwell: đổi `cu126` thành `cu130`.
 - Tuỳ chọn: `openstroke[app]` (app thử model), `openstroke[dev]` (pytest), `openstroke[baseline]` (`scikit-learn` cho hậu kỳ độc lập).
 
 ---
@@ -110,8 +156,8 @@ for r in results:
     r.cls_prob      # np.float32 (N, K) | None — xác suất từng lớp raw (động theo dữ liệu huấn luyện, vd. [p_other, p_main, p_branch])
     r.class_names   # tuple[str, ...] | None — tên lớp tương ứng từ checkpoint (vd. ("other", "main", "branch"))
     r.valid         # np.bool_   (N,): mặt nạ shape có hình học được model chấm (shape rỗng = False, prob = 0)
-    r.threshold     # float: ngưỡng tham khảo từ val (KHÔNG tự cắt vào r.prob)
-    r.edges         # (pairs (E, 2), prob (E,)) | None — xác suất cặp nét nối thuộc cùng object (nếu có edge_head)
+    r.threshold     # float: ngưỡng tham khảo lưu trong checkpoint (KHÔNG tự cắt vào r.prob; triển khai chuẩn dùng @0,50)
+    r.edges         # (pairs (E, 2), prob (E,)) | None — liên kết same_obj từ v61/v62/v63 (hoặc edge_head cũ)
     r.groups        # dict | None — cụm & xác suất 8 lớp (nếu model có group_head)
     r.speed         # {"preprocess": ms, "inference": ms, "postprocess": ms}
     raw_resp = r.to_dict(compact=True)          # dict nén thưa (~10-20x nhỏ hơn trên trang A0) trả qua HTTP / RPC
@@ -121,20 +167,20 @@ for r in results:
 
 ```python
 from openstroke import Results
-from openstroke.hvac_faces import postprocess_hvac       # hoặc: from openstroke.line_decoder import postprocess_lines
+from openstroke.hvac_micro import predict_micro_hvac     # hoặc: from openstroke.line_decoder import decode_fire_network
 
-raw = Results.from_dict(raw_resp)                        # bung lại đầy đủ prob / valid / edges / groups
-hvac = postprocess_hvac(payload, raw, classifier_path="models/hvac_faces.joblib")
-# FIRE / PLUMBING: pipes = postprocess_lines(payload, raw, mode="fire")
+raw = Results.from_dict(raw_resp)                        # bung lại đầy đủ prob / cls_prob / valid / edges / groups
+# HVAC (micro_2m @0,50): xem openstroke.hvac_micro & openstroke.obj_groups.promote_dash_chains
+# FIRE / PLUMBING (@0,50): xem openstroke.line_decoder.decode_fire_network
 ```
 
-- **Chế độ nhanh chỉ lấy xác suất nét:** truyền `include_groups=False` (hoặc thêm `include_edges=False`) khi module hậu kỳ chỉ cần `prob`.
+- **Chế độ nhanh chỉ lấy xác suất nét (đủ cho hậu kỳ mặc định `micro_2m` & `line_decoder`):** truyền `include_groups=False, include_edges=False`.
 - **Xử lý thư mục lớn tiết kiệm RAM:** dùng `stream=True` (`for r in model.predict("pages/", stream=True): ...`).
 - **Tối ưu tốc độ deploy:**
   - Tự động **gộp `Conv2d + FrozenBatchNorm2d`** trong `ImageBranch`, bật `channels_last` + TF32 + `cudnn.benchmark` + AMP bf16/fp16 trên GPU (`flush_denormal` trên CPU).
-  - Vẽ raster chung 1 lượt (`render_multi`) cho cả 3 kênh CAD (`openstroke44`/`45`), song song hóa tiền xử lý (`tokens + shape_points + graph`), loại đồng bộ CUDA thừa khi `no_layers=True`.
-  - Hỗ trợ `compile=True` (hoặc `OPENSTROKE_COMPILE=1`) cho server chạy lâu trên GPU (mặc định tắt, như OpenOBB).
-- **Tương thích ngược:** `openstroke.infer.Predictor` vẫn được giữ nguyên (`mode` giờ là tham số tuỳ chọn, mặc định `None`).
+  - Hỗ trợ `compile=True` (hoặc `OPENSTROKE_COMPILE=1`) cho server chạy lâu trên GPU; từ **`v0.63.4`** hỗ trợ đầy đủ mọi kiến trúc `-poly ≥ 51` và `-line ≥ 58` (kể cả `openstroke62-poly` và `openstroke63-line`).
+- **Endpoint HTTP tham chiếu:** `python -m openstroke.endpoint best_deploy.pt` (tự dựng `group_objects` tương thích schema cũ từ liên kết `same_obj` của `OpenStroke61/62/63`).
+- **Tương thích ngược:** `openstroke.infer.Predictor` vẫn được giữ nguyên (`mode` là tham số tuỳ chọn, mặc định `None`).
 
 ### CLI kiểu YOLO / OpenOBB
 
@@ -142,8 +188,8 @@ hvac = postprocess_hvac(payload, raw, classifier_path="models/hvac_faces.joblib"
 # Suy luận raw từ file, thư mục hoặc glob
 openstroke predict model=best_deploy.pt source=pages/ save=true
 
-# Cắt gọn checkpoint để giao đi / deploy (chỉ giữ trọng số EMA + cấu hình mạng, bỏ tham số train; half=true giảm ~50% dung lượng)
-openstroke strip model=runs/e150/fold0/best.pt half=true
+# Cắt gọn checkpoint để giao đi / deploy (chỉ giữ trọng số EMA + cấu hình mạng; half=true giảm ~50% dung lượng)
+openstroke strip model=runs/run1/fold0/best.pt half=true
 
 # Đo thời gian xử lý thực tế (preprocess / inference / raw-head)
 openstroke profile model=best_deploy.pt source=page-0001.v0.json.gz
@@ -179,36 +225,37 @@ Một model = một file `.pt` (dùng thẳng `best.pt` hoặc bản cắt gọn
 
 ## Hậu kỳ (Module tách riêng)
 
-Hậu kỳ KHÔNG chạy bên trong `OpenStroke.predict()`. Khi cần dựng object từ kết quả raw, gọi riêng ở worker hậu kỳ:
-- HVAC polygon: `openstroke.hvac_faces` (`faces_first_hybrid`)
-- FIRE / PLUMBING đường ống: `openstroke.line_decoder` (`decode_lines`)
+Hậu kỳ KHÔNG chạy bên trong `OpenStroke.predict()`. Khi cần dựng object từ kết quả raw, gọi riêng ở worker hậu kỳ (0 PyTorch):
+- **HVAC polygon (`@0,50`):** `openstroke.hvac_micro` (**`micro_2m`** mặc định, toàn tập `94,64%`) + `openstroke.obj_groups.promote_dash_chains` (kéo chuỗi nét đứt siêu nhỏ khi bật `include_edges=True`); `openstroke.hvac_faces` (`faces_first_hybrid`) giữ cho tương thích model cũ.
+- **FIRE / PLUMBING đường ống (`@0,50`):** `openstroke.line_decoder` (`decode_fire_network` bản hợp nhất mới nhất).
 - Hoặc truyền thẳng `r.to_dict()` / `r.save_npz(...)` sang dịch vụ hậu kỳ riêng của hệ thống.
 
 ---
 
 ## Train
 
-Train trên GPU, cú pháp `key=value` (hoặc `OpenStroke("openstroke46").train(data=..., epochs=20)` / `OpenStroke("openstroke47").train(...)`):
+Train trên GPU, cú pháp `key=value`:
 
 | `model=` | Nghĩa |
 |---|---|
-| `openstroke58-line` / `openstroke-line` / `openstroke58-poly` … `openstroke51-poly` / `openstroke-poly` / `openstroke49` … `openstroke28` | Kiến trúc theo nhánh phiên bản độc lập (`-poly` 2D / `-line` 1D), kèm công thức train mặc định, khởi tạo mới |
-| `<file>.pt` | Fine-tune: kế thừa kiến trúc & công thức từ checkpoint, cờ dòng lệnh thắng |
+| **`openstroke62-poly`** *(khuyến nghị 2D / HVAC)* | Kiến trúc khối đa giác 2D hướng Object tốt nhất (0 đầu `6cls`, vượt trội tổng quát OOD) |
+| **`openstroke63-line`** *(khuyến nghị 1D / FIRE / PLUMBING)* | Kiến trúc mạng ống/dây 1D hướng Object tốt nhất (chống nhấn chìm nút bậc cao, đồng thuận lớp cấp object, cầu nối nét đứt GPU `≤ 42 pt`) |
+| `openstroke28` … `openstroke63-poly` / `openstroke63-line` | Toàn bộ lịch sử kiến trúc hỗ trợ đối chứng & tái lập |
+| `<file>.pt` | Fine-tune / warm-start: kế thừa kiến trúc & công thức từ checkpoint, tự ưu tiên trọng số EMA khi nạp `last.pt` |
 
 ```bash
-# MỘT kiến trúc openstroke46 duy nhất (tự nhận số lớp & class_names từ dữ liệu huấn luyện!)
-# 1. Đối tượng khối đa giác 2D (HVAC nhị phân + object heads)
+# 1. Đối tượng khối đa giác 2D (HVAC — khuyến nghị openstroke62-poly)
 openstroke train \
-    model=openstroke58-poly \
+    model=openstroke62-poly \
     data=datasets/hvac_dataset \
     epochs=15 \
     name=train_hvac
 
-# 2. Mạng ống/dây 1D (FIRE 3 lớp: 0=other / 1=main / 2=branch, hoặc PLUMBING/RC/ELC)
+# 2. Mạng ống/dây 1D (FIRE 3 lớp / PLUMBING / RC / ELC — khuyến nghị openstroke63-line)
 openstroke train \
-    model=openstroke58-line \
+    model=openstroke63-line \
     data=datasets/fire_dataset \
-    epochs=20 \
+    epochs=15 \
     name=train_fire3
 ```
 
@@ -218,27 +265,20 @@ openstroke train \
 
 | `model=` | Ý chính | Tài liệu |
 |---|---|---|
-| **`openstroke58-line`** *(mạng ống/dây 1D, bí danh `openstroke-line`)* | Đồng khung thân v58 với `openstroke58-poly`: hợp nhất nền `openstroke49` + cứu nét & mẫu lặp `openstroke58-poly` + bộ tinh chỉnh 2 kênh bảo vệ tiền cảnh (`LineBeliefRefinerV58`) + loss phân cấp sàn recall + tăng cường dim/khung nền 1D | [OPENSTROKE58_LINE](docs/OPENSTROKE58_LINE.md) |
-| **`openstroke59-poly`** *(mới, chờ huấn luyện GPU, bí danh `openstroke-poly`)* | `openstroke58-poly` + tách chuỗi nét đứt thẳng hàng khỏi mẫu lưới lặp (`tpl_dash_proj`) + lan truyền hạt giống toàn chuỗi nét đứt tức thì trong refiner (`v59_step`) + tăng cường dữ liệu nét đứt & vi-nét đứt cân bằng nền (`dash_aug`) | [OPENSTROKE59_POLY](docs/OPENSTROKE59_POLY.md) |
-| **`openstroke58-poly`** *(mốc HVAC đang dùng)* | `openstroke57-poly` + cân bằng gradient thân–refiner & khử nhiễu biên độ rộng + tách kênh cùng/chéo kiểu nét + ngữ cảnh mẫu CAD lặp trong refiner | [OPENSTROKE58_POLY](docs/OPENSTROKE58_POLY.md) |
-| **`openstroke57-poly`** | `openstroke56-poly` + nối lại gradient thân + nhánh ảnh stride-2 tại đầu mút thật + mở kênh chạm hình kín + ngữ cảnh mẫu CAD lặp đồng dạng | [OPENSTROKE57_POLY](docs/OPENSTROKE57_POLY.md) |
-| `openstroke56-poly` | `openstroke54-poly` + loss đủ cạnh đối tượng | [OPENSTROKE56_POLY](docs/OPENSTROKE56_POLY.md) |
-| `openstroke55-poly` | `openstroke54-poly` + attention theo thứ tự vẽ và gộp chuỗi vẽ cùng kiểu nét trong thân | [OPENSTROKE55_POLY](docs/OPENSTROKE55_POLY.md) |
-| `openstroke54-poly` | `openstroke53-poly` + loss liên kết có cặp nền–nền + mẫu âm dãy ô nền khi huấn luyện | [OPENSTROKE54_POLY](docs/OPENSTROKE54_POLY.md) |
-| `openstroke53-poly` | `openstroke52-poly` với khối cứu nét đọc thêm liên kết chạm gần và thứ tự vẽ | [OPENSTROKE53_POLY](docs/OPENSTROKE53_POLY.md) |
-| `openstroke52-poly` | `openstroke51-poly` với kênh cứu nét theo khe đầu nét (đầu nét nằm trên nét kia, mọi kiểu nét) + che nét ngắn của đối tượng khi huấn luyện | [OPENSTROKE52_POLY](docs/OPENSTROKE52_POLY.md) |
-| `openstroke51-poly` | Thân sạch `openstroke48` + khôi phục đầu mút thật + GAT 2 đầu mút riêng theo kiểu nét trực quan + mạng tương đồng hình thái + bộ tinh chỉnh belief lặp 6 bước | [OPENSTROKE51_POLY](docs/OPENSTROKE51_POLY.md) |
-| **`openstroke49`** *(FIRE / PLUMBING)* | `openstroke48` + nút giao T trên polyline + nhánh ảnh stride-2 + cổng kiểu nét/toàn trang + cầu thành phần liên thông; công thức `openstroke50` thêm đầu vào không mất thông tin và tăng cường ống dải tam giác | [OPENSTROKE49](docs/OPENSTROKE49.md) · [OPENSTROKE50](docs/OPENSTROKE50.md) |
+| **`openstroke63-line`** *(khuyến nghị FIRE / PLUMBING / 1D)* | `openstroke62-line` + `v63_step` chống nhấn chìm nút bậc cao + `UnifiedObjectRefinerV63` neo tầng 1 (`max_pull_cc=2048`, `±6,0`) + đồng thuận lớp cấp object bất biến `P(pipe)` + cầu nối nét đứt thẳng hàng GPU `≤ 42 pt` (`0` tham số) | [OPENSTROKE63](docs/OPENSTROKE63.md) |
+| `openstroke63-poly` | `openstroke62-poly` + `bc_s1_proj` (`+96` tham số), neo tầng 1 `p_s1 ≥ 0,50`, `max_pull_cc=2048`, `±6,0` (nhỉnh nhẹ trong tập nhưng kém tổng quát OOD hơn `openstroke62-poly` trên HVAC) | [OPENSTROKE63](docs/OPENSTROKE63.md) |
+| **`openstroke62-poly`** *(khuyến nghị HVAC / 2D)* | `openstroke61-poly` (`0` đầu `6cls`, `17,58M`) + `UnifiedObjectRefinerV62` nhận đủ ngữ cảnh cạnh thân (`e_state`, `r_ext`, `r_geo_l1`, `aff_logit`) + tổng hợp cạnh kề loại-chính-nó + kéo cụm đa bước `same_l1` GPU + đầu ra sạch kèm nhánh khử nhiễu phụ | [OPENSTROKE62](docs/OPENSTROKE62.md) |
+| `openstroke62-line` | `openstroke61-line` + `UnifiedObjectRefinerV62` (đầu ra sạch giúp đạt `31/31` sạch trên tập Test âm, nâng cấp tiếp lên `openstroke63-line`) | [OPENSTROKE62](docs/OPENSTROKE62.md) |
+| `openstroke61-poly` · `openstroke61-line` | Kiến trúc hướng Object không phụ thuộc lớp (`UnifiedObjectRefinerV61`, bỏ hoàn toàn `GroupClsHead` ở `-poly`, học `same_obj` đọc `cad_hi /2` tại khe hở + phản hồi 2 chiều Object → Stroke) | [OPENSTROKE61](docs/OPENSTROKE61.md) |
+| `openstroke60-poly` *(bí danh `openstroke-poly`)* | `openstroke59-poly` + hạt giống chuỗi nét đứt trực tiếp + 2 cổng miễn mẫu lặp trơn + `l1_affinity` phân tầng tỉ lệ độ dài & chống loang chéo kiểu nét | [OPENSTROKE60_POLY](docs/OPENSTROKE60_POLY.md) |
+| `openstroke60-line` *(bí danh `openstroke-line`)* | `openstroke59-line` (`+0` tham số) + cân bằng phân tầng affinity chéo kiểu nét + trần log-odds đa lớp thật + tăng cường lưới trục kết cấu | [OPENSTROKE60_LINE](docs/OPENSTROKE60_LINE.md) |
+| `openstroke59-poly` · `openstroke59-line` | Bảo vệ chuỗi nét đứt thẳng hàng (`-poly`) và 7 kênh hỗ trợ cấu trúc giao T/nhánh đứt + bảo vệ `PageGate` (`-line`) | [OPENSTROKE59_POLY](docs/OPENSTROKE59_POLY.md) · [OPENSTROKE59_LINE](docs/OPENSTROKE59_LINE.md) |
+| `openstroke58-poly` · `openstroke58-line` | Khung thân hợp nhất `v58`: tách kênh cùng/chéo kiểu nét, cân bằng gradient (`-poly`) và bộ tinh chỉnh 2 kênh bảo vệ `P(pipe)` + loss phân cấp (`-line`) | [OPENSTROKE58_POLY](docs/OPENSTROKE58_POLY.md) · [OPENSTROKE58_LINE](docs/OPENSTROKE58_LINE.md) |
+| `openstroke51-poly` … `openstroke57-poly` | Chuỗi nâng cấp nhánh 2D: đầu mút thật, `GATv51`, `Layer1AffinityNet`, belief refiner 6 bước, loss đủ cạnh đối tượng, `CongruentTemplateContext`, `cad_hi /2` | [OPENSTROKE51_POLY](docs/OPENSTROKE51_POLY.md) … [OPENSTROKE57_POLY](docs/OPENSTROKE57_POLY.md) |
+| `openstroke49` · `openstroke50` | `openstroke48` + nút giao T polyline + `cad_hi /2` + `PageGate` + cầu CC; `v50` thêm đầu vào không mất thông tin & tăng cường ống dải tam giác | [OPENSTROKE49](docs/OPENSTROKE49.md) · [OPENSTROKE50](docs/OPENSTROKE50.md) |
 | `openstroke48` | `openstroke46` + Conv1D đường cong 2 chiều + lấy mẫu ảnh 2 đầu mút + GATv2 cạnh tiến hóa 32D + ngữ cảnh kiểu nét/toàn trang + CC & APPNP 8 bước | [OPENSTROKE48](docs/OPENSTROKE48.md) |
-| **`openstroke46`** *(Unified, khuyên dùng)* | **Một kiến trúc vector+ảnh phổ quát duy nhất cho mọi hệ**: `graph_topo_uni` (18D: CC theo style, độ dày trọng số chiều dài, mạch vòng `2-core`, độ sâu tỉa cây, ký hiệu đầu cuối) + `edge_style` 6D GAT + `CADStemV2` giãn nở 3 kênh + **đầu ra động theo dữ liệu (`auto nc`/`class_names`)** + chuyển giao trọng số xuyên hệ | [OPENSTROKE46](docs/OPENSTROKE46.md) · [OPENSTROKE47](docs/OPENSTROKE47.md) |
-| `openstroke47` (`openstroke_fire3`) | Preset rút gọn trên cùng thân `openstroke46` thống nhất cho bài toán đa lớp FIRE (`other/main/branch`) | [OPENSTROKE47](docs/OPENSTROKE47.md) |
-| `openstroke45` | `openstroke44` + `graph_topo_v2` (CC đồ thị đồng nhất độ dày/màu + thứ bậc độ dày tương đối) + `neg_boxes` v4 | [OPENSTROKE45](docs/OPENSTROKE45.md) |
-| `openstroke44` | `openstroke41` + `CADStem` 2048px (độ dày + fill) + `graph_topo` + `GraphAttention` 4 tầng (`rel_attn=4`) | [OPENSTROKE44](docs/OPENSTROKE44.md) |
-| `openstroke41` | `openstroke31` + `GroupClsHead` (phân loại cụm 8 lớp + loại FP) + `restyle_mode=robust` | [OPENSTROKE41](docs/OPENSTROKE41.md) |
-| `openstroke34` | `openstroke31` + đầu object trên mảnh nét cắt tại góc / giao điểm | [OPENSTROKE34](docs/OPENSTROKE34.md) |
-| `openstroke31` | `openstroke30` + loss cạnh cân bằng trên cặp nét đúng | [OPENSTROKE31](docs/OPENSTROKE31.md) |
-| `openstroke30` | `openstroke28` + `GraphAttention` 2 tầng + `EdgeHead` + `closure` | [OPENSTROKE30](docs/OPENSTROKE30.md) |
-| `openstroke28` | PTv3 U-Net trên shape + `ImageBranch` ResNet18-FPN vẽ từ vector, không đọc layer | [OPENSTROKE28](docs/OPENSTROKE28.md) |
+| `openstroke46` · `openstroke47` | Kiến trúc vector+ảnh phổ quát (`graph_topo_uni` 18D, `edge_style` 6D GAT, `CADStemV2` 3 kênh, đầu ra động theo dữ liệu); `v47` là preset FIRE 3 lớp | [OPENSTROKE46](docs/OPENSTROKE46.md) · [OPENSTROKE47](docs/OPENSTROKE47.md) |
+| `openstroke28` … `openstroke45` | Các mốc nền từ `PTv3 U-Net + ResNet18-FPN` không dùng layer (`v28`) đến `rel_attn`, `edge_head`, `group_head`, `CADStem` 2048 px (`v44–v45`) | [OPENSTROKE28](docs/OPENSTROKE28.md) … [OPENSTROKE45](docs/OPENSTROKE45.md) |
 
 ---
 

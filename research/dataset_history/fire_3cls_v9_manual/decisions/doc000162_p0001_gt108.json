@@ -1,0 +1,68 @@
+{
+  "stem": "doc000162_p0001_gt108",
+  "split": "val",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_group",
+      "shapes": [
+        150694
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=5 (n=1, len=8.9pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        151294,
+        151295
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=12 (n=2, len=91.4pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        151418,
+        151419
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=12 (n=2, len=91.4pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        150709
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=12 (n=1, len=8.9pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        150724
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=15 (n=1, len=8.9pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        152485,
+        152486,
+        152487,
+        152492,
+        152560
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=24 (n=5, len=105.5pt)"
+    }
+  ],
+  "notes": "Visually verified on tight_class + tight_group: 1 unified D100 main loop, 50 clean branch trees, 0 leaders/symbols. | [Pass2 oinst] main_grp 1->1, br_grp 50->56 (6 explicit set_group edits)"
+}

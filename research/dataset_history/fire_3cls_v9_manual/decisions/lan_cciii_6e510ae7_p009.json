@@ -1,0 +1,114 @@
+{
+  "stem": "lan_cciii_6e510ae7_p009",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        161015
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Solid dead-end horizontal DN25 sprinkler branch (x=761.6..881.9, y=866.5, len=120.2pt) feeding 1 sprinkler head was mislabeled main (g79)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        161099
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Solid dead-end horizontal DN50->DN40->DN32->DN25 sprinkler branch (x=881.9..1100.6, y=898.0..908.9, len=229.7pt) feeding 4 heads was mislabeled main (g110)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        120,
+        119
+      ],
+      "reason": "Merge isolated dash pair 164107 & 164108 (g119, x=1178, y=918..927) of the P. NUOC main riser header into the unified SKP-DN150/DN100 main ring (g120), reducing main groups 4 -> 1."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        161089
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=7 (n=1, len=143.3pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        161091
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=9 (n=1, len=78.1pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        161092
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=10 (n=1, len=142.9pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        161096
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=12 (n=1, len=77.8pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        161066
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=25 (n=1, len=87.2pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        168589,
+        168590,
+        168591
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=73 (n=3, len=187.8pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        161012,
+        161013
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=77 (n=2, len=182.2pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        161067,
+        161068,
+        161069,
+        161070,
+        161071,
+        161072
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=101 (n=6, len=361.3pt)"
+    }
+  ],
+  "notes": "Visually verified on tight_class + tight_group + 4 quadrants + zoomed raw PDF crops (P. NUOC, west double-leg SKP-DN100 loop, east DN65 branch). Demoted 2 solid dead-end sprinkler branches (161015, 161099) from main to branch and merged isolated P. NUOC riser header dash g119 (164107, 164108) into unified main group g120 (main groups 4 -> 1). | [Pass2 oinst] main_grp 1->1, br_grp 120->128 (8 explicit set_group edits)"
+}

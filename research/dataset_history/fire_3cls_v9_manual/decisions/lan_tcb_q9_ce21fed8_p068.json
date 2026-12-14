@@ -1,0 +1,352 @@
+{
+  "stem": "lan_tcb_q9_ce21fed8_p068",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        108537,
+        108544,
+        108509,
+        108512,
+        108540
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_far_right + list-box: completely missed far-right CH04 apartment branch tree clipped in v8 (108537 DN50/DN32 loop len=245.4pt, 108544 DN25 len=32.6pt, 108509 & 108512 vertical DN25 runs len=22.7pt each, 108540 entry L-stub len=13.6pt; exact mirror of CH17 g5)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        108733,
+        108740,
+        108705,
+        108708,
+        108736
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_far_right + list-box: completely missed far-right CH05 apartment branch tree clipped in v8 (108733 DN50/DN32 loop len=246.8pt, 108740 DN25 len=33.5pt, 108705 & 108708 vertical DN25 runs len=22.8pt each, 108736 entry L-stub len=12.8pt; exact mirror of CH16 g10)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        105656,
+        105659,
+        105687
+      ],
+      "to": 2,
+      "group_id": 5,
+      "reason": "Visually confirmed on z_far_left + list-box: 3 missed DN25 branches off CH17 g5 (105656 & 105659 vertical DN25 runs len=22.7pt each; 105687 entry L-stub len=13.6pt; mirror of CH04)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        105852,
+        105855,
+        105883
+      ],
+      "to": 2,
+      "group_id": 10,
+      "reason": "Visually confirmed on z_far_left + list-box: 3 missed DN25 branches off CH16 g10 (105852 & 105855 vertical DN25 runs len=22.8pt each; 105883 entry L-stub len=12.8pt; mirror of CH05)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        105706,
+        105742
+      ],
+      "to": 2,
+      "group_id": 6,
+      "reason": "Visually confirmed on z_mid_left + list-box: 2 missed DN25 branches off CH18 g6 (105706 horizontal len=38.0pt to head 105703; 105742 entry L-stub len=17.4pt to head 105740)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        108559,
+        108595
+      ],
+      "to": 2,
+      "group_id": 21,
+      "reason": "Visually confirmed on z_mid_right + list-box: 2 missed DN25 branches off CH03 g21 (108559 horizontal len=38.0pt to head 108556; 108595 entry L-stub len=17.4pt to head 108593; mirror of CH18)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        105753,
+        105794
+      ],
+      "to": 2,
+      "group_id": 7,
+      "reason": "Visually confirmed on z_mid_left + list-box: 2 missed DN25 branches off CH19 g7 (105753 horizontal len=38.0pt; 105794 entry L-stub len=17.5pt)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        108606,
+        108647
+      ],
+      "to": 2,
+      "group_id": 22,
+      "reason": "Visually confirmed on z_mid_right + list-box: 2 missed DN25 branches off CH02 g22 (108606 horizontal len=38.0pt; 108647 entry L-stub len=17.5pt; mirror of CH19)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        105844
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on z_in_left + list-box: missed vertical DN25 stub (len=7.1pt, x=632.9, y=856.2..863.2) rising from main to sidewall head 105843."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        108697
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on z_in_right + list-box: missed vertical DN25 stub (len=7.1pt, x=1564.7, y=856.2..863.2) rising from main to sidewall head 108696 (mirror of 105844)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        105833
+      ],
+      "to": 2,
+      "group_id": 8,
+      "reason": "Visually confirmed on z_in_left + list-box: missed 6.6pt horizontal DN25 stub from 105806 (CH20 g8) to sidewall head 105832."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        108686
+      ],
+      "to": 2,
+      "group_id": 23,
+      "reason": "Visually confirmed on z_in_right + list-box: missed 6.6pt horizontal DN25 stub from 108659 (CH01 g23) to sidewall head 108685 (mirror of 105833)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        105926
+      ],
+      "to": 2,
+      "group_id": 11,
+      "reason": "Visually confirmed on z_far_left + list-box: missed 11.4pt entry L-stub off 105923 (CH15 g11) to head 105925."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        108779
+      ],
+      "to": 2,
+      "group_id": 25,
+      "reason": "Visually confirmed on z_mid_right + list-box: missed 11.4pt entry L-stub off 108776 (CH06 g25) to head 108778 (mirror of 105926)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        105973
+      ],
+      "to": 2,
+      "group_id": 12,
+      "reason": "Visually confirmed on z_mid_left + list-box: missed 17.4pt entry L-stub off 105927 (CH14 g12) to head 105972."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        108826
+      ],
+      "to": 2,
+      "group_id": 26,
+      "reason": "Visually confirmed on z_mid_right + list-box: missed 17.5pt entry L-stub off 108780 (CH07 g26) to head 108825 (mirror of 105973)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        103582
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on z_mid_left + list-box: missed vertical DN25 branch (len=12.5pt, x=525.7, y=884.5..897.0) inside left P.NUOC."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        106751
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on z_mid_right + list-box: missed vertical DN25 branch (len=12.5pt, x=1671.8, y=884.5..897.0) inside right P.NUOC (mirror of 103582)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        104481
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on z_mid_left + z_in_left + list-box: missed vertical DN25 branch (len=37.6pt, x=567.2, y=884.5..922.0, explicitly labeled DN25) beside left P.NUOC feeding 2 heads."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        107652
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on z_in_right + z_mid_right + list-box: missed vertical DN25 branch (len=37.6pt, x=1630.3, y=884.5..922.0, explicitly labeled DN25) beside right P.NUOC feeding 2 heads (mirror of 104481)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        104179
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on z_in_left + list-box: missed horizontal DN25 sprinkler branch (len=20.0pt, y=902.6) inside left P.RAC (matches p054 58182)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        104180
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on z_in_left + list-box: missed horizontal DN25 sprinkler branch (len=25.8pt, y=928.3) inside left P.RAC (matches p054 58183)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        107349
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on z_in_right + list-box: missed horizontal DN25 sprinkler branch (len=20.0pt, y=902.6) inside right P.RAC (mirror of 104179)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        107350
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on z_in_right + list-box: missed horizontal DN25 sprinkler branch (len=25.8pt, y=928.3) inside right P.RAC (mirror of 104180)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        105976,
+        105979,
+        106007
+      ],
+      "to": 2,
+      "group_id": 13,
+      "reason": "Visually confirmed on z_bot_left + list-box: 3 missed DN25 branches off bottom-left g13 (105976 & 105979 vertical DN25 drops len=22.7pt each; 106007 entry L-stub len=12.7pt)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        108829,
+        108832,
+        108860
+      ],
+      "to": 2,
+      "group_id": 27,
+      "reason": "Visually confirmed on z_bot_right + list-box: 3 missed DN25 branches off bottom-right g27 (108829 & 108832 vertical DN25 drops len=22.7pt each; 108860 entry L-stub len=12.8pt; mirror of g13)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        106050
+      ],
+      "to": 2,
+      "group_id": 14,
+      "reason": "Visually confirmed on z_bot_left + list-box: missed 11.4pt entry L-stub off 106047 (g14) to head 106049."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        108903
+      ],
+      "to": 2,
+      "group_id": 28,
+      "reason": "Visually confirmed on z_bot_right + list-box: missed 11.4pt entry L-stub off 108900 (g28) to head 108902 (mirror of 106050)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        106089
+      ],
+      "to": 2,
+      "group_id": 15,
+      "reason": "Visually confirmed on z_ctr_left + list-box: missed 11.4pt L-stub off 106086 (CH21 g15) to head 106088."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        108942
+      ],
+      "to": 2,
+      "group_id": 29,
+      "reason": "Visually confirmed on z_ctr_right + list-box: missed 11.4pt L-stub off 108939 (CH24 g29) to head 108941 (mirror of 106089)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        106096
+      ],
+      "to": 2,
+      "group_id": 1,
+      "reason": "Visually confirmed on z_ctr_left + list-box: missed 12.4pt horizontal DN25 stub off 103252 (CH22 g1) to head 106095."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        108949
+      ],
+      "to": 2,
+      "group_id": 17,
+      "reason": "Visually confirmed on z_ctr_right + list-box: missed 12.4pt horizontal DN25 stub off 106418 (CH23 g17) to head 108948 (mirror of 106096)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        106057,
+        106056
+      ],
+      "to": 2,
+      "group_id": 3,
+      "reason": "Visually confirmed on z_ctr_left + list-box: 2 missed DN25 branches off 106053 (g3) (106057 horizontal len=29.8pt; 106056 entry L-stub len=8.5pt)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        3,
+        2
+      ],
+      "reason": "Visually confirmed on z_ctr_left + list-box: unify physically connected lower-center left apartment branch tree (103509 g2 directly tees off 103514 g3 at x=1000.8, y=1118.8)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        108910,
+        108909
+      ],
+      "to": 2,
+      "group_id": 19,
+      "reason": "Visually confirmed on z_ctr_right + list-box: 2 missed DN25 branches off 108906 (g19) (108910 horizontal len=29.6pt; 108909 entry L-stub len=8.5pt; mirror of 106057/106056)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        19,
+        18
+      ],
+      "reason": "Visually confirmed on z_ctr_right + list-box: unify physically connected lower-center right apartment branch tree (106678 g18 directly tees off 106683 g19 at x=1196.8, y=1118.8; mirror of g3+g2)."
+    }
+  ],
+  "notes": "MAJOR Train fix on 4-10th Floor Block E (2 disconnected wing main groups g0 & g16 already clean): recovered 2 completely missed far-right apartments clipped in v8 (CH04: 5 shapes 337.0pt; CH05: 5 shapes 338.7pt), recovered 46 symmetric missed DN25 branches/stubs across all apartments, P.NUOC, shafts, and P.RAC (56 total recovered branch shapes), and unified 2 split lower-center branch trees (g3+g2 left, g19+g18 right)."
+}

@@ -95,15 +95,44 @@ Notebook mẫu `colab/OpenStroke_train.ipynb` (mount Drive, cài `main`, giải 
   name=e182c_os62_line_fire3_v8
 ```
 
-Chưa chạy trên GPU (chờ user upload `datasets/openstroke_fire3_v8_data.zip` và chạy lệnh mục 5 trên Colab).
+## 6. Kết quả thật
 
-| | Kỳ vọng | Kết quả |
-|---|---|---|
-| Raw Val-13 TTA ×8 (Pipe / `main` / `branch`) | `≥ 0,965` / `≥ 0,935` / `≥ 0,940` | chưa chạy |
-| Hậu kỳ Val-13 @0,50 (Line F2 / `main` / worst) | `≥ 0,963` / `≥ 0,950` / `≥ 0,860` | chưa chạy |
-| Hậu kỳ Train-121 @0,50 (Line F2 / `main`) | `≥ 0,982` / `≥ 0,935` | chưa chạy |
-| `Neg-31` @0,50 | `≥ 30/31` (`≤ 20 pt`) | chưa chạy |
-| OOD `GRP-B7 [12]/[13]` main | `≥ 98 % / ≥ 98 %` | chưa chạy |
+### `E182-line` (`e182_os63_line_fire3_v82`, `openstroke63-line` warm-start từ `E179-line best`, `fire_3cls_v8`, `15` epoch, `1,96 h` Blackwell, `best` = epoch 9) — F342
+
+*Lưu ý đối chiếu công bằng:* kỳ vọng mục 4 được ghi trước bản sửa hậu kỳ `F339` (`line_decoder.py`); bảng dưới chấm **đủ `165/165` trang (`all_scores.npz`, `TTA ×1`) & `Val-13` (`TTA ×8`)** trên cùng bộ hậu kỳ `F339` hiện hành cho `E176`, `E179`, `E181`, `E182`. Đối chứng `E182c` (`v62-line` trên `v8`) chưa chạy.
+
+| Thước đo (`fire_3cls_v8`, hậu kỳ `F339` hiện hành `@0,50`) | `E176 last` (`v60`, `153p`) | `E179 best` (`v61/v7`) | `E181 best` (`v62/v7`, `165p`) | **`E182 best` (ep 9, `v63/v8`, `165p`)** | `E182 last` (ep 15) |
+|---|---:|---:|---:|---:|---:|
+| Raw Val-13 TTA ×8 `@0,50` (Pipe F2 / P / R) | `0,9544` (`0,971/0,950`) | `0,9581` (`0,962/0,957`) | `0,9211` (`0,953/0,913`) | **`0,9587` (`0,976/0,955`)** | `0,9521` (`0,979/0,946`) |
+| Raw Val-13 TTA ×8 `@thr` (Pipe / `main` / `branch`) | `0,9576 / 0,914 / 0,935` | `0,9642 / 0,926 / 0,937` | `0,9553 / 0,915 / 0,929` | **`0,9618 / 0,909 / 0,937`** (`@0,20`) | `0,9608 / 0,888 / 0,934` |
+| **Hậu kỳ `F339` Val-13 TTA ×8** (Line / `main` / `branch` / `Fit typed` / worst) | `0,9525 / 0,8555 / 0,9372 / 0,8512 / 0,7966` | `0,9513 / 0,8649 / 0,9403 / 0,8586 / 0,8123` | `0,9375 / 0,8425 / 0,9309 / 0,8296 / 0,4104` | **`0,9516 / 0,8592` (`mP 0,977`) `/ 0,9370 / 0,8565 / 0,7981`** | `0,9437 / 0,8084 / 0,9263 / 0,8055 / 0,5298` |
+| **Hậu kỳ `F339` Train-121 TTA ×1** (Line / `main` / `branch` / `macro` / `Fit typed` / worst) | `0,9816 / 0,9326 / 0,9642 / 0,9484 / 0,9194 / 0,8640` *(109p)* | `0,9798 / 0,904` *(trước F339)* | `0,9821 / 0,9346 / 0,9696 / 0,9521 / 0,9181 / 0,8640` | **`0,9847 / 0,9498 / 0,9675 / 0,9586 / 0,9191 / 0,8634`** | — |
+| **Hậu kỳ `F339` ALL-134 TTA ×1** (Line / `main` / `macro` / `Fit typed` / worst) | `0,9793 / 0,9278 / 0,9450 / 0,9132 / 0,7993` *(122p)* | — | `0,9797 / 0,9313 / 0,9493 / 0,9137 / 0,4539` | **`0,9825 / 0,9441 / 0,9548 / 0,9142 / 0,7944`** *(0/134 sập)* | — |
+| **`Neg-31` (`31` trang âm, `all_scores.npz`)** | `30/31` (`13 pt`) | `28/31` (`7.897 pt`) | `31/31` (`0,0 pt`) | **`31/31` (`0,0 pt` cả RAW & POST, cả `@0,50` & `@0,20`!)** | — |
+| **F327 Raw `main` Recall theo `bg_deg` (`ALL-134 @0,50`)**: `0-49` / `50-199` / **`200-999`** / **`≥1.000`** | — | `0,911 / 0,948 / 0,954 / 0,932` | `0,912 / 0,951 / 0,841 / 0,910` | **`0,940 / 0,965 / 0,964 (+12,4 pp) / 1,000 (100%!)`** | — |
+| Ca mục tiêu Val-13 (`doc000162` / `doc000164` / `uoa_q7_p018`, hậu kỳ `@0,50`) | `— / 0,940 / —` | `0,904 / 0,855 / 0,999` | `0,410 (main 0) / 0,839 / 0,993` | **`0,922 (main 1,000) / 0,999 (FP 6 pt) / 0,988 (raw 0,999)`** | `0,530 / 0,998 / 0,989` |
+| OOD mù `GRP-B7 [12]/[13]` (`@0,50`, raw `as_main` → hậu kỳ `main_R`) | `0% / 1,8%` | `93,1% / 98,3%` → `99,8% / 99,9%` | `100% / 98,0%` | **`100,0% / 100,0%` (`med_p 0,998/0,999`) → `99,9% / 99,9%`** | — |
+| OOD mù `Tháp A - Test 2` (`87k` shape, `@0,50`) & `7. FP_page 16` (`doc000154`) | — | `Test2: 98,9% / 100%` | `doc154: 0,9934 (macro 0,9933)` | **`Test2: 99,1% (main) / 100% (br), 0 FP` · `doc154: 0,9934 (macro 0,9933)`** | — |
+
+**Kết luận `H201`:** Toàn bộ 4 cơ chế `v63` đều học thực sự (`v63_step`, `bc_s1_proj`, `obj_cls_head`, `bc_cls_mlp` đều có norm lớn) và chứng minh hiệu quả trên toàn tập `165/165` trang: recall `main` ở nút bậc cao `200–999` nhảy **`0,841 → 0,964` (`+12,4 pp`, vượt cả `E179 0,954`)**, nhóm `≥ 1.000` đạt **`100,0 %`**, `doc000162` phục hồi **`main = 1,000` (`0,410 → 0,922`)**, `doc000164` đạt **`0,999` (`FP 4.405 → 6 pt`)**, **`Neg-31` sạch tuyệt đối `31/31` (`0,0 pt` cả raw lẫn hậu kỳ ở cả `@0,50` & `@0,20`)**, `Train-121` và `ALL-134` lập kỷ lục mọi thời đại (`Line 0,9847 / 0,9825`, `main 0,9498 / 0,9441`, `0/134` sập), và OOD `GRP-B7 [12]/[13]` đạt `100 % as_main` / `Tháp A Test 2` sạch `0` FP nền. Điểm còn yếu tập trung vào 2 ca Val: `lan_fp_0875_p003` (`main` khác màu đứng riêng tụt về `0,000 @0,50`, kéo `Val worst = 0,7944/0,7981`) và `lan_jrp_0913_p001` (`249` nhánh nét đứt trùng style nền đóng băng `5.016 pt` FN ở mọi đời); `lan_uoa_q7_p005` lọt 1 sợi dây báo cháy `1.249 pt`. **`E182 best` (`best_deploy.pt`) chính thức thay `E179 best` làm model triển khai FIRE tốt nhất hiện tại** (đã kiểm nạp API `OpenStroke` sạch trên `v0.63.4`).
+
+### `E183-poly` (`e183_os63_poly_hvac_v10`, `openstroke63-poly` warm-start từ `E180-poly best`, `e13_v10_verified`, `15` epoch, `3,15 h` A100, `best` = epoch 15) — F344
+
+Chấm LIVE đủ **`201/201` trang (`e13_v10_verified` / `score_pack_v11_verified`) + `8` trang OOD mù (gồm `NOXH1 [9]`)** bằng đúng cùng bộ hậu kỳ `micro_2m @0,50` + `promote_dash_chains` đối đầu trực tiếp với `E180` (`os62-hvac.pt`):
+
+| Thước đo (`e13_v10_verified` + `micro_2m @0,50`) | `E180 best` (`os62-poly`, ep 12) | **`E183 best` (`os63-poly`, ep 15)** | Ghi chú |
+|---|---:|---:|---|
+| Raw Val-13 F2 nét (`TTA ×8 @0,50`) | `0,956` | **`0,9576`** (`P 0,9312, R 0,9645`) | `+0,16 pp` |
+| Thuần model `decode_objects_v61` Val-13 (`sb=False @0,60/@0,65`) | `0,9249 / 0,7804` (`vw_f4af 9/19`) | **`0,9258 / 0,7809`** (`vw_f4af 9/18`) | Ngang/nhỉnh nhẹ |
+| **Val-13 `TTA ×8` `POLY50` / `POLY75` (`micro_2m @0,50`)** | `94,64 %` / `93,97 %` (`FP 22,4`, `worst 89,99 %`) | **`94,68 %` / `94,00 %`** (`FP 22,2`, **`worst 90,91 %`**) | 13/13 trang `≥ 90,9 %`, `Chân rẽ 97,64 %` |
+| **Train-188 `TTA ×1` `POLY50` / `POLY75`** | `94,65 %` | **`94,95 %` / `94,30 %`** (`FP 39,3`, `worst 78,73 %`) | `+0,30 pp` |
+| **ALL-201 `TTA ×1` `POLY50` / `POLY75`** (`0/201` sập) | `94,64 %` (`FP 41,7`, `worst 75,2 %`) | **`94,94 %` / `94,29 %`** (`FP 38,2`, **`worst 78,73 %`**) | `+0,30 pp`, `−3,5` FP/pg |
+| **OOD `NOXH1 [9]` (`micro_2m @0,50` RAW / `+dash_lift`)** | `4/10` (`11` obj) / **`9/10` Duct (`21` obj, `1.261` lift)** | `4/10` (`11` obj) / `8/10` Duct (`18` obj, `1.061` lift) | **RAW không cải thiện; `+lift` kém `E180` (`−1` Duct, `−2` Chân rẽ)** |
+| **OOD `1_VME_HH1_TAHK` `p002` / `p003`** (`micro_2m @0,50`) | **`59` / `72`** (`31/39` Duct) | `52` / `55` (`26/27` Duct) | **Tụt mạnh `−12 % / −24 %` (`ep09: 55/58 → ep12: 54/59 → ep14: 52/56 → ep15: 52/55`)** |
+| **OOD `0875-MVAC`** (`@0,50` / `@0,35` `fp_EAG`, `objs`) | **`0,0 pt` / `0,0 pt`**, `935` obj | `0,0 pt` / **`123,0 pt`**, `933` obj | Rò `@0,35` `123 pt` |
+| **OOD `PDF da ghep` / `MB TH4` / `M-MH` / `9062`** (`fp_obj`) | `0 / 0 / 0 / 0`, `MB 161` | **`0 / 0 / 0 / 0`**, `MB 160` (`bg_FP 17/0/0/0 pt`) | Ngang sạch |
+
+**Kết luận `E183-poly` (quy tắc 0.16 — ưu tiên tổng quát OOD):** **Không thay `E180 os62-poly` làm model triển khai HVAC.** Trên `-poly` (nhị phân 2D), phần mới của `v63` chỉ là `+96` tham số (`bc_s1_proj`, `max_pull_cc = 2048`, biên `±6,0`); vi-nét `NOXH1` có `p_s1` trung vị `0,005` nên không qua nổi cổng `p_s1 ≥ 0,50` và `NOXH1` RAW vẫn đứng `4/10` Duct. Trong khi đó, fine-tune cộng dồn tới **45 epoch** trên cùng `188` trang train (`E178 → E180 → E183 ep 15`) làm sắc nét biên theo phân bố trong tập (`ALL-201 +0,30 pp`, `Val-13 +0,04 pp`, `worst +0,92 pp`) nhưng **tụt recall OOD đều theo epoch trên bản vẽ lạ `VME p2/p3` (`59/72 → 55/58 → 52/55`), `NOXH1 +lift` (`9/10 → 8/10`) và rò `0875 @0,35` (`0 → 123 pt`)**. **Giữ `E180` (`os62-hvac.pt`) làm model sản phẩm HVAC** và bật `promote_dash_chains` trong `extract-duct` (đã cho **`9/10` Duct `NOXH1`** với `0,00 %` hại trên `ALL-201` và `7/7` OOD).
 
 ## 7. Phụ lục: kiến trúc theo lớp
 

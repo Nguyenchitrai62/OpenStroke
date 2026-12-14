@@ -1,0 +1,62 @@
+{
+  "stem": "lan_ptn_8a4ce374_p006",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_group",
+      "shapes": [
+        8,
+        25,
+        26,
+        27,
+        52,
+        53
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=6 (n=6, len=280.9pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        9,
+        28,
+        29,
+        54,
+        55,
+        56
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=6 (n=6, len=241.3pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        11,
+        33,
+        34,
+        35,
+        59,
+        60
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=7 (n=6, len=394.4pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        15,
+        16,
+        66,
+        67
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=10 (n=4, len=146.9pt)"
+    }
+  ],
+  "notes": "Visually verified on full_class + tight_class + tight_group_ids + crop_riser (Jade Square Basement B3 under-duct sprinkler plan): 1 unified DN150 closed main ring (4 shapes, g13; no riser headers drawn on under-duct sheet), 13 clean DN50/DN40/DN32 under-duct sprinkler branch trees, 0 missed pipes, 0 drain/D65/leader/dim/symbol strokes. | [Pass2 oinst] main_grp 1->1, br_grp 13->17 (4 explicit set_group edits)"
+}

@@ -1,0 +1,139 @@
+{
+  "stem": "lan_monbay_hl_dbda6290_p047",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_group",
+      "shapes": [
+        331253,
+        331254,
+        331255,
+        331256,
+        331257
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=6 (n=5, len=143.5pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        331283,
+        331284,
+        331285,
+        331286,
+        331287,
+        331288
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=11 (n=6, len=138.1pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        331306,
+        331307,
+        360790,
+        360926,
+        379974,
+        379975,
+        379976
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=16 (n=7, len=167.4pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        377334,
+        377335,
+        377336,
+        377337,
+        377338
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=17 (n=5, len=180.9pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        331309,
+        331310
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=17 (n=2, len=77.5pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        377362
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=27 (n=1, len=7.4pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        331351,
+        331352,
+        331353,
+        331354,
+        331355,
+        331356,
+        331357
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=29 (n=7, len=172.6pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        331414,
+        331415,
+        331416,
+        331417,
+        331418,
+        331419,
+        331420,
+        331421,
+        331422
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=37 (n=9, len=284.8pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        377386,
+        377389,
+        377390,
+        377391,
+        377392,
+        377393
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=68 (n=6, len=241.9pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        377385,
+        377387,
+        377388
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=68 (n=3, len=194.3pt)"
+    }
+  ],
+  "notes": "Visually verified on full_class + tight_class + tight_group_ids + crop_riser1 + crop_riser2 + crop_mid_top + crop_right (Monbay HL Basement B1 under-duct sprinkler plan): 1 unified D150 closed triple-ring main + 2 bridges + 2 KT.NUOC riser headers (7 shapes, g0), 95 clean D50/D40/D32 under-duct sprinkler branch trees, 0 missed pipes, 0 test-drain/D65/leader/dim strokes. | [Pass2 oinst] main_grp 1->1, br_grp 95->105 (10 explicit set_group edits)"
+}

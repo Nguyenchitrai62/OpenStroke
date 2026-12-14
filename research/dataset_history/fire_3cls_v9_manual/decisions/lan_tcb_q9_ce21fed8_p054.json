@@ -1,0 +1,250 @@
+{
+  "stem": "lan_tcb_q9_ce21fed8_p054",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_group",
+      "shapes": [
+        59422,
+        59423
+      ],
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_center.png + full_class.png: Right Wing DN150 main ring (59422, 59423) is physically separated from Left Wing main ring (56497, 56498) by a 26pt gap at SANH/P.CHO (2 independent risers & 2 OS&Y DN150 alarm valve sets in legend), matching p068's 2 main groups."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        60412,
+        60391,
+        60381
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_far_right.png + list-box: completely missed top-right shop branch tree (60412 DN50/DN32 header len=129.1pt + 60391 & 60381 vertical DN25 runs len=102.6pt each, 6 heads; exact mirror of far-left g9)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        60352
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_far_right.png + list-box: completely missed mid-right DN25 branch (len=71.6pt, bbox 1931.0,707.4-1998.2,711.8; exact mirror of far-left 57423 g6)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        60331,
+        59757,
+        60330,
+        60329,
+        60328,
+        61904
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_far_right.png + list-box: completely missed bottom-right shop branch tree (60331 len=96.5pt, 59757 len=144.2pt, 60330 len=55.1pt, 60329 len=59.9pt, 60328 len=16.4pt, 61904 head elbow len=11.3pt; exact mirror of far-left g1+g5)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        58989
+      ],
+      "to": 2,
+      "group_id": 1,
+      "reason": "Visually confirmed on zoom_left_wing.png + list-box: missed DN25 head elbow (len=11.4pt, bbox 101.9,760.8-106.8,767.2) connecting 57399 (g1) to head 57396 (mirror of 61904)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        1,
+        5
+      ],
+      "reason": "Unify physically connected far-left shop branch tree (57401 g5 directly continues from 57402 g1)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        58993
+      ],
+      "to": 2,
+      "group_id": 10,
+      "reason": "Visually confirmed on zoom_left_wing.png + list-box: missed 9.5pt horizontal DN25 stub from 57479 (g10) to head 57473."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        59259
+      ],
+      "to": 2,
+      "group_id": 8,
+      "reason": "Visually confirmed on zoom_left_wing.png + list-box: missed 9.5pt horizontal DN25 stub from 57442 (g8) to head 59253."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        58992
+      ],
+      "to": 2,
+      "group_id": 12,
+      "reason": "Visually confirmed on zoom_left_wing.png + list-box: missed 9.5pt horizontal DN25 stub from 57510 (g12) to head 57502."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        58991
+      ],
+      "to": 2,
+      "group_id": 14,
+      "reason": "Visually confirmed on zoom_left_wing.png + list-box: missed 9.5pt horizontal DN25 stub from 57547 (g14) to head 57541."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        61906
+      ],
+      "to": 2,
+      "group_id": 29,
+      "reason": "Visually confirmed on zoom_right_wing.png + list-box: missed 9.6pt horizontal DN25 stub from 60476 (g29) to head 60470 (mirror of 58991)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        61907
+      ],
+      "to": 2,
+      "group_id": 27,
+      "reason": "Visually confirmed on zoom_right_wing.png + list-box: missed 9.5pt horizontal DN25 stub from 60439 (g27) to head 60431 (mirror of 58992)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        62165
+      ],
+      "to": 2,
+      "group_id": 24,
+      "reason": "Visually confirmed on zoom_right_wing.png + list-box: missed 9.6pt horizontal DN25 stub from 60371 (g24) to head 62159 (mirror of 59259)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        61908
+      ],
+      "to": 2,
+      "group_id": 25,
+      "reason": "Visually confirmed on zoom_right_wing.png + list-box: missed 9.6pt horizontal DN25 stub from 60408 (g25) to head 60402 (mirror of 58993)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        56534
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_left_wing.png + list-box: missed vertical DN25 sprinkler branch in left P.NUOC (len=37.7pt, x=554.5, y=720.7..758.4) to head 56531."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        59460
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_right_wing.png + list-box: missed vertical DN25 sprinkler branch in right P.NUOC (len=37.7pt, x=1618.0, y=720.7..758.4; mirror of 56534)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        58182
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_left_wing.png + list-box: missed horizontal DN25 sprinkler branch in left P.RAC (len=20.2pt, w=0.84, y=738.8) to head 58121."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        58183
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_left_wing.png + list-box: missed horizontal DN25 sprinkler branch in left P.RAC (len=25.8pt, w=0.84, y=764.5) to head 58152."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        61110
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_right_wing.png + list-box: missed horizontal DN25 sprinkler branch in right P.RAC (len=20.2pt, w=0.84, y=738.8) to head 61050 (mirror of 58182)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        61111
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_right_wing.png + list-box: missed horizontal DN25 sprinkler branch in right P.RAC (len=25.8pt, w=0.84, y=764.5) to head 61080 (mirror of 58183)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        57578
+      ],
+      "to": 2,
+      "group_id": 16,
+      "reason": "Visually confirmed on zoom_center.png + list-box: missed vertical DN25 branch (len=49.4pt, x=854.2, y=789.6..839.0) dropping from 57582 (g16) to head 57572."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        58979
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_center.png + list-box: missed vertical DN25 branch (len=32.4pt, x=901.1, y=843.4..875.8) rising from main to head 58976."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        60507
+      ],
+      "to": 2,
+      "group_id": 31,
+      "reason": "Visually confirmed on zoom_center.png + list-box: missed vertical DN25 branch (len=49.4pt, x=1318.2, y=789.6..839.0) dropping from 60511 (g31) to head 60501 (mirror of 57578)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        61894
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_center.png + list-box: missed vertical DN25 branch (len=32.4pt, x=1271.4, y=843.4..875.8) rising from main to head 61891 (mirror of 58979)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        57829,
+        57086
+      ],
+      "to": 2,
+      "group_id": 3,
+      "reason": "Visually confirmed on zoom_center.png + list-box: 2 missed vertical DN25 drops (57829 len=28.9pt, 57086 len=46.1pt) from 57083 (g3)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        60758,
+        60013
+      ],
+      "to": 2,
+      "group_id": 22,
+      "reason": "Visually confirmed on zoom_center.png + list-box: 2 missed vertical DN25 drops (60758 len=28.9pt, 60013 len=46.1pt) from 60010 (g22, mirror of 57829/57086)."
+    }
+  ],
+  "notes": "MAJOR Train fix on 1st Floor Ground Block D: split 2 physically disconnected symmetric wing main rings into 2 groups (1->2: Left 56497/56498 vs Right 59422/59423); recovered 3 completely missed far-right shop units (10 shapes ~790pt at x=1931..2070 clipped in v8) + 23 symmetric missed DN25 branches across top shops, P.NUOC, P.RAC, and center rooms (33 total recovered branch shapes)."
+}

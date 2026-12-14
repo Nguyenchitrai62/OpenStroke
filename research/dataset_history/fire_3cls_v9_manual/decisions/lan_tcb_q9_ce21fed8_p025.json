@@ -1,0 +1,94 @@
+{
+  "stem": "lan_tcb_q9_ce21fed8_p025",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        256956
+      ],
+      "to": 1,
+      "group_id": 72,
+      "reason": "Visually confirmed on zoom_256956.png + list-box: missed thick black horizontal main pipe (tc=2 filled 2.9pt path, bbox x=1268.5..1636.4, y=416.5..419.4) directly closing the KHOANG 6 main ring between 256955 and 256957 (both g72)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        250314
+      ],
+      "to": 2,
+      "group_id": 76,
+      "reason": "Visually confirmed on zoom_257077.png + list-box: missed horizontal DN25 sprinkler branch (len=104.6pt, w=0.84, bbox 1254.6,1428.6-1359.2,1428.6) with 3 sprinkler heads (256481, 256454, 245219) connected directly to vertical branch 257077 (g76)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        253564
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_bl_edge.png + list-box: missed horizontal DN25 sprinkler branch (len=48.5pt, w=0.84, bbox 77.3,1148.7-125.8,1148.7) entering from left sheet border to sprinkler head 254444."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        250291
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=18 (n=1, len=159.1pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        250302,
+        256168,
+        256169
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=29 (n=3, len=637.7pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        255663
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=39 (n=1, len=300.6pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        253331,
+        253332
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=51 (n=2, len=122.3pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        253329,
+        253330
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=51 (n=2, len=112.8pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        253326,
+        253327
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=51 (n=2, len=104.8pt)"
+    }
+  ],
+  "notes": "Basement 1 Sheet 6 (3 separate fire compartments: KHOANG 5 g70, KHOANG 7 g69, KHOANG 6 g72). Recovered missed tc=2 thick horizontal main segment 256956 closing KHOANG 6 main ring (g72), plus 2 missed DN25 sprinkler branches (250314 connected to 257077; 253564 at left sheet edge). | [Pass2 oinst] main_grp 3->3, br_grp 77->83 (6 explicit set_group edits)"
+}

@@ -1,0 +1,77 @@
+{
+  "stem": "lan_cciii_6e510ae7_p014",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        66359,
+        66360,
+        135372,
+        135373
+      ],
+      "to": 0,
+      "reason": "Remove 4 overlapping vertical strokes of the MFD-EI60 motorized fire damper symbol (x=1509.8..1510.8, y=945.8..958.1) at P. KY THUAT BOM wall that were mislabeled main."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        142450,
+        142451,
+        142454,
+        142455,
+        142458,
+        142459,
+        142462,
+        142463,
+        142466,
+        142467,
+        142470,
+        142471,
+        142474,
+        142475,
+        142478,
+        142479,
+        142482,
+        142483
+      ],
+      "to": 1,
+      "group_id": 0,
+      "reason": "Add 9 missed vertical SKP-DN150 main ring dashes (18 tc=1 dash-fill pairs, x=483.5..484.4, y=628.0..779.5) closing the west leg between 142447 and 142486 into unified main group 0."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        143598,
+        143599,
+        143602
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=8 (n=3, len=172.4pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        143600,
+        143601,
+        144704
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=8 (n=3, len=124.2pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        143615,
+        143616
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=13 (n=2, len=272.4pt)"
+    }
+  ],
+  "notes": "Visually verified on tight_class + tight_group + 4 quadrants + zoomed raw PDF crops (P. KY THUAT BOM MFD-EI60 damper, missed west vertical leg, bottom-right under-duct branches). Removed 4 MFD-EI60 fire damper strokes from main to other and recovered 9 missed vertical dashes (18 shapes) closing the west SKP-DN150 main ring (stays 1 unified main group). | [Pass2 oinst] main_grp 1->1, br_grp 41->44 (3 explicit set_group edits)"
+}

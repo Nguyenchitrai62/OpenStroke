@@ -1,0 +1,235 @@
+{
+  "stem": "lan_tcb_q9_ce21fed8_p065",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_group",
+      "shapes": [
+        61948
+      ],
+      "group_id": "new",
+      "reason": "Visually confirmed on full_class.png + tight_group_ids.png + list-box: Right Wing DN150 main ring (61948, x=1114.0..2029.6) is physically separated from Left Wing main ring (59957, x=166.4..1082.0) by a 32pt gap at center (2 independent risers & 2 OS&Y DN150 alarm valve sets in legend), matching p054 & p068's 2 main groups."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        62549,
+        62528,
+        62518
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_tmdv_right + list-box: completely missed far-right TMDV 05 shop branch tree clipped in v8 (62549 DN50/DN32 header len=129.1pt + 62528 & 62518 vertical DN25 runs len=102.6pt each; exact mirror of far-left g8)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        62471,
+        62307,
+        62470,
+        62469
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_ch01 + list-box: completely missed far-right CH01 apartment branch tree clipped in v8 (62471 DN50 drop len=61.3pt, 62307 DN40/DN25 run len=114.8pt, 62470 DN25 drop len=55.1pt, 62469 DN25 drop len=37.9pt; exact mirror of far-left CH12 g1+g5)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        1,
+        5
+      ],
+      "reason": "Visually confirmed on zoom_ch12 + tight_group_ids.png: unify physically connected CH12 apartment branch tree (60736 g5 directly tees off 60333 g1)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        60812,
+        60813
+      ],
+      "to": 2,
+      "group_id": 9,
+      "reason": "Visually confirmed on zoom_tmdv_left + list-box: 2 missed 9.7pt horizontal DN25 stubs (60812, 60813) connecting 60804 (g9) to heads 60795 & 60798."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        62546,
+        62547
+      ],
+      "to": 2,
+      "group_id": 25,
+      "reason": "Visually confirmed on zoom_tmdv_right + list-box: 2 missed 9.7pt horizontal DN25 stubs (62546, 62547) connecting 62538 (g25) to heads 62529 & 62532 (exact mirror of 60812, 60813)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        61242
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_bot_left + list-box: missed vertical DN25 branch (len=33.0pt, x=310.4, y=686.0..719.0) dropping from main to head 61238 in CH11."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        62976
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_bot_right + list-box: missed vertical DN25 branch (len=33.0pt, x=1885.6, y=686.0..719.0) dropping from main to head 62972 in CH02 (mirror of 61242)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        61254
+      ],
+      "to": 2,
+      "group_id": 18,
+      "reason": "Visually confirmed on zoom_bot_left + list-box: missed 8.0pt vertical DN25 up-stub from 61241 (g18) to head 61243 in CH11."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        62988
+      ],
+      "to": 2,
+      "group_id": 34,
+      "reason": "Visually confirmed on zoom_bot_right + list-box: missed 8.0pt vertical DN25 up-stub from 62975 (g34) to head 62977 in CH02 (mirror of 61254)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        61332,
+        61305
+      ],
+      "to": 2,
+      "group_id": 19,
+      "reason": "Visually confirmed on zoom_bot_left + list-box: 2 missed DN25 branches off 61296 (g19) in CH10 (61332 drop len=38.2pt to head 61329; 61305 up-stub len=7.2pt to head 61333)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        63066,
+        63039
+      ],
+      "to": 2,
+      "group_id": 35,
+      "reason": "Visually confirmed on zoom_bot_right + list-box: 2 missed DN25 branches off 63030 (g35) in CH03 (63066 drop len=38.2pt to head 63063; 63039 up-stub len=7.2pt to head 63067; mirror of 61332/61305)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        63711
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_prac_left + list-box: missed DN25 sprinkler branch inside left P.RAC (len=42.7pt, w=0.84, nseg=2, explicitly labeled DN25 twice) feeding heads 60015 & 63679."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        64044
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_prac_right + list-box: missed DN25 sprinkler branch inside right P.RAC (len=46.3pt, w=0.84, nseg=2, explicitly labeled DN25 twice) feeding heads 64013 & 64017 (mirror of 63711)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        60909
+      ],
+      "to": 2,
+      "group_id": 15,
+      "reason": "Visually confirmed on zoom_mid_left + list-box: missed vertical DN25 drop (len=49.4pt, x=868.2, y=755.0..804.4) from 60913 (g15) to head 60903."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        62643
+      ],
+      "to": 2,
+      "group_id": 31,
+      "reason": "Visually confirmed on zoom_mid_right + list-box: missed vertical DN25 drop (len=49.4pt, x=1327.8, y=755.0..804.4) from 62647 (g31) to head 62637 (mirror of 60909)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        60354
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_ch09_chk + list-box: missed vertical DN50 branch (len=33.0pt, x=685.3, y=862.4..895.4) dropping from main to head 60350 in CH09."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        62328
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_ch04_chk + list-box: missed vertical DN50 branch (len=33.0pt, x=1510.7, y=862.4..895.4) dropping from main to head 62324 in CH04 (mirror of 60354)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        61233,
+        60980
+      ],
+      "to": 2,
+      "group_id": 2,
+      "reason": "Visually confirmed on zoom_ch09_chk + list-box: 2 missed DN25 branches off 60353 (g2) in CH09 (61233 drop len=23.6pt to head 61230; 60980 up-stub len=8.0pt to head 60358)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        62967,
+        62714
+      ],
+      "to": 2,
+      "group_id": 21,
+      "reason": "Visually confirmed on zoom_ch04_chk + list-box: 2 missed DN25 branches off 62327 (g21) in CH04 (62967 drop len=23.6pt to head 62964; 62714 up-stub len=8.0pt to head 62332; mirror of 61233/60980)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        61177
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_ch07_chk + list-box: missed L-shaped DN25 branch (len=43.4pt, nseg=2, bbox 916.6,862.4-925.1,897.3) dropping from main to head 61147 in CH07."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        62911
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_ch06_chk + list-box: missed L-shaped DN25 branch (len=43.4pt, nseg=2, bbox 1270.9,862.4-1279.4,897.3) dropping from main to head 62881 in CH06 (mirror of 61177)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        61150,
+        60986
+      ],
+      "to": 2,
+      "group_id": 3,
+      "reason": "Visually confirmed on zoom_ch07_chk + list-box: 2 missed DN25 branches off 60365 (g3) in CH07 (61150 drop len=28.9pt to head 61141; 60986 up-stub len=14.5pt to head 60970)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        62884,
+        62720
+      ],
+      "to": 2,
+      "group_id": 22,
+      "reason": "Visually confirmed on zoom_ch06_chk + list-box: 2 missed DN25 branches off 62339 (g22) in CH06 (62884 drop len=28.9pt to head 62875; 62720 up-stub len=14.5pt to head 62704; mirror of 61150/60986)."
+    }
+  ],
+  "notes": "MAJOR Train fix on 2nd Floor Block D: split 2 physically disconnected symmetric wing main rings into 2 groups (1->2: Left 59957 vs Right 61948, 32pt center gap); recovered 2 completely missed far-right units clipped in v8 (TMDV 05: 3 shapes 334.3pt; CH01: 4 shapes 269.1pt), unified CH12 (g1+g5), and recovered 28 symmetric missed DN25/DN50 branches across top shops, CH11/CH02, CH10/CH03, P.RAC, TMDV 10/01, CH09/CH04, and CH07/CH06 (35 total recovered branch shapes)."
+}

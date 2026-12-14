@@ -1,0 +1,321 @@
+{
+  "stem": "lan_parkcity_ch03_44feeac7_p026",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        284158,
+        284192,
+        284141,
+        285869,
+        285864
+      ],
+      "to": 1,
+      "group_id": 10,
+      "reason": "Visually confirmed on shaft_left.png: twin 2xFSP DN100 main riser header pipes (284158, 284192, 284141, 285869, 285864) inside P.KI THUAT feeding Left Wing main 284140 (g10); single shaft sprinkler head stub 285157 stays branch."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        284971,
+        284970,
+        284960,
+        286012
+      ],
+      "to": 1,
+      "group_id": 23,
+      "reason": "Visually confirmed on shaft_top.png + stubs_topmid.png: twin FSP DN100 main riser header pipes (284971, 284970, 284960) inside P.KI THUAT + 2.8pt left end cap (286012) of Top Wing main 284193 (g23)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        296643
+      ],
+      "group_id": "new",
+      "reason": "Separate lift-lobby DN25 stub 296643 from 285150 after promoting riser header 284971 to main."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        285147
+      ],
+      "group_id": "new",
+      "reason": "Separate corridor sprinkler stub 285147 from DN25 branch 294251/285155 after promoting riser header 284970 to main."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        285149
+      ],
+      "group_id": "new",
+      "reason": "Separate shaft sprinkler head stub 285149 from DN25 branch 294251/285155 after promoting riser header 284970 to main."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        285145
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on stubs_topright.png: missed corridor sprinkler head T-stub off Top Wing FSP DN100 main (x=1548..1557, lay=CPG-FF-FSP)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        284511
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on stubs_topright.png: missed corridor sprinkler head T-stub off Top Wing FSP DN100 main (x=1591..1600, lay=CPG-FF-FSP)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        285151
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on stubs_topright.png: missed corridor sprinkler head T-stub off Top Wing FSP DN100 main (x=1680..1689, lay=CPG-FF-FSP)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        285153
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on stubs_topright.png: missed corridor sprinkler head T-stub off Top Wing FSP DN100 main (x=1778..1787, lay=CPG-FF-FSP)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        285154
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on stubs_topright.png: missed corridor sprinkler head T-stub off Top Wing FSP DN100 main (x=1825..1834, lay=CPG-FF-FSP)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        286822,
+        286823,
+        286824,
+        286272
+      ],
+      "to": 1,
+      "group_id": 0,
+      "reason": "Visually confirmed on shaft_t3.png: Tower T3 2xDN100 main riser header pipes inside P.KI THUAT feeding central 2xDN100 main 286630 (g0); shaft head stub 286652 stays branch."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        286614
+      ],
+      "to": 2,
+      "group_id": 70,
+      "reason": "Visually confirmed on zoom_t3_mid.png + crop_tower_t3.png: Tower T3 upper-left dead-end DN50 feeder running into apartment TYPE D2 (DN<=50, not main)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        286618,
+        286631,
+        286632
+      ],
+      "group_id": 70,
+      "reason": "Attach upper-left TYPE D2 half of g72 to unified upper-left D2 branch tree (g70)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        70,
+        71,
+        73,
+        74,
+        75,
+        76,
+        78,
+        79
+      ],
+      "reason": "Unify physically connected Tower T3 upper-left TYPE D2 DN50+DN32+DN25 apartment branch tree."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        286647
+      ],
+      "to": 2,
+      "group_id": 80,
+      "reason": "Visually confirmed on zoom_t3_mid.png + crop_tower_t3.png: Tower T3 upper-right dead-end DN50 feeder running into apartment TYPE D3 (DN<=50, not main)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        286639,
+        286648,
+        293676
+      ],
+      "group_id": 80,
+      "reason": "Attach upper-right TYPE D3 half of g72 to unified upper-right D3 branch tree (g80)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        80,
+        81,
+        82,
+        83,
+        84,
+        85,
+        59
+      ],
+      "reason": "Unify physically connected Tower T3 upper-right TYPE D3 DN50+DN32+DN25 apartment branch tree."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        283558
+      ],
+      "to": 2,
+      "group_id": 1,
+      "reason": "Visually confirmed on zoom_t3_mid.png + crop_tower_t3.png: Tower T3 lower-left dead-end DN50 feeder running into apartment TYPE D1 (DN<=50, not main)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        286593
+      ],
+      "group_id": 1,
+      "reason": "Attach lower-left lobby head stub 286593 to unified lower-left D1 branch tree (g1)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "reason": "Unify physically connected Tower T3 lower-left TYPE D1 DN50+DN32+DN25 apartment branch tree."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        286613
+      ],
+      "to": 2,
+      "group_id": 63,
+      "reason": "Visually confirmed on zoom_t3_mid.png + crop_tower_t3.png: Tower T3 lower-right dead-end DN50 feeder running into apartment TYPE D4 (DN<=50, not main)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        286594
+      ],
+      "group_id": 63,
+      "reason": "Attach lower-right lobby head stub 286594 to unified lower-right D4 branch tree (g63)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        63,
+        64,
+        65,
+        66,
+        67,
+        68,
+        69,
+        55,
+        56
+      ],
+      "reason": "Unify physically connected Tower T3 lower-right TYPE D4 DN50+DN32+DN25 apartment branch tree."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        285884
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=6 (n=1, len=20.0pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        284149
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=6 (n=1, len=18.8pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        285146
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=23 (n=1, len=19.3pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        285148
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=24 (n=1, len=18.5pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        285176,
+        285177,
+        285178,
+        285179,
+        285180,
+        285181,
+        285182,
+        285183,
+        285184,
+        285536,
+        285537
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=29 (n=11, len=677.0pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        285982,
+        285983,
+        285984,
+        285985,
+        285986,
+        285987,
+        285988,
+        285989,
+        285990,
+        285991,
+        285992,
+        285993,
+        285994,
+        286008,
+        286009
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=40 (n=15, len=874.6pt)"
+    }
+  ],
+  "notes": "Promoted all 3 P.KI THUAT main riser headers (Left Wing 2xFSP DN100, Top Wing FSP DN100 + end cap 286012, Tower T3 2xDN100) into their respective 3 main groups; demoted Tower T3's 4 dead-end DN50 apartment feeders (TYPE D1-D4) to unified branch trees; recovered 5 missed Top Wing corridor sprinkler head stubs (285145, 284511, 285151, 285153, 285154). | [Pass2 oinst] main_grp 3->3, br_grp 63->69 (6 explicit set_group edits)"
+}

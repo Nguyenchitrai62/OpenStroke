@@ -1,0 +1,61 @@
+{
+  "stem": "lan_hh1_td_ccd342e4_p069",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        40335,
+        39680,
+        40334,
+        39679
+      ],
+      "to": 1,
+      "group_id": 6,
+      "reason": "Visually confirmed on zoom_riser_right.png & zoom_riser_micro.png: the two DN125 main sprinkler riser headers (g59: 40335/39680 = 537.3pt, g58: 40334/39679 = 536.9pt) connecting the 02xSPK-DN125 risers through zone control valves directly into the unified DN125 closed main ring (34249:g6), wrongly labeled branch in v8."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        39983
+      ],
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_riser_right.png: dead-end DN25 sprinkler branch 39983 (57.0pt) tapping main header 39679 into upper BUFFER RM head 39952; kept as branch in its own group."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        40014
+      ],
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_riser_right.png: dead-end DN25 sprinkler branch 40014 (48.8pt) tapping main header 39679 into lower BUFFER RM head 39984; kept as branch in its own group."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        38997,
+        39550
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on zoom_riser_micro.png: 38997 (g56, 139.4pt, 1.4pt-wide closed rectangle along shaft wall) and 39550 (g57, 118.3pt, 1.4pt-wide closed rectangle bordering valve shaft) are architectural shaft/frame outlines, NOT pipes."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        41472
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on zoom_38472.png: 41472 (g61, 65.4pt) is a fire-alarm CM control-module wiring line in P. KT TECH RM. connecting CM boxes to a damper inside a revision cloud, NOT a sprinkler pipe."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        3,
+        51
+      ],
+      "reason": "Visually confirmed on zoom_riser_right.png: unified vertical DN25 sprinkler branch 38004 (g51) crossing and connected to horizontal DN40->DN25 feeder 34098 (g3)."
+    }
+  ],
+  "notes": "Promoted both DN125 main sprinkler riser headers (4 shapes, 1074.2pt) from branch -> main and unified them with DN125 closed ring g6 (remains 1 unified main group), removed 3 non-pipe shapes (2 shaft frame boxes 38997/39550 + fire-alarm CM wire 41472, 323.1pt), kept both BUFFER RM DN25 taps as separate branch groups, and merged connected branch g3+g51."
+}

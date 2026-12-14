@@ -1,0 +1,144 @@
+{
+  "stem": "lan_phoenix_legend_4f29739d_p001",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        24751,
+        27272,
+        26259,
+        25903,
+        25904,
+        24853,
+        24854,
+        25372,
+        25373,
+        24818,
+        24819,
+        24823,
+        24824,
+        24825,
+        24829,
+        24830,
+        25964,
+        25966,
+        26186,
+        26229,
+        26230,
+        26311,
+        26312,
+        26313,
+        26351,
+        26352,
+        26353,
+        26190,
+        26191,
+        26197,
+        26198,
+        26204,
+        26205,
+        26369,
+        26370,
+        25353,
+        25354,
+        26110
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on m2_junc_top.png, m3_mid_r_hydrant.png, m5_vert_diag.png: 35 random dashed-dot segments of independent FH 150 / FDC 150 / FDH 100 fire-hydrant lines (along y=446.6, x=1235.4, diagonal parallel to DN100, x=1601.5, and y=808/814/821) plus 3 tiny 3.6pt crossing ticks (25353, 25354, 26110) were wrongly labeled main in v8; hydrant/FDC lines must be other (0)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        24923,
+        24973,
+        24970,
+        24924,
+        24750,
+        24749,
+        24748
+      ],
+      "to": 2,
+      "group_id": 8,
+      "reason": "Visually confirmed on z1_left.png and m4_gen_valve.png: dead-end DN65 room feeder (g7: 24923, 24973, 24970 + valve stem 24924/24750/24749/24748) entering Emergency Generator room and terminating into dead-end DN25 sprinkler branches (g8/9/10/11/12/13)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        8,
+        9,
+        10,
+        11,
+        12,
+        13
+      ],
+      "reason": "Unify physically connected Emergency Generator dead-end DN65+DN25 sprinkler branch tree."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        26480,
+        26474,
+        26441,
+        26451,
+        26461,
+        25174,
+        24730,
+        25113,
+        25099,
+        25072,
+        25266,
+        26570,
+        26735,
+        25333,
+        25288,
+        25232,
+        26624
+      ],
+      "to": 1,
+      "group_id": 1,
+      "reason": "Visually confirmed on z1_left.png, m1_top_left.png, m2_junc_top.png, m3_mid_r_hydrant.png, m4_gen_valve.png, m5_vert_diag.png: 17 missed w=1.32 solid main segments — western closed ring connector (26480, 26474, 26441, 26451, 26461, 25174 closing g1->g95->g31), top DN100 main gaps & right match-line stub (24730, 25113, 25099, 25072), vertical DN100 gaps (25266, 26570, 26735), mid-right DN100 match-line stub (25333), and diagonal DN100 gaps (25288, 25232, 26624)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        1,
+        2,
+        0,
+        28,
+        31,
+        62,
+        95
+      ],
+      "reason": "Visually confirmed across all zoomed crops: g1 (top DN100/65), g2+g0+g28 (center vertical+diagonal DN100), g62 (mid-right DN100), and g95+g31 (closed western DN65 loop via 26480..26461 and 25174) form 1 unified connected Basement 01 sprinkler main network."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        24934,
+        24937,
+        24938,
+        24948,
+        25412,
+        25415,
+        26841
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=1 (n=7, len=318.5pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        25721,
+        25740,
+        27050
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=56 (n=3, len=163.4pt)"
+    }
+  ],
+  "notes": "MAJOR fix on Phoenix Legend Basement 01 (Sheet 1, ICE G018-F-202.1). Removed 38 contaminated independent FH/FDC dashed-dot fire-hydrant segments and crossing ticks from main -> other; demoted dead-end DN65 Emergency Generator feeder (g7 + stem) -> unified branch tree; recovered 17 missed w=1.32 solid main segments (including closing the western ring connector 26480..26461 + 25174 and DN100 main gaps) and unified all 7 real main parts into 1 unified main group (mg 21->1). | [Pass2 oinst] main_grp 1->1, br_grp 93->95 (2 explicit set_group edits)"
+}

@@ -1,0 +1,37 @@
+{
+  "stem": "doc000158_p0001_gt106",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        54559
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_riser_shaft.png: 12.3pt dead-end vertical wall-cabinet tap at x=625.9 off DN80 main 55833 through gate valve into hydrant cabinet 54496 (mirrors DN50 cabinet taps g3/g4 at P. RAC and doc000164 cabinet taps), wrongly labeled main as g7."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        54482
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_riser_shaft.png: 12.5pt dead-end vertical wall-cabinet tap at x=667.6 off DN80 main 55833 through gate valve into hydrant cabinet 51797, wrongly labeled main as g6."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        11,
+        10,
+        9,
+        1,
+        0
+      ],
+      "reason": "Visually confirmed on zoom_main_left.png, zoom_lift_lobby.png, zoom_riser_shaft.png: unified single physically connected DN80 corridor main loop (g11: 55833 bottom loop, g10: 55831 top-right loop, g9: 55829/55830/55835/55834 top-left loop + left lift-lobby vertical DN80, g1: 55832 right lift-lobby vertical DN80 + 52027 right riser header) with its connected TRUC NUOC sprinkler riser header (g0: 52025)."
+    }
+  ],
+  "notes": "Reclassed 2 dead-end fire-cabinet valve taps (54559, 54482) from main -> branch and merged all 5 fragmented pieces of the single connected DN80 corridor loop + both riser headers (g11+g10+g9+g1+g0) from 7 main groups -> 1 unified main group."
+}

@@ -1,0 +1,64 @@
+{
+  "stem": "lan_hh12_0884_550e741c_p034",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        41015,
+        40834
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_full_right.png: missed top-right DN50->DN40->DN25 sprinkler branch tapping DN100 main 40811 (41015 138.4pt + 40834 107.9pt feeding 2 sprinkler head pairs)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        44346
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_full_right.png: missed 97.3pt L-shaped DN50 dead-end tap off combined DN100 main 40811 into upper FH cabinet (1795.1..1817.5, 513.6..588.6)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        44345
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_full_right.png: missed 80.3pt L-shaped DN50 dead-end tap off combined DN100 main 40811 into lower FH cabinet (1801.3..1817.5, 524.4..588.6)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        40839,
+        40833
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_full_right.png & zoom_right_edge.png: missed middle-right BOT DT DN40->DN25 sprinkler branch tapping DN100 main 40812 (40839 22.5pt + 40833 54.8pt feeding 2 sprinkler head pairs)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        40836,
+        40835
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_full_right.png: missed bottom-right DN40->DN25 sprinkler branch tapping DN100 main 40812 (40836 22.5pt + 40835 94.5pt feeding 2 sprinkler head pairs)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        44064
+      ],
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_riser.png: split physically disconnected JAN. room DN25 branch 44064 (tapping right side of DN100 main 40816) from shaft upright-head DN25 branch 41295 (tapping 40817), previously sharing g36."
+    }
+  ],
+  "notes": "Recovered 5 completely missed right-edge sprinkler/cabinet branches (8 shapes, 616.2pt) outside x=1807.5 and split disconnected JAN. branch 44064 from shaft branch 41295. Main remains 1 clean unified DN100 ring (g0)."
+}

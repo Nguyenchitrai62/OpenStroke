@@ -1,0 +1,8 @@
+{
+  "stem": "neg_y45_b40901eb_p040",
+  "split": "train",
+  "is_negative": true,
+  "status": "verified_clean",
+  "edits": [],
+  "notes": "Visually verified clean negative (on npz_vectors_only.png): Vertical fire riser schematic diagram (SO DO NGUYEN LY HE THONG CHUA CHAY)."
+}

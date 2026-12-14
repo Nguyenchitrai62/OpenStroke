@@ -1,0 +1,5666 @@
+{
+  "stem": "lan_solapark_d12_7280bd9b_p021",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        497804,
+        497805,
+        497806,
+        497807,
+        497808,
+        497809,
+        497810,
+        509098,
+        512953,
+        512958,
+        512963,
+        512968,
+        512969,
+        512974,
+        512983,
+        512984,
+        512989,
+        513610,
+        513611,
+        513612,
+        513619,
+        513626,
+        513627,
+        513634,
+        513635,
+        514344,
+        514345,
+        514346
+      ],
+      "to": 1,
+      "group_id": 1,
+      "reason": "Visual audit on crisp TMDM-F2HH.pdf p21 (MẶT BẰNG CHỮA CHÁY TẦNG HẦM B1): unify all 8 D100 sprinkler main rings (497804, 497805, 497806, 497807, 497808, 497809, 509098, 497810), all 9 D100 inter-ring cross-ties (512953, 512958, 512963, 512968, 512969, 512989, 512984, 512974, 512983), and all 4 KTN shaft D100 sprinkler riser headers (513610/513611, 513612/513619/514344/514345, 513634/513635, 513626/513627/514346) into 1 unified main group."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        508018,
+        508019,
+        508020,
+        508021,
+        508022,
+        508023,
+        508026,
+        508027,
+        508031,
+        508032,
+        508036,
+        508037,
+        508041,
+        508042,
+        508046,
+        508047,
+        508051,
+        508052,
+        508061,
+        508062,
+        508071,
+        508072,
+        508075,
+        508078,
+        508079,
+        508081,
+        508082,
+        508136,
+        508137,
+        508141,
+        508142,
+        508146,
+        508147,
+        508151,
+        508152,
+        508157,
+        508161,
+        508162,
+        508166,
+        508167,
+        508194,
+        508195,
+        508196,
+        508197,
+        508257,
+        508258,
+        508259,
+        508260,
+        508269,
+        508270,
+        508284,
+        508285,
+        508289,
+        508290,
+        508294,
+        508295,
+        508299,
+        508300,
+        508304,
+        508305,
+        508311,
+        508312,
+        508314,
+        508365,
+        508368,
+        508372,
+        508373,
+        508377,
+        508378,
+        508387,
+        508388,
+        508397,
+        508398,
+        508402,
+        508403,
+        508409,
+        508410,
+        508411,
+        508412,
+        508466,
+        508469,
+        508470,
+        508474,
+        508475,
+        508479,
+        508480,
+        508484,
+        508485,
+        508489,
+        508490,
+        508494,
+        508495,
+        508499,
+        508500,
+        508504,
+        508505,
+        508507,
+        508509,
+        508510,
+        508511,
+        508512,
+        508513,
+        508514,
+        508515,
+        508569,
+        508570,
+        508573,
+        508574,
+        508576,
+        508579,
+        508580,
+        508582,
+        508584,
+        508585,
+        508586,
+        508587,
+        508590,
+        508591,
+        508595,
+        508596,
+        508610,
+        508611,
+        508615,
+        508616,
+        508620,
+        508621,
+        508625,
+        508626,
+        508630,
+        508631,
+        508635,
+        508636,
+        508638,
+        508639,
+        508640,
+        508641,
+        508645,
+        508646,
+        508649,
+        508701,
+        508704,
+        508705,
+        508706,
+        508709,
+        508710,
+        508714,
+        508715,
+        508719,
+        508720,
+        508724,
+        508725,
+        508739,
+        508740,
+        508744,
+        508745,
+        508749,
+        508750,
+        508752,
+        508753,
+        508756,
+        508757,
+        508759,
+        508762,
+        508763,
+        508764,
+        508765,
+        508768,
+        508819,
+        508824,
+        508825,
+        508829,
+        508830,
+        508834,
+        508835,
+        508849,
+        508850,
+        508854,
+        508855,
+        508859,
+        508860,
+        508864,
+        508865,
+        508879,
+        508880,
+        508882,
+        508884,
+        508885,
+        508887,
+        508888,
+        508891,
+        508892,
+        508920,
+        508943,
+        508946,
+        508998,
+        508999,
+        509000,
+        509107
+      ],
+      "to": 0,
+      "reason": "Visual audit (A_strict_v3): remove independent 4-bar PRV fire-hydrant system (D80 headers, D65 fire-hose cabinet drops, PRV stubs, and fire-hose cabinet symbol triangles in 508018..509001; zero sprinkler heads attached; kept real D40/D32 sprinkler branch 508017) plus end-cap tick 509107."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        497934,
+        497935,
+        497936,
+        497937,
+        497944,
+        497945,
+        497946,
+        497947,
+        497948,
+        497949,
+        497957,
+        497958,
+        497959,
+        498038,
+        498600,
+        498860,
+        498929,
+        498959,
+        498986,
+        498991,
+        498993,
+        501911,
+        501912,
+        509039,
+        509106
+      ],
+      "to": 2,
+      "reason": "Visual audit: demote 25 mislabeled dead-end sprinkler branch stems/headers (497934..497959, 498038, 498600, 498860, 498929, 498959, 498986, 498991, 498993, 501911, 501912, D32 branch 509039, and dead-end DV deluge manifold 509106) from main to branch."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        497814,
+        497815,
+        497828,
+        497864,
+        497869,
+        497910,
+        497911,
+        497912,
+        497918,
+        497920,
+        497921,
+        497922,
+        497960,
+        497961,
+        497963,
+        497964,
+        497991,
+        498007,
+        498008,
+        498010,
+        498011,
+        498039,
+        498040,
+        498041,
+        498042,
+        498043,
+        498044,
+        498045,
+        498046,
+        498047,
+        498048,
+        498049,
+        498050,
+        498051,
+        498052,
+        498053,
+        498054,
+        498055,
+        498056,
+        498057,
+        498089,
+        498090,
+        498091,
+        498092,
+        498093,
+        498094,
+        498095,
+        498096,
+        498102,
+        498103,
+        498104,
+        498115,
+        498117,
+        498124,
+        498136,
+        498140,
+        498153,
+        498158,
+        498160,
+        498163,
+        498176,
+        498180,
+        498181,
+        498182,
+        498183,
+        498185,
+        498187,
+        498189,
+        498190,
+        498192,
+        498194,
+        498195,
+        498197,
+        498198,
+        498603,
+        498607,
+        498618,
+        498641,
+        498648,
+        498652,
+        498669,
+        498701,
+        498703,
+        498729,
+        498730,
+        498731,
+        498734,
+        498736,
+        498738,
+        498792,
+        498793,
+        498802,
+        498803,
+        498804,
+        498805,
+        498806,
+        498807,
+        498808,
+        498809,
+        498810,
+        498832,
+        498833,
+        498843,
+        498878,
+        498882,
+        498883,
+        498885,
+        498886,
+        498887,
+        498888,
+        498889,
+        498890,
+        498891,
+        498892,
+        498893,
+        498894,
+        498895,
+        498896,
+        498901,
+        498902,
+        498903,
+        498904,
+        498905,
+        498906,
+        498907,
+        498908,
+        498909,
+        498910,
+        498911,
+        498912,
+        498913,
+        498914,
+        498924,
+        498925,
+        498940,
+        498941,
+        498942,
+        498943,
+        498944,
+        498945,
+        498946,
+        498947,
+        498948,
+        498949,
+        498950,
+        498951,
+        498952,
+        498953,
+        498954,
+        498955,
+        498956,
+        498964,
+        498965,
+        498966,
+        498967,
+        498968,
+        498969,
+        498971,
+        498984,
+        498985,
+        498996,
+        498997,
+        498998,
+        499001,
+        499333,
+        499336,
+        499337,
+        499338,
+        501243,
+        501244,
+        501765,
+        501868,
+        501869,
+        503475,
+        503476,
+        503477,
+        503478,
+        504884,
+        505570,
+        505571,
+        505631,
+        505931,
+        506052,
+        506348,
+        506349,
+        506350,
+        506601,
+        507945,
+        507946,
+        507947,
+        507948,
+        507949,
+        509007,
+        509008,
+        509052,
+        509103,
+        509114,
+        509115,
+        509116,
+        509134,
+        509135,
+        509136,
+        509211,
+        509212,
+        509216,
+        509217,
+        509218,
+        509219,
+        509220,
+        509221,
+        509222,
+        509223,
+        509224,
+        509225,
+        509228,
+        509229,
+        510633,
+        510634,
+        510635,
+        512754,
+        512899,
+        512906
+      ],
+      "to": 2,
+      "reason": "Visual audit: recover 222 missed D50/D40/D32/D25 sprinkler branch pipes (mostly dropped by v8 bottom clipping at y>=1370 plus interior missed branches & jump-over arcs 509216..509229 and P.BOM SH / P.PCCC / P.KT branches; explicitly excluding architectural rectangles 178183/178184 and elevation symbols 500825/500826/501153/501154/517261..517269)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497811,
+        503230,
+        503231
+      ],
+      "group_id": 1000,
+      "reason": "Pure-branch connected tree #1 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497813,
+        497913,
+        503314
+      ],
+      "group_id": 1001,
+      "reason": "Pure-branch connected tree #2 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497814,
+        497910
+      ],
+      "group_id": 1002,
+      "reason": "Pure-branch connected tree #3 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497815,
+        497911
+      ],
+      "group_id": 1003,
+      "reason": "Pure-branch connected tree #4 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497816,
+        503641,
+        503642,
+        503793,
+        503794
+      ],
+      "group_id": 1004,
+      "reason": "Pure-branch connected tree #5 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497817,
+        503559,
+        503560
+      ],
+      "group_id": 1005,
+      "reason": "Pure-branch connected tree #6 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497818,
+        503791,
+        503792
+      ],
+      "group_id": 1006,
+      "reason": "Pure-branch connected tree #7 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497819,
+        497820
+      ],
+      "group_id": 1007,
+      "reason": "Pure-branch connected tree #8 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497821,
+        497822,
+        497823,
+        497824,
+        497904,
+        497905,
+        497906,
+        497907,
+        497908
+      ],
+      "group_id": 1008,
+      "reason": "Pure-branch connected tree #9 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497825
+      ],
+      "group_id": 1009,
+      "reason": "Pure-branch connected tree #10 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497827,
+        497828,
+        497829,
+        497902
+      ],
+      "group_id": 1010,
+      "reason": "Pure-branch connected tree #11 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497830,
+        503850
+      ],
+      "group_id": 1011,
+      "reason": "Pure-branch connected tree #12 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497831
+      ],
+      "group_id": 1012,
+      "reason": "Pure-branch connected tree #13 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497833,
+        497834,
+        497835
+      ],
+      "group_id": 1013,
+      "reason": "Pure-branch connected tree #14 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497837
+      ],
+      "group_id": 1014,
+      "reason": "Pure-branch connected tree #15 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497839
+      ],
+      "group_id": 1015,
+      "reason": "Pure-branch connected tree #16 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497840
+      ],
+      "group_id": 1016,
+      "reason": "Pure-branch connected tree #17 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497841,
+        504049
+      ],
+      "group_id": 1017,
+      "reason": "Pure-branch connected tree #18 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497842,
+        497843,
+        504047,
+        504051
+      ],
+      "group_id": 1018,
+      "reason": "Pure-branch connected tree #19 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497844,
+        504048,
+        504050,
+        504052
+      ],
+      "group_id": 1019,
+      "reason": "Pure-branch connected tree #20 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497845,
+        503926
+      ],
+      "group_id": 1020,
+      "reason": "Pure-branch connected tree #21 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497846,
+        497891,
+        503925
+      ],
+      "group_id": 1021,
+      "reason": "Pure-branch connected tree #22 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497847,
+        497890,
+        503924
+      ],
+      "group_id": 1022,
+      "reason": "Pure-branch connected tree #23 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497848,
+        502960
+      ],
+      "group_id": 1023,
+      "reason": "Pure-branch connected tree #24 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497849,
+        497888,
+        502959
+      ],
+      "group_id": 1024,
+      "reason": "Pure-branch connected tree #25 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497850,
+        497887,
+        502958
+      ],
+      "group_id": 1025,
+      "reason": "Pure-branch connected tree #26 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497851,
+        497886,
+        502957
+      ],
+      "group_id": 1026,
+      "reason": "Pure-branch connected tree #27 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497852,
+        497885,
+        502956
+      ],
+      "group_id": 1027,
+      "reason": "Pure-branch connected tree #28 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497853,
+        502955
+      ],
+      "group_id": 1028,
+      "reason": "Pure-branch connected tree #29 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497854,
+        497883,
+        502954
+      ],
+      "group_id": 1029,
+      "reason": "Pure-branch connected tree #30 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497855,
+        497859,
+        502953
+      ],
+      "group_id": 1030,
+      "reason": "Pure-branch connected tree #31 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497856,
+        497860,
+        502952
+      ],
+      "group_id": 1031,
+      "reason": "Pure-branch connected tree #32 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497861,
+        497862,
+        497863,
+        497865,
+        502949,
+        502950,
+        502951
+      ],
+      "group_id": 1032,
+      "reason": "Pure-branch connected tree #33 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497864
+      ],
+      "group_id": 1033,
+      "reason": "Pure-branch connected tree #34 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497866,
+        497867
+      ],
+      "group_id": 1034,
+      "reason": "Pure-branch connected tree #35 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497868
+      ],
+      "group_id": 1035,
+      "reason": "Pure-branch connected tree #36 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497869
+      ],
+      "group_id": 1036,
+      "reason": "Pure-branch connected tree #37 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497870,
+        497873
+      ],
+      "group_id": 1037,
+      "reason": "Pure-branch connected tree #38 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497874,
+        497881
+      ],
+      "group_id": 1038,
+      "reason": "Pure-branch connected tree #39 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497875,
+        497876,
+        497880
+      ],
+      "group_id": 1039,
+      "reason": "Pure-branch connected tree #40 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497877
+      ],
+      "group_id": 1040,
+      "reason": "Pure-branch connected tree #41 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497878
+      ],
+      "group_id": 1041,
+      "reason": "Pure-branch connected tree #42 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497879
+      ],
+      "group_id": 1042,
+      "reason": "Pure-branch connected tree #43 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497882
+      ],
+      "group_id": 1043,
+      "reason": "Pure-branch connected tree #44 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497884
+      ],
+      "group_id": 1044,
+      "reason": "Pure-branch connected tree #45 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497889
+      ],
+      "group_id": 1045,
+      "reason": "Pure-branch connected tree #46 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497894
+      ],
+      "group_id": 1046,
+      "reason": "Pure-branch connected tree #47 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497895,
+        497896,
+        497897,
+        497898,
+        497899
+      ],
+      "group_id": 1047,
+      "reason": "Pure-branch connected tree #48 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497900
+      ],
+      "group_id": 1048,
+      "reason": "Pure-branch connected tree #49 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497901
+      ],
+      "group_id": 1049,
+      "reason": "Pure-branch connected tree #50 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497903
+      ],
+      "group_id": 1050,
+      "reason": "Pure-branch connected tree #51 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497909,
+        503294
+      ],
+      "group_id": 1051,
+      "reason": "Pure-branch connected tree #52 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497912
+      ],
+      "group_id": 1052,
+      "reason": "Pure-branch connected tree #53 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497914
+      ],
+      "group_id": 1053,
+      "reason": "Pure-branch connected tree #54 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497915,
+        499023
+      ],
+      "group_id": 1054,
+      "reason": "Pure-branch connected tree #55 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497916
+      ],
+      "group_id": 1055,
+      "reason": "Pure-branch connected tree #56 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497917,
+        503122,
+        503123
+      ],
+      "group_id": 1056,
+      "reason": "Pure-branch connected tree #57 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497918
+      ],
+      "group_id": 1057,
+      "reason": "Pure-branch connected tree #58 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497919
+      ],
+      "group_id": 1058,
+      "reason": "Pure-branch connected tree #59 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497920
+      ],
+      "group_id": 1059,
+      "reason": "Pure-branch connected tree #60 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497921
+      ],
+      "group_id": 1060,
+      "reason": "Pure-branch connected tree #61 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497922
+      ],
+      "group_id": 1061,
+      "reason": "Pure-branch connected tree #62 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497923,
+        497934
+      ],
+      "group_id": 1062,
+      "reason": "Pure-branch connected tree #63 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497924,
+        497936
+      ],
+      "group_id": 1063,
+      "reason": "Pure-branch connected tree #64 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497927,
+        497928,
+        497937
+      ],
+      "group_id": 1064,
+      "reason": "Pure-branch connected tree #65 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497931,
+        497932,
+        497935
+      ],
+      "group_id": 1065,
+      "reason": "Pure-branch connected tree #66 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497938,
+        498001
+      ],
+      "group_id": 1066,
+      "reason": "Pure-branch connected tree #67 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497939,
+        498002
+      ],
+      "group_id": 1067,
+      "reason": "Pure-branch connected tree #68 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497940,
+        498003
+      ],
+      "group_id": 1068,
+      "reason": "Pure-branch connected tree #69 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497941,
+        498004
+      ],
+      "group_id": 1069,
+      "reason": "Pure-branch connected tree #70 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497942,
+        498005
+      ],
+      "group_id": 1070,
+      "reason": "Pure-branch connected tree #71 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497943,
+        497944,
+        497945,
+        497946,
+        497947,
+        497948,
+        497949,
+        497950,
+        497951,
+        497952,
+        497953,
+        497954,
+        497955,
+        497956,
+        497957,
+        497958,
+        502238
+      ],
+      "group_id": 1071,
+      "reason": "Pure-branch connected tree #72 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497959,
+        498006
+      ],
+      "group_id": 1072,
+      "reason": "Pure-branch connected tree #73 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497960,
+        498007
+      ],
+      "group_id": 1073,
+      "reason": "Pure-branch connected tree #74 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497961,
+        498008
+      ],
+      "group_id": 1074,
+      "reason": "Pure-branch connected tree #75 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497962,
+        498009
+      ],
+      "group_id": 1075,
+      "reason": "Pure-branch connected tree #76 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497963,
+        498010
+      ],
+      "group_id": 1076,
+      "reason": "Pure-branch connected tree #77 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497964,
+        498011
+      ],
+      "group_id": 1077,
+      "reason": "Pure-branch connected tree #78 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497965
+      ],
+      "group_id": 1078,
+      "reason": "Pure-branch connected tree #79 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497966
+      ],
+      "group_id": 1079,
+      "reason": "Pure-branch connected tree #80 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497967
+      ],
+      "group_id": 1080,
+      "reason": "Pure-branch connected tree #81 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497968,
+        498013
+      ],
+      "group_id": 1081,
+      "reason": "Pure-branch connected tree #82 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497969,
+        498012
+      ],
+      "group_id": 1082,
+      "reason": "Pure-branch connected tree #83 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497970,
+        498014
+      ],
+      "group_id": 1083,
+      "reason": "Pure-branch connected tree #84 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497971,
+        498015
+      ],
+      "group_id": 1084,
+      "reason": "Pure-branch connected tree #85 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497972
+      ],
+      "group_id": 1085,
+      "reason": "Pure-branch connected tree #86 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497977,
+        498017
+      ],
+      "group_id": 1086,
+      "reason": "Pure-branch connected tree #87 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497978
+      ],
+      "group_id": 1087,
+      "reason": "Pure-branch connected tree #88 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497979,
+        497980,
+        497981
+      ],
+      "group_id": 1088,
+      "reason": "Pure-branch connected tree #89 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497982
+      ],
+      "group_id": 1089,
+      "reason": "Pure-branch connected tree #90 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497983,
+        498019
+      ],
+      "group_id": 1090,
+      "reason": "Pure-branch connected tree #91 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497984,
+        498020
+      ],
+      "group_id": 1091,
+      "reason": "Pure-branch connected tree #92 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497985
+      ],
+      "group_id": 1092,
+      "reason": "Pure-branch connected tree #93 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497987,
+        497988,
+        497989,
+        497990
+      ],
+      "group_id": 1093,
+      "reason": "Pure-branch connected tree #94 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497991
+      ],
+      "group_id": 1094,
+      "reason": "Pure-branch connected tree #95 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497992
+      ],
+      "group_id": 1095,
+      "reason": "Pure-branch connected tree #96 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497993
+      ],
+      "group_id": 1096,
+      "reason": "Pure-branch connected tree #97 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497994
+      ],
+      "group_id": 1097,
+      "reason": "Pure-branch connected tree #98 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497995
+      ],
+      "group_id": 1098,
+      "reason": "Pure-branch connected tree #99 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497996
+      ],
+      "group_id": 1099,
+      "reason": "Pure-branch connected tree #100 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497997,
+        502841
+      ],
+      "group_id": 1100,
+      "reason": "Pure-branch connected tree #101 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497998,
+        502843
+      ],
+      "group_id": 1101,
+      "reason": "Pure-branch connected tree #102 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        497999,
+        502845
+      ],
+      "group_id": 1102,
+      "reason": "Pure-branch connected tree #103 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498000,
+        502847,
+        507953
+      ],
+      "group_id": 1103,
+      "reason": "Pure-branch connected tree #104 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498016
+      ],
+      "group_id": 1104,
+      "reason": "Pure-branch connected tree #105 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498018
+      ],
+      "group_id": 1105,
+      "reason": "Pure-branch connected tree #106 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498021,
+        498589,
+        498590
+      ],
+      "group_id": 1106,
+      "reason": "Pure-branch connected tree #107 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498022,
+        498023,
+        498024,
+        498068,
+        498591,
+        498594
+      ],
+      "group_id": 1107,
+      "reason": "Pure-branch connected tree #108 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498025,
+        498026
+      ],
+      "group_id": 1108,
+      "reason": "Pure-branch connected tree #109 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498027
+      ],
+      "group_id": 1109,
+      "reason": "Pure-branch connected tree #110 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498028,
+        498069
+      ],
+      "group_id": 1110,
+      "reason": "Pure-branch connected tree #111 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498029
+      ],
+      "group_id": 1111,
+      "reason": "Pure-branch connected tree #112 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498030
+      ],
+      "group_id": 1112,
+      "reason": "Pure-branch connected tree #113 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498031,
+        501972,
+        501994
+      ],
+      "group_id": 1113,
+      "reason": "Pure-branch connected tree #114 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498032,
+        506373,
+        506374
+      ],
+      "group_id": 1114,
+      "reason": "Pure-branch connected tree #115 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498033,
+        506261
+      ],
+      "group_id": 1115,
+      "reason": "Pure-branch connected tree #116 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498034
+      ],
+      "group_id": 1116,
+      "reason": "Pure-branch connected tree #117 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498035,
+        498036
+      ],
+      "group_id": 1117,
+      "reason": "Pure-branch connected tree #118 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498037,
+        498038,
+        506351
+      ],
+      "group_id": 1118,
+      "reason": "Pure-branch connected tree #119 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498039,
+        498040,
+        498041
+      ],
+      "group_id": 1119,
+      "reason": "Pure-branch connected tree #120 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498042,
+        501765,
+        506350
+      ],
+      "group_id": 1120,
+      "reason": "Pure-branch connected tree #121 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498043
+      ],
+      "group_id": 1121,
+      "reason": "Pure-branch connected tree #122 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498044,
+        498055
+      ],
+      "group_id": 1122,
+      "reason": "Pure-branch connected tree #123 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498045,
+        498056
+      ],
+      "group_id": 1123,
+      "reason": "Pure-branch connected tree #124 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498046,
+        498057
+      ],
+      "group_id": 1124,
+      "reason": "Pure-branch connected tree #125 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498047,
+        498048
+      ],
+      "group_id": 1125,
+      "reason": "Pure-branch connected tree #126 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498049,
+        498050
+      ],
+      "group_id": 1126,
+      "reason": "Pure-branch connected tree #127 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498051
+      ],
+      "group_id": 1127,
+      "reason": "Pure-branch connected tree #128 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498052
+      ],
+      "group_id": 1128,
+      "reason": "Pure-branch connected tree #129 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498053
+      ],
+      "group_id": 1129,
+      "reason": "Pure-branch connected tree #130 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498054
+      ],
+      "group_id": 1130,
+      "reason": "Pure-branch connected tree #131 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498058
+      ],
+      "group_id": 1131,
+      "reason": "Pure-branch connected tree #132 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498059,
+        498061,
+        498062,
+        498063
+      ],
+      "group_id": 1132,
+      "reason": "Pure-branch connected tree #133 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498060
+      ],
+      "group_id": 1133,
+      "reason": "Pure-branch connected tree #134 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498064
+      ],
+      "group_id": 1134,
+      "reason": "Pure-branch connected tree #135 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498065
+      ],
+      "group_id": 1135,
+      "reason": "Pure-branch connected tree #136 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498066
+      ],
+      "group_id": 1136,
+      "reason": "Pure-branch connected tree #137 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498067
+      ],
+      "group_id": 1137,
+      "reason": "Pure-branch connected tree #138 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498070,
+        498071,
+        498072,
+        498073,
+        506260
+      ],
+      "group_id": 1138,
+      "reason": "Pure-branch connected tree #139 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498074,
+        498075,
+        498076,
+        498077,
+        498078
+      ],
+      "group_id": 1139,
+      "reason": "Pure-branch connected tree #140 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498079
+      ],
+      "group_id": 1140,
+      "reason": "Pure-branch connected tree #141 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498080
+      ],
+      "group_id": 1141,
+      "reason": "Pure-branch connected tree #142 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498081
+      ],
+      "group_id": 1142,
+      "reason": "Pure-branch connected tree #143 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498082
+      ],
+      "group_id": 1143,
+      "reason": "Pure-branch connected tree #144 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498083,
+        498084,
+        498085,
+        498086,
+        498087
+      ],
+      "group_id": 1144,
+      "reason": "Pure-branch connected tree #145 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498088,
+        498097
+      ],
+      "group_id": 1145,
+      "reason": "Pure-branch connected tree #146 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498089,
+        498096
+      ],
+      "group_id": 1146,
+      "reason": "Pure-branch connected tree #147 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498090
+      ],
+      "group_id": 1147,
+      "reason": "Pure-branch connected tree #148 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498091
+      ],
+      "group_id": 1148,
+      "reason": "Pure-branch connected tree #149 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498092,
+        498093
+      ],
+      "group_id": 1149,
+      "reason": "Pure-branch connected tree #150 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498094
+      ],
+      "group_id": 1150,
+      "reason": "Pure-branch connected tree #151 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498095
+      ],
+      "group_id": 1151,
+      "reason": "Pure-branch connected tree #152 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498098
+      ],
+      "group_id": 1152,
+      "reason": "Pure-branch connected tree #153 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498099
+      ],
+      "group_id": 1153,
+      "reason": "Pure-branch connected tree #154 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498100,
+        498101
+      ],
+      "group_id": 1154,
+      "reason": "Pure-branch connected tree #155 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498102
+      ],
+      "group_id": 1155,
+      "reason": "Pure-branch connected tree #156 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498103
+      ],
+      "group_id": 1156,
+      "reason": "Pure-branch connected tree #157 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498104
+      ],
+      "group_id": 1157,
+      "reason": "Pure-branch connected tree #158 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498105
+      ],
+      "group_id": 1158,
+      "reason": "Pure-branch connected tree #159 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498106,
+        498107,
+        498108,
+        498109,
+        498110,
+        498111,
+        498112
+      ],
+      "group_id": 1159,
+      "reason": "Pure-branch connected tree #160 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498113
+      ],
+      "group_id": 1160,
+      "reason": "Pure-branch connected tree #161 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498114,
+        498667
+      ],
+      "group_id": 1161,
+      "reason": "Pure-branch connected tree #162 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498115
+      ],
+      "group_id": 1162,
+      "reason": "Pure-branch connected tree #163 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498117
+      ],
+      "group_id": 1163,
+      "reason": "Pure-branch connected tree #164 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498119
+      ],
+      "group_id": 1164,
+      "reason": "Pure-branch connected tree #165 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498120
+      ],
+      "group_id": 1165,
+      "reason": "Pure-branch connected tree #166 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498121
+      ],
+      "group_id": 1166,
+      "reason": "Pure-branch connected tree #167 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498122,
+        499332
+      ],
+      "group_id": 1167,
+      "reason": "Pure-branch connected tree #168 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498123,
+        499331
+      ],
+      "group_id": 1168,
+      "reason": "Pure-branch connected tree #169 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498124,
+        498652
+      ],
+      "group_id": 1169,
+      "reason": "Pure-branch connected tree #170 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498125,
+        498126,
+        504575,
+        504576,
+        504578,
+        504579,
+        504580,
+        504581,
+        504582,
+        504583,
+        504584,
+        504585,
+        504586
+      ],
+      "group_id": 1170,
+      "reason": "Pure-branch connected tree #171 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498127
+      ],
+      "group_id": 1171,
+      "reason": "Pure-branch connected tree #172 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498128,
+        498193
+      ],
+      "group_id": 1172,
+      "reason": "Pure-branch connected tree #173 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498129,
+        514378
+      ],
+      "group_id": 1173,
+      "reason": "Pure-branch connected tree #174 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498130,
+        498131
+      ],
+      "group_id": 1174,
+      "reason": "Pure-branch connected tree #175 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498132,
+        498133
+      ],
+      "group_id": 1175,
+      "reason": "Pure-branch connected tree #176 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498134,
+        498186
+      ],
+      "group_id": 1176,
+      "reason": "Pure-branch connected tree #177 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498135
+      ],
+      "group_id": 1177,
+      "reason": "Pure-branch connected tree #178 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498136,
+        498180
+      ],
+      "group_id": 1178,
+      "reason": "Pure-branch connected tree #179 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498137,
+        498179
+      ],
+      "group_id": 1179,
+      "reason": "Pure-branch connected tree #180 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498138,
+        498178
+      ],
+      "group_id": 1180,
+      "reason": "Pure-branch connected tree #181 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498139,
+        498175
+      ],
+      "group_id": 1181,
+      "reason": "Pure-branch connected tree #182 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498140,
+        498176
+      ],
+      "group_id": 1182,
+      "reason": "Pure-branch connected tree #183 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498141,
+        498173
+      ],
+      "group_id": 1183,
+      "reason": "Pure-branch connected tree #184 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498142,
+        498171
+      ],
+      "group_id": 1184,
+      "reason": "Pure-branch connected tree #185 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498143,
+        498169
+      ],
+      "group_id": 1185,
+      "reason": "Pure-branch connected tree #186 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498145,
+        498147,
+        509004,
+        509032,
+        509039,
+        509040,
+        509041,
+        509042,
+        509043,
+        509044,
+        509045,
+        509046,
+        509047,
+        509048,
+        509049,
+        509051,
+        509052
+      ],
+      "group_id": 1186,
+      "reason": "Pure-branch connected tree #187 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498148,
+        498606
+      ],
+      "group_id": 1187,
+      "reason": "Pure-branch connected tree #188 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498149,
+        509101
+      ],
+      "group_id": 1188,
+      "reason": "Pure-branch connected tree #189 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498150,
+        509102
+      ],
+      "group_id": 1189,
+      "reason": "Pure-branch connected tree #190 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498151,
+        512903
+      ],
+      "group_id": 1190,
+      "reason": "Pure-branch connected tree #191 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498152,
+        512900
+      ],
+      "group_id": 1191,
+      "reason": "Pure-branch connected tree #192 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498153
+      ],
+      "group_id": 1192,
+      "reason": "Pure-branch connected tree #193 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498154,
+        498166
+      ],
+      "group_id": 1193,
+      "reason": "Pure-branch connected tree #194 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498155,
+        498168
+      ],
+      "group_id": 1194,
+      "reason": "Pure-branch connected tree #195 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498156,
+        498170
+      ],
+      "group_id": 1195,
+      "reason": "Pure-branch connected tree #196 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498157,
+        498172
+      ],
+      "group_id": 1196,
+      "reason": "Pure-branch connected tree #197 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498158,
+        498182
+      ],
+      "group_id": 1197,
+      "reason": "Pure-branch connected tree #198 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498159,
+        512901,
+        512902
+      ],
+      "group_id": 1198,
+      "reason": "Pure-branch connected tree #199 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498160,
+        512899
+      ],
+      "group_id": 1199,
+      "reason": "Pure-branch connected tree #200 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498161
+      ],
+      "group_id": 1200,
+      "reason": "Pure-branch connected tree #201 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498162,
+        509099,
+        509100
+      ],
+      "group_id": 1201,
+      "reason": "Pure-branch connected tree #202 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498163
+      ],
+      "group_id": 1202,
+      "reason": "Pure-branch connected tree #203 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498164,
+        509005
+      ],
+      "group_id": 1203,
+      "reason": "Pure-branch connected tree #204 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498165,
+        509029
+      ],
+      "group_id": 1204,
+      "reason": "Pure-branch connected tree #205 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498167,
+        509030
+      ],
+      "group_id": 1205,
+      "reason": "Pure-branch connected tree #206 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498174
+      ],
+      "group_id": 1206,
+      "reason": "Pure-branch connected tree #207 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498181,
+        507945
+      ],
+      "group_id": 1207,
+      "reason": "Pure-branch connected tree #208 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498183
+      ],
+      "group_id": 1208,
+      "reason": "Pure-branch connected tree #209 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498184
+      ],
+      "group_id": 1209,
+      "reason": "Pure-branch connected tree #210 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498185
+      ],
+      "group_id": 1210,
+      "reason": "Pure-branch connected tree #211 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498187,
+        507946
+      ],
+      "group_id": 1211,
+      "reason": "Pure-branch connected tree #212 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498188
+      ],
+      "group_id": 1212,
+      "reason": "Pure-branch connected tree #213 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498189,
+        498190
+      ],
+      "group_id": 1213,
+      "reason": "Pure-branch connected tree #214 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498191
+      ],
+      "group_id": 1214,
+      "reason": "Pure-branch connected tree #215 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498192,
+        507947
+      ],
+      "group_id": 1215,
+      "reason": "Pure-branch connected tree #216 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498194,
+        507949
+      ],
+      "group_id": 1216,
+      "reason": "Pure-branch connected tree #217 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498195
+      ],
+      "group_id": 1217,
+      "reason": "Pure-branch connected tree #218 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498196
+      ],
+      "group_id": 1218,
+      "reason": "Pure-branch connected tree #219 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498197
+      ],
+      "group_id": 1219,
+      "reason": "Pure-branch connected tree #220 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498198
+      ],
+      "group_id": 1220,
+      "reason": "Pure-branch connected tree #221 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498199
+      ],
+      "group_id": 1221,
+      "reason": "Pure-branch connected tree #222 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498200
+      ],
+      "group_id": 1222,
+      "reason": "Pure-branch connected tree #223 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498201,
+        507752,
+        507804,
+        507805,
+        507806
+      ],
+      "group_id": 1223,
+      "reason": "Pure-branch connected tree #224 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498583,
+        498597
+      ],
+      "group_id": 1224,
+      "reason": "Pure-branch connected tree #225 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498584,
+        498598
+      ],
+      "group_id": 1225,
+      "reason": "Pure-branch connected tree #226 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498585,
+        498599
+      ],
+      "group_id": 1226,
+      "reason": "Pure-branch connected tree #227 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498586,
+        498600
+      ],
+      "group_id": 1227,
+      "reason": "Pure-branch connected tree #228 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498587,
+        498601
+      ],
+      "group_id": 1228,
+      "reason": "Pure-branch connected tree #229 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498588,
+        498602
+      ],
+      "group_id": 1229,
+      "reason": "Pure-branch connected tree #230 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498603,
+        499336
+      ],
+      "group_id": 1230,
+      "reason": "Pure-branch connected tree #231 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498607,
+        507948
+      ],
+      "group_id": 1231,
+      "reason": "Pure-branch connected tree #232 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498608,
+        498651
+      ],
+      "group_id": 1232,
+      "reason": "Pure-branch connected tree #233 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498609
+      ],
+      "group_id": 1233,
+      "reason": "Pure-branch connected tree #234 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498610,
+        498611,
+        498612
+      ],
+      "group_id": 1234,
+      "reason": "Pure-branch connected tree #235 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498613,
+        498614,
+        498668
+      ],
+      "group_id": 1235,
+      "reason": "Pure-branch connected tree #236 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498615,
+        498673
+      ],
+      "group_id": 1236,
+      "reason": "Pure-branch connected tree #237 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498616,
+        498672
+      ],
+      "group_id": 1237,
+      "reason": "Pure-branch connected tree #238 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498617,
+        498618
+      ],
+      "group_id": 1238,
+      "reason": "Pure-branch connected tree #239 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498619,
+        503920,
+        503921
+      ],
+      "group_id": 1239,
+      "reason": "Pure-branch connected tree #240 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498620,
+        498622
+      ],
+      "group_id": 1240,
+      "reason": "Pure-branch connected tree #241 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498623
+      ],
+      "group_id": 1241,
+      "reason": "Pure-branch connected tree #242 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498624
+      ],
+      "group_id": 1242,
+      "reason": "Pure-branch connected tree #243 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498625,
+        498627
+      ],
+      "group_id": 1243,
+      "reason": "Pure-branch connected tree #244 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498626,
+        498628
+      ],
+      "group_id": 1244,
+      "reason": "Pure-branch connected tree #245 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498629,
+        498696
+      ],
+      "group_id": 1245,
+      "reason": "Pure-branch connected tree #246 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498630,
+        498697
+      ],
+      "group_id": 1246,
+      "reason": "Pure-branch connected tree #247 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498631
+      ],
+      "group_id": 1247,
+      "reason": "Pure-branch connected tree #248 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498632,
+        498699
+      ],
+      "group_id": 1248,
+      "reason": "Pure-branch connected tree #249 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498633,
+        498700,
+        506925,
+        506926
+      ],
+      "group_id": 1249,
+      "reason": "Pure-branch connected tree #250 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498634,
+        498702
+      ],
+      "group_id": 1250,
+      "reason": "Pure-branch connected tree #251 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498635
+      ],
+      "group_id": 1251,
+      "reason": "Pure-branch connected tree #252 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498636,
+        498704
+      ],
+      "group_id": 1252,
+      "reason": "Pure-branch connected tree #253 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498637,
+        498705
+      ],
+      "group_id": 1253,
+      "reason": "Pure-branch connected tree #254 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498638,
+        498639
+      ],
+      "group_id": 1254,
+      "reason": "Pure-branch connected tree #255 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498640,
+        498641,
+        498642,
+        499334
+      ],
+      "group_id": 1255,
+      "reason": "Pure-branch connected tree #256 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498643
+      ],
+      "group_id": 1256,
+      "reason": "Pure-branch connected tree #257 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498644
+      ],
+      "group_id": 1257,
+      "reason": "Pure-branch connected tree #258 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498645,
+        498682
+      ],
+      "group_id": 1258,
+      "reason": "Pure-branch connected tree #259 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498646
+      ],
+      "group_id": 1259,
+      "reason": "Pure-branch connected tree #260 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498647,
+        498648
+      ],
+      "group_id": 1260,
+      "reason": "Pure-branch connected tree #261 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498653,
+        498654,
+        498655
+      ],
+      "group_id": 1261,
+      "reason": "Pure-branch connected tree #262 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498656,
+        498657,
+        498658
+      ],
+      "group_id": 1262,
+      "reason": "Pure-branch connected tree #263 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498659,
+        498660
+      ],
+      "group_id": 1263,
+      "reason": "Pure-branch connected tree #264 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498661,
+        498663,
+        498664
+      ],
+      "group_id": 1264,
+      "reason": "Pure-branch connected tree #265 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498662,
+        498665,
+        498666
+      ],
+      "group_id": 1265,
+      "reason": "Pure-branch connected tree #266 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498669
+      ],
+      "group_id": 1266,
+      "reason": "Pure-branch connected tree #267 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498671
+      ],
+      "group_id": 1267,
+      "reason": "Pure-branch connected tree #268 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498674,
+        498675,
+        498676
+      ],
+      "group_id": 1268,
+      "reason": "Pure-branch connected tree #269 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498677,
+        499323
+      ],
+      "group_id": 1269,
+      "reason": "Pure-branch connected tree #270 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498679,
+        498680,
+        498681
+      ],
+      "group_id": 1270,
+      "reason": "Pure-branch connected tree #271 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498683,
+        498688,
+        498689
+      ],
+      "group_id": 1271,
+      "reason": "Pure-branch connected tree #272 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498684,
+        504587
+      ],
+      "group_id": 1272,
+      "reason": "Pure-branch connected tree #273 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498686
+      ],
+      "group_id": 1273,
+      "reason": "Pure-branch connected tree #274 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498687
+      ],
+      "group_id": 1274,
+      "reason": "Pure-branch connected tree #275 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498690,
+        498691,
+        498692,
+        504768
+      ],
+      "group_id": 1275,
+      "reason": "Pure-branch connected tree #276 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498694,
+        498695
+      ],
+      "group_id": 1276,
+      "reason": "Pure-branch connected tree #277 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498698
+      ],
+      "group_id": 1277,
+      "reason": "Pure-branch connected tree #278 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498701
+      ],
+      "group_id": 1278,
+      "reason": "Pure-branch connected tree #279 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498703
+      ],
+      "group_id": 1279,
+      "reason": "Pure-branch connected tree #280 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498706,
+        506910
+      ],
+      "group_id": 1280,
+      "reason": "Pure-branch connected tree #281 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498707
+      ],
+      "group_id": 1281,
+      "reason": "Pure-branch connected tree #282 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498708
+      ],
+      "group_id": 1282,
+      "reason": "Pure-branch connected tree #283 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498709
+      ],
+      "group_id": 1283,
+      "reason": "Pure-branch connected tree #284 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498710
+      ],
+      "group_id": 1284,
+      "reason": "Pure-branch connected tree #285 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498711
+      ],
+      "group_id": 1285,
+      "reason": "Pure-branch connected tree #286 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498714
+      ],
+      "group_id": 1286,
+      "reason": "Pure-branch connected tree #287 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498715,
+        498795
+      ],
+      "group_id": 1287,
+      "reason": "Pure-branch connected tree #288 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498716,
+        498717,
+        498718
+      ],
+      "group_id": 1288,
+      "reason": "Pure-branch connected tree #289 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498719
+      ],
+      "group_id": 1289,
+      "reason": "Pure-branch connected tree #290 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498720,
+        498797
+      ],
+      "group_id": 1290,
+      "reason": "Pure-branch connected tree #291 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498721,
+        498798
+      ],
+      "group_id": 1291,
+      "reason": "Pure-branch connected tree #292 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498722
+      ],
+      "group_id": 1292,
+      "reason": "Pure-branch connected tree #293 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498724
+      ],
+      "group_id": 1293,
+      "reason": "Pure-branch connected tree #294 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498725
+      ],
+      "group_id": 1294,
+      "reason": "Pure-branch connected tree #295 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498726,
+        507944
+      ],
+      "group_id": 1295,
+      "reason": "Pure-branch connected tree #296 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498727,
+        498728
+      ],
+      "group_id": 1296,
+      "reason": "Pure-branch connected tree #297 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498729
+      ],
+      "group_id": 1297,
+      "reason": "Pure-branch connected tree #298 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498730
+      ],
+      "group_id": 1298,
+      "reason": "Pure-branch connected tree #299 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498731
+      ],
+      "group_id": 1299,
+      "reason": "Pure-branch connected tree #300 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498732,
+        498733,
+        501698,
+        501699
+      ],
+      "group_id": 1300,
+      "reason": "Pure-branch connected tree #301 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498734
+      ],
+      "group_id": 1301,
+      "reason": "Pure-branch connected tree #302 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498736,
+        498793
+      ],
+      "group_id": 1302,
+      "reason": "Pure-branch connected tree #303 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498738,
+        498792
+      ],
+      "group_id": 1303,
+      "reason": "Pure-branch connected tree #304 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498740,
+        498742
+      ],
+      "group_id": 1304,
+      "reason": "Pure-branch connected tree #305 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498741,
+        498743,
+        501725
+      ],
+      "group_id": 1305,
+      "reason": "Pure-branch connected tree #306 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498744,
+        498788
+      ],
+      "group_id": 1306,
+      "reason": "Pure-branch connected tree #307 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498745,
+        498787
+      ],
+      "group_id": 1307,
+      "reason": "Pure-branch connected tree #308 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498746,
+        498786
+      ],
+      "group_id": 1308,
+      "reason": "Pure-branch connected tree #309 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498747,
+        498784
+      ],
+      "group_id": 1309,
+      "reason": "Pure-branch connected tree #310 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498748,
+        498801
+      ],
+      "group_id": 1310,
+      "reason": "Pure-branch connected tree #311 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498749,
+        498800
+      ],
+      "group_id": 1311,
+      "reason": "Pure-branch connected tree #312 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498750
+      ],
+      "group_id": 1312,
+      "reason": "Pure-branch connected tree #313 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498751
+      ],
+      "group_id": 1313,
+      "reason": "Pure-branch connected tree #314 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498752,
+        498756
+      ],
+      "group_id": 1314,
+      "reason": "Pure-branch connected tree #315 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498753,
+        498757
+      ],
+      "group_id": 1315,
+      "reason": "Pure-branch connected tree #316 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498754,
+        498755,
+        498758,
+        514379
+      ],
+      "group_id": 1316,
+      "reason": "Pure-branch connected tree #317 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498759,
+        498799
+      ],
+      "group_id": 1317,
+      "reason": "Pure-branch connected tree #318 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498760,
+        498783
+      ],
+      "group_id": 1318,
+      "reason": "Pure-branch connected tree #319 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498761,
+        498777
+      ],
+      "group_id": 1319,
+      "reason": "Pure-branch connected tree #320 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498762,
+        498776
+      ],
+      "group_id": 1320,
+      "reason": "Pure-branch connected tree #321 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498763,
+        498772
+      ],
+      "group_id": 1321,
+      "reason": "Pure-branch connected tree #322 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498764,
+        498773
+      ],
+      "group_id": 1322,
+      "reason": "Pure-branch connected tree #323 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498765,
+        498774
+      ],
+      "group_id": 1323,
+      "reason": "Pure-branch connected tree #324 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498766,
+        498775
+      ],
+      "group_id": 1324,
+      "reason": "Pure-branch connected tree #325 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498767,
+        498782,
+        501637
+      ],
+      "group_id": 1325,
+      "reason": "Pure-branch connected tree #326 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498768,
+        498781
+      ],
+      "group_id": 1326,
+      "reason": "Pure-branch connected tree #327 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498769,
+        498780
+      ],
+      "group_id": 1327,
+      "reason": "Pure-branch connected tree #328 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498770,
+        498779
+      ],
+      "group_id": 1328,
+      "reason": "Pure-branch connected tree #329 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498771,
+        498778
+      ],
+      "group_id": 1329,
+      "reason": "Pure-branch connected tree #330 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498785
+      ],
+      "group_id": 1330,
+      "reason": "Pure-branch connected tree #331 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498789,
+        501704,
+        501705,
+        501706,
+        501707
+      ],
+      "group_id": 1331,
+      "reason": "Pure-branch connected tree #332 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498790,
+        501700,
+        501701,
+        501702,
+        501703
+      ],
+      "group_id": 1332,
+      "reason": "Pure-branch connected tree #333 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498791
+      ],
+      "group_id": 1333,
+      "reason": "Pure-branch connected tree #334 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498794
+      ],
+      "group_id": 1334,
+      "reason": "Pure-branch connected tree #335 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498796
+      ],
+      "group_id": 1335,
+      "reason": "Pure-branch connected tree #336 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498802
+      ],
+      "group_id": 1336,
+      "reason": "Pure-branch connected tree #337 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498803,
+        498891
+      ],
+      "group_id": 1337,
+      "reason": "Pure-branch connected tree #338 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498804,
+        498892,
+        498893,
+        498894
+      ],
+      "group_id": 1338,
+      "reason": "Pure-branch connected tree #339 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498805,
+        498895
+      ],
+      "group_id": 1339,
+      "reason": "Pure-branch connected tree #340 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498806,
+        498896
+      ],
+      "group_id": 1340,
+      "reason": "Pure-branch connected tree #341 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498807
+      ],
+      "group_id": 1341,
+      "reason": "Pure-branch connected tree #342 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498808
+      ],
+      "group_id": 1342,
+      "reason": "Pure-branch connected tree #343 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498809
+      ],
+      "group_id": 1343,
+      "reason": "Pure-branch connected tree #344 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498810,
+        498903
+      ],
+      "group_id": 1344,
+      "reason": "Pure-branch connected tree #345 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498811
+      ],
+      "group_id": 1345,
+      "reason": "Pure-branch connected tree #346 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498812,
+        498854,
+        498855,
+        498856
+      ],
+      "group_id": 1346,
+      "reason": "Pure-branch connected tree #347 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498813,
+        498814,
+        498815,
+        498881
+      ],
+      "group_id": 1347,
+      "reason": "Pure-branch connected tree #348 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498816,
+        498858
+      ],
+      "group_id": 1348,
+      "reason": "Pure-branch connected tree #349 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498817,
+        498818
+      ],
+      "group_id": 1349,
+      "reason": "Pure-branch connected tree #350 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498819
+      ],
+      "group_id": 1350,
+      "reason": "Pure-branch connected tree #351 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498820,
+        498821,
+        498879
+      ],
+      "group_id": 1351,
+      "reason": "Pure-branch connected tree #352 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498822,
+        498861
+      ],
+      "group_id": 1352,
+      "reason": "Pure-branch connected tree #353 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498823
+      ],
+      "group_id": 1353,
+      "reason": "Pure-branch connected tree #354 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498824
+      ],
+      "group_id": 1354,
+      "reason": "Pure-branch connected tree #355 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498825,
+        498837
+      ],
+      "group_id": 1355,
+      "reason": "Pure-branch connected tree #356 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498826,
+        498838
+      ],
+      "group_id": 1356,
+      "reason": "Pure-branch connected tree #357 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498827,
+        498839
+      ],
+      "group_id": 1357,
+      "reason": "Pure-branch connected tree #358 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498828,
+        498840
+      ],
+      "group_id": 1358,
+      "reason": "Pure-branch connected tree #359 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498829,
+        498862
+      ],
+      "group_id": 1359,
+      "reason": "Pure-branch connected tree #360 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498830,
+        498864,
+        498865,
+        498866
+      ],
+      "group_id": 1360,
+      "reason": "Pure-branch connected tree #361 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498831,
+        498867,
+        498869
+      ],
+      "group_id": 1361,
+      "reason": "Pure-branch connected tree #362 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498832
+      ],
+      "group_id": 1362,
+      "reason": "Pure-branch connected tree #363 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498833
+      ],
+      "group_id": 1363,
+      "reason": "Pure-branch connected tree #364 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498834
+      ],
+      "group_id": 1364,
+      "reason": "Pure-branch connected tree #365 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498835,
+        498849
+      ],
+      "group_id": 1365,
+      "reason": "Pure-branch connected tree #366 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498836,
+        498850
+      ],
+      "group_id": 1366,
+      "reason": "Pure-branch connected tree #367 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498841
+      ],
+      "group_id": 1367,
+      "reason": "Pure-branch connected tree #368 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498842
+      ],
+      "group_id": 1368,
+      "reason": "Pure-branch connected tree #369 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498843
+      ],
+      "group_id": 1369,
+      "reason": "Pure-branch connected tree #370 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498844
+      ],
+      "group_id": 1370,
+      "reason": "Pure-branch connected tree #371 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498845,
+        498846
+      ],
+      "group_id": 1371,
+      "reason": "Pure-branch connected tree #372 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498847,
+        498848
+      ],
+      "group_id": 1372,
+      "reason": "Pure-branch connected tree #373 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498851
+      ],
+      "group_id": 1373,
+      "reason": "Pure-branch connected tree #374 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498857
+      ],
+      "group_id": 1374,
+      "reason": "Pure-branch connected tree #375 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498859,
+        506225
+      ],
+      "group_id": 1375,
+      "reason": "Pure-branch connected tree #376 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498860,
+        506121,
+        506224
+      ],
+      "group_id": 1376,
+      "reason": "Pure-branch connected tree #377 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498870
+      ],
+      "group_id": 1377,
+      "reason": "Pure-branch connected tree #378 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498871,
+        498872
+      ],
+      "group_id": 1378,
+      "reason": "Pure-branch connected tree #379 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498873
+      ],
+      "group_id": 1379,
+      "reason": "Pure-branch connected tree #380 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498875,
+        498876
+      ],
+      "group_id": 1380,
+      "reason": "Pure-branch connected tree #381 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498877,
+        505498,
+        505499,
+        505500,
+        505501
+      ],
+      "group_id": 1381,
+      "reason": "Pure-branch connected tree #382 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498878
+      ],
+      "group_id": 1382,
+      "reason": "Pure-branch connected tree #383 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498880
+      ],
+      "group_id": 1383,
+      "reason": "Pure-branch connected tree #384 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498882
+      ],
+      "group_id": 1384,
+      "reason": "Pure-branch connected tree #385 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498883
+      ],
+      "group_id": 1385,
+      "reason": "Pure-branch connected tree #386 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498884
+      ],
+      "group_id": 1386,
+      "reason": "Pure-branch connected tree #387 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498885
+      ],
+      "group_id": 1387,
+      "reason": "Pure-branch connected tree #388 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498886
+      ],
+      "group_id": 1388,
+      "reason": "Pure-branch connected tree #389 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498887
+      ],
+      "group_id": 1389,
+      "reason": "Pure-branch connected tree #390 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498888
+      ],
+      "group_id": 1390,
+      "reason": "Pure-branch connected tree #391 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498889
+      ],
+      "group_id": 1391,
+      "reason": "Pure-branch connected tree #392 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498890
+      ],
+      "group_id": 1392,
+      "reason": "Pure-branch connected tree #393 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498901
+      ],
+      "group_id": 1393,
+      "reason": "Pure-branch connected tree #394 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498902
+      ],
+      "group_id": 1394,
+      "reason": "Pure-branch connected tree #395 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498904
+      ],
+      "group_id": 1395,
+      "reason": "Pure-branch connected tree #396 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498905,
+        498906,
+        498907,
+        499338
+      ],
+      "group_id": 1396,
+      "reason": "Pure-branch connected tree #397 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498908
+      ],
+      "group_id": 1397,
+      "reason": "Pure-branch connected tree #398 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498909,
+        498910
+      ],
+      "group_id": 1398,
+      "reason": "Pure-branch connected tree #399 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498911
+      ],
+      "group_id": 1399,
+      "reason": "Pure-branch connected tree #400 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498912
+      ],
+      "group_id": 1400,
+      "reason": "Pure-branch connected tree #401 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498913
+      ],
+      "group_id": 1401,
+      "reason": "Pure-branch connected tree #402 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498914
+      ],
+      "group_id": 1402,
+      "reason": "Pure-branch connected tree #403 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498915
+      ],
+      "group_id": 1403,
+      "reason": "Pure-branch connected tree #404 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498916
+      ],
+      "group_id": 1404,
+      "reason": "Pure-branch connected tree #405 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498917,
+        498918
+      ],
+      "group_id": 1405,
+      "reason": "Pure-branch connected tree #406 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498919
+      ],
+      "group_id": 1406,
+      "reason": "Pure-branch connected tree #407 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498920
+      ],
+      "group_id": 1407,
+      "reason": "Pure-branch connected tree #408 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498921
+      ],
+      "group_id": 1408,
+      "reason": "Pure-branch connected tree #409 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498922
+      ],
+      "group_id": 1409,
+      "reason": "Pure-branch connected tree #410 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498923
+      ],
+      "group_id": 1410,
+      "reason": "Pure-branch connected tree #411 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498924
+      ],
+      "group_id": 1411,
+      "reason": "Pure-branch connected tree #412 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498925
+      ],
+      "group_id": 1412,
+      "reason": "Pure-branch connected tree #413 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498926,
+        498927
+      ],
+      "group_id": 1413,
+      "reason": "Pure-branch connected tree #414 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498928,
+        498929
+      ],
+      "group_id": 1414,
+      "reason": "Pure-branch connected tree #415 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498930,
+        498974
+      ],
+      "group_id": 1415,
+      "reason": "Pure-branch connected tree #416 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498931,
+        498932,
+        498973
+      ],
+      "group_id": 1416,
+      "reason": "Pure-branch connected tree #417 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498933,
+        498934
+      ],
+      "group_id": 1417,
+      "reason": "Pure-branch connected tree #418 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498935,
+        498970
+      ],
+      "group_id": 1418,
+      "reason": "Pure-branch connected tree #419 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498936,
+        498937
+      ],
+      "group_id": 1419,
+      "reason": "Pure-branch connected tree #420 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498938,
+        498939
+      ],
+      "group_id": 1420,
+      "reason": "Pure-branch connected tree #421 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498940
+      ],
+      "group_id": 1421,
+      "reason": "Pure-branch connected tree #422 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498941,
+        498943
+      ],
+      "group_id": 1422,
+      "reason": "Pure-branch connected tree #423 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498942
+      ],
+      "group_id": 1423,
+      "reason": "Pure-branch connected tree #424 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498944
+      ],
+      "group_id": 1424,
+      "reason": "Pure-branch connected tree #425 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498945
+      ],
+      "group_id": 1425,
+      "reason": "Pure-branch connected tree #426 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498946
+      ],
+      "group_id": 1426,
+      "reason": "Pure-branch connected tree #427 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498947
+      ],
+      "group_id": 1427,
+      "reason": "Pure-branch connected tree #428 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498948
+      ],
+      "group_id": 1428,
+      "reason": "Pure-branch connected tree #429 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498949
+      ],
+      "group_id": 1429,
+      "reason": "Pure-branch connected tree #430 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498950
+      ],
+      "group_id": 1430,
+      "reason": "Pure-branch connected tree #431 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498951
+      ],
+      "group_id": 1431,
+      "reason": "Pure-branch connected tree #432 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498952
+      ],
+      "group_id": 1432,
+      "reason": "Pure-branch connected tree #433 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498953
+      ],
+      "group_id": 1433,
+      "reason": "Pure-branch connected tree #434 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498954
+      ],
+      "group_id": 1434,
+      "reason": "Pure-branch connected tree #435 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498955
+      ],
+      "group_id": 1435,
+      "reason": "Pure-branch connected tree #436 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498956
+      ],
+      "group_id": 1436,
+      "reason": "Pure-branch connected tree #437 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498959,
+        504972,
+        505007
+      ],
+      "group_id": 1437,
+      "reason": "Pure-branch connected tree #438 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498960
+      ],
+      "group_id": 1438,
+      "reason": "Pure-branch connected tree #439 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498961
+      ],
+      "group_id": 1439,
+      "reason": "Pure-branch connected tree #440 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498962,
+        499000
+      ],
+      "group_id": 1440,
+      "reason": "Pure-branch connected tree #441 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498963,
+        498999
+      ],
+      "group_id": 1441,
+      "reason": "Pure-branch connected tree #442 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498964
+      ],
+      "group_id": 1442,
+      "reason": "Pure-branch connected tree #443 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498965
+      ],
+      "group_id": 1443,
+      "reason": "Pure-branch connected tree #444 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498966
+      ],
+      "group_id": 1444,
+      "reason": "Pure-branch connected tree #445 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498967
+      ],
+      "group_id": 1445,
+      "reason": "Pure-branch connected tree #446 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498968
+      ],
+      "group_id": 1446,
+      "reason": "Pure-branch connected tree #447 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498969
+      ],
+      "group_id": 1447,
+      "reason": "Pure-branch connected tree #448 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498971
+      ],
+      "group_id": 1448,
+      "reason": "Pure-branch connected tree #449 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498972
+      ],
+      "group_id": 1449,
+      "reason": "Pure-branch connected tree #450 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498975,
+        512897,
+        512898
+      ],
+      "group_id": 1450,
+      "reason": "Pure-branch connected tree #451 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498976,
+        498977,
+        499335
+      ],
+      "group_id": 1451,
+      "reason": "Pure-branch connected tree #452 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498978
+      ],
+      "group_id": 1452,
+      "reason": "Pure-branch connected tree #453 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498980
+      ],
+      "group_id": 1453,
+      "reason": "Pure-branch connected tree #454 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498981
+      ],
+      "group_id": 1454,
+      "reason": "Pure-branch connected tree #455 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498982,
+        498983
+      ],
+      "group_id": 1455,
+      "reason": "Pure-branch connected tree #456 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498984
+      ],
+      "group_id": 1456,
+      "reason": "Pure-branch connected tree #457 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498985
+      ],
+      "group_id": 1457,
+      "reason": "Pure-branch connected tree #458 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498986
+      ],
+      "group_id": 1458,
+      "reason": "Pure-branch connected tree #459 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498987
+      ],
+      "group_id": 1459,
+      "reason": "Pure-branch connected tree #460 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498988
+      ],
+      "group_id": 1460,
+      "reason": "Pure-branch connected tree #461 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498989,
+        498990
+      ],
+      "group_id": 1461,
+      "reason": "Pure-branch connected tree #462 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498991
+      ],
+      "group_id": 1462,
+      "reason": "Pure-branch connected tree #463 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498992
+      ],
+      "group_id": 1463,
+      "reason": "Pure-branch connected tree #464 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498993
+      ],
+      "group_id": 1464,
+      "reason": "Pure-branch connected tree #465 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498994,
+        498995,
+        505632
+      ],
+      "group_id": 1465,
+      "reason": "Pure-branch connected tree #466 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498996
+      ],
+      "group_id": 1466,
+      "reason": "Pure-branch connected tree #467 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498997
+      ],
+      "group_id": 1467,
+      "reason": "Pure-branch connected tree #468 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        498998
+      ],
+      "group_id": 1468,
+      "reason": "Pure-branch connected tree #469 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        499001
+      ],
+      "group_id": 1469,
+      "reason": "Pure-branch connected tree #470 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        499324,
+        499326
+      ],
+      "group_id": 1470,
+      "reason": "Pure-branch connected tree #471 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        499328,
+        503829
+      ],
+      "group_id": 1471,
+      "reason": "Pure-branch connected tree #472 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        499330
+      ],
+      "group_id": 1472,
+      "reason": "Pure-branch connected tree #473 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        499333
+      ],
+      "group_id": 1473,
+      "reason": "Pure-branch connected tree #474 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        499337
+      ],
+      "group_id": 1474,
+      "reason": "Pure-branch connected tree #475 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        500480,
+        500813,
+        500814,
+        500815,
+        500816,
+        500817,
+        500818,
+        500819,
+        500820,
+        500821,
+        500822,
+        500823,
+        500824,
+        500827
+      ],
+      "group_id": 1475,
+      "reason": "Pure-branch connected tree #476 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        500498
+      ],
+      "group_id": 1476,
+      "reason": "Pure-branch connected tree #477 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        500808,
+        500809,
+        500810
+      ],
+      "group_id": 1477,
+      "reason": "Pure-branch connected tree #478 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        500811,
+        500812
+      ],
+      "group_id": 1478,
+      "reason": "Pure-branch connected tree #479 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        501136,
+        501137,
+        501138
+      ],
+      "group_id": 1479,
+      "reason": "Pure-branch connected tree #480 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        501139,
+        501140
+      ],
+      "group_id": 1480,
+      "reason": "Pure-branch connected tree #481 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        501141,
+        501142,
+        501143,
+        501144,
+        501145,
+        501146,
+        501147,
+        501148,
+        501149,
+        501150,
+        501151
+      ],
+      "group_id": 1481,
+      "reason": "Pure-branch connected tree #482 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        501152,
+        501155
+      ],
+      "group_id": 1482,
+      "reason": "Pure-branch connected tree #483 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        501242,
+        501443,
+        501444,
+        501445,
+        501449,
+        501469,
+        501470
+      ],
+      "group_id": 1483,
+      "reason": "Pure-branch connected tree #484 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        501243,
+        501244
+      ],
+      "group_id": 1484,
+      "reason": "Pure-branch connected tree #485 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        501397,
+        501398,
+        501399,
+        501400,
+        501401,
+        501402,
+        501403,
+        501446,
+        501447,
+        501448
+      ],
+      "group_id": 1485,
+      "reason": "Pure-branch connected tree #486 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        501636
+      ],
+      "group_id": 1486,
+      "reason": "Pure-branch connected tree #487 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        501708,
+        501710,
+        501711
+      ],
+      "group_id": 1487,
+      "reason": "Pure-branch connected tree #488 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        501713,
+        501714,
+        501715,
+        501716,
+        507954
+      ],
+      "group_id": 1488,
+      "reason": "Pure-branch connected tree #489 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        501717,
+        501718,
+        501719,
+        501720,
+        507955
+      ],
+      "group_id": 1489,
+      "reason": "Pure-branch connected tree #490 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        501721,
+        501722,
+        501723,
+        501724,
+        507956
+      ],
+      "group_id": 1490,
+      "reason": "Pure-branch connected tree #491 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        501868,
+        501869,
+        501870
+      ],
+      "group_id": 1491,
+      "reason": "Pure-branch connected tree #492 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        501911,
+        501912
+      ],
+      "group_id": 1492,
+      "reason": "Pure-branch connected tree #493 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        501973
+      ],
+      "group_id": 1493,
+      "reason": "Pure-branch connected tree #494 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        502235
+      ],
+      "group_id": 1494,
+      "reason": "Pure-branch connected tree #495 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        502236
+      ],
+      "group_id": 1495,
+      "reason": "Pure-branch connected tree #496 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        502237
+      ],
+      "group_id": 1496,
+      "reason": "Pure-branch connected tree #497 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        502839
+      ],
+      "group_id": 1497,
+      "reason": "Pure-branch connected tree #498 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        502840
+      ],
+      "group_id": 1498,
+      "reason": "Pure-branch connected tree #499 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        502842
+      ],
+      "group_id": 1499,
+      "reason": "Pure-branch connected tree #500 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        502844
+      ],
+      "group_id": 1500,
+      "reason": "Pure-branch connected tree #501 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        502846
+      ],
+      "group_id": 1501,
+      "reason": "Pure-branch connected tree #502 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        502848
+      ],
+      "group_id": 1502,
+      "reason": "Pure-branch connected tree #503 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        502889
+      ],
+      "group_id": 1503,
+      "reason": "Pure-branch connected tree #504 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        503038
+      ],
+      "group_id": 1504,
+      "reason": "Pure-branch connected tree #505 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        503039,
+        503040
+      ],
+      "group_id": 1505,
+      "reason": "Pure-branch connected tree #506 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        503192,
+        503193,
+        503228,
+        503229
+      ],
+      "group_id": 1506,
+      "reason": "Pure-branch connected tree #507 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        503232,
+        503293
+      ],
+      "group_id": 1507,
+      "reason": "Pure-branch connected tree #508 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        503475,
+        503476
+      ],
+      "group_id": 1508,
+      "reason": "Pure-branch connected tree #509 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        503477,
+        503478
+      ],
+      "group_id": 1509,
+      "reason": "Pure-branch connected tree #510 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        503922,
+        503923,
+        504045,
+        504046
+      ],
+      "group_id": 1510,
+      "reason": "Pure-branch connected tree #511 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        504155,
+        504156
+      ],
+      "group_id": 1511,
+      "reason": "Pure-branch connected tree #512 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        504318
+      ],
+      "group_id": 1512,
+      "reason": "Pure-branch connected tree #513 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        504573
+      ],
+      "group_id": 1513,
+      "reason": "Pure-branch connected tree #514 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        504843
+      ],
+      "group_id": 1514,
+      "reason": "Pure-branch connected tree #515 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        504884
+      ],
+      "group_id": 1515,
+      "reason": "Pure-branch connected tree #516 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        504919,
+        504937
+      ],
+      "group_id": 1516,
+      "reason": "Pure-branch connected tree #517 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        505185
+      ],
+      "group_id": 1517,
+      "reason": "Pure-branch connected tree #518 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        505254
+      ],
+      "group_id": 1518,
+      "reason": "Pure-branch connected tree #519 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        505255,
+        505393,
+        505394
+      ],
+      "group_id": 1519,
+      "reason": "Pure-branch connected tree #520 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        505290
+      ],
+      "group_id": 1520,
+      "reason": "Pure-branch connected tree #521 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        505570
+      ],
+      "group_id": 1521,
+      "reason": "Pure-branch connected tree #522 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        505571
+      ],
+      "group_id": 1522,
+      "reason": "Pure-branch connected tree #523 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        505631
+      ],
+      "group_id": 1523,
+      "reason": "Pure-branch connected tree #524 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        505922,
+        505923,
+        505924
+      ],
+      "group_id": 1524,
+      "reason": "Pure-branch connected tree #525 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        505925,
+        505926,
+        505927
+      ],
+      "group_id": 1525,
+      "reason": "Pure-branch connected tree #526 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        505928,
+        505929,
+        505930
+      ],
+      "group_id": 1526,
+      "reason": "Pure-branch connected tree #527 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        505931
+      ],
+      "group_id": 1527,
+      "reason": "Pure-branch connected tree #528 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        506052
+      ],
+      "group_id": 1528,
+      "reason": "Pure-branch connected tree #529 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        506348,
+        506349
+      ],
+      "group_id": 1529,
+      "reason": "Pure-branch connected tree #530 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        506375,
+        506376,
+        506377,
+        507950
+      ],
+      "group_id": 1530,
+      "reason": "Pure-branch connected tree #531 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        506379,
+        506380,
+        506381,
+        507951
+      ],
+      "group_id": 1531,
+      "reason": "Pure-branch connected tree #532 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        506417,
+        506418
+      ],
+      "group_id": 1532,
+      "reason": "Pure-branch connected tree #533 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        506539
+      ],
+      "group_id": 1533,
+      "reason": "Pure-branch connected tree #534 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        506580
+      ],
+      "group_id": 1534,
+      "reason": "Pure-branch connected tree #535 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        506601
+      ],
+      "group_id": 1535,
+      "reason": "Pure-branch connected tree #536 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        506911,
+        506912
+      ],
+      "group_id": 1536,
+      "reason": "Pure-branch connected tree #537 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        506913,
+        506915,
+        506917
+      ],
+      "group_id": 1537,
+      "reason": "Pure-branch connected tree #538 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        506914,
+        506916,
+        506918,
+        506919
+      ],
+      "group_id": 1538,
+      "reason": "Pure-branch connected tree #539 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        506920,
+        506921
+      ],
+      "group_id": 1539,
+      "reason": "Pure-branch connected tree #540 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        506922
+      ],
+      "group_id": 1540,
+      "reason": "Pure-branch connected tree #541 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        506923
+      ],
+      "group_id": 1541,
+      "reason": "Pure-branch connected tree #542 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        506924
+      ],
+      "group_id": 1542,
+      "reason": "Pure-branch connected tree #543 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        507315
+      ],
+      "group_id": 1543,
+      "reason": "Pure-branch connected tree #544 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        507316,
+        507317
+      ],
+      "group_id": 1544,
+      "reason": "Pure-branch connected tree #545 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        507692,
+        507693,
+        507694
+      ],
+      "group_id": 1545,
+      "reason": "Pure-branch connected tree #546 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        507695,
+        507696,
+        507697,
+        507698
+      ],
+      "group_id": 1546,
+      "reason": "Pure-branch connected tree #547 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        507699,
+        507700
+      ],
+      "group_id": 1547,
+      "reason": "Pure-branch connected tree #548 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        507943
+      ],
+      "group_id": 1548,
+      "reason": "Pure-branch connected tree #549 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        508017
+      ],
+      "group_id": 1549,
+      "reason": "Pure-branch connected tree #550 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        509006
+      ],
+      "group_id": 1550,
+      "reason": "Pure-branch connected tree #551 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        509007
+      ],
+      "group_id": 1551,
+      "reason": "Pure-branch connected tree #552 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        509008
+      ],
+      "group_id": 1552,
+      "reason": "Pure-branch connected tree #553 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        509027
+      ],
+      "group_id": 1553,
+      "reason": "Pure-branch connected tree #554 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        509028
+      ],
+      "group_id": 1554,
+      "reason": "Pure-branch connected tree #555 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        509031,
+        509050
+      ],
+      "group_id": 1555,
+      "reason": "Pure-branch connected tree #556 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        509054,
+        509055
+      ],
+      "group_id": 1556,
+      "reason": "Pure-branch connected tree #557 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        509103
+      ],
+      "group_id": 1557,
+      "reason": "Pure-branch connected tree #558 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        509105,
+        512904,
+        512905
+      ],
+      "group_id": 1558,
+      "reason": "Pure-branch connected tree #559 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        509106,
+        509108,
+        509114,
+        509115,
+        509116,
+        509117,
+        509119,
+        509120,
+        509121,
+        509122,
+        509123,
+        509216,
+        509217,
+        509218,
+        509219,
+        509220,
+        509221,
+        509222,
+        509223,
+        509224,
+        509225,
+        509226,
+        509227,
+        509228,
+        509229,
+        509230,
+        509231
+      ],
+      "group_id": 1559,
+      "reason": "Pure-branch connected tree #560 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        509118,
+        509124
+      ],
+      "group_id": 1560,
+      "reason": "Pure-branch connected tree #561 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        509131
+      ],
+      "group_id": 1561,
+      "reason": "Pure-branch connected tree #562 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        509132,
+        509134,
+        509135,
+        509136,
+        509137
+      ],
+      "group_id": 1562,
+      "reason": "Pure-branch connected tree #563 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        509172
+      ],
+      "group_id": 1563,
+      "reason": "Pure-branch connected tree #564 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        509211
+      ],
+      "group_id": 1564,
+      "reason": "Pure-branch connected tree #565 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        509212
+      ],
+      "group_id": 1565,
+      "reason": "Pure-branch connected tree #566 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        509213,
+        509214,
+        509215
+      ],
+      "group_id": 1566,
+      "reason": "Pure-branch connected tree #567 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        509283,
+        509284
+      ],
+      "group_id": 1567,
+      "reason": "Pure-branch connected tree #568 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        510633,
+        510634,
+        510635
+      ],
+      "group_id": 1568,
+      "reason": "Pure-branch connected tree #569 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        512754
+      ],
+      "group_id": 1569,
+      "reason": "Pure-branch connected tree #570 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        512895,
+        512896
+      ],
+      "group_id": 1570,
+      "reason": "Pure-branch connected tree #571 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        512906
+      ],
+      "group_id": 1571,
+      "reason": "Pure-branch connected tree #572 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        512947,
+        512948
+      ],
+      "group_id": 1572,
+      "reason": "Pure-branch connected tree #573 (un-gluing former v8 mega-group g0 after promoting D100 rings to main, and grouping recovered bottom/interior branches cleanly)."
+    }
+  ],
+  "notes": "100% visual manual audit on crisp TMDM-F2HH.pdf p21 (MẶT BẰNG CHỮA CHÁY TẦNG HẦM B1, PF-1101) with Page 4 official legend verification. Unified all 8 D100 sprinkler rings (recovering 3 clipped bottom rings 497806/497807/497810 and promoting 4 mislabeled blue rings 497804/497808/497809/509098) + 9 D100 inter-ring cross-ties + 4 KTN D100 riser headers into 1 unified main group (58->1). Removed independent 4-bar PRV fire-hydrant system (508018..509001 D80/D65 cabinet piping/PRVs/symbols, preserving real D40/D32 sprinkler branch 508017) + end-cap 509107. Demoted 25 mislabeled dead-end sprinkler branches 1->2 and recovered 222 missed bottom/interior D50/D40/D32/D25 sprinkler branches 0->2. Cleanly separated branch trees after removing the 4 D100 rings from former mega-group g0."
+}

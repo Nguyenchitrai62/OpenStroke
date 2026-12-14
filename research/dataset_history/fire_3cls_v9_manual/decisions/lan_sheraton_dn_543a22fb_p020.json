@@ -1,0 +1,25 @@
+{
+  "stem": "lan_sheraton_dn_543a22fb_p020",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        2628
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on crop_left_prv_fcv: S-shaped continuation breakline symbol (24-seg curve, 35.4pt) at the left end of D150 supply pipe 2623, not a pipe."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        31,
+        32,
+        33
+      ],
+      "reason": "Visually confirmed on crop_left_prv_fcv, crop_mid_double, crop_right_hyd: unified combined D150/D100 fire-fighting main (g31) with its physically connected continuations across crossing gaps (g32=2729 above 2730, g33=2884..2917 below 2883) into 1 unified main group."
+    }
+  ],
+  "notes": "Removed S-curve continuation breakline symbol 2628 and merged 3 fragmented groups of the combined D150/D100 fire main (g31, g32, g33) into 1 unified main group (3 grp -> 1 grp)."
+}

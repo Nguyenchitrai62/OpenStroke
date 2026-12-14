@@ -1,0 +1,194 @@
+{
+  "stem": "doc000153_p0001_gt103",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        92601,
+        92600
+      ],
+      "to": 1,
+      "group_id": 16,
+      "reason": "Visually confirmed on crop_mid.png (CHI TIET A): two missed vertical PTN-PIPE-D100 main riser headers (13.0pt at x=425.6 and 12.4pt at x=427.5, y=249.5..262.5) feeding the DN100 closed corridor main ring 91612 (g16) from the SPR1.5-1.8 riser manifold."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        91618,
+        91613,
+        91622,
+        91660,
+        91669,
+        91678,
+        91687,
+        91696,
+        91705,
+        91714,
+        91723,
+        91713,
+        91721
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on crop_corr_left.png, crop_mid.png, crop_corr_right.png: corridor dimension line (3645-3800-3800-3800-3800-3200-3150-1100 along y=247.6..248.2), dim extension ticks (91613/91622 at x=177.8 and 91713/91721 at x=599.6), and dim digit '0' of 1040 (91618) mistakenly drawn on PTN-PIPE-D40 and labeled branch in v8."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        90645
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_mid.png + list-box: missed 4.6pt vertical corridor DN25 sprinkler drop (x=374.8, y=236.8..241.4) under SS1.3 hexagon, identical to the other 11 corridor sprinkler drops 90640..90644 and 90646..90651."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        90577,
+        90578,
+        90689,
+        90580,
+        90662,
+        90579,
+        90669
+      ],
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_tl_join.png: split disconnected top-left-2 apartment branch tree (x=196.6..243.0) from over-merged g1."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        90585,
+        90581,
+        90583,
+        90681,
+        90586,
+        90657,
+        90582,
+        90670,
+        90584
+      ],
+      "group_id": "new",
+      "reason": "Visually confirmed on tight_group_ids.png: split disconnected top-mid-left apartment branch tree (x=277.6..322.2) from over-merged g1."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        90637,
+        90633,
+        90635,
+        90687,
+        90638,
+        90659,
+        90634,
+        90680,
+        90636,
+        90639
+      ],
+      "group_id": "new",
+      "reason": "Visually confirmed on tight_group_ids.png: split disconnected top-center apartment branch tree (x=352.7..422.3) from over-merged g1."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        90591,
+        90587,
+        90589,
+        90682,
+        90592,
+        90588,
+        90671,
+        90590
+      ],
+      "group_id": "new",
+      "reason": "Visually confirmed on tight_group_ids.png: split disconnected top-mid-right apartment branch tree (x=456.4..500.5) from over-merged g1."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        90675,
+        90610,
+        90661,
+        90608,
+        90684,
+        90611,
+        90606,
+        90607
+      ],
+      "group_id": "new",
+      "reason": "Visually confirmed on tight_group_ids.png: split disconnected bottom-mid-left apartment branch tree (x=281.1..317.7) from over-merged g4."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        90653
+      ],
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_mid.png: split disconnected bottom-center HMR/KT DIEN DN25 branch (x=397.8..428.5) from over-merged g0."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        90573
+      ],
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_mid.png: split disconnected shaft upright DN25 head drop (x=421.4) from over-merged g0."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        90676,
+        90616,
+        90617,
+        90660,
+        90615,
+        90685,
+        90618,
+        90613,
+        90612,
+        90614
+      ],
+      "group_id": "new",
+      "reason": "Visually confirmed on tight_group_ids.png: split disconnected bottom-mid-right apartment branch tree (x=460.4..497.0) from over-merged g0."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        90677,
+        90622,
+        90623,
+        90665,
+        90621,
+        90686,
+        90624,
+        90619,
+        90620
+      ],
+      "group_id": "new",
+      "reason": "Visually confirmed on tight_group_ids.png: split disconnected bottom-right-2 apartment branch tree (x=538.3..574.9) from over-merged g0."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        90678,
+        90627,
+        90664,
+        90626,
+        90628,
+        90625
+      ],
+      "group_id": "new",
+      "reason": "Visually confirmed on tight_group_ids.png: split disconnected bottom-right-1 apartment branch tree (x=601.2..646.0) from over-merged g0."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        90651
+      ],
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_corr_right.png: split right-most corridor DN25 head drop (x=599.6) from g0 after removing fake dim line."
+    }
+  ],
+  "notes": "Jade Square Level 4 (PTN): removed 13 corridor dimension-line/extension/digit strokes mistakenly labeled branch (91618, 91613, 91622, 91660..91723, 91713, 91721 -> other); recovered missed 12th corridor DN25 drop 90645 -> branch and 2 missed PTN-PIPE-D100 main riser headers (92601, 92600 -> main g16, mg 1->1); split over-merged branch groups g1/g4/g0 into 28 clean physically separate branch trees (12 corridor drops + 16 room/apartment/lobby trees)."
+}

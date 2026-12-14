@@ -1,0 +1,8 @@
+{
+  "stem": "neg_tcb_q9_9af1ef48_p033",
+  "split": "train",
+  "is_negative": true,
+  "status": "verified_clean",
+  "edits": [],
+  "notes": "Visually verified clean negative: Fire alarm system layout (1st Floor Ground)."
+}

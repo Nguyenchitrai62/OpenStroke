@@ -1,0 +1,70 @@
+{
+  "stem": "lan_celadon_0804_f77cbb93_p013",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        54014
+      ],
+      "to": 1,
+      "group_id": 22,
+      "reason": "Visually confirmed on crop_left.png: missed 15.7pt riser drop pipe connecting DN80 main (54258, g22) straight into lift-lobby sprinkler riser at x=737.1, y=501.7..517.4 (identical to 35809 on p012)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        53276
+      ],
+      "to": 2,
+      "group_id": 41,
+      "reason": "Visually confirmed on crop_left.png: DN25 3-head corridor sprinkler branch wrongly labeled main (g23); unified with T-tap g41 (54032)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        53277
+      ],
+      "to": 2,
+      "group_id": 36,
+      "reason": "Visually confirmed on crop_left.png: DN25 5-head corridor sprinkler branch wrongly labeled main (g24); unified with T-tap g36 (53873)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        53279
+      ],
+      "to": 2,
+      "group_id": 43,
+      "reason": "Visually confirmed on crop_corridor_top.png: DN25 3-head corridor sprinkler branch wrongly labeled main (g26), identical to adjacent blue DN25 branch 53280; unified with T-tap g43 (54075)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        43,
+        30
+      ],
+      "reason": "Unified corridor sprinkler branch 53279 (g43) with its connected end drop stub g30 (53470)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        53281
+      ],
+      "to": 2,
+      "group_id": 44,
+      "reason": "Visually confirmed on crop_corridor_top.png: DN25 3-head corridor sprinkler branch wrongly labeled main (g28); unified with T-tap g44 (54092)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        53282
+      ],
+      "to": 2,
+      "group_id": 42,
+      "reason": "Visually confirmed on crop_corridor_top.png: DN25 4-head corridor sprinkler branch wrongly labeled main (g29); unified with T-tap g42 (54034)."
+    }
+  ],
+  "notes": "MAJOR Train fix on Celadon Block E Level 15 (upper/F-B plan): reclassified 5 horizontal DN25 corridor sprinkler branches (53276, 53277, 53279, 53281, 53282) from main -> branch (matching already-blue vertical corridor branches and 53278/53280), recovered missed 15.7pt sprinkler riser drop 54014 -> main g22, collapsing main from 6 fragmented groups into 1 clean DN80/DN65 main object."
+}

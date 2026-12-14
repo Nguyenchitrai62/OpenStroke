@@ -1,0 +1,8 @@
+{
+  "stem": "neg_fm200_ctld_96eec732_p002",
+  "split": "train",
+  "is_negative": true,
+  "status": "verified_clean",
+  "edits": [],
+  "notes": "Visually verified clean negative: FM200 gas fire suppression floorplan (MAT BANG CHUA CHAY KHI TANG 1)."
+}

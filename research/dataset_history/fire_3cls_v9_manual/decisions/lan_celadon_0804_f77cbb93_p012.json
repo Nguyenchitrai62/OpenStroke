@@ -1,0 +1,222 @@
+{
+  "stem": "lan_celadon_0804_f77cbb93_p012",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "merge_groups",
+      "groups": [
+        3,
+        20
+      ],
+      "reason": "Visually confirmed on crop_corridor_top.png: unified DN80 corridor main (g3: 35702) with connected DN100 high-level transfer main header (g20: 35827)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        35809,
+        35655,
+        35653,
+        35614,
+        35615,
+        35468
+      ],
+      "to": 1,
+      "group_id": 3,
+      "reason": "Visually confirmed on crop_left.png & crop_right_vert.png: main riser feeder pipes entering E2 (35809) and E1 (35655, 35653/35614/35615/35468) sprinkler risers."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        37078
+      ],
+      "to": 2,
+      "group_id": 44,
+      "reason": "Visually confirmed on crop_left.png: apartment DN65->DN50->DN40 dead-end branch (mirror of blue 36742 in g44) wrongly labeled main (g50)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        44,
+        43,
+        51
+      ],
+      "reason": "Unified left-end apartment branch tree (37077/37078/36742) with its connected sub-branches (g43: 36701/36676, g51: 37096)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        36206,
+        36208
+      ],
+      "to": 2,
+      "group_id": 33,
+      "reason": "Visually confirmed on crop_corridor_top.png: inside-apartment DN32 (36206, g34) and DN25 (36208, g36) sprinkler branches wrongly labeled main."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        33,
+        35
+      ],
+      "reason": "Unified apartment branch tree (g33: 36188 + 36206/36208) with its connected vertical sub-branch (g35: 36207/36209/36213)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        35787
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_left.png: DN25 3-head corridor sprinkler branch wrongly labeled main (g4)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        35788
+      ],
+      "to": 2,
+      "group_id": 23,
+      "reason": "Visually confirmed on crop_left.png: DN25 4-head corridor sprinkler branch wrongly labeled main (g5); unified with T-tap g23 (35830)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        35789,
+        35790
+      ],
+      "to": 2,
+      "group_id": 26,
+      "reason": "Visually confirmed on crop_left.png & crop_corridor_top.png: DN25 3-head corridor sprinkler branch (split across crossing 37041) wrongly labeled main (g6); unified with T-tap g26 (35879)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        35791,
+        35792
+      ],
+      "to": 2,
+      "group_id": 25,
+      "reason": "Visually confirmed on crop_corridor_top.png: DN25 corridor sprinkler branch (split across crossing) wrongly labeled main (g7); unified with T-tap g25 (35878) and drop g10 (35795)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        25,
+        10
+      ],
+      "reason": "Unified corridor sprinkler branch 35791/35792 (g25) with its connected end drop stub g10 (35795)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        35793
+      ],
+      "to": 2,
+      "group_id": 47,
+      "reason": "Visually confirmed on crop_corridor_top.png: DN25 3-head corridor sprinkler branch wrongly labeled main (g8); unified with T-tap g47 (36974)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        35794
+      ],
+      "to": 2,
+      "group_id": 48,
+      "reason": "Visually confirmed on crop_corridor_top.png: DN25 4-head corridor sprinkler branch wrongly labeled main (g9); unified with T-tap g48 (36975)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        35798
+      ],
+      "to": 2,
+      "group_id": 21,
+      "reason": "Visually confirmed on crop_right_vert.png: vertical DN25 4-head corridor sprinkler branch wrongly labeled main (g12); unified with T-tap g21 (35828)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        35799
+      ],
+      "to": 2,
+      "group_id": 15,
+      "reason": "Visually confirmed on crop_right_vert.png: vertical DN25 3-head corridor sprinkler branch wrongly labeled main (g13); unified with T-tap g15 (35801)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        35803
+      ],
+      "to": 2,
+      "group_id": 22,
+      "reason": "Visually confirmed on crop_right_vert.png: vertical DN25 3-head corridor sprinkler branch wrongly labeled main (g17); unified with T-tap g22 (35829)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        35800
+      ],
+      "to": 2,
+      "group_id": 16,
+      "reason": "Visually confirmed on crop_right_vert.png: vertical DN25 4-head corridor sprinkler branch wrongly labeled main (g14); unified with T-tap g16 (35802)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        35996,
+        36016,
+        36017,
+        36018,
+        36019,
+        36023
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=16 (n=6, len=376.3pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        36092,
+        36112,
+        36113,
+        36114,
+        36115,
+        36119
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=17 (n=6, len=376.2pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        36284,
+        36302,
+        36303,
+        36304,
+        36305,
+        36309
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=20 (n=6, len=361.6pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        36380,
+        36398,
+        36399,
+        36400,
+        36401,
+        36405
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=21 (n=6, len=362.6pt)"
+    }
+  ],
+  "notes": "MAJOR Train fix on Celadon Block E Level 15: reclassified 3 inside-apartment branches (37078, 36206, 36208) and 12 DN25 corridor sprinkler branches (35787..35794, 35798..35800, 35803) from main -> branch, added E1/E2 riser feeders -> main, and collapsed main from 15 fragmented groups into 1 clean unified DN100/DN80 main object. | [Pass2 oinst] main_grp 1->1, br_grp 34->38 (4 explicit set_group edits)"
+}

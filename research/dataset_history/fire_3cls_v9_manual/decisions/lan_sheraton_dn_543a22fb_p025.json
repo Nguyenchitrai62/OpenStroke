@@ -1,0 +1,46 @@
+{
+  "stem": "lan_sheraton_dn_543a22fb_p025",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        3950
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on crop_main_loop: S-shaped continuation breakline symbol (24-seg curve, 17.7pt) at the top end of D150 supply pipe 4462 above IV-08, not a pipe."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        4053,
+        4054,
+        4069,
+        4071,
+        4083,
+        4084,
+        4089,
+        4091,
+        4092,
+        4108,
+        4110,
+        4122,
+        4123,
+        4130,
+        4131
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on crop_main_loop: 15 tiny strokes (1.2-4.2pt at x=931..935, y=879..891) forming the H [1] hydrant valve symbol on the D100 riser, wrongly labeled main."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        0,
+        1
+      ],
+      "reason": "Visually confirmed on crop_main_loop: unified combined D150/D100/D65 fire main (g0) with its connected left vertical D65 continuation (g1 = 3853, 3854, 3855) across the sprinkler-head circle at (693, 1061) into 1 unified main group."
+    }
+  ],
+  "notes": "Removed S-curve continuation symbol 3950 and 15 tiny H [1] valve symbol strokes (4053..4131); merged connected D65 main continuation g1 into g0 (2 grp -> 1 grp)."
+}

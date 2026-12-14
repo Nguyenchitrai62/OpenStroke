@@ -1,0 +1,97 @@
+{
+  "stem": "lan_hh1_td_ccd342e4_p025",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        166771
+      ],
+      "to": 1,
+      "group_id": 37,
+      "reason": "Visually confirmed on zoom_A_q1_valve.png & zoom_A2_dn150_vert.png: missed 208.9pt w=1.03 vertical DN150 main segment (693.3, 571.8)-(714.7, 779.6) closing Compartment 3 DN150 loop between 168768 (g35) and 169116 (g37)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        37,
+        35
+      ],
+      "reason": "Visually confirmed on zoom_A2_dn150_vert.png: unified Compartment 3 DN150 main ring (g37: 169116 + 166771) with its connected lower segment (g35: 168768)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        165558,
+        165557
+      ],
+      "to": 1,
+      "group_id": 37,
+      "reason": "Visually confirmed on zoom_A1_mep.png: twin DN150 main riser headers (165558 147.8pt, 165557 141.8pt) connecting P. MEP zone control valves directly into Compartment 3 DN150 main ring 169116 (g37), wrongly labeled branch in v8."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        165406,
+        165478,
+        165479,
+        165552
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on zoom_A1_mep.png: skinny 1.4pt-wide architectural shaft wall frame boxes (165406, 165552) and shaft cross-hatch X box (165478, 165479) inside P. MEP, NOT sprinkler pipes."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        188031,
+        186246
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on zoom_A_q1_valve.png & zoom_C_ptcc.png: fire-alarm CM control-module wiring lines inside P. KY THUAT (188031:g140, 42.0pt) and P. DIEN / ELEC RM (186246:g139, 100.8pt), NOT sprinkler pipes."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        183644,
+        183715,
+        183658,
+        183716
+      ],
+      "to": 1,
+      "group_id": 18,
+      "reason": "Visually confirmed on zoom_C1_ptcc_micro.png & zoom_E_q2_dn150.png: twin DN150 main riser headers (g130: 183644/183715 = 400.8pt, g131: 183658/183716 = 412.8pt) running from W.P. RM zone control valves straight up to Compartment 4 DN150 main ring 169619 (g18), wrongly labeled branch in v8."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        185827,
+        183643,
+        183659
+      ],
+      "to": 1,
+      "group_id": 89,
+      "reason": "Visually confirmed on zoom_C1_ptcc_micro.png: twin DN150 main riser headers (g129: 185827/183643/183659 = 260.7pt) connecting W.P. RM zone control valves directly into lower-right compartment DN150 main ring 177367 (g89), wrongly labeled branch in v8."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        165027,
+        169120
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=21 (n=2, len=663.8pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        184696
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=115 (n=1, len=58.8pt)"
+    }
+  ],
+  "notes": "MAJOR Basement fix: recovered missing 208.9pt DN150 main segment 166771 closing Compartment 3 loop (merging g37+g35), promoted all 3 pairs of DN150 main riser headers from branch -> main into their respective compartment rings (g37: 165558/165557, g18: 183644/183715/183658/183716, g89: 185827/183643/183659 -> 4->3 clean compartment main groups), and removed 6 non-pipe shapes (4 P. MEP shaft frame/hatch boxes + 2 fire-alarm CM wiring lines). | [Pass2 oinst] main_grp 3->3, br_grp 130->132 (2 explicit set_group edits)"
+}

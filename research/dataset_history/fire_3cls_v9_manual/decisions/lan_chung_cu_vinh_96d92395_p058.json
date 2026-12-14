@@ -1,0 +1,150 @@
+{
+  "stem": "lan_chung_cu_vinh_96d92395_p058",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        219641,
+        219642,
+        219645,
+        219646,
+        219649,
+        219650,
+        220170,
+        220171,
+        220174,
+        220175,
+        220178,
+        220179,
+        220182,
+        220183,
+        242563,
+        242564
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on tight_group_ids.png + 4 quadrants: 16 perpendicular 4.3pt red (rgb=1,0,0) blind-flange/end-cap symbol ticks at the 8 DN150 pipe terminations/expansion-joint caps (identical CAD blocks to p057); removing them reduces main from 17 groups to 1 unified DN150 basement loop (g0)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        219732,
+        219733,
+        219734,
+        219855
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=9 (n=4, len=111.7pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        219752,
+        219757
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=12 (n=2, len=93.0pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        219768
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=14 (n=1, len=88.7pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        219805,
+        219806
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=22 (n=2, len=85.4pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        219908
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=44 (n=1, len=46.6pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        219916,
+        219917,
+        219918
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=45 (n=3, len=123.1pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        219956,
+        219957,
+        219958,
+        219959,
+        219960,
+        219961
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=53 (n=6, len=137.0pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        220002,
+        220003,
+        220004,
+        220005,
+        220006,
+        220007
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=62 (n=6, len=176.5pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        220039,
+        220040
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=66 (n=2, len=155.8pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        220149,
+        220150
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=66 (n=2, len=130.4pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        240417,
+        240418
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=102 (n=2, len=98.6pt)"
+    }
+  ],
+  "notes": "Basement below-duct sprinkler plan (PCCC 52). Removed 16 perpendicular blind-flange/end-cap symbol ticks from main (mg 17->1 unified DN150 main loop g0). Visually verified all 4 quadrants and short DN25 branch stubs (g109, g76, g70) clean. | [Pass2 oinst] main_grp 1->1, br_grp 123->134 (11 explicit set_group edits)"
+}

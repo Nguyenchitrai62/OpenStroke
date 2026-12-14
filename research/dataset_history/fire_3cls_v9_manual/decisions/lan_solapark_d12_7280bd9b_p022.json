@@ -1,0 +1,5100 @@
+{
+  "stem": "lan_solapark_d12_7280bd9b_p022",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        510958,
+        510959,
+        510960,
+        510961,
+        510962,
+        510963,
+        510964,
+        510965,
+        558208,
+        559388,
+        559393,
+        559398,
+        559403,
+        559412,
+        559413,
+        559418,
+        559423,
+        559430,
+        559431,
+        559432,
+        559439,
+        559446,
+        559447,
+        559454,
+        559455,
+        560767,
+        560768,
+        560771,
+        560772
+      ],
+      "to": 1,
+      "group_id": 1,
+      "reason": "Visual audit on crisp TMDM-F2HH.pdf p22 (MẶT BẰNG CHỮA CHÁY TẦNG HẦM B2): unify all 8 D100 sprinkler main rings (510958, 510959 + closing corner 558208, 510960, 510961, 510962, 510963, 510964, 510965), all 8 D100 inter-ring cross-ties (559388, 559393, 559398, 559403, 559412, 559413, 559418, 559423), and all 4 KTN shaft D100 sprinkler riser headers (559430/559431, 559432/559439/560767/560768, 559454/559455, 559446/559447/560771/560772) into 1 unified main group."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        558388,
+        558389,
+        558393,
+        558394,
+        558398,
+        558399,
+        558418,
+        558419,
+        558423,
+        558424,
+        558428,
+        558429,
+        558433,
+        558434,
+        558443,
+        558444,
+        558446,
+        558447,
+        558448,
+        558450,
+        558451,
+        558454,
+        558456,
+        558458,
+        558511,
+        558512,
+        558564,
+        558567,
+        558568,
+        558581,
+        558582,
+        558606,
+        558607,
+        558611,
+        558612,
+        558620,
+        558621,
+        558622,
+        558627,
+        558683,
+        558688,
+        558689,
+        558698,
+        558699,
+        558703,
+        558704,
+        558708,
+        558709,
+        558718,
+        558719,
+        558733,
+        558734,
+        558736,
+        558737,
+        558738,
+        558742,
+        558797,
+        558798,
+        558800,
+        558801,
+        558802,
+        558804,
+        558805,
+        558806,
+        558810,
+        558811,
+        558825,
+        558826,
+        558830,
+        558831,
+        558835,
+        558836,
+        558850,
+        558851,
+        558853,
+        558856,
+        558857,
+        558858,
+        558859,
+        558864,
+        558927,
+        558928,
+        558947,
+        558948,
+        558962,
+        558963,
+        558967,
+        558968,
+        558973,
+        558974,
+        558975,
+        558980,
+        558985,
+        558986,
+        558988,
+        559045,
+        559046,
+        559055,
+        559056,
+        559080,
+        559081,
+        559083,
+        559088,
+        559091,
+        559157,
+        559158,
+        559162,
+        559163,
+        559167,
+        559168,
+        559172,
+        559173,
+        559177,
+        559178,
+        559182,
+        559183,
+        559187,
+        559188,
+        559192,
+        559193,
+        559205,
+        559206,
+        559209,
+        559210,
+        559211,
+        559212,
+        559213,
+        559214,
+        559216,
+        559217,
+        559274,
+        559275,
+        559279,
+        559280,
+        559284,
+        559285,
+        559294,
+        559295,
+        559299,
+        559300,
+        559304,
+        559305,
+        559317,
+        559318,
+        559319,
+        559320,
+        559322,
+        559325,
+        559328,
+        559329,
+        559357,
+        559383
+      ],
+      "to": 0,
+      "reason": "Visual audit (A_strict_v3): remove independent 4-bar PRV fire-hydrant system (D80 rings/headers, D65 fire-hose cabinet drops, PRV stub 559357/559383, and fire-hose cabinet symbol triangles in 558388..559383; zero sprinkler heads attached)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        552862,
+        552864,
+        552867,
+        553051,
+        553125,
+        553202,
+        553287,
+        553485,
+        553487,
+        554399,
+        554732,
+        554749,
+        554756,
+        554758,
+        554760,
+        554933,
+        555118,
+        555138,
+        556084,
+        556208,
+        556914
+      ],
+      "to": 2,
+      "reason": "Visual audit: demote 21 mislabeled dead-end D50/D40/D32 sprinkler branch stems/stubs (552862..556914) from main to branch."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        510985,
+        552900,
+        552912,
+        552915,
+        552917,
+        552940,
+        552941,
+        552953,
+        553047,
+        553050,
+        553052,
+        553126,
+        553133,
+        553143,
+        553144,
+        553170,
+        553177,
+        553181,
+        553190,
+        553192,
+        553195,
+        553200,
+        553255,
+        553256,
+        553257,
+        553260,
+        553261,
+        553311,
+        553322,
+        553326,
+        553336,
+        553337,
+        553338,
+        553339,
+        553340,
+        553341,
+        553342,
+        553343,
+        553344,
+        553345,
+        553346,
+        553348,
+        553349,
+        553350,
+        553351,
+        553352,
+        553353,
+        553354,
+        553355,
+        553356,
+        553357,
+        553358,
+        553359,
+        553362,
+        553379,
+        553380,
+        553382,
+        553383,
+        553384,
+        553385,
+        553386,
+        553387,
+        553388,
+        553389,
+        553390,
+        553391,
+        553392,
+        553393,
+        553394,
+        553395,
+        553396,
+        553397,
+        553398,
+        553399,
+        553400,
+        553401,
+        553402,
+        553403,
+        553404,
+        553405,
+        553406,
+        553416,
+        553452,
+        553456,
+        553457,
+        553458,
+        553459,
+        553460,
+        553462,
+        553463,
+        553465,
+        553466,
+        553467,
+        553468,
+        553472,
+        553481,
+        554318,
+        554797,
+        554798,
+        554800,
+        554859,
+        554875,
+        554876,
+        554901,
+        554924,
+        554925,
+        554926,
+        554927,
+        554928,
+        554929,
+        554937,
+        554942,
+        554943,
+        554944,
+        554945,
+        554946,
+        554947,
+        554948,
+        554949,
+        554950,
+        554951,
+        554952,
+        554954,
+        554955,
+        554956,
+        554957,
+        554958,
+        554959,
+        554960,
+        554961,
+        554962,
+        554963,
+        554964,
+        554965,
+        554966,
+        554967,
+        554968,
+        554969,
+        554986,
+        555006,
+        555007,
+        555013,
+        555014,
+        555040,
+        555041,
+        555042,
+        555043,
+        555044,
+        555045,
+        555046,
+        555047,
+        555048,
+        555049,
+        555096,
+        555100,
+        555102,
+        555107,
+        555133,
+        555134,
+        555135,
+        555136,
+        555137,
+        556083,
+        556207,
+        556266,
+        557964,
+        558301,
+        558302
+      ],
+      "to": 2,
+      "reason": "Visual audit: recover 168 missed D50/D40/D32/D25 sprinkler branch pipes (mostly dropped by v8 bottom clipping at y>=1370 plus interior missed branches like 558301/558302, 554875/554876, 554901, 553126/553133/553143/553144; explicitly excluding the 31 fire-extinguisher/tool-box double-square symbols <500000 and 7 elevation 0.050 shapes 563640..563648)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        134101,
+        553317,
+        553318,
+        553331
+      ],
+      "group_id": 1000,
+      "reason": "Pure-branch connected tree #1 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        510966,
+        552849,
+        552850
+      ],
+      "group_id": 1001,
+      "reason": "Pure-branch connected tree #2 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        510967,
+        510968,
+        510969,
+        510970,
+        552848,
+        552924
+      ],
+      "group_id": 1002,
+      "reason": "Pure-branch connected tree #3 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        510971
+      ],
+      "group_id": 1003,
+      "reason": "Pure-branch connected tree #4 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        510972,
+        510973,
+        552923,
+        555960
+      ],
+      "group_id": 1004,
+      "reason": "Pure-branch connected tree #5 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        510975,
+        510976,
+        552851
+      ],
+      "group_id": 1005,
+      "reason": "Pure-branch connected tree #6 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        510977,
+        510978,
+        552847
+      ],
+      "group_id": 1006,
+      "reason": "Pure-branch connected tree #7 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        510979,
+        510980,
+        555122
+      ],
+      "group_id": 1007,
+      "reason": "Pure-branch connected tree #8 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        510981
+      ],
+      "group_id": 1008,
+      "reason": "Pure-branch connected tree #9 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        510982
+      ],
+      "group_id": 1009,
+      "reason": "Pure-branch connected tree #10 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        510983,
+        510984
+      ],
+      "group_id": 1010,
+      "reason": "Pure-branch connected tree #11 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        510985
+      ],
+      "group_id": 1011,
+      "reason": "Pure-branch connected tree #12 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        510986
+      ],
+      "group_id": 1012,
+      "reason": "Pure-branch connected tree #13 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        510987,
+        510989,
+        510990,
+        552855,
+        552856,
+        556875,
+        556914,
+        558385
+      ],
+      "group_id": 1013,
+      "reason": "Pure-branch connected tree #14 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        510988
+      ],
+      "group_id": 1014,
+      "reason": "Pure-branch connected tree #15 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        552852
+      ],
+      "group_id": 1015,
+      "reason": "Pure-branch connected tree #16 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        552857,
+        552922
+      ],
+      "group_id": 1016,
+      "reason": "Pure-branch connected tree #17 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        552858,
+        552936
+      ],
+      "group_id": 1017,
+      "reason": "Pure-branch connected tree #18 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        552859
+      ],
+      "group_id": 1018,
+      "reason": "Pure-branch connected tree #19 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        552860,
+        552861,
+        552862,
+        552863,
+        552864,
+        552867,
+        552868,
+        557650,
+        557651,
+        557672,
+        557713,
+        557714,
+        557735,
+        557736,
+        557737,
+        557798,
+        557799,
+        557820,
+        557882,
+        557903,
+        557965,
+        557986
+      ],
+      "group_id": 1019,
+      "reason": "Pure-branch connected tree #20 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        552869
+      ],
+      "group_id": 1020,
+      "reason": "Pure-branch connected tree #21 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        552870,
+        552871,
+        552872,
+        552873,
+        552874
+      ],
+      "group_id": 1021,
+      "reason": "Pure-branch connected tree #22 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        552895
+      ],
+      "group_id": 1022,
+      "reason": "Pure-branch connected tree #23 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        552897,
+        552993
+      ],
+      "group_id": 1023,
+      "reason": "Pure-branch connected tree #24 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        552898,
+        552899,
+        552900,
+        552901,
+        552902,
+        552943
+      ],
+      "group_id": 1024,
+      "reason": "Pure-branch connected tree #25 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        552903,
+        552942
+      ],
+      "group_id": 1025,
+      "reason": "Pure-branch connected tree #26 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        552904,
+        552905,
+        552906,
+        552907,
+        552908,
+        552909
+      ],
+      "group_id": 1026,
+      "reason": "Pure-branch connected tree #27 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        552910,
+        552939
+      ],
+      "group_id": 1027,
+      "reason": "Pure-branch connected tree #28 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        552911,
+        552913,
+        555808,
+        555962
+      ],
+      "group_id": 1028,
+      "reason": "Pure-branch connected tree #29 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        552912
+      ],
+      "group_id": 1029,
+      "reason": "Pure-branch connected tree #30 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        552914,
+        555909,
+        555961
+      ],
+      "group_id": 1030,
+      "reason": "Pure-branch connected tree #31 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        552915
+      ],
+      "group_id": 1031,
+      "reason": "Pure-branch connected tree #32 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        552916
+      ],
+      "group_id": 1032,
+      "reason": "Pure-branch connected tree #33 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        552917
+      ],
+      "group_id": 1033,
+      "reason": "Pure-branch connected tree #34 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        552918,
+        552938
+      ],
+      "group_id": 1034,
+      "reason": "Pure-branch connected tree #35 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        552919,
+        552937
+      ],
+      "group_id": 1035,
+      "reason": "Pure-branch connected tree #36 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        552920,
+        552927
+      ],
+      "group_id": 1036,
+      "reason": "Pure-branch connected tree #37 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        552921,
+        552926
+      ],
+      "group_id": 1037,
+      "reason": "Pure-branch connected tree #38 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        552925
+      ],
+      "group_id": 1038,
+      "reason": "Pure-branch connected tree #39 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        552928,
+        556995
+      ],
+      "group_id": 1039,
+      "reason": "Pure-branch connected tree #40 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        552929,
+        557076
+      ],
+      "group_id": 1040,
+      "reason": "Pure-branch connected tree #41 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        552930
+      ],
+      "group_id": 1041,
+      "reason": "Pure-branch connected tree #42 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        552931,
+        552932,
+        557157
+      ],
+      "group_id": 1042,
+      "reason": "Pure-branch connected tree #43 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        552933,
+        557238
+      ],
+      "group_id": 1043,
+      "reason": "Pure-branch connected tree #44 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        552934,
+        557319
+      ],
+      "group_id": 1044,
+      "reason": "Pure-branch connected tree #45 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        552935,
+        557400
+      ],
+      "group_id": 1045,
+      "reason": "Pure-branch connected tree #46 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        552940,
+        556083
+      ],
+      "group_id": 1046,
+      "reason": "Pure-branch connected tree #47 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        552941
+      ],
+      "group_id": 1047,
+      "reason": "Pure-branch connected tree #48 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        552944,
+        552946
+      ],
+      "group_id": 1048,
+      "reason": "Pure-branch connected tree #49 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        552945,
+        552951
+      ],
+      "group_id": 1049,
+      "reason": "Pure-branch connected tree #50 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        552952,
+        552953,
+        552954,
+        552955
+      ],
+      "group_id": 1050,
+      "reason": "Pure-branch connected tree #51 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        552976,
+        552977,
+        552978,
+        552979,
+        552980,
+        552981,
+        552982,
+        552983,
+        555140
+      ],
+      "group_id": 1051,
+      "reason": "Pure-branch connected tree #52 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        552984
+      ],
+      "group_id": 1052,
+      "reason": "Pure-branch connected tree #53 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        552985
+      ],
+      "group_id": 1053,
+      "reason": "Pure-branch connected tree #54 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        552986
+      ],
+      "group_id": 1054,
+      "reason": "Pure-branch connected tree #55 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        552987,
+        552988,
+        552989
+      ],
+      "group_id": 1055,
+      "reason": "Pure-branch connected tree #56 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        552990,
+        552991,
+        552992,
+        553057
+      ],
+      "group_id": 1056,
+      "reason": "Pure-branch connected tree #57 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        552995,
+        553056
+      ],
+      "group_id": 1057,
+      "reason": "Pure-branch connected tree #58 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        552996,
+        553058
+      ],
+      "group_id": 1058,
+      "reason": "Pure-branch connected tree #59 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        552997
+      ],
+      "group_id": 1059,
+      "reason": "Pure-branch connected tree #60 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        552998,
+        552999,
+        553000,
+        553001,
+        553002,
+        553003,
+        553004,
+        553013,
+        553014
+      ],
+      "group_id": 1060,
+      "reason": "Pure-branch connected tree #61 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553005,
+        553006
+      ],
+      "group_id": 1061,
+      "reason": "Pure-branch connected tree #62 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553007,
+        553059
+      ],
+      "group_id": 1062,
+      "reason": "Pure-branch connected tree #63 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553009,
+        553060
+      ],
+      "group_id": 1063,
+      "reason": "Pure-branch connected tree #64 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553010,
+        553011,
+        553061
+      ],
+      "group_id": 1064,
+      "reason": "Pure-branch connected tree #65 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553012,
+        553062
+      ],
+      "group_id": 1065,
+      "reason": "Pure-branch connected tree #66 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553015
+      ],
+      "group_id": 1066,
+      "reason": "Pure-branch connected tree #67 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553022,
+        553063,
+        553064
+      ],
+      "group_id": 1067,
+      "reason": "Pure-branch connected tree #68 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553023,
+        553065,
+        553066
+      ],
+      "group_id": 1068,
+      "reason": "Pure-branch connected tree #69 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553024,
+        553067,
+        553068
+      ],
+      "group_id": 1069,
+      "reason": "Pure-branch connected tree #70 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553025,
+        553069,
+        553070
+      ],
+      "group_id": 1070,
+      "reason": "Pure-branch connected tree #71 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553026,
+        553071,
+        553072
+      ],
+      "group_id": 1071,
+      "reason": "Pure-branch connected tree #72 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553027,
+        553073,
+        553074
+      ],
+      "group_id": 1072,
+      "reason": "Pure-branch connected tree #73 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553028,
+        553029,
+        553030,
+        553031
+      ],
+      "group_id": 1073,
+      "reason": "Pure-branch connected tree #74 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553032
+      ],
+      "group_id": 1074,
+      "reason": "Pure-branch connected tree #75 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553033
+      ],
+      "group_id": 1075,
+      "reason": "Pure-branch connected tree #76 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553034,
+        553035,
+        553036,
+        553037
+      ],
+      "group_id": 1076,
+      "reason": "Pure-branch connected tree #77 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553038
+      ],
+      "group_id": 1077,
+      "reason": "Pure-branch connected tree #78 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553039
+      ],
+      "group_id": 1078,
+      "reason": "Pure-branch connected tree #79 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553040
+      ],
+      "group_id": 1079,
+      "reason": "Pure-branch connected tree #80 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553044,
+        553051,
+        555126
+      ],
+      "group_id": 1080,
+      "reason": "Pure-branch connected tree #81 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553045,
+        553047,
+        553048
+      ],
+      "group_id": 1081,
+      "reason": "Pure-branch connected tree #82 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553046,
+        553049,
+        556232
+      ],
+      "group_id": 1082,
+      "reason": "Pure-branch connected tree #83 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553050,
+        556207
+      ],
+      "group_id": 1083,
+      "reason": "Pure-branch connected tree #84 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553052
+      ],
+      "group_id": 1084,
+      "reason": "Pure-branch connected tree #85 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553053
+      ],
+      "group_id": 1085,
+      "reason": "Pure-branch connected tree #86 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553054
+      ],
+      "group_id": 1086,
+      "reason": "Pure-branch connected tree #87 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553055
+      ],
+      "group_id": 1087,
+      "reason": "Pure-branch connected tree #88 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553075,
+        553076,
+        553077
+      ],
+      "group_id": 1088,
+      "reason": "Pure-branch connected tree #89 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553078
+      ],
+      "group_id": 1089,
+      "reason": "Pure-branch connected tree #90 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553079,
+        553089,
+        555181,
+        555182
+      ],
+      "group_id": 1090,
+      "reason": "Pure-branch connected tree #91 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553080,
+        553081,
+        553082,
+        553090,
+        553091,
+        553092
+      ],
+      "group_id": 1091,
+      "reason": "Pure-branch connected tree #92 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553083,
+        553084,
+        553093,
+        553094,
+        553095,
+        553105,
+        555183,
+        555204
+      ],
+      "group_id": 1092,
+      "reason": "Pure-branch connected tree #93 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553085
+      ],
+      "group_id": 1093,
+      "reason": "Pure-branch connected tree #94 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553086
+      ],
+      "group_id": 1094,
+      "reason": "Pure-branch connected tree #95 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553087,
+        553088
+      ],
+      "group_id": 1095,
+      "reason": "Pure-branch connected tree #96 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553096,
+        553097,
+        553098,
+        555717,
+        555738
+      ],
+      "group_id": 1096,
+      "reason": "Pure-branch connected tree #97 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553099,
+        553100,
+        553101,
+        555655,
+        555676
+      ],
+      "group_id": 1097,
+      "reason": "Pure-branch connected tree #98 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553102,
+        553103,
+        553104,
+        555593,
+        555614
+      ],
+      "group_id": 1098,
+      "reason": "Pure-branch connected tree #99 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553106,
+        555530,
+        555531,
+        555552
+      ],
+      "group_id": 1099,
+      "reason": "Pure-branch connected tree #100 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553107,
+        555467,
+        555468,
+        555489
+      ],
+      "group_id": 1100,
+      "reason": "Pure-branch connected tree #101 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553108,
+        553110
+      ],
+      "group_id": 1101,
+      "reason": "Pure-branch connected tree #102 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553109
+      ],
+      "group_id": 1102,
+      "reason": "Pure-branch connected tree #103 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553111,
+        556084,
+        556208,
+        556209
+      ],
+      "group_id": 1103,
+      "reason": "Pure-branch connected tree #104 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553112,
+        553113,
+        553114,
+        553118,
+        553119
+      ],
+      "group_id": 1104,
+      "reason": "Pure-branch connected tree #105 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553115,
+        553116,
+        553117,
+        558383,
+        558384
+      ],
+      "group_id": 1105,
+      "reason": "Pure-branch connected tree #106 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553120,
+        556264,
+        556265
+      ],
+      "group_id": 1106,
+      "reason": "Pure-branch connected tree #107 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553121,
+        553196
+      ],
+      "group_id": 1107,
+      "reason": "Pure-branch connected tree #108 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553122,
+        553197
+      ],
+      "group_id": 1108,
+      "reason": "Pure-branch connected tree #109 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553123,
+        553198
+      ],
+      "group_id": 1109,
+      "reason": "Pure-branch connected tree #110 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553124,
+        553203
+      ],
+      "group_id": 1110,
+      "reason": "Pure-branch connected tree #111 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553125,
+        553201,
+        553202
+      ],
+      "group_id": 1111,
+      "reason": "Pure-branch connected tree #112 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553126
+      ],
+      "group_id": 1112,
+      "reason": "Pure-branch connected tree #113 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553127,
+        553128,
+        553129,
+        553130
+      ],
+      "group_id": 1113,
+      "reason": "Pure-branch connected tree #114 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553131,
+        553205
+      ],
+      "group_id": 1114,
+      "reason": "Pure-branch connected tree #115 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553132,
+        553206
+      ],
+      "group_id": 1115,
+      "reason": "Pure-branch connected tree #116 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553133
+      ],
+      "group_id": 1116,
+      "reason": "Pure-branch connected tree #117 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553134
+      ],
+      "group_id": 1117,
+      "reason": "Pure-branch connected tree #118 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553135,
+        553207
+      ],
+      "group_id": 1118,
+      "reason": "Pure-branch connected tree #119 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553136,
+        553234
+      ],
+      "group_id": 1119,
+      "reason": "Pure-branch connected tree #120 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553137,
+        553233
+      ],
+      "group_id": 1120,
+      "reason": "Pure-branch connected tree #121 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553138,
+        553232
+      ],
+      "group_id": 1121,
+      "reason": "Pure-branch connected tree #122 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553139,
+        553231
+      ],
+      "group_id": 1122,
+      "reason": "Pure-branch connected tree #123 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553140,
+        553230
+      ],
+      "group_id": 1123,
+      "reason": "Pure-branch connected tree #124 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553141,
+        553229
+      ],
+      "group_id": 1124,
+      "reason": "Pure-branch connected tree #125 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553142,
+        553228
+      ],
+      "group_id": 1125,
+      "reason": "Pure-branch connected tree #126 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553143,
+        555136
+      ],
+      "group_id": 1126,
+      "reason": "Pure-branch connected tree #127 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553144,
+        555137
+      ],
+      "group_id": 1127,
+      "reason": "Pure-branch connected tree #128 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553145,
+        553227
+      ],
+      "group_id": 1128,
+      "reason": "Pure-branch connected tree #129 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553146,
+        553226
+      ],
+      "group_id": 1129,
+      "reason": "Pure-branch connected tree #130 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553147,
+        553225
+      ],
+      "group_id": 1130,
+      "reason": "Pure-branch connected tree #131 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553148,
+        553149,
+        553150,
+        553151,
+        553152,
+        553153,
+        553154,
+        553155,
+        553156
+      ],
+      "group_id": 1131,
+      "reason": "Pure-branch connected tree #132 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553157
+      ],
+      "group_id": 1132,
+      "reason": "Pure-branch connected tree #133 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553158
+      ],
+      "group_id": 1133,
+      "reason": "Pure-branch connected tree #134 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553159
+      ],
+      "group_id": 1134,
+      "reason": "Pure-branch connected tree #135 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553160
+      ],
+      "group_id": 1135,
+      "reason": "Pure-branch connected tree #136 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553161
+      ],
+      "group_id": 1136,
+      "reason": "Pure-branch connected tree #137 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553162
+      ],
+      "group_id": 1137,
+      "reason": "Pure-branch connected tree #138 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553163,
+        553165,
+        553166,
+        553167,
+        553168
+      ],
+      "group_id": 1138,
+      "reason": "Pure-branch connected tree #139 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553164
+      ],
+      "group_id": 1139,
+      "reason": "Pure-branch connected tree #140 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553169,
+        553194
+      ],
+      "group_id": 1140,
+      "reason": "Pure-branch connected tree #141 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553170,
+        553177,
+        556266
+      ],
+      "group_id": 1141,
+      "reason": "Pure-branch connected tree #142 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553171
+      ],
+      "group_id": 1142,
+      "reason": "Pure-branch connected tree #143 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553172,
+        553179
+      ],
+      "group_id": 1143,
+      "reason": "Pure-branch connected tree #144 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553173,
+        553208
+      ],
+      "group_id": 1144,
+      "reason": "Pure-branch connected tree #145 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553174,
+        553180,
+        553181,
+        553209,
+        553212,
+        553213,
+        553214,
+        553215
+      ],
+      "group_id": 1145,
+      "reason": "Pure-branch connected tree #146 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553178
+      ],
+      "group_id": 1146,
+      "reason": "Pure-branch connected tree #147 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553182,
+        553210
+      ],
+      "group_id": 1147,
+      "reason": "Pure-branch connected tree #148 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553183,
+        553211
+      ],
+      "group_id": 1148,
+      "reason": "Pure-branch connected tree #149 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553184,
+        553216
+      ],
+      "group_id": 1149,
+      "reason": "Pure-branch connected tree #150 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553185,
+        553218
+      ],
+      "group_id": 1150,
+      "reason": "Pure-branch connected tree #151 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553186,
+        553219
+      ],
+      "group_id": 1151,
+      "reason": "Pure-branch connected tree #152 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553187,
+        553220
+      ],
+      "group_id": 1152,
+      "reason": "Pure-branch connected tree #153 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553188,
+        553189,
+        553221
+      ],
+      "group_id": 1153,
+      "reason": "Pure-branch connected tree #154 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553190
+      ],
+      "group_id": 1154,
+      "reason": "Pure-branch connected tree #155 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553191
+      ],
+      "group_id": 1155,
+      "reason": "Pure-branch connected tree #156 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553192
+      ],
+      "group_id": 1156,
+      "reason": "Pure-branch connected tree #157 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553193,
+        556267
+      ],
+      "group_id": 1157,
+      "reason": "Pure-branch connected tree #158 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553195
+      ],
+      "group_id": 1158,
+      "reason": "Pure-branch connected tree #159 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553199
+      ],
+      "group_id": 1159,
+      "reason": "Pure-branch connected tree #160 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553200
+      ],
+      "group_id": 1160,
+      "reason": "Pure-branch connected tree #161 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553204,
+        556106
+      ],
+      "group_id": 1161,
+      "reason": "Pure-branch connected tree #162 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553217,
+        558207
+      ],
+      "group_id": 1162,
+      "reason": "Pure-branch connected tree #163 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553222
+      ],
+      "group_id": 1163,
+      "reason": "Pure-branch connected tree #164 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553223
+      ],
+      "group_id": 1164,
+      "reason": "Pure-branch connected tree #165 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553224
+      ],
+      "group_id": 1165,
+      "reason": "Pure-branch connected tree #166 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553235,
+        553236,
+        553237,
+        553238
+      ],
+      "group_id": 1166,
+      "reason": "Pure-branch connected tree #167 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553239,
+        553240
+      ],
+      "group_id": 1167,
+      "reason": "Pure-branch connected tree #168 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553241
+      ],
+      "group_id": 1168,
+      "reason": "Pure-branch connected tree #169 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553242
+      ],
+      "group_id": 1169,
+      "reason": "Pure-branch connected tree #170 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553243
+      ],
+      "group_id": 1170,
+      "reason": "Pure-branch connected tree #171 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553244,
+        553245,
+        553246,
+        553247,
+        553248,
+        553249
+      ],
+      "group_id": 1171,
+      "reason": "Pure-branch connected tree #172 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553250,
+        553258
+      ],
+      "group_id": 1172,
+      "reason": "Pure-branch connected tree #173 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553251,
+        553259
+      ],
+      "group_id": 1173,
+      "reason": "Pure-branch connected tree #174 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553252,
+        553253
+      ],
+      "group_id": 1174,
+      "reason": "Pure-branch connected tree #175 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553254
+      ],
+      "group_id": 1175,
+      "reason": "Pure-branch connected tree #176 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553255
+      ],
+      "group_id": 1176,
+      "reason": "Pure-branch connected tree #177 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553256
+      ],
+      "group_id": 1177,
+      "reason": "Pure-branch connected tree #178 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553257
+      ],
+      "group_id": 1178,
+      "reason": "Pure-branch connected tree #179 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553260
+      ],
+      "group_id": 1179,
+      "reason": "Pure-branch connected tree #180 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553261
+      ],
+      "group_id": 1180,
+      "reason": "Pure-branch connected tree #181 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553264,
+        553307
+      ],
+      "group_id": 1181,
+      "reason": "Pure-branch connected tree #182 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553265,
+        553308
+      ],
+      "group_id": 1182,
+      "reason": "Pure-branch connected tree #183 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553266,
+        553309
+      ],
+      "group_id": 1183,
+      "reason": "Pure-branch connected tree #184 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553267,
+        553310
+      ],
+      "group_id": 1184,
+      "reason": "Pure-branch connected tree #185 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553268,
+        555138
+      ],
+      "group_id": 1185,
+      "reason": "Pure-branch connected tree #186 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553269,
+        553270,
+        553271,
+        553273,
+        553274
+      ],
+      "group_id": 1186,
+      "reason": "Pure-branch connected tree #187 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553272
+      ],
+      "group_id": 1187,
+      "reason": "Pure-branch connected tree #188 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553275,
+        553276,
+        553277
+      ],
+      "group_id": 1188,
+      "reason": "Pure-branch connected tree #189 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553278,
+        553279,
+        553377,
+        554319
+      ],
+      "group_id": 1189,
+      "reason": "Pure-branch connected tree #190 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553280,
+        553281,
+        553294,
+        553295,
+        553296,
+        553375,
+        553376,
+        554315,
+        554316,
+        554317,
+        554318,
+        555139
+      ],
+      "group_id": 1190,
+      "reason": "Pure-branch connected tree #191 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553282,
+        553283,
+        553374
+      ],
+      "group_id": 1191,
+      "reason": "Pure-branch connected tree #192 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553284,
+        553285,
+        553373
+      ],
+      "group_id": 1192,
+      "reason": "Pure-branch connected tree #193 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553286,
+        553287,
+        553297,
+        553298,
+        553299
+      ],
+      "group_id": 1193,
+      "reason": "Pure-branch connected tree #194 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553288,
+        553289,
+        553365
+      ],
+      "group_id": 1194,
+      "reason": "Pure-branch connected tree #195 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553290,
+        553291
+      ],
+      "group_id": 1195,
+      "reason": "Pure-branch connected tree #196 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553292,
+        553293,
+        553360,
+        553361,
+        553363
+      ],
+      "group_id": 1196,
+      "reason": "Pure-branch connected tree #197 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553300,
+        553301,
+        553302
+      ],
+      "group_id": 1197,
+      "reason": "Pure-branch connected tree #198 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553304
+      ],
+      "group_id": 1198,
+      "reason": "Pure-branch connected tree #199 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553305,
+        553306
+      ],
+      "group_id": 1199,
+      "reason": "Pure-branch connected tree #200 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553311
+      ],
+      "group_id": 1200,
+      "reason": "Pure-branch connected tree #201 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553312,
+        553327
+      ],
+      "group_id": 1201,
+      "reason": "Pure-branch connected tree #202 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553313,
+        553328
+      ],
+      "group_id": 1202,
+      "reason": "Pure-branch connected tree #203 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553314,
+        553329
+      ],
+      "group_id": 1203,
+      "reason": "Pure-branch connected tree #204 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553315,
+        553330
+      ],
+      "group_id": 1204,
+      "reason": "Pure-branch connected tree #205 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553316,
+        553332
+      ],
+      "group_id": 1205,
+      "reason": "Pure-branch connected tree #206 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553319,
+        553320,
+        553333
+      ],
+      "group_id": 1206,
+      "reason": "Pure-branch connected tree #207 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553321,
+        553322
+      ],
+      "group_id": 1207,
+      "reason": "Pure-branch connected tree #208 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553323,
+        553324,
+        553325,
+        553334
+      ],
+      "group_id": 1208,
+      "reason": "Pure-branch connected tree #209 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553326,
+        553362
+      ],
+      "group_id": 1209,
+      "reason": "Pure-branch connected tree #210 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553335,
+        553378
+      ],
+      "group_id": 1210,
+      "reason": "Pure-branch connected tree #211 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553336
+      ],
+      "group_id": 1211,
+      "reason": "Pure-branch connected tree #212 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553337
+      ],
+      "group_id": 1212,
+      "reason": "Pure-branch connected tree #213 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553338,
+        553342
+      ],
+      "group_id": 1213,
+      "reason": "Pure-branch connected tree #214 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553339
+      ],
+      "group_id": 1214,
+      "reason": "Pure-branch connected tree #215 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553340
+      ],
+      "group_id": 1215,
+      "reason": "Pure-branch connected tree #216 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553341,
+        553343
+      ],
+      "group_id": 1216,
+      "reason": "Pure-branch connected tree #217 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553344,
+        553348,
+        553382
+      ],
+      "group_id": 1217,
+      "reason": "Pure-branch connected tree #218 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553345,
+        553349
+      ],
+      "group_id": 1218,
+      "reason": "Pure-branch connected tree #219 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553346,
+        553350
+      ],
+      "group_id": 1219,
+      "reason": "Pure-branch connected tree #220 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553351,
+        553352
+      ],
+      "group_id": 1220,
+      "reason": "Pure-branch connected tree #221 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553353
+      ],
+      "group_id": 1221,
+      "reason": "Pure-branch connected tree #222 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553354,
+        553355
+      ],
+      "group_id": 1222,
+      "reason": "Pure-branch connected tree #223 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553356
+      ],
+      "group_id": 1223,
+      "reason": "Pure-branch connected tree #224 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553357
+      ],
+      "group_id": 1224,
+      "reason": "Pure-branch connected tree #225 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553358,
+        553359
+      ],
+      "group_id": 1225,
+      "reason": "Pure-branch connected tree #226 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553364,
+        553367,
+        553368,
+        553369
+      ],
+      "group_id": 1226,
+      "reason": "Pure-branch connected tree #227 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553366,
+        553370,
+        553371,
+        553372
+      ],
+      "group_id": 1227,
+      "reason": "Pure-branch connected tree #228 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553379
+      ],
+      "group_id": 1228,
+      "reason": "Pure-branch connected tree #229 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553380
+      ],
+      "group_id": 1229,
+      "reason": "Pure-branch connected tree #230 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553383,
+        553384
+      ],
+      "group_id": 1230,
+      "reason": "Pure-branch connected tree #231 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553385,
+        553386,
+        553387
+      ],
+      "group_id": 1231,
+      "reason": "Pure-branch connected tree #232 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553388
+      ],
+      "group_id": 1232,
+      "reason": "Pure-branch connected tree #233 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553389
+      ],
+      "group_id": 1233,
+      "reason": "Pure-branch connected tree #234 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553390
+      ],
+      "group_id": 1234,
+      "reason": "Pure-branch connected tree #235 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553391,
+        553392
+      ],
+      "group_id": 1235,
+      "reason": "Pure-branch connected tree #236 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553393,
+        553401,
+        553402
+      ],
+      "group_id": 1236,
+      "reason": "Pure-branch connected tree #237 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553394,
+        553395
+      ],
+      "group_id": 1237,
+      "reason": "Pure-branch connected tree #238 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553396
+      ],
+      "group_id": 1238,
+      "reason": "Pure-branch connected tree #239 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553397
+      ],
+      "group_id": 1239,
+      "reason": "Pure-branch connected tree #240 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553398
+      ],
+      "group_id": 1240,
+      "reason": "Pure-branch connected tree #241 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553399
+      ],
+      "group_id": 1241,
+      "reason": "Pure-branch connected tree #242 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553400
+      ],
+      "group_id": 1242,
+      "reason": "Pure-branch connected tree #243 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553403,
+        553404,
+        553405
+      ],
+      "group_id": 1243,
+      "reason": "Pure-branch connected tree #244 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553406,
+        555096
+      ],
+      "group_id": 1244,
+      "reason": "Pure-branch connected tree #245 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553407,
+        555097
+      ],
+      "group_id": 1245,
+      "reason": "Pure-branch connected tree #246 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553408
+      ],
+      "group_id": 1246,
+      "reason": "Pure-branch connected tree #247 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553411,
+        553412,
+        555099
+      ],
+      "group_id": 1247,
+      "reason": "Pure-branch connected tree #248 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553413,
+        553414
+      ],
+      "group_id": 1248,
+      "reason": "Pure-branch connected tree #249 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553415,
+        553416,
+        553419
+      ],
+      "group_id": 1249,
+      "reason": "Pure-branch connected tree #250 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553420,
+        553421
+      ],
+      "group_id": 1250,
+      "reason": "Pure-branch connected tree #251 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553422,
+        555119
+      ],
+      "group_id": 1251,
+      "reason": "Pure-branch connected tree #252 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553423,
+        555118
+      ],
+      "group_id": 1252,
+      "reason": "Pure-branch connected tree #253 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553424,
+        555117
+      ],
+      "group_id": 1253,
+      "reason": "Pure-branch connected tree #254 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553425,
+        553426,
+        553429,
+        553430
+      ],
+      "group_id": 1254,
+      "reason": "Pure-branch connected tree #255 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553427,
+        553431
+      ],
+      "group_id": 1255,
+      "reason": "Pure-branch connected tree #256 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553428,
+        553432
+      ],
+      "group_id": 1256,
+      "reason": "Pure-branch connected tree #257 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553433
+      ],
+      "group_id": 1257,
+      "reason": "Pure-branch connected tree #258 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553434,
+        553488,
+        553489
+      ],
+      "group_id": 1258,
+      "reason": "Pure-branch connected tree #259 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553435,
+        553486,
+        553487
+      ],
+      "group_id": 1259,
+      "reason": "Pure-branch connected tree #260 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553436,
+        553484,
+        553485
+      ],
+      "group_id": 1260,
+      "reason": "Pure-branch connected tree #261 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553437
+      ],
+      "group_id": 1261,
+      "reason": "Pure-branch connected tree #262 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553438
+      ],
+      "group_id": 1262,
+      "reason": "Pure-branch connected tree #263 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553439
+      ],
+      "group_id": 1263,
+      "reason": "Pure-branch connected tree #264 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553440,
+        553444
+      ],
+      "group_id": 1264,
+      "reason": "Pure-branch connected tree #265 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553441,
+        553445
+      ],
+      "group_id": 1265,
+      "reason": "Pure-branch connected tree #266 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553442,
+        553446
+      ],
+      "group_id": 1266,
+      "reason": "Pure-branch connected tree #267 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553443,
+        553447,
+        553451
+      ],
+      "group_id": 1267,
+      "reason": "Pure-branch connected tree #268 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553452
+      ],
+      "group_id": 1268,
+      "reason": "Pure-branch connected tree #269 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553453,
+        553454
+      ],
+      "group_id": 1269,
+      "reason": "Pure-branch connected tree #270 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553455,
+        553479
+      ],
+      "group_id": 1270,
+      "reason": "Pure-branch connected tree #271 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553456
+      ],
+      "group_id": 1271,
+      "reason": "Pure-branch connected tree #272 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553457
+      ],
+      "group_id": 1272,
+      "reason": "Pure-branch connected tree #273 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553458
+      ],
+      "group_id": 1273,
+      "reason": "Pure-branch connected tree #274 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553459,
+        553460
+      ],
+      "group_id": 1274,
+      "reason": "Pure-branch connected tree #275 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553461
+      ],
+      "group_id": 1275,
+      "reason": "Pure-branch connected tree #276 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553462
+      ],
+      "group_id": 1276,
+      "reason": "Pure-branch connected tree #277 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553463
+      ],
+      "group_id": 1277,
+      "reason": "Pure-branch connected tree #278 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553464
+      ],
+      "group_id": 1278,
+      "reason": "Pure-branch connected tree #279 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553465
+      ],
+      "group_id": 1279,
+      "reason": "Pure-branch connected tree #280 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553466
+      ],
+      "group_id": 1280,
+      "reason": "Pure-branch connected tree #281 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553467,
+        553468
+      ],
+      "group_id": 1281,
+      "reason": "Pure-branch connected tree #282 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553469
+      ],
+      "group_id": 1282,
+      "reason": "Pure-branch connected tree #283 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553470,
+        555107,
+        555108,
+        555109
+      ],
+      "group_id": 1283,
+      "reason": "Pure-branch connected tree #284 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553471,
+        555101
+      ],
+      "group_id": 1284,
+      "reason": "Pure-branch connected tree #285 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553472,
+        555100
+      ],
+      "group_id": 1285,
+      "reason": "Pure-branch connected tree #286 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553473
+      ],
+      "group_id": 1286,
+      "reason": "Pure-branch connected tree #287 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553474,
+        553475,
+        553476
+      ],
+      "group_id": 1287,
+      "reason": "Pure-branch connected tree #288 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553478
+      ],
+      "group_id": 1288,
+      "reason": "Pure-branch connected tree #289 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553480
+      ],
+      "group_id": 1289,
+      "reason": "Pure-branch connected tree #290 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553481
+      ],
+      "group_id": 1290,
+      "reason": "Pure-branch connected tree #291 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        553482,
+        553483
+      ],
+      "group_id": 1291,
+      "reason": "Pure-branch connected tree #292 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554399,
+        554400,
+        554401
+      ],
+      "group_id": 1292,
+      "reason": "Pure-branch connected tree #293 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554462
+      ],
+      "group_id": 1293,
+      "reason": "Pure-branch connected tree #294 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554721
+      ],
+      "group_id": 1294,
+      "reason": "Pure-branch connected tree #295 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554722
+      ],
+      "group_id": 1295,
+      "reason": "Pure-branch connected tree #296 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554723
+      ],
+      "group_id": 1296,
+      "reason": "Pure-branch connected tree #297 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554724
+      ],
+      "group_id": 1297,
+      "reason": "Pure-branch connected tree #298 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554725
+      ],
+      "group_id": 1298,
+      "reason": "Pure-branch connected tree #299 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554726
+      ],
+      "group_id": 1299,
+      "reason": "Pure-branch connected tree #300 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554727
+      ],
+      "group_id": 1300,
+      "reason": "Pure-branch connected tree #301 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554728
+      ],
+      "group_id": 1301,
+      "reason": "Pure-branch connected tree #302 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554729
+      ],
+      "group_id": 1302,
+      "reason": "Pure-branch connected tree #303 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554730,
+        554732
+      ],
+      "group_id": 1303,
+      "reason": "Pure-branch connected tree #304 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554731
+      ],
+      "group_id": 1304,
+      "reason": "Pure-branch connected tree #305 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554734,
+        554778
+      ],
+      "group_id": 1305,
+      "reason": "Pure-branch connected tree #306 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554735,
+        554779
+      ],
+      "group_id": 1306,
+      "reason": "Pure-branch connected tree #307 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554736,
+        554780
+      ],
+      "group_id": 1307,
+      "reason": "Pure-branch connected tree #308 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554737,
+        554781
+      ],
+      "group_id": 1308,
+      "reason": "Pure-branch connected tree #309 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554738,
+        554785
+      ],
+      "group_id": 1309,
+      "reason": "Pure-branch connected tree #310 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554739,
+        554782
+      ],
+      "group_id": 1310,
+      "reason": "Pure-branch connected tree #311 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554741,
+        554743,
+        554783
+      ],
+      "group_id": 1311,
+      "reason": "Pure-branch connected tree #312 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554744,
+        554745,
+        554784
+      ],
+      "group_id": 1312,
+      "reason": "Pure-branch connected tree #313 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554746,
+        554747,
+        554786
+      ],
+      "group_id": 1313,
+      "reason": "Pure-branch connected tree #314 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554748,
+        554749
+      ],
+      "group_id": 1314,
+      "reason": "Pure-branch connected tree #315 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554750,
+        554751,
+        554754
+      ],
+      "group_id": 1315,
+      "reason": "Pure-branch connected tree #316 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554752,
+        554753,
+        554755
+      ],
+      "group_id": 1316,
+      "reason": "Pure-branch connected tree #317 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554756,
+        554758
+      ],
+      "group_id": 1317,
+      "reason": "Pure-branch connected tree #318 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554759,
+        554760
+      ],
+      "group_id": 1318,
+      "reason": "Pure-branch connected tree #319 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554761
+      ],
+      "group_id": 1319,
+      "reason": "Pure-branch connected tree #320 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554763,
+        554787
+      ],
+      "group_id": 1320,
+      "reason": "Pure-branch connected tree #321 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554764,
+        554788
+      ],
+      "group_id": 1321,
+      "reason": "Pure-branch connected tree #322 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554765,
+        554791
+      ],
+      "group_id": 1322,
+      "reason": "Pure-branch connected tree #323 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554766,
+        554792
+      ],
+      "group_id": 1323,
+      "reason": "Pure-branch connected tree #324 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554767
+      ],
+      "group_id": 1324,
+      "reason": "Pure-branch connected tree #325 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554768
+      ],
+      "group_id": 1325,
+      "reason": "Pure-branch connected tree #326 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554769,
+        558210
+      ],
+      "group_id": 1326,
+      "reason": "Pure-branch connected tree #327 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554770,
+        558211
+      ],
+      "group_id": 1327,
+      "reason": "Pure-branch connected tree #328 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554771,
+        554789
+      ],
+      "group_id": 1328,
+      "reason": "Pure-branch connected tree #329 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554772
+      ],
+      "group_id": 1329,
+      "reason": "Pure-branch connected tree #330 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554773
+      ],
+      "group_id": 1330,
+      "reason": "Pure-branch connected tree #331 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554774,
+        554776
+      ],
+      "group_id": 1331,
+      "reason": "Pure-branch connected tree #332 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554790,
+        558324
+      ],
+      "group_id": 1332,
+      "reason": "Pure-branch connected tree #333 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554793
+      ],
+      "group_id": 1333,
+      "reason": "Pure-branch connected tree #334 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554794,
+        554801
+      ],
+      "group_id": 1334,
+      "reason": "Pure-branch connected tree #335 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554795,
+        554802
+      ],
+      "group_id": 1335,
+      "reason": "Pure-branch connected tree #336 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554796,
+        554803
+      ],
+      "group_id": 1336,
+      "reason": "Pure-branch connected tree #337 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554797
+      ],
+      "group_id": 1337,
+      "reason": "Pure-branch connected tree #338 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554798
+      ],
+      "group_id": 1338,
+      "reason": "Pure-branch connected tree #339 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554799
+      ],
+      "group_id": 1339,
+      "reason": "Pure-branch connected tree #340 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554800
+      ],
+      "group_id": 1340,
+      "reason": "Pure-branch connected tree #341 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554804
+      ],
+      "group_id": 1341,
+      "reason": "Pure-branch connected tree #342 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554805,
+        554902
+      ],
+      "group_id": 1342,
+      "reason": "Pure-branch connected tree #343 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554806
+      ],
+      "group_id": 1343,
+      "reason": "Pure-branch connected tree #344 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554807,
+        554904
+      ],
+      "group_id": 1344,
+      "reason": "Pure-branch connected tree #345 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554808,
+        554905
+      ],
+      "group_id": 1345,
+      "reason": "Pure-branch connected tree #346 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554809,
+        554906
+      ],
+      "group_id": 1346,
+      "reason": "Pure-branch connected tree #347 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554810,
+        554909
+      ],
+      "group_id": 1347,
+      "reason": "Pure-branch connected tree #348 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554811,
+        554910
+      ],
+      "group_id": 1348,
+      "reason": "Pure-branch connected tree #349 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554812,
+        554822,
+        554823,
+        554824,
+        554825,
+        554826,
+        555129
+      ],
+      "group_id": 1349,
+      "reason": "Pure-branch connected tree #350 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554813,
+        554841
+      ],
+      "group_id": 1350,
+      "reason": "Pure-branch connected tree #351 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554814,
+        554842
+      ],
+      "group_id": 1351,
+      "reason": "Pure-branch connected tree #352 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554815,
+        554843
+      ],
+      "group_id": 1352,
+      "reason": "Pure-branch connected tree #353 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554816
+      ],
+      "group_id": 1353,
+      "reason": "Pure-branch connected tree #354 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554817,
+        554907
+      ],
+      "group_id": 1354,
+      "reason": "Pure-branch connected tree #355 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554818
+      ],
+      "group_id": 1355,
+      "reason": "Pure-branch connected tree #356 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554819
+      ],
+      "group_id": 1356,
+      "reason": "Pure-branch connected tree #357 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554820,
+        554908
+      ],
+      "group_id": 1357,
+      "reason": "Pure-branch connected tree #358 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554827
+      ],
+      "group_id": 1358,
+      "reason": "Pure-branch connected tree #359 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554828
+      ],
+      "group_id": 1359,
+      "reason": "Pure-branch connected tree #360 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554829
+      ],
+      "group_id": 1360,
+      "reason": "Pure-branch connected tree #361 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554830
+      ],
+      "group_id": 1361,
+      "reason": "Pure-branch connected tree #362 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554831
+      ],
+      "group_id": 1362,
+      "reason": "Pure-branch connected tree #363 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554832
+      ],
+      "group_id": 1363,
+      "reason": "Pure-branch connected tree #364 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554833,
+        554834,
+        554920,
+        555127,
+        555128
+      ],
+      "group_id": 1364,
+      "reason": "Pure-branch connected tree #365 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554835,
+        554917
+      ],
+      "group_id": 1365,
+      "reason": "Pure-branch connected tree #366 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554836,
+        554918
+      ],
+      "group_id": 1366,
+      "reason": "Pure-branch connected tree #367 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554837,
+        554919
+      ],
+      "group_id": 1367,
+      "reason": "Pure-branch connected tree #368 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554844
+      ],
+      "group_id": 1368,
+      "reason": "Pure-branch connected tree #369 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554845
+      ],
+      "group_id": 1369,
+      "reason": "Pure-branch connected tree #370 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554846
+      ],
+      "group_id": 1370,
+      "reason": "Pure-branch connected tree #371 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554847
+      ],
+      "group_id": 1371,
+      "reason": "Pure-branch connected tree #372 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554848
+      ],
+      "group_id": 1372,
+      "reason": "Pure-branch connected tree #373 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554849,
+        554915
+      ],
+      "group_id": 1373,
+      "reason": "Pure-branch connected tree #374 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554850,
+        554916
+      ],
+      "group_id": 1374,
+      "reason": "Pure-branch connected tree #375 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554851
+      ],
+      "group_id": 1375,
+      "reason": "Pure-branch connected tree #376 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554852,
+        554861
+      ],
+      "group_id": 1376,
+      "reason": "Pure-branch connected tree #377 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554853,
+        554862
+      ],
+      "group_id": 1377,
+      "reason": "Pure-branch connected tree #378 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554854,
+        554911
+      ],
+      "group_id": 1378,
+      "reason": "Pure-branch connected tree #379 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554855,
+        554912
+      ],
+      "group_id": 1379,
+      "reason": "Pure-branch connected tree #380 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554856,
+        554913
+      ],
+      "group_id": 1380,
+      "reason": "Pure-branch connected tree #381 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554859
+      ],
+      "group_id": 1381,
+      "reason": "Pure-branch connected tree #382 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554863
+      ],
+      "group_id": 1382,
+      "reason": "Pure-branch connected tree #383 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554864,
+        554866
+      ],
+      "group_id": 1383,
+      "reason": "Pure-branch connected tree #384 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554865,
+        554867
+      ],
+      "group_id": 1384,
+      "reason": "Pure-branch connected tree #385 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554868
+      ],
+      "group_id": 1385,
+      "reason": "Pure-branch connected tree #386 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554869
+      ],
+      "group_id": 1386,
+      "reason": "Pure-branch connected tree #387 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554870
+      ],
+      "group_id": 1387,
+      "reason": "Pure-branch connected tree #388 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554871,
+        554922
+      ],
+      "group_id": 1388,
+      "reason": "Pure-branch connected tree #389 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554872
+      ],
+      "group_id": 1389,
+      "reason": "Pure-branch connected tree #390 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554873,
+        554874
+      ],
+      "group_id": 1390,
+      "reason": "Pure-branch connected tree #391 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554875
+      ],
+      "group_id": 1391,
+      "reason": "Pure-branch connected tree #392 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554876
+      ],
+      "group_id": 1392,
+      "reason": "Pure-branch connected tree #393 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554877
+      ],
+      "group_id": 1393,
+      "reason": "Pure-branch connected tree #394 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554878,
+        555116
+      ],
+      "group_id": 1394,
+      "reason": "Pure-branch connected tree #395 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554879
+      ],
+      "group_id": 1395,
+      "reason": "Pure-branch connected tree #396 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554880,
+        554883
+      ],
+      "group_id": 1396,
+      "reason": "Pure-branch connected tree #397 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554881,
+        554884
+      ],
+      "group_id": 1397,
+      "reason": "Pure-branch connected tree #398 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554885
+      ],
+      "group_id": 1398,
+      "reason": "Pure-branch connected tree #399 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554886,
+        554888
+      ],
+      "group_id": 1399,
+      "reason": "Pure-branch connected tree #400 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554887,
+        554889
+      ],
+      "group_id": 1400,
+      "reason": "Pure-branch connected tree #401 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554890
+      ],
+      "group_id": 1401,
+      "reason": "Pure-branch connected tree #402 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554891,
+        554894
+      ],
+      "group_id": 1402,
+      "reason": "Pure-branch connected tree #403 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554892,
+        554893
+      ],
+      "group_id": 1403,
+      "reason": "Pure-branch connected tree #404 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554895
+      ],
+      "group_id": 1404,
+      "reason": "Pure-branch connected tree #405 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554896,
+        554898
+      ],
+      "group_id": 1405,
+      "reason": "Pure-branch connected tree #406 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554897,
+        554899
+      ],
+      "group_id": 1406,
+      "reason": "Pure-branch connected tree #407 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554900,
+        554921
+      ],
+      "group_id": 1407,
+      "reason": "Pure-branch connected tree #408 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554901
+      ],
+      "group_id": 1408,
+      "reason": "Pure-branch connected tree #409 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554903
+      ],
+      "group_id": 1409,
+      "reason": "Pure-branch connected tree #410 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554914
+      ],
+      "group_id": 1410,
+      "reason": "Pure-branch connected tree #411 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554923
+      ],
+      "group_id": 1411,
+      "reason": "Pure-branch connected tree #412 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554924
+      ],
+      "group_id": 1412,
+      "reason": "Pure-branch connected tree #413 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554925,
+        554927
+      ],
+      "group_id": 1413,
+      "reason": "Pure-branch connected tree #414 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554926,
+        554928
+      ],
+      "group_id": 1414,
+      "reason": "Pure-branch connected tree #415 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554929
+      ],
+      "group_id": 1415,
+      "reason": "Pure-branch connected tree #416 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554930
+      ],
+      "group_id": 1416,
+      "reason": "Pure-branch connected tree #417 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554931
+      ],
+      "group_id": 1417,
+      "reason": "Pure-branch connected tree #418 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554932,
+        554933,
+        554934
+      ],
+      "group_id": 1418,
+      "reason": "Pure-branch connected tree #419 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554935,
+        554936,
+        554937,
+        554938
+      ],
+      "group_id": 1419,
+      "reason": "Pure-branch connected tree #420 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554939,
+        558235
+      ],
+      "group_id": 1420,
+      "reason": "Pure-branch connected tree #421 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554941
+      ],
+      "group_id": 1421,
+      "reason": "Pure-branch connected tree #422 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554942,
+        555045
+      ],
+      "group_id": 1422,
+      "reason": "Pure-branch connected tree #423 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554943,
+        555046
+      ],
+      "group_id": 1423,
+      "reason": "Pure-branch connected tree #424 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554944,
+        555047
+      ],
+      "group_id": 1424,
+      "reason": "Pure-branch connected tree #425 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554945,
+        555048
+      ],
+      "group_id": 1425,
+      "reason": "Pure-branch connected tree #426 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554946
+      ],
+      "group_id": 1426,
+      "reason": "Pure-branch connected tree #427 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554947,
+        555041
+      ],
+      "group_id": 1427,
+      "reason": "Pure-branch connected tree #428 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554948,
+        555042
+      ],
+      "group_id": 1428,
+      "reason": "Pure-branch connected tree #429 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554949,
+        555043
+      ],
+      "group_id": 1429,
+      "reason": "Pure-branch connected tree #430 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554950
+      ],
+      "group_id": 1430,
+      "reason": "Pure-branch connected tree #431 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554951,
+        554952
+      ],
+      "group_id": 1431,
+      "reason": "Pure-branch connected tree #432 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554954,
+        555044
+      ],
+      "group_id": 1432,
+      "reason": "Pure-branch connected tree #433 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554955,
+        554956
+      ],
+      "group_id": 1433,
+      "reason": "Pure-branch connected tree #434 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554957,
+        554958
+      ],
+      "group_id": 1434,
+      "reason": "Pure-branch connected tree #435 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554959,
+        554960
+      ],
+      "group_id": 1435,
+      "reason": "Pure-branch connected tree #436 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554961,
+        554962,
+        554963,
+        554964
+      ],
+      "group_id": 1436,
+      "reason": "Pure-branch connected tree #437 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554965
+      ],
+      "group_id": 1437,
+      "reason": "Pure-branch connected tree #438 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554966,
+        554967,
+        554968,
+        554969
+      ],
+      "group_id": 1438,
+      "reason": "Pure-branch connected tree #439 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554970,
+        555050
+      ],
+      "group_id": 1439,
+      "reason": "Pure-branch connected tree #440 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554971
+      ],
+      "group_id": 1440,
+      "reason": "Pure-branch connected tree #441 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554972,
+        554973,
+        554974
+      ],
+      "group_id": 1441,
+      "reason": "Pure-branch connected tree #442 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554975,
+        554981,
+        554982
+      ],
+      "group_id": 1442,
+      "reason": "Pure-branch connected tree #443 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554976,
+        554983,
+        554984
+      ],
+      "group_id": 1443,
+      "reason": "Pure-branch connected tree #444 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554977,
+        554979,
+        554985
+      ],
+      "group_id": 1444,
+      "reason": "Pure-branch connected tree #445 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554980,
+        554987,
+        554988
+      ],
+      "group_id": 1445,
+      "reason": "Pure-branch connected tree #446 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554986
+      ],
+      "group_id": 1446,
+      "reason": "Pure-branch connected tree #447 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554989,
+        554990,
+        554991
+      ],
+      "group_id": 1447,
+      "reason": "Pure-branch connected tree #448 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554992,
+        555064
+      ],
+      "group_id": 1448,
+      "reason": "Pure-branch connected tree #449 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554993,
+        554994,
+        554995,
+        555065
+      ],
+      "group_id": 1449,
+      "reason": "Pure-branch connected tree #450 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554996,
+        554998,
+        555030,
+        555032,
+        558233
+      ],
+      "group_id": 1450,
+      "reason": "Pure-branch connected tree #451 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        554999
+      ],
+      "group_id": 1451,
+      "reason": "Pure-branch connected tree #452 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        555000,
+        555086,
+        555087,
+        555088
+      ],
+      "group_id": 1452,
+      "reason": "Pure-branch connected tree #453 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        555001
+      ],
+      "group_id": 1453,
+      "reason": "Pure-branch connected tree #454 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        555002,
+        555004
+      ],
+      "group_id": 1454,
+      "reason": "Pure-branch connected tree #455 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        555003,
+        555005
+      ],
+      "group_id": 1455,
+      "reason": "Pure-branch connected tree #456 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        555006
+      ],
+      "group_id": 1456,
+      "reason": "Pure-branch connected tree #457 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        555007
+      ],
+      "group_id": 1457,
+      "reason": "Pure-branch connected tree #458 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        555008
+      ],
+      "group_id": 1458,
+      "reason": "Pure-branch connected tree #459 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        555009
+      ],
+      "group_id": 1459,
+      "reason": "Pure-branch connected tree #460 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        555010
+      ],
+      "group_id": 1460,
+      "reason": "Pure-branch connected tree #461 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        555011,
+        555012
+      ],
+      "group_id": 1461,
+      "reason": "Pure-branch connected tree #462 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        555013
+      ],
+      "group_id": 1462,
+      "reason": "Pure-branch connected tree #463 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        555014
+      ],
+      "group_id": 1463,
+      "reason": "Pure-branch connected tree #464 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        555015,
+        555016
+      ],
+      "group_id": 1464,
+      "reason": "Pure-branch connected tree #465 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        555017,
+        555022,
+        555023
+      ],
+      "group_id": 1465,
+      "reason": "Pure-branch connected tree #466 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        555018,
+        555024,
+        555025,
+        555131
+      ],
+      "group_id": 1466,
+      "reason": "Pure-branch connected tree #467 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        555019,
+        555026,
+        555027
+      ],
+      "group_id": 1467,
+      "reason": "Pure-branch connected tree #468 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        555020,
+        555028,
+        555029
+      ],
+      "group_id": 1468,
+      "reason": "Pure-branch connected tree #469 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        555021,
+        555130,
+        558234
+      ],
+      "group_id": 1469,
+      "reason": "Pure-branch connected tree #470 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        555031,
+        555034
+      ],
+      "group_id": 1470,
+      "reason": "Pure-branch connected tree #471 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        555033,
+        555035
+      ],
+      "group_id": 1471,
+      "reason": "Pure-branch connected tree #472 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        555036
+      ],
+      "group_id": 1472,
+      "reason": "Pure-branch connected tree #473 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        555037,
+        555038
+      ],
+      "group_id": 1473,
+      "reason": "Pure-branch connected tree #474 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        555039
+      ],
+      "group_id": 1474,
+      "reason": "Pure-branch connected tree #475 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        555040
+      ],
+      "group_id": 1475,
+      "reason": "Pure-branch connected tree #476 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        555049
+      ],
+      "group_id": 1476,
+      "reason": "Pure-branch connected tree #477 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        555051,
+        555052,
+        555053,
+        555054,
+        555055,
+        555073
+      ],
+      "group_id": 1477,
+      "reason": "Pure-branch connected tree #478 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        555056,
+        555057,
+        555058,
+        555059,
+        555132
+      ],
+      "group_id": 1478,
+      "reason": "Pure-branch connected tree #479 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        555060
+      ],
+      "group_id": 1479,
+      "reason": "Pure-branch connected tree #480 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        555061
+      ],
+      "group_id": 1480,
+      "reason": "Pure-branch connected tree #481 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        555062
+      ],
+      "group_id": 1481,
+      "reason": "Pure-branch connected tree #482 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        555063
+      ],
+      "group_id": 1482,
+      "reason": "Pure-branch connected tree #483 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        555067,
+        555068,
+        555069,
+        555070,
+        555071
+      ],
+      "group_id": 1483,
+      "reason": "Pure-branch connected tree #484 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        555074,
+        555075,
+        555076
+      ],
+      "group_id": 1484,
+      "reason": "Pure-branch connected tree #485 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        555077,
+        555078,
+        555079
+      ],
+      "group_id": 1485,
+      "reason": "Pure-branch connected tree #486 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        555080,
+        555081,
+        555082
+      ],
+      "group_id": 1486,
+      "reason": "Pure-branch connected tree #487 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        555083,
+        555084,
+        555085
+      ],
+      "group_id": 1487,
+      "reason": "Pure-branch connected tree #488 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        555089,
+        555090,
+        555091
+      ],
+      "group_id": 1488,
+      "reason": "Pure-branch connected tree #489 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        555092,
+        555093,
+        555094,
+        555095
+      ],
+      "group_id": 1489,
+      "reason": "Pure-branch connected tree #490 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        555098
+      ],
+      "group_id": 1490,
+      "reason": "Pure-branch connected tree #491 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        555102
+      ],
+      "group_id": 1491,
+      "reason": "Pure-branch connected tree #492 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        555110
+      ],
+      "group_id": 1492,
+      "reason": "Pure-branch connected tree #493 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        555111
+      ],
+      "group_id": 1493,
+      "reason": "Pure-branch connected tree #494 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        555112
+      ],
+      "group_id": 1494,
+      "reason": "Pure-branch connected tree #495 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        555113
+      ],
+      "group_id": 1495,
+      "reason": "Pure-branch connected tree #496 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        555114
+      ],
+      "group_id": 1496,
+      "reason": "Pure-branch connected tree #497 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        555115
+      ],
+      "group_id": 1497,
+      "reason": "Pure-branch connected tree #498 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        555120
+      ],
+      "group_id": 1498,
+      "reason": "Pure-branch connected tree #499 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        555121
+      ],
+      "group_id": 1499,
+      "reason": "Pure-branch connected tree #500 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        555123
+      ],
+      "group_id": 1500,
+      "reason": "Pure-branch connected tree #501 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        555124,
+        555125
+      ],
+      "group_id": 1501,
+      "reason": "Pure-branch connected tree #502 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        555133,
+        555134,
+        555135
+      ],
+      "group_id": 1502,
+      "reason": "Pure-branch connected tree #503 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        555325,
+        556085,
+        556210,
+        556211
+      ],
+      "group_id": 1503,
+      "reason": "Pure-branch connected tree #504 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        556309,
+        556379
+      ],
+      "group_id": 1504,
+      "reason": "Pure-branch connected tree #505 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        556460
+      ],
+      "group_id": 1505,
+      "reason": "Pure-branch connected tree #506 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        556541
+      ],
+      "group_id": 1506,
+      "reason": "Pure-branch connected tree #507 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        556641
+      ],
+      "group_id": 1507,
+      "reason": "Pure-branch connected tree #508 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        556722
+      ],
+      "group_id": 1508,
+      "reason": "Pure-branch connected tree #509 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        556803
+      ],
+      "group_id": 1509,
+      "reason": "Pure-branch connected tree #510 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        556834
+      ],
+      "group_id": 1510,
+      "reason": "Pure-branch connected tree #511 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        557587,
+        557589
+      ],
+      "group_id": 1511,
+      "reason": "Pure-branch connected tree #512 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        557881
+      ],
+      "group_id": 1512,
+      "reason": "Pure-branch connected tree #513 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        557964
+      ],
+      "group_id": 1513,
+      "reason": "Pure-branch connected tree #514 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        558301,
+        558302
+      ],
+      "group_id": 1514,
+      "reason": "Pure-branch connected tree #515 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        558323
+      ],
+      "group_id": 1515,
+      "reason": "Pure-branch connected tree #516 (cleanly grouping existing + recovered bottom/interior sprinkler branch trees)."
+    }
+  ],
+  "notes": "100% visual manual audit on crisp TMDM-F2HH.pdf p22 (MẶT BẰNG CHỮA CHÁY TẦNG HẦM B2). Unified all 8 D100 sprinkler rings (recovering 3 clipped bottom rings 510960/510961/510962 and closing corner 558208 of ring 510959) + 8 D100 inter-ring cross-ties + 4 KTN D100 riser headers into 1 unified main group (37->1). Removed independent 4-bar PRV fire-hydrant system (558388..559383 D80/D65 cabinet piping/PRVs/symbols). Demoted 21 mislabeled dead-end sprinkler branch stubs 1->2 and recovered 168 missed bottom/interior D50/D40/D32/D25 sprinkler branches 0->2 (excluding 31 equipment double-square symbols and 7 elevation 0.050 shapes). Cleanly organized all pure-branch trees."
+}

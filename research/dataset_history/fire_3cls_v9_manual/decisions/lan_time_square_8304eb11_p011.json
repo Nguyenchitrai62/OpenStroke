@@ -1,0 +1,142 @@
+{
+  "stem": "lan_time_square_8304eb11_p011",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        129333,
+        129334,
+        129335,
+        129336,
+        129337,
+        129338
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on q4_BR + list-box: g131 (6 dashed strokes across Meeting 3 / Meeting 4) is an architectural movable/folding partition wall line, NOT a fire pipe, wrongly labeled main."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        109036,
+        109037,
+        109038,
+        109039,
+        109040,
+        109041,
+        109042,
+        109043,
+        109044,
+        109045,
+        109046,
+        109047
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on q2_TR + list-box: g129 and g130 (12 triangle edges) are 2 double-triangle fire hose cabinet symbols (marked (4)), wrongly labeled branch."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        41168,
+        41169,
+        41170,
+        41171,
+        41172,
+        41173,
+        41213,
+        41218,
+        41221,
+        41224,
+        41227,
+        41230
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on q3_BL + list-box: g107+g106+g105 (12 shapes, 838.5pt) is a dead-end DN65->DN50 gallery branch feeder branching off x=1218 and terminating at x=414 into DN25 sprinkler stubs (does not close into a ring), wrongly labeled main."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        41267,
+        41270
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on q2_TR + q4_BR + list-box: g117 (2 shapes, 91.9pt) is a dead-end DN50 horizontal branch into Reception Area, wrongly labeled main."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        40320
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on q2_TR: sh=40320 (12.6pt) is a dead-end sprinkler stub extending left of the top DN65 corner."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        2,
+        3,
+        7,
+        8,
+        16,
+        17,
+        18,
+        33,
+        34,
+        35,
+        48,
+        69,
+        80,
+        89,
+        90,
+        94,
+        95,
+        97,
+        101,
+        122
+      ],
+      "reason": "Unified all 20 fragmented segments of the single physically connected Level-03 DN65/DN80/DN100 ballroom grid, meeting-room loops, curved corridor main, and DN100 riser header into 1 unified main group."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        41126
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=9 (n=1, len=18.0pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        41288
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=15 (n=1, len=4.2pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        40658,
+        40695
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=66 (n=2, len=69.8pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        40661
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=66 (n=1, len=46.3pt)"
+    }
+  ],
+  "notes": "Removed movable partition wall dashed line (g131, 6 strokes) from main to other and 2 double-triangle fire hose cabinet symbols (g129+g130, 12 strokes) from branch to other; reclassed dead-end DN65/50 gallery feeder (g105+g106+g107, 12 shapes), DN50 reception branch (g117, 2 shapes), and 12.6pt corner stub (40320) from main to branch; merged 20 fragmented main groups into 1 unified main network (mg 25->1). | [Pass2 oinst] main_grp 1->1, br_grp 108->112 (4 explicit set_group edits)"
+}

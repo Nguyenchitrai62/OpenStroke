@@ -1,0 +1,8 @@
+{
+  "stem": "neg_starlake_snd_ed5332a6_p015",
+  "split": "train",
+  "is_negative": true,
+  "status": "verified_clean",
+  "edits": [],
+  "notes": "Visually verified clean negative: Fire alarm system plan (Level 23)."
+}

@@ -1,0 +1,70 @@
+{
+  "stem": "lan_time_square_8304eb11_p020",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        232049,
+        232050,
+        232051,
+        232052,
+        232053,
+        232054,
+        232055,
+        232056,
+        232057,
+        232058,
+        232059,
+        232060,
+        232061,
+        232062,
+        232063,
+        232064,
+        232065,
+        232066,
+        232067,
+        232068,
+        232069,
+        232070,
+        232071,
+        232072
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on crop_tl_sym, crop_mid, crop_tr_sym + list-box: 24 triangle edges forming 4 double-triangle fire hose cabinet symbols (marked (4)) wrongly labeled branch (preserving real DN40 branches 215974 and 215984)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        215944
+      ],
+      "to": 2,
+      "group_id": 5,
+      "reason": "Visually confirmed on crop_mid + list-box: sh=215944 (len=33.9pt) is a dead-end DN32 branch feeding DN25 elevator-lobby branch 215943 (g5), wrongly labeled main."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        216279
+      ],
+      "to": 2,
+      "group_id": 9,
+      "reason": "Visually confirmed on crop_mid + list-box: sh=216279 (len=21.8pt) is a dead-end DN32 branch feeding staff-room DN25 branch 215956 (g9), wrongly labeled main."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        0,
+        3,
+        6,
+        36,
+        37,
+        39,
+        40
+      ],
+      "reason": "Unified all 7 fragmented segments of the single continuous curved Level-06 DN65 corridor main and its DN80 central riser feeder (216362) into 1 main object."
+    }
+  ],
+  "notes": "Removed 4 double-triangle fire hose cabinet symbols (24 strokes) from branch to other; reclassed 2 dead-end DN32 branches (215944, 216279) from main to branch; merged 7 fragmented corridor main segments into 1 unified main group (mg 7->1)."
+}

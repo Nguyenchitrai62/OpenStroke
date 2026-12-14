@@ -1,0 +1,39 @@
+{
+  "stem": "lan_ptn_8a4ce374_p002",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        92105
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_riser.png (KT NUOC + CC): missed 22.9pt vertical DN25 sprinkler drop (x=969.8, y=829.9..852.9, PTN-PIPE-D25) feeding upright sprinkler head inside water-riser shaft."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        92180,
+        92181
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on crop_riser.png (KT NUOC + CC): D50 drain pipe (92181+92180, x=981.9..986.3, y=842.2..863.1) connecting DN150 riser header 150559 to DP D50 drain riser."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        92115,
+        92130,
+        92165,
+        92200,
+        92221
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=7 (n=5, len=295.2pt)"
+    }
+  ],
+  "notes": "Jade Square Basement B3 (PTN): recovered missed DN25 shaft sprinkler drop 92105 -> branch and removed DP D50 drain pipe (92180, 92181 -> other). Visually verified 1 unified DN150 closed ring + dual riser headers (g60, mg 1->1), all sprinkler branches and DN65 FHC wall-cabinet taps clean. | [Pass2 oinst] main_grp 1->1, br_grp 60->61 (1 explicit set_group edits)"
+}

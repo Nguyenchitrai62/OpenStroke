@@ -1,0 +1,116 @@
+{
+  "stem": "lan_tcb_q9_ce21fed8_p016",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        16523
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on spotB_mid_core_clean.png & spotB_mid_core_bg.png: sh=16523 (len=17.4pt, nseg=4, 5.0x2.8pt) is a gate-valve bowtie symbol sitting on KHOANG 6 main riser header 18762, wrongly labeled branch."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        24479
+      ],
+      "to": 2,
+      "group_id": 23,
+      "reason": "Visually confirmed on spotD_left_edge_bg.png: 5.0pt vertical connector leg joining DN32 branch 24274 (g23) up into KHOANG 4 main corner 18748."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        15422
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on spotA_tr_k6_bg.png: 38.4pt vertical DN25 sprinkler branch teeing down from KHOANG 7 main 18696 to a sprinkler head."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        15421
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on spotA_tr_k6_bg.png: 38.4pt vertical DN25 sprinkler branch teeing down from KHOANG 7 main 18694 to a sprinkler head."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        15420
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on spotA_tr_k6_bg.png: 38.4pt vertical DN25 sprinkler branch teeing down from KHOANG 7 main 18692 to a sprinkler head."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        23965
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=19 (n=1, len=160.8pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        24068
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=20 (n=1, len=160.8pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        24171
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=21 (n=1, len=160.8pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        24480
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=22 (n=1, len=226.9pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        24274,
+        24479
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=23 (n=2, len=165.8pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        21597
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=24 (n=1, len=145.3pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        17680
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=24 (n=1, len=133.2pt)"
+    }
+  ],
+  "notes": "Basement 2 Sheet 4 (4 physically separate fire compartments KHOANG 4/5/6/7 -> 4 clean unified DN150 main rings). Removed 1 valve bowtie false positive (16523), recovered 3 missed 38.4pt vertical DN25 branches (15420/15421/15422) and 1 vertical elbow connector (24479 into g23). | [Pass2 oinst] main_grp 4->4, br_grp 80->87 (7 explicit set_group edits)"
+}

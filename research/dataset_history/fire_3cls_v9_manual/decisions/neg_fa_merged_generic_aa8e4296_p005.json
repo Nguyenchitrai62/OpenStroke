@@ -1,0 +1,8 @@
+{
+  "stem": "neg_fa_merged_generic_aa8e4296_p005",
+  "split": "train",
+  "is_negative": true,
+  "status": "verified_clean",
+  "edits": [],
+  "notes": "Visually verified clean negative: Fire alarm system plan (Level 3)."
+}

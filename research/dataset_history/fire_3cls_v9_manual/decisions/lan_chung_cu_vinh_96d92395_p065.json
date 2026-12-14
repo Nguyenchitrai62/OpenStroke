@@ -1,0 +1,28 @@
+{
+  "stem": "lan_chung_cu_vinh_96d92395_p065",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        109624,
+        109625,
+        109628,
+        109629
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on z1_left.png and z3_right.png: 4 perpendicular 5.6pt blind-flange/end-cap symbol ticks at the left (x=468.1/470.9) and bottom-right (y=965.5/968.3) terminations of the DN100 corridor main 109621 (each paired with an already-y=0 2.8pt white-masked cap box)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        110175
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=24 (n=1, len=11.0pt)"
+    }
+  ],
+  "notes": "Tower CT1 typical residential floor (Floors 8-17). Removed 4 perpendicular blind-flange end-cap symbol ticks from main (mg stays 1 unified DN100+DN150 corridor main + 2 KT NUOC shaft risers). Visually verified entire corridor (z1_left, z2_mid, z3_right): all 46 sprinkler/DN50-cabinet branch groups clean, 0 missed pipes. | [Pass2 oinst] main_grp 1->1, br_grp 46->47 (1 explicit set_group edits)"
+}

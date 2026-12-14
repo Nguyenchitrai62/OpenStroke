@@ -1,0 +1,171 @@
+{
+  "stem": "lan_ready_fp_142p_47c0f0cc_p032",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        98129
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on crop_98129: tiny 2.8pt white diagonal tick mark (w=0.00) inside right-margin FP DN100 continuation bubble, not a pipe."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        101834,
+        101836,
+        101837,
+        101838,
+        101839,
+        101840,
+        101844,
+        101845
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on crop_center_mep + list-box: 8 tiny strokes (2.2-18.1pt) forming a control-valve/flow-switch symbol on the MEP ROOM riser stub (x=1149..1156, y=698..703), wrongly labeled branch."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        97807,
+        97808
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_br_loop: dead-end DN80->DN65 feeder (97807, 97808) branching off 100482 into OFFICE VENT PLANT ROOM and terminating into DN40->DN32->DN25 sprinkler branches."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        0,
+        216,
+        217,
+        218
+      ],
+      "reason": "Visually confirmed on crop_center_mep: unified Basement 2 DN150 main ring + SE DN100/80 ramp main (g0) with connected parallel DN150 riser headers in MEP ROOM (g216=101847, g217=101848, g218=101849) into 1 unified main group."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        97848
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=17 (n=1, len=31.6pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        98923
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=67 (n=1, len=50.8pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        98924
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=69 (n=1, len=24.7pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        98935
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=78 (n=1, len=35.1pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        98937,
+        99085
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=80 (n=2, len=107.1pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        99323,
+        99324
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=91 (n=2, len=66.2pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        100391
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=128 (n=1, len=17.8pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        100392
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=130 (n=1, len=17.8pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        99406,
+        100915
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=133 (n=2, len=394.5pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        100393
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=157 (n=1, len=17.8pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        100394
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=159 (n=1, len=17.8pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        100888
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=204 (n=1, len=39.1pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        100923
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=208 (n=1, len=17.8pt)"
+    }
+  ],
+  "notes": "Removed right-margin bubble tick 98129 and 8-stroke valve symbol (101834..101845) in MEP ROOM; demoted dead-end DN80->DN65 OFFICE VENT PLANT ROOM feeder (97807, 97808) from main to branch; unified 4 remaining main groups (g0, g216, g217, g218) into 1 unified main group. | [Pass2 oinst] main_grp 1->1, br_grp 211->224 (13 explicit set_group edits)"
+}

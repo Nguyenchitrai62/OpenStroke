@@ -1,0 +1,468 @@
+{
+  "stem": "lan_v11_12_14_2a34c696_p032",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        46667,
+        46668
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on zoom_fm_left.png + zoom_fm_right.png: two closed 181.7pt/181.8pt rectangular outlines around FM-200 electrical rooms (KT DIEN / FM inside revision clouds), disconnected from all sprinkler pipes and heads."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        0,
+        1,
+        2
+      ],
+      "reason": "Unified physically connected basement D200/D150/D100 main ring and central D200 riser header (D200 NOI TU B1 XUONG, 41235) into 1 single main object."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        43726
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on q1_TL.png: dead-end D65 horizontal tap right into wall fire-hose cabinet at (345, 707)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        58892,
+        43732
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on q1_TL.png: dead-end D65 L/twin tap into wall fire-hose cabinet at (695, 545)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        43733
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on q1_TL.png: short 7.1pt dead-end D65 tap left into wall fire-hose cabinet at (603, 862)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        43730,
+        58501
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on q1_TL.png + q2_TR.png: dead-end D65 tap (duplicate pair) down into wall fire-hose cabinet at (1062, 508)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        58499,
+        43727,
+        58900
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on q2_TR.png: dead-end D65 tap up-and-right into wall fire-hose cabinet at (1731, 355)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        43728
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on q2_TR.png: dead-end D65 horizontal tap right into wall fire-hose cabinet at (1757, 695)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        43731
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on q2_TR.png: dead-end D65 horizontal tap left into wall fire-hose cabinet at (1071, 866)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        43729,
+        58500
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on q2_TR.png: dead-end D65 vertical tap (duplicate pair) down into wall fire-hose cabinet at (1435, 901)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        58901,
+        57480,
+        58503
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on q2_TR.png + q4_BR.png + edge_right.png: dead-end D65 tap right-and-down into wall fire-hose cabinet at (1940, 1071) (eliminating spurious main group g5)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        58890
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on q1_TL.png + q4_BR.png: short 10.6pt dead-end D65 tap up into wall fire-hose cabinet at (1069, 1037)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        58431
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on q3_BL.png: dead-end D65 horizontal tap right into wall fire-hose cabinet at (226, 1175)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        43734,
+        58502
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on q3_BL.png: dead-end D65 vertical tap down-and-right into wall fire-hose cabinet at (683, 1237)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        43739
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on q3_BL.png: dead-end D65 vertical tap up into wall fire-hose cabinet at (711, 1361)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        43738
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on q3_BL.png: dead-end D65 horizontal tap left into wall fire-hose cabinet at (510, 1640)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        43736
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on q4_BR.png: dead-end D65 short tap down into wall fire-hose cabinet at (1566, 1209)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        43737
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on q4_BR.png: dead-end D65 vertical tap down into wall fire-hose cabinet at (1412, 1567)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        43735
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on q4_BR.png: dead-end D65 horizontal tap right into wall fire-hose cabinet at (1744, 1480)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        58359
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=35 (n=1, len=327.4pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        58314,
+        58315
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=35 (n=2, len=148.1pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        58385,
+        58386,
+        58387,
+        58388
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=60 (n=4, len=261.5pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        58466
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=72 (n=1, len=48.1pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        58875
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=72 (n=1, len=34.1pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        58705
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=100 (n=1, len=82.3pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        58706
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=101 (n=1, len=82.3pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        58707
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=102 (n=1, len=82.3pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        58625
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=104 (n=1, len=73.4pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        58508,
+        58509,
+        58628
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=106 (n=3, len=301.1pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        58512,
+        58513,
+        58630
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=106 (n=3, len=301.0pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        58516,
+        58517,
+        58632
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=107 (n=3, len=223.3pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        58526,
+        58668,
+        58669,
+        58670
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=112 (n=4, len=282.7pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        58529,
+        58530,
+        58677,
+        58678,
+        58679,
+        58680
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=113 (n=6, len=336.8pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        58531,
+        58532,
+        58681,
+        58682,
+        58683,
+        58684,
+        58685
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=113 (n=7, len=304.9pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        58534,
+        58535,
+        58699
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=113 (n=3, len=201.6pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        58551,
+        58552,
+        58691,
+        58738
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=121 (n=4, len=283.0pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        58557,
+        58558,
+        58744,
+        58745,
+        58746,
+        58747
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=124 (n=6, len=268.2pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        58880,
+        58881
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=124 (n=2, len=156.9pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        58592,
+        58593,
+        58657,
+        58805
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=125 (n=4, len=207.3pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        58587,
+        58588,
+        58796
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=135 (n=3, len=293.4pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        58600,
+        58601,
+        58792,
+        58812
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=139 (n=4, len=286.9pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        58602,
+        58603,
+        58813,
+        58815
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=139 (n=4, len=240.5pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        58839
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=149 (n=1, len=144.6pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        43732
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=217 (n=1, len=51.2pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        57480,
+        58503
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=224 (n=2, len=12.2pt)"
+    }
+  ],
+  "notes": "Removed 2 closed FM-200 electrical room rectangles (46667, 46668, to=0); unified 4 fragmented main groups (g0/g1/g2 + demoted g5 D65 stub) into 1 unified D200/D150/D100 main ring; demoted all 17 dead-end D65 wall fire-hose cabinet taps (25 shapes) to branch; verified all 4 sheet edges have 0 missed pipes. | [Pass2 oinst] main_grp 1->1, br_grp 232->258 (26 explicit set_group edits)"
+}

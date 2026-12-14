@@ -1,0 +1,8 @@
+{
+  "stem": "neg_vng_cpe_6921838f_p006",
+  "split": "train",
+  "is_negative": true,
+  "status": "verified_clean",
+  "edits": [],
+  "notes": "Visually verified clean negative: NOVEC 1230 gas suppression schematic diagrams."
+}

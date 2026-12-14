@@ -1,0 +1,83 @@
+{
+  "stem": "lan_dccd_cc_45d0357a_p007",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [16760, 16761, 17087, 17088, 18858],
+      "to": 0,
+      "reason": "Remove non-pipe symbols: flange/end-cap '=' bars at top of DN100 headers (16760/16761 at x=1017 y=532..533, 17087/17088 at x=476 y=526..527) and symbol-interior stroke 18858 inside riser symbol at x=974 y=537."
+    },
+    {
+      "action": "set_label",
+      "shapes": [17003, 17007, 16547, 18356, 18357],
+      "to": 1,
+      "group_id": 9,
+      "reason": "Complete the closed DN100 main ring (top chord 17003 DN100 len=470pt, left lobby chord 17007 DN100 len=198pt) and connected SP2A/HT1 main riser header (16547 DN100 len=178pt + riser valve header segments 18356 & 18357) into unified main group 9."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [9, 10],
+      "reason": "Unify physically connected west+east DN100 main ring and headers (17006, 17003, 17005, 17004, 17008, 17007, 16547, 18356, 18357) into 1 unified main group."
+    },
+    {
+      "action": "set_label",
+      "shapes": [17077, 17078],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Dead-end DN25 horizontal cross-branch in G.M room / Admin (x=424..560, y=671) was mislabeled main."
+    },
+    {
+      "action": "set_label",
+      "shapes": [17844],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Dead-end DN32->DN25 vertical branch into PHONG RAC KHO (x=619..628, y=580..712) was mislabeled main."
+    },
+    {
+      "action": "set_label",
+      "shapes": [17080],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Short 11.3pt DN25 corridor sprinkler head drop off DN100 main (x=628, y=712..723), identical to labeled branch drops 17081/17079/16575/etc."
+    },
+    {
+      "action": "set_group",
+      "shapes": [16548],
+      "group_id": "new",
+      "reason": "Separate DN40->DN25 branch 16548 into its own branch group after riser header 16547 moved to main."
+    },
+    {
+      "action": "set_group",
+      "shapes": [16571],
+      "group_id": "new",
+      "reason": "Separate DN25 stub 16571 into its own branch group after riser header 16547 moved to main."
+    },
+    {
+      "action": "set_group",
+      "shapes": [16572],
+      "group_id": "new",
+      "reason": "Separate DN25 stub 16572 into its own branch group after riser header 16547 moved to main."
+    },
+    {
+      "action": "set_group",
+      "shapes": [18358],
+      "group_id": "new",
+      "reason": "Separate DN65 wall-cabinet tap 18358 into its own branch group after DN100 ring chord 17003 moved to main."
+    },
+    {
+      "action": "set_group",
+      "shapes": [17837, 17025],
+      "group_id": "new",
+      "reason": "Keep continuous DN25 cross-branch 17837+17025 together as one branch group after DN100 ring chord 17003 moved to main."
+    },
+    {
+      "action": "set_group",
+      "shapes": [17032],
+      "group_id": "new",
+      "reason": "Separate DN25 stub 17032 into its own branch group after DN100 ring chord 17003 moved to main."
+    }
+  ],
+  "notes": "Major visual cleanup on lan_dccd_cc_45d0357a_p007: promoted missing half of closed DN100 main ring (17003, 17007) + SP2A/HT1 main riser header (16547, 18356, 18357) to main and merged 2 main groups -> 1 unified main group; demoted 4 dead-end DN25/DN32 branches mislabeled main (17077, 17078, 17844, 17080) to branch; removed 5 non-pipe flange/symbol strokes (16760, 16761, 17087, 17088, 18858) to other; cleaned branch grouping."
+}

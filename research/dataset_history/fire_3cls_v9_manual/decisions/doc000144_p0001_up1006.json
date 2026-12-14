@@ -1,0 +1,321 @@
+{
+  "stem": "doc000144_p0001_up1006",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        14458
+      ],
+      "to": 1,
+      "group_id": 1,
+      "reason": "Visually confirmed on crop_g1_riser.png: lower 17.8pt D150 main riser header (bbox 1119.8,666.5-1137.6,666.5) running parallel to upper riser header 14459 through identical gate+check valves into right-compartment D150 main ring 14213 (mirrors dual riser header 14214/14580+13894/14581 on left ring g0)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        13414,
+        13412,
+        13300
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_left_top.png: dead-end D65 wall fire-hose cabinet tap off left D150 ring at (502,605)->(391,543)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        1726,
+        13284
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_left_top.png: dead-end D65 wall fire-hose cabinet tap off left D150 ring at (721,605)->(727,546)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        13281
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_mid_top.png: dead-end D65 wall fire-hose cabinet tap off left D150 ring at (867,610)->(959,562)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        13227
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_left_top.png: dead-end 10.2pt D65 wall fire-hose cabinet tap off left D150 ring at (498,638)->(493,633)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        13459
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_mid_gap.png: dead-end 11.4pt D65 wall fire-hose cabinet tap off left D150 ring at (867,665)->(861,660)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        1730,
+        13354
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_bot.png: dead-end D65 wall fire-hose cabinet tap off left D150 ring at (498,943)->(468,949)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        1729
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_bot.png: dead-end 67.8pt D65 wall fire-hose cabinet tap off left D150 ring at (599,989)->(599,1057)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        1728,
+        13329
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_bot.png: dead-end D65 wall fire-hose cabinet tap off left D150 ring at (721,989)->(727,969)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        1727,
+        13406
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_bot.png: dead-end D65 wall fire-hose cabinet tap off left D150 ring at (867,963)->(954,968)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        1732
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_g1_riser.png: dead-end 15.8pt D65 wall fire-hose cabinet tap off right D150 ring at (1138,650)->(1122,650)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        1733
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_right.png: dead-end 56.4pt D65 wall fire-hose cabinet tap off right D150 ring at (1420,605)->(1420,661)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        14594
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_far_right.png: missed 2.8pt D65 wall fire-hose cabinet tap off right D150 ring at (1645,655)->(1643,655) (17th cabinet)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        1731,
+        13694
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_mid_gap.png: dead-end D65 wall fire-hose cabinet tap off right D150 ring at (1138,894)->(1060,899)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        1736,
+        13697
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_bot.png: dead-end D65 wall fire-hose cabinet tap off right D150 ring at (1138,933)->(1127,1040)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        1735,
+        13650
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_cab_1244.png: dead-end D65 wall fire-hose cabinet tap off right D150 ring at (1245,934)->(1250,912)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        1734
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_right.png: dead-end 34.2pt D65 wall fire-hose cabinet tap off right D150 ring at (1518,934)->(1518,900)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        1737,
+        13581
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_far_right.png: dead-end D65 wall fire-hose cabinet tap off right D150 ring at (1645,920)->(1712,915)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        13422,
+        13423,
+        13424
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=14 (n=3, len=124.7pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        13399,
+        13400,
+        13401,
+        13402,
+        13403
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=38 (n=5, len=317.5pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        13496,
+        13497,
+        13498,
+        13499,
+        13500
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=38 (n=5, len=164.3pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        13712
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=38 (n=1, len=138.7pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        13695,
+        13696
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=38 (n=2, len=69.4pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        13454,
+        13455,
+        13456,
+        13457
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=42 (n=4, len=130.3pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        13472,
+        13473,
+        13474,
+        13484
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=47 (n=4, len=164.4pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        13475,
+        13476,
+        13477,
+        13485
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=48 (n=4, len=164.4pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        13478,
+        13479,
+        13480,
+        13486,
+        13495,
+        13582
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=49 (n=6, len=184.1pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        13666,
+        13667,
+        13668,
+        13727
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=64 (n=4, len=190.4pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        13669,
+        13670,
+        13671,
+        13728
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=65 (n=4, len=197.6pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        13647,
+        13648,
+        13649
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=81 (n=3, len=153.1pt)"
+    }
+  ],
+  "notes": "Monbay TV Basement B3 (2 physically separate fire-compartment D150 rings): promoted missed lower D150 riser header 14458 (branch g110 -> main g1) to match upper riser header 14459 and left dual riser header; demoted all 16 labeled dead-end D65 wall fire-hose cabinet taps (26 shapes) from main -> branch and recovered the 17th short D65 tap 14594 (2.8pt) as branch. Main remains 2 clean unified compartment D150 rings + dual riser headers (mg 2->2). | [Pass2 oinst] main_grp 2->2, br_grp 125->137 (12 explicit set_group edits)"
+}

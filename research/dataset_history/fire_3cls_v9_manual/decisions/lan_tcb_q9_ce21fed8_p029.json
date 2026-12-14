@@ -1,0 +1,73 @@
+{
+  "stem": "lan_tcb_q9_ce21fed8_p029",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        34111
+      ],
+      "to": 2,
+      "group_id": 6,
+      "reason": "Visually confirmed on zoom_tr_missed.png + list-box: missed horizontal DN25 sprinkler branch (len=26.4pt, w=0.84, bbox 1390.3,756.2-1416.7,756.2) in CH06 feeding sprinkler head 33583 from branch 33589 (g6)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        33484,
+        33534,
+        33486,
+        33489
+      ],
+      "to": 2,
+      "group_id": 3,
+      "reason": "Visually confirmed on zoom_tr_missed.png + list-box: 4 missed vertical DN25 sprinkler drop branches in TMDV 05 (33484 len=24.8pt to head 33477; 33534 len=18.8pt to head 33474; 33486 len=40.7pt labeled DN25 to head 33471; 33489 len=21.8pt to head 33444) directly connected to TMDV 05 branch grid g3."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        33529
+      ],
+      "to": 2,
+      "group_id": 4,
+      "reason": "Visually confirmed on zoom_tmdv67.png + list-box: missed vertical DN25 sprinkler branch (len=24.6pt, w=0.84, bbox 1697.3,846.7-1697.3,871.3) in TMDV 06 feeding head 33420 from branch 33528 (g4)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        4,
+        5
+      ],
+      "reason": "Unify physically connected TMDV 06/07 branch grid (33525 g5 directly taps off 33523 g4)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        33262,
+        34607
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_core.png + list-box: missed DN25 sprinkler branch tree inside P.RAC (33262 len=24.6pt from DN150 main down to head 33228; 34607 len=18.6pt left to head 34573); independent LDP-DN100 dry landing pipe 34327 (w=0.96) and DP-DN50 dashed drain correctly stay other."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        34572
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_core.png + list-box: missed vertical sprinkler branch (len=33.6pt, w=0.84, bbox 1049.2,918.0-1049.2,951.6) inside P.NUOC feeding 2 sprinkler heads (34569, 34535) off DN150 main."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        32572
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on zoom_tr_missed.png + list-box: lone stray 14.0pt corridor dual-head tap stub inside the DN150 main loop (all other 16 identical corridor dual-head stubs inside the main loop across p029/p049/p054/p065/p068 are other)."
+    }
+  ],
+  "notes": "2nd Floor Block A (1 unified DN150 corridor main ring g0; 6 shop TMDV DN50/DN65 loops correctly branch). Recovered 9 missed DN25 room/shop/P.RAC/P.NUOC sprinkler branch strokes (34111, 33484, 33534, 33486, 33489, 33529, 33262, 34607, 34572), merged connected TMDV 06/07 branch g4+g5, removed lone stray corridor dual-head tap 32572 -> other; kept independent LDP-DN100 dry riser 34327 and dashed DP-DN50 drains as other."
+}

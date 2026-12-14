@@ -1,0 +1,414 @@
+{
+  "stem": "lan_fp_0875_a663c63e_p003",
+  "split": "val",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_group",
+      "shapes": [
+        106386,
+        106389,
+        106985,
+        106986,
+        108159,
+        108160,
+        110444,
+        110445,
+        110446,
+        135356,
+        135357
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=0 (n=11, len=226.0pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        108167,
+        108168,
+        108169,
+        108170,
+        135592
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=0 (n=5, len=110.4pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        105689,
+        105734,
+        106341,
+        108176,
+        108177
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=0 (n=5, len=94.1pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        106372,
+        106376,
+        106377,
+        110447,
+        125549
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=0 (n=5, len=91.3pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        106357,
+        106362,
+        135593
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=0 (n=3, len=70.6pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        105716,
+        105749,
+        105762,
+        106424,
+        106425,
+        135028,
+        135029,
+        135030
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=2 (n=8, len=164.2pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        105773,
+        105833,
+        105837,
+        106439,
+        108134,
+        108135
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=2 (n=6, len=113.2pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        105761,
+        106423,
+        106427,
+        108141
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=2 (n=4, len=98.2pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        106437
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=2 (n=1, len=16.6pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        125550
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=2 (n=1, len=12.5pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        105808
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=6 (n=1, len=17.7pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        105800
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=6 (n=1, len=17.6pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        108119,
+        108120
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=16 (n=2, len=62.3pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        108289,
+        108290,
+        108291
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=20 (n=3, len=76.4pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        106950,
+        107036,
+        107037,
+        107038
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=24 (n=4, len=95.0pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        107055,
+        107056,
+        107057,
+        108274,
+        108275,
+        108276
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=25 (n=6, len=134.0pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        107045,
+        107046,
+        107047,
+        108263
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=25 (n=4, len=123.4pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        106971,
+        106977,
+        108261,
+        108262
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=25 (n=4, len=86.0pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        107034,
+        107035
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=30 (n=2, len=38.3pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        120453,
+        120454
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=30 (n=2, len=15.9pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        108302
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=30 (n=1, len=4.7pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        108303
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=30 (n=1, len=4.7pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        113577,
+        114005,
+        114027,
+        114032,
+        114033,
+        114034,
+        114039,
+        114078,
+        135364,
+        135365,
+        135596
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=41 (n=11, len=294.8pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        114180,
+        114181,
+        114182,
+        114183,
+        135598
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=41 (n=5, len=110.4pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        113576,
+        113598,
+        114024,
+        114190,
+        114191
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=41 (n=5, len=94.1pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        114040,
+        114045,
+        135597
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=41 (n=3, len=70.6pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        113587,
+        113591
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=41 (n=2, len=41.1pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        113596,
+        113605,
+        114010,
+        114012,
+        114144
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=43 (n=5, len=112.6pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        113661,
+        114017,
+        114151
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=43 (n=3, len=79.9pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        135057,
+        135075,
+        135076,
+        135084,
+        135085,
+        135102,
+        135103,
+        135104
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=44 (n=8, len=164.2pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        113626,
+        113687,
+        113691,
+        114114,
+        114160,
+        114161
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=44 (n=6, len=113.2pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        113618,
+        114100,
+        114102,
+        114167
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=44 (n=4, len=98.2pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        114112
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=44 (n=1, len=16.6pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        131130
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=44 (n=1, len=12.5pt)"
+    }
+  ],
+  "notes": "Visually verified on tight_class + tight_group_ids + crop_tl + crop_bot_edge + crop_c2z2: 3 physically separate towers (C2Z1/C2Z2/C2Z3) -> 3 clean DN100 main rings, 69 clean branch trees (capped tenant stubs verified real pipes; dashed existing D110/D400 lines already y=0). | [Pass2 oinst] main_grp 3->3, br_grp 69->103 (34 explicit set_group edits)"
+}

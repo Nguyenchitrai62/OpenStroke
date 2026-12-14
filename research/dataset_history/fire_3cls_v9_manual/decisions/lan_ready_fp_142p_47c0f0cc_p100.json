@@ -1,0 +1,30 @@
+{
+  "stem": "lan_ready_fp_142p_47c0f0cc_p100",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        40840,
+        41358,
+        41366,
+        41370,
+        41374,
+        41378,
+        42105
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on tight_group_ids: 7 tiny 3.0pt white diagonal tick marks (w=0.00) inside left-margin FP/DP continuation bubbles, not pipes."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        0,
+        47
+      ],
+      "reason": "Visually confirmed on crop_bot_riser: unified DN80 corridor main + top riser header (g0) with bottom S-riser header leg 42989 (g47) across the flow switch into 1 unified main group."
+    }
+  ],
+  "notes": "Removed 7 left-margin FP/DP bubble tick marks and merged bottom S-riser leg 42989 (g47) into DN80 corridor main g0 (2 grp -> 1 grp)."
+}

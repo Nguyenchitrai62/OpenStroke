@@ -1,0 +1,126 @@
+{
+  "stem": "lan_tcb_q9_ce21fed8_p023",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        179935
+      ],
+      "to": 1,
+      "group_id": 33,
+      "reason": "Visually confirmed on spotA_k2_tc2_bg.png: sh=179935 (tc=2 filled 2.9x291.1pt black rect, len=1176.1pt) is the missing east vertical leg of KHOANG 2 DN150 main ring closing g34 (top 179934) to g33 (bottom 179936)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        33,
+        34
+      ],
+      "reason": "Visually confirmed on spotA_k2_tc2_bg.png & tight_group_ids.png: g34 (top bar 179518/179934) and g33 (left/bottom bars 179936/179516/179517) are physically connected by recovered vertical main leg 179935 and belong to the single unified KHOANG 2 DN150 main ring."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        188933
+      ],
+      "to": 2,
+      "group_id": 21,
+      "reason": "Visually confirmed on spotB_mid_drops_bg.png: 8.9pt vertical drop connecting sprinkler head down to DN50 branch 188934 (g21)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        187874,
+        179132
+      ],
+      "to": 2,
+      "group_id": 20,
+      "reason": "Visually confirmed on spotB_mid_drops_bg.png: two vertical connector legs (10.6pt at x=1169.2 and 9.2pt at x=1448.2) joining horizontal DN40 branch 178804 (g20) down into KHOANG 4 main 179510."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        183354,
+        189223
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on spotC_bot_k4_bg.png: 41.6pt L-shaped DN25 sprinkler branch (33.4pt + 8.2pt) connecting sprinkler head down and right into KHOANG 4 main 179499."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        183437
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on spotC_bot_k4_bg.png: 6.7pt horizontal DN25 sprinkler stub connecting head left into KHOANG 4 main 179495."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        179937
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on spotD_left_1192_bg.png: 12.1pt horizontal DN25 sprinkler branch clipped at left viewport edge connecting sprinkler head."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        181114
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=55 (n=1, len=487.3pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        182191
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=55 (n=1, len=487.2pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        182194
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=55 (n=1, len=451.7pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        182193
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=55 (n=1, len=451.6pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        187865
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=81 (n=1, len=554.3pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        189180
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=91 (n=1, len=198.4pt)"
+    }
+  ],
+  "notes": "Basement 1 Sheet 4 (5 physically separate fire compartments KHOANG 1/2/3/4/5 -> merged split KHOANG 2 main g33+g34 via recovered 291pt filled-path tc=2 east leg 179935 so main groups 6->5; Clean Agent transformer/switchgear boxes remain y=0). Recovered 7 missed sprinkler branch shapes (188933 into g21, 187874+179132 into g20, DN25 L-branch 183354+189223, stub 183437, left-clipped DN25 branch 179937). | [Pass2 oinst] main_grp 5->5, br_grp 92->98 (6 explicit set_group edits)"
+}

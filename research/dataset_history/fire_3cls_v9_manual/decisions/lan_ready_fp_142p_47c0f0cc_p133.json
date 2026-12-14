@@ -1,0 +1,68 @@
+{
+  "stem": "lan_ready_fp_142p_47c0f0cc_p133",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        127784,
+        61810
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on crop_top_main and crop_bot_main: 2 isolated 2.0pt standalone fire hydrant (FH1) stubs inside the FIRE LIFT LOBBY of Tang 48 and Tang 49-52, disconnected from sprinkler piping (policy A_strict_v3 -> other)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        60368,
+        60378,
+        64272,
+        64481,
+        126351,
+        130241,
+        130245,
+        130454
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on tight_group_ids: 8 tiny 2.0pt white diagonal tick marks (w=0.00) inside FP/DP continuation bubbles around both floorplans, not pipes."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        66,
+        76
+      ],
+      "reason": "Visually confirmed on crop_top_main: unified Tang 48 DN80 corridor main (g66) with its connected left S-riser header leg 127640 (g76) into 1 unified main group for Tang 48."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        3,
+        13
+      ],
+      "reason": "Visually confirmed on crop_bot_main: unified Tang 49-52 DN80 corridor main (g3) with its connected left S-riser header leg 61656 (g13) into 1 unified main group for Tang 49-52."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        64039,
+        64398
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=39 (n=2, len=82.4pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        130008,
+        130373
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=97 (n=2, len=82.4pt)"
+    }
+  ],
+  "notes": "Removed 2 isolated FH1 hydrant stubs (127784, 61810) and 8 FP/DP bubble tick marks; merged split left S-riser legs on both separate floorplans (Tang 48 and Tang 49-52) so main groups go from 6 grp -> 2 grp (1 per floorplan). | [Pass2 oinst] main_grp 2->2, br_grp 114->116 (2 explicit set_group edits)"
+}

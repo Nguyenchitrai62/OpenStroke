@@ -1,0 +1,62 @@
+{
+  "stem": "lan_ready_fp_142p_47c0f0cc_p049",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        50389
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on crop_fh1_mep: isolated 13.3pt standalone fire hydrant (FH1) cabinet stub coming off a separate hydrant riser in FIRE LIFT lobby, disconnected from the sprinkler network (policy A_strict_v3 -> other)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        47775,
+        47783,
+        47787,
+        47791,
+        47795,
+        47799,
+        49622,
+        53960
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on crop_bot_bubbles: 8 tiny 2.8pt white diagonal tick marks (w=0.00) inside bottom FP/DP continuation bubbles, not pipes."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        47729,
+        47730,
+        49702
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=8 (n=3, len=127.5pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        49638,
+        49639
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=34 (n=2, len=102.2pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        49635,
+        49636
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=49 (n=2, len=102.3pt)"
+    }
+  ],
+  "notes": "Removed isolated standalone FH1 hydrant stub 50389 (g80) and 8 bottom-margin FP/DP bubble tick marks; remaining 8 DN150 main ring/riser shapes are already 1 unified main group (2 grp -> 1 grp). | [Pass2 oinst] main_grp 1->1, br_grp 84->87 (3 explicit set_group edits)"
+}

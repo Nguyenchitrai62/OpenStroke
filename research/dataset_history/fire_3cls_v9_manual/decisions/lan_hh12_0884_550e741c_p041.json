@@ -1,0 +1,27 @@
+{
+  "stem": "lan_hh12_0884_550e741c_p041",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        17482
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_full_right.png: missed 68.7pt L-shaped 0-JRP-SPK PIPE branch tapping DN100 main 16160 at (1813.1, 686.8) to sprinkler head pair 17480/17481."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        16182,
+        16181
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on zoom_full_right.png: missed bottom-right DN50->DN40->DN25 sprinkler branch tapping DN100 main 16160 (16182 39.5pt + 16181 147.2pt feeding 3 sprinkler head pairs)."
+    }
+  ],
+  "notes": "Recovered 2 completely missed right-edge sprinkler branches (3 shapes, 255.4pt) outside x=1813.1. Main remains 1 clean unified DN100 ring (g0)."
+}

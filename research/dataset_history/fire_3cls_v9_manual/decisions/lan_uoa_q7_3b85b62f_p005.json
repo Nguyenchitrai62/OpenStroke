@@ -1,0 +1,173 @@
+{
+  "stem": "lan_uoa_q7_3b85b62f_p005",
+  "split": "val",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        91021,
+        91022,
+        91024,
+        91025,
+        91037,
+        91038
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on raw_91021.png: 6 diagonal cross strokes forming 3 upright/pendent sprinkler-head X symbols (layer M-_SPRK-EXP_E-N) wrongly labeled branch."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        2,
+        1,
+        0,
+        46,
+        108,
+        106,
+        107
+      ],
+      "reason": "Unified KHOANG CHAY 2 DN150/DN100 main ring (g2) with its connected central riser header pipes (g1, g0, g46, g108, g106, g107)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        119,
+        85,
+        109
+      ],
+      "reason": "Unified KHOANG CHAY 1 DN150 main ring (g119) with its connected parallel riser header pipes (g85, g109)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        81926
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=8 (n=1, len=120.8pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        81932
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=12 (n=1, len=25.9pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        81934
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=13 (n=1, len=25.9pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        81936
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=14 (n=1, len=25.9pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        81970,
+        81971
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=37 (n=2, len=133.8pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        85464,
+        85466
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=44 (n=2, len=70.9pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        85467
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=44 (n=1, len=70.9pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        85463,
+        85465
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=44 (n=2, len=66.6pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        89700,
+        95115
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=68 (n=2, len=130.1pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        89703
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=69 (n=1, len=48.2pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        89704
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=70 (n=1, len=48.2pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        89694
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=82 (n=1, len=144.6pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        89705
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=87 (n=1, len=127.5pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        89706
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=88 (n=1, len=127.5pt)"
+    }
+  ],
+  "notes": "Removed 6 sprinkler-head X symbol strokes and merged 10 fragmented main groups into 2 clean fire-compartment main objects (KHOANG CHAY 1 + KHOANG CHAY 2). | [Pass2 oinst] main_grp 2->2, br_grp 106->120 (14 explicit set_group edits)"
+}

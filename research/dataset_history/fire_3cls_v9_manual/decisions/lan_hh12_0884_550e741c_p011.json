@@ -1,0 +1,7 @@
+{
+  "stem": "lan_hh12_0884_550e741c_p011",
+  "split": "train",
+  "status": "verified_clean",
+  "edits": [],
+  "notes": "Visually verified on tight_class, tight_group_ids, and 6 high-res zoom crops (left/right FH taps, riser shaft, far-left DN25 stub, SL/FL lobby DN65->DN25 branch tree, FACP lobby): 1 unified DN100 closed corridor main + FS riser headers (g24, 8 shapes, 3019pt), 30 clean sprinkler/cabinet branch trees (including 45866:g25 upright head drop in riser shaft and 4 dead-end FH taps off combined DN100 main), 0 missed pipes, 0 leaders/symbols."
+}

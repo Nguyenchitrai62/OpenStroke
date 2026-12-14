@@ -1,0 +1,250 @@
+{
+  "stem": "lan_sheraton_dn_543a22fb_p031",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        23154
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_bl_fcv: missed 13.7pt D25 sprinkler-head branch stub connecting D100 main 22892 to head 23137 above BOH."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        22936
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_22936: missed 13.1pt D25 sprinkler-head branch stub in PRIVATE LIFT LOBBY connecting D100 main to head 22857."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        24158
+      ],
+      "to": 2,
+      "group_id": 35,
+      "reason": "Visually confirmed on crop_mid_stubs: missed 5.9pt branch stub connecting D32 dining branch g35 across head 23766 into D100 main 21539."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        25372
+      ],
+      "to": 2,
+      "group_id": 53,
+      "reason": "Visually confirmed on crop_mid_stubs: missed 5.9pt branch stub connecting D32 dining branch g53 across head 23784 into D100 main 21539."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        25350
+      ],
+      "to": 2,
+      "group_id": 52,
+      "reason": "Visually confirmed on crop_mid_stubs: missed 5.9pt branch stub connecting D32 dining branch g52 across head 23896 into D100 main 21539."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        24163
+      ],
+      "to": 2,
+      "group_id": 36,
+      "reason": "Visually confirmed on crop_mid_stubs: missed 5.9pt branch stub connecting D32 dining branch g36 across head 24027 into D100 main 21539."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        22955
+      ],
+      "to": 2,
+      "group_id": 37,
+      "reason": "Visually confirmed on crop_mid_stubs: missed 5.9pt D25 branch stub connecting head 22263 across D100 main 25125 to branch g37."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        22903
+      ],
+      "to": 2,
+      "group_id": 4,
+      "reason": "Visually confirmed on crop_mid_stubs: missed 8.5pt continuation of vertical D25 branch g4 below head 22029."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        25166
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_bot_stubs: missed 6.6pt vertical corridor sprinkler drop off bottom D100 main (x=460.3)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        22895
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_bot_stubs: missed 6.6pt vertical corridor sprinkler drop off bottom D100 main (x=528.3)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        22896
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_bot_stubs: missed 6.6pt vertical corridor sprinkler drop off bottom D100 main (x=585.1)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        22898
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_bot_stubs: missed 6.6pt vertical corridor sprinkler drop off bottom D100 main (x=615.8)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        22899
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_bot_stubs: missed 6.6pt vertical corridor sprinkler drop off bottom D100 main (x=672.4)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        22900
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_bot_stubs: missed 6.6pt vertical corridor sprinkler drop off bottom D100 main (x=729.2)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        22906
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_bot_stubs: missed 6.4pt vertical corridor sprinkler drop off bottom D100 main (x=785.8)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        25121
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_bot_stubs: missed 6.4pt vertical corridor sprinkler drop off bottom D100 main (x=853.9)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        22908
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_bot_stubs: missed 6.4pt vertical corridor sprinkler drop off bottom D100 main (x=921.9)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        22912
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_bot_stubs: missed 6.4pt vertical corridor sprinkler drop off bottom D100 main (x=1137.8)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        22917
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_bot_stubs: missed 6.4pt vertical corridor sprinkler drop off bottom D100 main (x=1209.2)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        22920
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_bot_stubs: missed 6.4pt vertical corridor sprinkler drop off bottom D100 main (x=1277.2)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        22937
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_bot_stubs: missed 6.4pt vertical corridor sprinkler drop off bottom D100 main (x=1330.2)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        22926
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_bot_stubs: missed 6.4pt vertical corridor sprinkler drop off bottom D100 main (x=1388.7)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        22927
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_bot_stubs: missed 6.4pt vertical corridor sprinkler drop off bottom D100 main (x=1456.8)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        22928
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_bot_stubs: missed 6.4pt vertical corridor sprinkler drop off bottom D100 main (x=1524.8)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        22929
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_bot_stubs: missed 6.4pt vertical corridor sprinkler drop off bottom D100 main (x=1592.8)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        22930
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_bot_stubs: missed 6.4pt vertical corridor sprinkler drop off bottom D100 main (x=1660.9)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        0,
+        49
+      ],
+      "reason": "Visually confirmed on tight_group_ids and crop_br_h1: unified connected combined D100 podium main ring (g0) with right-side D100 leg (g49) into 1 unified main group."
+    }
+  ],
+  "notes": "Recovered 26 missed F-PIPE sprinkler branch drops/connectors (2 D25 single-head stubs 23154/22936, 6 mid-left branch stubs 24158/25372/25350/24163/22955/22903, and 18 corridor drops off the bottom D100 main) and unified main groups g0+g49 into 1 unified main group (2 grp -> 1 grp)."
+}

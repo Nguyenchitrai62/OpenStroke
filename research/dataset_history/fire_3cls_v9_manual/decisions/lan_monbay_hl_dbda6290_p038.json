@@ -1,0 +1,528 @@
+{
+  "stem": "lan_monbay_hl_dbda6290_p038",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        690608,
+        690609,
+        689353,
+        689372,
+        690092,
+        690526,
+        690527
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on crop_t1_bot.png, crop_p38_t1_ur.png, crop_p38_t2_riser1.png, crop_p38_t2_r.png: all 4 KT.NUOC ZCV D50 test-drain lines running through test valves to DWP drain risers (690608/690609, 689353/689372, 690092, 690526/690527)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        679520
+      ],
+      "to": 2,
+      "group_id": 0,
+      "reason": "Visually confirmed on crop_p38_t1_tl.png: dead-end D65 apartment feeder into branch g0 (679519)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        689641,
+        679064
+      ],
+      "to": 2,
+      "group_id": 24,
+      "reason": "Visually confirmed on crop_p38_t1_tl.png: dead-end D65 apartment feeder into branch g24 (679067)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        679526
+      ],
+      "to": 2,
+      "group_id": 33,
+      "reason": "Visually confirmed on crop_p38_t1_tl.png: dead-end D65 apartment feeder into branch g33 (679148)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        679528
+      ],
+      "to": 2,
+      "group_id": 34,
+      "reason": "Visually confirmed on crop_p38_t1_tl.png: dead-end D65 apartment feeder into branch g34 (679152/679527)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        679530,
+        679532
+      ],
+      "to": 2,
+      "group_id": 25,
+      "reason": "Visually confirmed on crop_p38_t1_tl.png + crop_t1_bot.png: dead-end D65 apartment feeders into branch g25."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        679533
+      ],
+      "to": 2,
+      "group_id": 27,
+      "reason": "Visually confirmed on crop_t1_bot.png: dead-end D65 apartment feeder into branch g27 (679095)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        679536
+      ],
+      "to": 2,
+      "group_id": 28,
+      "reason": "Visually confirmed on crop_t1_bot.png: dead-end D65 apartment feeder into branch g28 (679106)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        679538
+      ],
+      "to": 2,
+      "group_id": 30,
+      "reason": "Visually confirmed on crop_t1_bot.png: dead-end D65 apartment feeder into branch g30 (679124)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        679541
+      ],
+      "to": 2,
+      "group_id": 31,
+      "reason": "Visually confirmed on crop_t1_bot.png: dead-end D65 apartment feeder into branch g31 (679133)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        679550
+      ],
+      "to": 2,
+      "group_id": 35,
+      "reason": "Visually confirmed on crop_t1_top.png: dead-end D65 apartment feeder into branch g35 (679162)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        679545
+      ],
+      "to": 2,
+      "group_id": 36,
+      "reason": "Visually confirmed on crop_t1_top.png: dead-end D65 apartment feeder into branch g36 (679171)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        679548
+      ],
+      "to": 2,
+      "group_id": 38,
+      "reason": "Visually confirmed on crop_t1_top.png: dead-end D65 apartment feeder into branch g38 (679177)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        679979,
+        680372
+      ],
+      "to": 2,
+      "group_id": 42,
+      "reason": "Visually confirmed on crop_t1_top.png + crop_p38_t1_mr.png: dead-end D65 apartment feeders into branch g42."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        689646,
+        689643,
+        679191,
+        679193
+      ],
+      "to": 2,
+      "group_id": 45,
+      "reason": "Visually confirmed on crop_p38_t1_ur.png: dead-end D65 apartment feeder into branch g45 (680380)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        689647,
+        689649,
+        680379
+      ],
+      "to": 2,
+      "group_id": 44,
+      "reason": "Visually confirmed on crop_p38_t1_ur.png: dead-end D65 apartment feeder (including orphaned g77 stub 680379) into branch g44 (679204/680378)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        44,
+        81
+      ],
+      "reason": "Visually confirmed on crop_p38_t1_ur.png: unify connecting segment 689644 (g81) with its apartment branch g44."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        689648,
+        680377
+      ],
+      "to": 2,
+      "group_id": 39,
+      "reason": "Visually confirmed on crop_p38_t1_ur.png: dead-end D65 apartment feeder into branch g39 (679217/680376)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        689662,
+        680375
+      ],
+      "to": 2,
+      "group_id": 46,
+      "reason": "Visually confirmed on crop_p38_t1_mr.png: dead-end D65 apartment feeder into branch g46 (679223/679226)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        689663,
+        680373
+      ],
+      "to": 2,
+      "group_id": 47,
+      "reason": "Visually confirmed on crop_p38_t1_mr.png: dead-end D65 apartment feeder into branch g47 (679237/680374)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        689678,
+        680382
+      ],
+      "to": 2,
+      "group_id": 48,
+      "reason": "Visually confirmed on crop_p38_t2_l.png: dead-end D65 apartment feeder into branch g48 (679247)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        689679,
+        680384
+      ],
+      "to": 2,
+      "group_id": 63,
+      "reason": "Visually confirmed on crop_p38_t2_l.png: dead-end D65 apartment feeder into branch g63 (679274)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        689718,
+        680801
+      ],
+      "to": 2,
+      "group_id": 72,
+      "reason": "Visually confirmed on crop_p38_t2_l.png: dead-end D65 apartment feeder into branch g72 (679389)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        680799
+      ],
+      "to": 2,
+      "group_id": 70,
+      "reason": "Visually confirmed on crop_p38_t2_l.png: dead-end D65 apartment feeder into branch g70 (679375)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        680386,
+        680388,
+        680797,
+        680795
+      ],
+      "to": 2,
+      "group_id": 53,
+      "reason": "Visually confirmed on crop_t2.png: dead-end D65 apartment feeders into branch g53."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        680390,
+        680392
+      ],
+      "to": 2,
+      "group_id": 64,
+      "reason": "Visually confirmed on crop_t2.png + crop_p38_t2_r.png: dead-end D65 apartment feeders into branch g64."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        680793
+      ],
+      "to": 2,
+      "group_id": 78,
+      "reason": "Visually confirmed on crop_t2.png: dead-end D65 apartment feeder into branch g78 (680792)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        680394
+      ],
+      "to": 2,
+      "group_id": 66,
+      "reason": "Visually confirmed on crop_p38_t2_r.png: dead-end D65 apartment feeder into branch g66 (679327)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        689731,
+        680396
+      ],
+      "to": 2,
+      "group_id": 67,
+      "reason": "Visually confirmed on crop_p38_t2_r.png: dead-end D65 apartment feeder into branch g67 (679329)."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        689730,
+        680398,
+        679515,
+        680400
+      ],
+      "to": 2,
+      "group_id": 68,
+      "reason": "Visually confirmed on crop_p38_t2_r.png: dead-end D65 apartment feeders into branch g68 (679338/679349)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        679031
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=0 (n=1, len=25.2pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        679076,
+        679077,
+        679078,
+        679079,
+        679080,
+        679081,
+        679082,
+        679083,
+        679084,
+        679085,
+        679086,
+        679087,
+        679088,
+        679531,
+        679532
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=25 (n=15, len=403.6pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        679189,
+        679513,
+        689642,
+        689645,
+        690213,
+        690214,
+        690215,
+        690216,
+        690268,
+        690269
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=39 (n=10, len=355.1pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        680289,
+        680290,
+        680291,
+        680293,
+        680295,
+        680296,
+        680331,
+        680332,
+        680333,
+        680334,
+        680335,
+        680370,
+        680371,
+        680372
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=42 (n=14, len=352.3pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        689732,
+        689733,
+        689734,
+        689736
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=42 (n=4, len=130.8pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        679186
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=42 (n=1, len=15.4pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        679190,
+        679192
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=44 (n=2, len=70.0pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        679290,
+        679291,
+        679292,
+        679293,
+        679294,
+        679295,
+        679296,
+        679297,
+        679298,
+        679299,
+        679357,
+        679358,
+        679359,
+        679360,
+        679361,
+        679362,
+        679396,
+        680387,
+        680388,
+        680794,
+        680795
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=53 (n=21, len=596.1pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        679261
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=53 (n=1, len=9.7pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        679356,
+        679514
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=61 (n=2, len=69.7pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        679270
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=61 (n=1, len=8.9pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        679314,
+        679315,
+        679316,
+        679317,
+        679318,
+        679319,
+        679320,
+        680392,
+        690811
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=64 (n=9, len=220.1pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        679348,
+        679349,
+        679350,
+        679351,
+        679352,
+        679353,
+        679354,
+        679355,
+        679515,
+        680399,
+        680400
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=68 (n=11, len=425.1pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        690093,
+        690165
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=79 (n=2, len=44.4pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        690264
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=83 (n=1, len=6.1pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        690270
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=85 (n=1, len=39.9pt)"
+    }
+  ],
+  "notes": "Monbay HL Typical Residential Floors 5-19 (Twin Towers): demoted all 50 dead-end D65 single-apartment feeders from main -> branch into their respective apartment branch trees (eliminating orphaned main group g77; unifying main cleanly to 2 per-tower D100 corridor loops + 4 ZCV riser headers, mg 3->2); removed all 4 KT.NUOC D50 ZCV test-drain lines (7 strokes -> other). | [Pass2 oinst] main_grp 2->2, br_grp 84->100 (16 explicit set_group edits)"
+}

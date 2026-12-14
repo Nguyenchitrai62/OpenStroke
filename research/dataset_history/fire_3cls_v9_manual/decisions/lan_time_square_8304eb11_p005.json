@@ -1,0 +1,128 @@
+{
+  "stem": "lan_time_square_8304eb11_p005",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        324450,
+        324451,
+        324452,
+        324453,
+        324454,
+        324455,
+        324456,
+        324457,
+        324458,
+        324459,
+        324460,
+        324461,
+        324462,
+        324463,
+        324464,
+        324465,
+        324466,
+        324467,
+        324468,
+        324469,
+        324470,
+        324471,
+        324472,
+        324473
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on q1_TL, q2_TR, q4_BR + list: 24 triangle edges forming 4 double-triangle fire hose cabinet symbols (g123, g124, g125, g126) wrongly labeled branch."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        336737,
+        336739
+      ],
+      "to": 0,
+      "reason": "Visually confirmed on crop_spa_g127: g127 (2 thick dashed strokes crossing the Spa wall/toilet) is a dashed architectural/fire-partition boundary line, NOT a fire pipe, wrongly labeled main."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        256019,
+        256022,
+        256024
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_ballroom_stub + list-box: 3 shapes (407.7pt) forming a dead-end DN65->DN50->DN40 branch along Staff Corridor above Ballroom terminating at x=381.7, wrongly labeled main."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        253442,
+        253447,
+        253434,
+        253264
+      ],
+      "to": 2,
+      "group_id": "new",
+      "reason": "Visually confirmed on crop_gaming_bot + list-box: dead-end branch extension sticking left of the closed DN65 Gaming Zone ring (253442, 253447 wrongly labeled main; 253434, 253264 missed end-drop branch to sprinkler heads)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        50,
+        49,
+        51,
+        52,
+        53,
+        72,
+        92,
+        97,
+        104
+      ],
+      "reason": "Unified all 9 fragmented segments of the Left-Wing (Kitchen/BOH/Pre-Function/Reception) closed DN65/DN80/DN100 main ring and connected shaft risers (g49, g104 verified DN100/DN80 risers on q1_TL & crop_rec_g104) into 1 main object."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        1,
+        2,
+        3,
+        4,
+        33,
+        105
+      ],
+      "reason": "Unified all 6 fragmented segments of the Right-Wing (Kid Club/Spa/Gaming Zone) physically connected closed main rings and shaft riser loop into 1 main object."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        255723,
+        255724,
+        256001
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=53 (n=3, len=49.7pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        256003
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=60 (n=1, len=6.6pt)"
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        255983,
+        255984
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=108 (n=2, len=21.2pt)"
+    }
+  ],
+  "notes": "Removed 4 double-triangle fire hose cabinet symbols (24 strokes) from branch to other and dashed Spa partition boundary (g127, 2 strokes) from main to other; reclassed dead-end Staff Corridor DN65/50/40 feeder (3 shapes) and Gaming Zone bottom-left dead-end stub (+2 missed end-drop shapes) to branch; merged 15 remaining main groups into 2 clean per-wing main objects separated by Main Lobby (mg 16->2). | [Pass2 oinst] main_grp 2->2, br_grp 110->113 (3 explicit set_group edits)"
+}

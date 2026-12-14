@@ -1,0 +1,62 @@
+{
+  "stem": "lan_phoenix_legend_d59f1cea_p001",
+  "split": "train",
+  "status": "edited",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        62246,
+        62232,
+        63401,
+        62202,
+        63441
+      ],
+      "to": 1,
+      "group_id": 11,
+      "reason": "Visually confirmed on z1_left_mid.png and z2_right_main.png: 5 missed w=1.32 solid DN100 main segments closing gaps along the Top-Right DN100 main run — top horizontal gap (62246, 62232), top-right corner into vertical DN100 (63401, 62202), and right vertical gap (63441)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        11,
+        34,
+        35,
+        0
+      ],
+      "reason": "Visually confirmed on z1_left_mid.png and z2_right_main.png: g11 (top DN100), g34 (right vertical DN100), g35 (bottom-right diagonal DN100), and g0 (bottom-right return diagonal DN100) form 1 unified continuous DN100 main run."
+    },
+    {
+      "action": "set_label",
+      "shapes": [
+        62472,
+        63578,
+        62222,
+        62203,
+        62164
+      ],
+      "to": 1,
+      "group_id": 58,
+      "reason": "Visually confirmed on z3_bot_left.png: 5 missed w=1.32 solid DN100 main segments along the Bottom-Left DN100 main run — left match-line continuation stub (62472), horizontal-to-vertical corner (63578, 62222), vertical-to-diagonal bend (62203), and bottom match-line continuation stub (62164)."
+    },
+    {
+      "action": "merge_groups",
+      "groups": [
+        58,
+        36,
+        23
+      ],
+      "reason": "Visually confirmed on z3_bot_left.png: g58 (left horizontal DN100), g36 (short vertical DN100), and g23 (diagonal DN100 to bottom match line) form 1 unified continuous DN100 main run (physically separate on this cropped sheet from the Top-Right DN100 run; they connect off-sheet on 201.1/201.4)."
+    },
+    {
+      "action": "set_group",
+      "shapes": [
+        62563
+      ],
+      "group_id": "new",
+      "pass": "v9_pass2_oinst",
+      "reason": "pass2: split disconnected branch component from v9_p1 group g=26 (n=1, len=50.2pt)"
+    }
+  ],
+  "notes": "Phoenix Legend Basement 02 (Sheet 2, ICE G018-F-201.2). Recovered 10 missed w=1.32 solid DN100 main segments (gaps, corners, and left/bottom match-line stubs) and merged the 7 fragmented main groups into 2 clean physically contiguous main components on this sheet (Top-Right g11+34+35+0 and Bottom-Left g58+36+23; mg 7->2). Visually verified dashed-dot FH fire-hydrant lines and wall cabinets remain y=0 and all 111 branch groups are clean. | [Pass2 oinst] main_grp 2->2, br_grp 111->112 (1 explicit set_group edits)"
+}
