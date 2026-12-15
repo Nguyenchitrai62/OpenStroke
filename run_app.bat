@@ -3,7 +3,7 @@ REM Mo app test model OpenStroke HVAC (http://127.0.0.1:8765).
 REM ===== Doi model o day (dan duong dan file .pt, hoac keo tha .pt vao run_app.bat) =====
 REM F281 (2026-12-01): E164 last thay E155 - ben hon tren ban ve la (ong xuat dai tam giac, nen net day)
 @REM set "MODEL=F:\Downloads\plumbing.pt"
-set "MODEL=F:\Downloads\e182_os63_line_fire3_v82\fold0\best_deploy.pt"
+set "MODEL=F:\Downloads\e183_os63_line_fire3_v9_manual\fold0\best_deploy.pt"
 @REM set "MODEL=F:\Downloads\e180_os62_poly_obj_hvac_v10_all\e180_os62_poly_obj_hvac_v10\fold0\best_deploy.pt"
 REM ======================================================================================
 if not "%~1"=="" set "MODEL=%~f1"

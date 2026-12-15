@@ -2149,13 +2149,14 @@ def _smooth_fire_topology(
         mems = ln.get("members") or ()
         if not mems:
             continue
+        m_arr = np.asarray(mems, dtype=np.int64)
         if tc_a is not None:
-            fl = sum(1 for m in mems if int(tc_a[m]) >= 1) >= 0.5 * len(mems)
+            fl = bool((tc_a[m_arr] >= 1).mean() >= 0.5)
             is_fill[i] = fl
         else:
             fl = False
         if not fl and sh_len is not None:
-            med_sl = float(np.median(sh_len[np.asarray(mems, dtype=np.int64)]))
+            med_sl = float(np.median(sh_len[m_arr]))
             if (len(mems) >= 3 and med_sl <= 8.0) or (len(mems) >= 2 and float(ln["length"]) / len(mems) <= 6.0):
                 is_dash[i] = True
 
@@ -2480,25 +2481,28 @@ def decode_fire_network(
     min_stub: float = MIN_STUB,
     drop_closed_loops: bool = True,
     min_closed_loop_len: float = 150.0,
-    hysteresis: bool = True,
+    hysteresis: bool = False,
     hysteresis_low: float = 0.02,
-    smooth_topo: bool = True,
+    prune_style: bool | None = None,
+    smooth_topo: bool = False,
     attrs: dict[str, Any] | None = None,
-    style_prior: bool = True,
+    style_prior: bool = False,
 ) -> dict[str, Any]:
-    """Class-aware FIRE / PLUMBING pipe network post-processor v4 (0 PDF layers, torch-free, ~0.20s/page CPU).
+    """Moderate, general class-aware FIRE / PLUMBING pipe network post-processor (0 PDF layers, torch-free, F347).
 
-    1. Style-purity-aware anchor-validated auto-accept network completion: bridges gaps, extends collinear runs/dashes,
-       rescues short 2.5..10pt sprinkler T-drops & dedicated-style touching continuations/filled ribbons, and guards
-       long perpendicular monochrome walls while rejecting circles/symbols via 4th-harmonic coherence.
-    2. Class-barrier-aware collinear merging with exact per-line contributed-length weighting, zero-kink trunk
-       coordinates, and canonical graph preservation (zero post-centerline fitting drift).
-    3. Drops zero-leaf (``deg1 == 0``) closed non-branch perimeter frames AND foreign-color / low-rho visual-style
-       outlier FP components (without dropping dominant-color real pipes).
-    4. Anchor visual-style Main vs Branch prior (chromatic color-disjoint & stroked-width-disjoint; auto-abstains
-       on uniform-style drawings with 0.00% exact-Oracle flip).
-    5. Hydraulic topology smoothing (virtual valve-gap 2-core rings, filled-main parallel-header bundles, main-to-main
-       bridges & single-shape polyline consistency) + exact fitting & per-shape ``cls`` / ``inst`` projection.
+    Default pipeline stays strictly faithful to the raw model's confident strokes (``prob >= thr``; 0 added BG FPs):
+      1. Canonicalize filled thick-polyline ribbons (<= 3 pt) into clean centerlines (no diagonals / doubled walls).
+      2. Pure CAD vector line decoding: T-junction split, class-barrier-aware collinear / exploded-dash merging,
+         radius-bounded parallel-safe endpoint snapping, exact double-wall collapse, micro-stub pruning (< 2 pt),
+         collinear degree-2 contraction, and exact ``Elbow`` / ``Tee`` / ``Cross`` topology fittings.
+      3. High-precision FP-only pruning:
+         - ``drop_closed_loops=True``: drops isolated zero-leaf closed perimeter frames (>= 150 pt, 0 branch edges);
+         - ``prune_style`` (default ``True`` on ``mode="fire"``, ``False`` on multi-system ``plumbing``): drops
+           low-confidence foreign-color outliers & acute multi-spoke callout leader fans (100% precision on E184).
+
+    Legacy rescue heuristics (``hysteresis``, ``style_prior``, ``smooth_topo``) default to ``False`` because on modern
+    ``openstroke63-line`` checkpoints they pull in more background FPs / wrong class flips than true gains; callers on
+    older weak checkpoints can still opt in explicitly.
     """
     prob_arr = np.asarray(prob, np.float64)
     n_shapes = len(prob_arr)
@@ -2615,16 +2619,18 @@ def decode_fire_network(
             lines = [ln for ln, k in zip(lines, keep) if k]
             comps, fittings = _recompute_fittings(lines, snap_tol=snap_tol, node_xy=node_xy)
 
-    # Foreign-color / low-rho visual-style outlier & callout leader fan pruning (strictly AFTER closed-loop pruning)
-    if style is not None and qstyle is not None and len(lines) >= 3:
+    # Foreign-color / low-rho visual-style outlier & callout leader fan pruning (strictly AFTER closed-loop pruning;
+    # default ON for fire where it removes pure FP with 0 TP lost, OFF for multi-color plumbing systems).
+    do_prune_style = (mode == "fire") if prune_style is None else bool(prune_style)
+    if do_prune_style and style is not None and qstyle is not None and len(lines) >= 3:
         lines, n_drop_style = _prune_foreign_style_outliers(lines, comps, style, qstyle, len_arr, prob=prob_arr)
         if n_drop_style > 0:
             comps, fittings = _recompute_fittings(lines, snap_tol=snap_tol, node_xy=node_xy)
 
-    # Anchor visual-style Main/Branch prior + Hydraulic topology smoothing
+    # Optional legacy anchor visual-style Main/Branch prior & hydraulic topology smoothing (opt-in; default False)
     cls_changed = False
     is_chrom_disjoint = False
-    if smooth_topo and cp is not None and "main" in names and "branch" in names:
+    if cp is not None and "main" in names and "branch" in names:
         main_idx = names.index("main")
         branch_idx = names.index("branch")
         if style_prior and style is not None and qstyle is not None and len(lines) >= 4:
@@ -2633,7 +2639,7 @@ def decode_fire_network(
             )
             if c_st:
                 cls_changed = True
-        if not is_chrom_disjoint and len(lines) >= 2:
+        if smooth_topo and not is_chrom_disjoint and len(lines) >= 2:
             if _smooth_fire_topology(lines, style=style, sh_len=len_arr, main_id=main_idx, snap_tol=snap_tol):
                 cls_changed = True
     # Final same-class collinear degree-2 contraction (after pruning / smoothing may expose straight deg-2 nodes)

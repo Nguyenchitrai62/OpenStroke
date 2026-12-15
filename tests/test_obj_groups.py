@@ -295,3 +295,100 @@ def test_network_groups_returns_cluster_cls_and_separates_classes():
     assert inst[0] == inst[1] >= 0 and inst[2] == inst[3] >= 0 and inst[0] != inst[2] and inst[4] == -1
     assert g["cluster_cls"][inst[0]] == 1 and g["cluster_cls"][inst[2]] == 2
     assert len(g["cluster_ids"]) == 2
+
+
+def test_f346_stroke_networks_splits_solid_apartments_and_cross_main_while_preserving_dashed_pipes():
+    """F346:
+    1) Two solid L-shaped apartment branches facing each other across an 18pt wall must NOT merge;
+    2) Two opposite-side branches tapping a 7pt-wide corridor main must NOT jump across the main;
+    3) Periodic dashed pipes (incl. a 2-dash 45-deg zigzag leg of the same pen) MUST unify via pen calibration;
+    4) A periodic dashed main crossed by a perpendicular branch inside a 31.8pt dash gap MUST stay 1 item."""
+    from openstroke.obj_groups import stroke_networks
+
+    segs, owner, cls_list = [], [], []
+    sid = 0
+
+    def add(x0, y0, x1, y1, c):
+        nonlocal sid
+        segs.append([x0, y0, x1, y1])
+        owner.append(sid)
+        cls_list.append(c)
+        sid += 1
+
+    # 1) Corridor main (cls=1): 2 parallel vertical walls 7 pt apart at x=0 and x=7, y=0..200
+    m0 = sid
+    add(0.0, 0.0, 0.0, 200.0, 1)
+    add(7.0, 0.0, 7.0, 200.0, 1)
+    add(0.0, 0.0, 7.0, 0.0, 1)
+    add(0.0, 200.0, 7.0, 200.0, 1)
+
+    # Apt 1 (top-left, cls=2): taps main at (0, 40), runs left to x=-30, turns down to y=60
+    a1 = sid
+    add(-30.0, 40.0, 0.0, 40.0, 2)
+    add(-30.0, 40.0, -30.0, 60.0, 2)
+    # Apt 2 (mid-left, cls=2): collinear vertical stub 18 pt below Apt 1 (y=78..100), runs right to main (0, 100)
+    a2 = sid
+    add(-30.0, 78.0, -30.0, 100.0, 2)
+    add(-30.0, 100.0, 0.0, 100.0, 2)
+    # Apt 3 (mid-right, cls=2): collinear opposite-side tap from main right wall (7, 100) -> (40, 100)
+    a3 = sid
+    add(7.0, 100.0, 40.0, 100.0, 2)
+    add(40.0, 100.0, 40.0, 125.0, 2)
+
+    # 2) Periodic dashed pipe (cls=2, different width -> its own pen, like PLUMBING doc000249):
+    #    4 horizontal dashes (L=14, gap=16) + 2-dash 45-deg zigzag leg (L=14, gap=16)
+    d0 = sid
+    for k in range(4):
+        x = 200.0 + k * 30.0
+        add(x, 0.0, x + 14.0, 0.0, 2)
+    inv = 1.0 / np.sqrt(2.0)
+    px, py = 200.0 + 3 * 30.0 + 14.0, 0.0
+    for k in range(2):
+        add(px, py, px + 14.0 * inv, py + 14.0 * inv, 2)
+        px += 30.0 * inv
+        py += 30.0 * inv
+    d1 = sid
+
+    # 3) Periodic dashed main (cls=1, L=35, gap=31.8 like GRP-B7/tcb_q9) crossed by a branch (cls=2) inside gap #1
+    dm0 = sid
+    for k in range(4):
+        x = 200.0 + k * 66.8
+        add(x, 300.0, x + 35.0, 300.0, 1)
+    dm1 = sid
+    add(250.0, 260.0, 250.0, 340.0, 2)  # crossing branch inside (235..266.8) gap
+
+    n = sid
+    w = np.full(n, 0.6, np.float32)
+    w[d0:d1] = 1.2
+    attrs = {
+        "stroke_rgb": np.zeros((n, 3), np.float32),
+        "fill_rgb": np.zeros((n, 3), np.float32),
+        "width": w,
+        "type_code": np.zeros(n, np.int64),
+    }
+    inst = stroke_networks(np.asarray(segs, float), np.asarray(owner, np.int64), np.asarray(cls_list, np.int64), attrs=attrs)
+    assert len({int(inst[a1]), int(inst[a2]), int(inst[a3])}) == 3, (
+        f"Apartments across 18pt wall or 7pt corridor main must stay 3 separate items, got {[inst[a1], inst[a2], inst[a3]]}"
+    )
+    assert inst[a1] == inst[a1 + 1] and inst[a2] == inst[a2 + 1] and inst[a3] == inst[a3 + 1]
+    assert len(set(inst[d0:d1].tolist())) == 1, "Periodic dashed pipe + 2-dash 45-deg zigzag leg must unify into 1 item"
+    assert len(set(inst[dm0:dm1].tolist())) == 1, "Periodic dashed main crossed by perpendicular branch must stay 1 item"
+    assert len(set(inst[m0:m0 + 4].tolist())) == 1
+
+
+def test_group_objects_from_edges_attaches_raw_cluster_cls_without_filtering_edges():
+    """F346: Raw model viewer decodes multi-class line objects directly from learned same_obj edges + cluster_cls."""
+    prob, pairs, logit, length = _toy()
+    cls_prob = np.array([
+        [0.05, 0.90, 0.05],  # 0..2: main
+        [0.10, 0.85, 0.05],
+        [0.15, 0.80, 0.05],
+        [0.20, 0.05, 0.75],  # 3..4: branch
+        [0.10, 0.05, 0.85],
+        [0.90, 0.05, 0.05],  # 5: bg
+    ], dtype=np.float32)
+    g = group_objects_from_edges(prob, (pairs, logit), length, thr=0.5, cls_prob=cls_prob, edge_logits=True)
+    assert g is not None and g["source"] == "obj_v61"
+    inst = g["instance_id"]
+    assert inst[0] == inst[1] == inst[2] != inst[3] == inst[4] and inst[5] == -1
+    assert g["cluster_cls"][inst[0]] == 1 and g["cluster_cls"][inst[3]] == 2

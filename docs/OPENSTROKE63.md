@@ -134,6 +134,22 @@ Chấm LIVE đủ **`201/201` trang (`e13_v10_verified` / `score_pack_v11_verifi
 
 **Kết luận `E183-poly` (quy tắc 0.16 — ưu tiên tổng quát OOD):** **Không thay `E180 os62-poly` làm model triển khai HVAC.** Trên `-poly` (nhị phân 2D), phần mới của `v63` chỉ là `+96` tham số (`bc_s1_proj`, `max_pull_cc = 2048`, biên `±6,0`); vi-nét `NOXH1` có `p_s1` trung vị `0,005` nên không qua nổi cổng `p_s1 ≥ 0,50` và `NOXH1` RAW vẫn đứng `4/10` Duct. Trong khi đó, fine-tune cộng dồn tới **45 epoch** trên cùng `188` trang train (`E178 → E180 → E183 ep 15`) làm sắc nét biên theo phân bố trong tập (`ALL-201 +0,30 pp`, `Val-13 +0,04 pp`, `worst +0,92 pp`) nhưng **tụt recall OOD đều theo epoch trên bản vẽ lạ `VME p2/p3` (`59/72 → 55/58 → 52/55`), `NOXH1 +lift` (`9/10 → 8/10`) và rò `0875 @0,35` (`0 → 123 pt`)**. **Giữ `E180` (`os62-hvac.pt`) làm model sản phẩm HVAC** và bật `promote_dash_chains` trong `extract-duct` (đã cho **`9/10` Duct `NOXH1`** với `0,00 %` hại trên `ALL-201` và `7/7` OOD).
 
+### `E184-line` (thư mục run `e183_os63_line_fire3_v9_manual`, `openstroke63-line` warm-start từ `E182 best`, `fire_3cls_v9_manual`, `10` epoch, `2,52 h` A100, `best` = epoch 5) — F345
+
+Chấm LIVE đủ **`165/165` trang (`fire_3cls_v9_manual`, hậu kỳ `F339` `@0,50` & `@0,20`) + `5` trang OOD mù (`3` dương + `2` âm)** so thẳng với `E182 best` trên **cùng GT chuẩn `fire_3cls_v9_manual`**:
+
+| Thước đo (`fire_3cls_v9_manual`, hậu kỳ `F339` `@0,50`) | `E182 best` (`v8`, ep 9) | **`E184 best` (`v9_manual`, ep 5)** | `E184 last` (ep 10 EMA) |
+|---|---:|---:|---:|
+| Raw Val-13 Pipe / `main` / `branch` (`TTA ×8 @0,50`, `E182` `TTA ×1`) | `0,9762 / 0,9165 / 0,9691` | **`0,9786 / 0,9195 / 0,9654`** (`@0,20: 0,9843 / 0,9309 / 0,9653`) | `0,9774 / 0,9172 / 0,9680` (`@0,15: 0,9848`) |
+| **POST Val-13 `TTA ×1` (Line / `main` / `branch` / `Fit typ` / worst)** | `0,9741 / 0,8758 / 0,9694 / 0,8733 / 0,7944` | **`0,9801 / 0,8701 / 0,9655 / 0,8976 / 0,8768`** (`0` trang `<0,80`) | — |
+| **POST Val-13 `TTA ×8` (Line / `main` / `branch` / `Fit typ` / worst)** | — | **`0,9851 / 0,8901 / 0,9660 / 0,9166 / 0,9282`** (**13/13 `≥ 0,928`**) | `0,9785 / 0,8548 / 0,9698 / 0,8789 / 0,8094` |
+| **POST Train-121 `TTA ×1` (Line / `main` / `branch` / `macro` / `Fit typ` / worst)** | `0,9899 / 0,9492 / 0,9734 / 0,9613 / 0,9415 / 0,9290` | **`0,9899 / 0,9641 / 0,9843 / 0,9742 / 0,9484 / 0,9299`** | — |
+| **POST ALL-134 `TTA ×1` (Line / `main` / `branch` / `macro` / `Fit typ` / worst)** | `0,9890 / 0,9450 / 0,9732 / 0,9591 / 0,9366 / 0,7944` | **`0,9893 / 0,9585 / 0,9831 / 0,9708 / 0,9448 / 0,8768`** (`0/134 <0,80`) | — |
+| **`Neg-31` + 2 OOD âm (`05.C7 Báo cháy`, `HVAC-305` `104k` sh)** (`@0,50` & `@0,20`) | `31/31` sạch (`0,0 pt`) | **`33/33` sạch tuyệt đối (`0,0 pt`, `0` line)** | — |
+| **OOD `Tháp A - Test 2` (`87k` sh) & `GRP-B7 [12]/[13]` (`@0,50`)** | `99,1% main / 100% br` · `100% as_main` | **`99,3% (99,7% main) / 100,0% (100,0% br), 0 pt bg FP`** · **`5.685 / 6.512 pt` main** (`<0,04%` lệch `@0,50/@0,20`) | — |
+
+**Kết luận `E184-line`:** **`E184 best` (`e183_os63_line_fire3_v9_manual/fold0/best_deploy.pt`, chạy ở ngưỡng sản phẩm `@0,50`) chính thức thay `E182 best` làm model triển khai FIRE tốt nhất hiện tại.** Nhờ bộ nhãn thủ công sạch `fire_3cls_v9_manual`, `E184 best` lập kỷ lục toàn dự án trên cả Val (`POST all 0,9851`, `Fit typ 0,9166`, `worst 0,9282` với `13/13` trang `≥ 0,928`), Train (`POST main 0,9641 +1,49 pp`, `branch 0,9843 +1,09 pp`, `macro 0,9742 +1,29 pp`), ALL-134 (`macro 0,9708 +1,17 pp`, `0/134` trang `< 0,80`), cứu dứt điểm `lan_fp_0875_p003` (`POST main 0,000 → 0,7912`, `all 0,7944 → 0,9553`), nâng mạnh `lan_uoa_q7_p009` (`RAW main 0,863 → 0,948`), giảm `−61 %` FP trên `lan_jrp_0913_p001`, giữ **`33/33` trang âm sạch `0,0 pt`** và đạt **`99,3 % main / 100,0 % branch / 0 pt bg FP`** trên OOD `Tháp A - Test 2`. Lưu ý triển khai: **chạy FIRE ở `@0,50` (không dùng `thr_ckpt=0,20`)** để vừa cao hơn về `POST all`/`main` vừa chặn dứt điểm nét chỉ dẫn `orig=28589` (`p=0,270`) trên `TOWER Z35.1 [39]`. Hai giới hạn kiến trúc còn lại (để thiết kế đời sau `OpenStroke64-line`): phân biệt `main` vs `branch` khi hai lớp dùng **chung cùng một bút CAD** (`lan_tcb_hk_f352f7a7_p022` `main=0,000` dù `all=0,9964` do 49 nhánh đen `w=0,84` áp đảo 5 nét chính cùng bút trong `obj_cls_head`; và 2 vòng cánh `DN80` trên `TOWER Z35.1 [39]` `main=0,6911` do khác màu/nét với vòng `DN100` đỏ ở giữa).
+
 ## 7. Phụ lục: kiến trúc theo lớp
 
 ### Luồng dữ liệu

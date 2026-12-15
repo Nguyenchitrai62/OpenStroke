@@ -182,7 +182,10 @@ def test_decode_fire_network_v2_hysteresis_and_2core_ring_smoothing():
     prob = 1.0 - cls_prob[:, 0]
     length = np.array([120.0, 80.0, 80.0, 60.0, 60.0, 40.0, 50.0], dtype=np.float64)
 
-    out = decode_fire_network(segs, prob, cls_prob, length, thr=0.30, class_names=("other", "main", "branch"))
+    out = decode_fire_network(
+        segs, prob, cls_prob, length, thr=0.30, class_names=("other", "main", "branch"),
+        hysteresis=True, smooth_topo=True,
+    )
     assert out["dropped_loops"] == 0   # has real branch -> NOT dropped!
     assert out["cls"][3] == 1          # weak bridge rescued AND classified main!
     assert out["cls"][4] == 1          # ring/bridge segment repaired from branch -> main!
@@ -298,7 +301,10 @@ def test_v3_auto_accept_style_elbow_midspan_tee_dash_gap_and_guards():
         "width": np.array([0.8, 0.8, 0.8, 0.8, 0.8, 0.15, 0.0, 0.8, 0.8, 0.8], dtype=np.float32),
     }
 
-    out = decode_fire_network(segs, prob, cls_prob, length, thr=0.30, class_names=("other", "main", "branch"), attrs=attrs)
+    out = decode_fire_network(
+        segs, prob, cls_prob, length, thr=0.30, class_names=("other", "main", "branch"), attrs=attrs,
+        hysteresis=True,
+    )
     assert out["cls"][2] > 0, "Collinear dash across 10pt gap must be auto-accepted"
     assert out["cls"][3] > 0, "90-deg same-style elbow off rescued dash must be auto-accepted"
     assert out["cls"][4] > 0, "Mid-span same-style Tee branch must be auto-accepted"
@@ -376,7 +382,10 @@ def test_v3_virtual_valve_gap_2core_ring_and_collinear_chain_bridge():
     prob = 1.0 - cls_prob[:, 0]
     length = np.hypot(segs.seg[:, 2] - segs.seg[:, 0], segs.seg[:, 3] - segs.seg[:, 1])
 
-    out = decode_fire_network(segs, prob, cls_prob, length, thr=0.30, class_names=("other", "main", "branch"), hysteresis=False)
+    out = decode_fire_network(
+        segs, prob, cls_prob, length, thr=0.30, class_names=("other", "main", "branch"),
+        hysteresis=False, smooth_topo=True,
+    )
     for idx_m in (0, 1, 2, 3, 4, 8, 9, 11):
         assert out["cls"][idx_m] == 1, f"Edge {idx_m} should be promoted to main"
     for idx_b in (5, 6, 7, 10):
@@ -410,7 +419,7 @@ def test_v3_postprocess_lines_extracts_visual_style_layer_free():
         "cls_prob": [[0.05, 0.90, 0.05], [0.05, 0.85, 0.10], [0.95, 0.01, 0.04], [0.92, 0.04, 0.04]],
         "class_names": ["other", "main", "branch"],
     }
-    out = postprocess_lines(pay, raw, thr=0.30, mode="fire")
+    out = postprocess_lines(pay, raw, thr=0.30, mode="fire", hysteresis=True)
     assert out["cls"][2] > 0, "Same-style weak branch must be auto-accepted via payload visual style"
     assert out["cls"][3] == 0, "Different-style thin black wall must be rejected"
 
@@ -485,7 +494,10 @@ def test_v4_chromatic_color_prior_and_line_level_foreign_color_pruning():
     rgb[2] = rgb[3] = rgb[4] = rgb[5] = [1.0, 0.0, 0.0]  # Red
     attrs = {"type_code": np.zeros(n, np.int8), "stroke_rgb": rgb, "fill_rgb": rgb, "width": np.full(n, 0.5, np.float32)}
 
-    out = decode_fire_network(segs, prob, cls_prob, length, thr=0.20, class_names=("other", "main", "branch"), attrs=attrs)
+    out = decode_fire_network(
+        segs, prob, cls_prob, length, thr=0.20, class_names=("other", "main", "branch"), attrs=attrs,
+        style_prior=True,
+    )
     assert out["cls"][0] == 1 and out["cls"][1] == 1, "Magenta pipes must resolve to main"
     assert out["cls"][2] == 2 and out["cls"][3] == 2 and out["cls"][4] == 2 and out["cls"][5] == 2, "Red pipes must resolve to branch (never dropped!)"
     assert out["cls"][6] == 0, "Touching low-rho Black FP on chromatic page must be pruned"
@@ -523,7 +535,7 @@ def test_v4_short_sprinkler_drop_low_rho_wall_guard_and_single_shape_consistency
     length = np.hypot(segs.seg[:, 2] - segs.seg[:, 0], segs.seg[:, 3] - segs.seg[:, 1])
     rgb = np.zeros((n, 3), dtype=np.float32)
     attrs = {"type_code": np.zeros(n, np.int8), "stroke_rgb": rgb, "fill_rgb": rgb, "width": np.full(n, 0.15, np.float32)}
-    out = decode_fire_network(segs, prob, cls_prob, length, thr=0.20, attrs=attrs)
+    out = decode_fire_network(segs, prob, cls_prob, length, thr=0.20, attrs=attrs, hysteresis=True)
     assert out["cls"][2] > 0, "Short 5pt sprinkler drop at p=0.06 must be rescued"
     assert out["cls"][3] == 0, "Long 120pt monochrome wall at p=0.10 must be blocked on low-rho page"
 
@@ -551,7 +563,7 @@ def test_v4_short_sprinkler_drop_low_rho_wall_guard_and_single_shape_consistency
         "fill_rgb": np.zeros((4, 3), np.float32),
         "width": np.array([0.0, 1.0, 1.0, 1.0], np.float32),
     }
-    out2 = decode_fire_network(segs2, 1.0 - cp2[:, 0], cp2, len2, thr=0.20, attrs=attrs2, hysteresis=False)
+    out2 = decode_fire_network(segs2, 1.0 - cp2[:, 0], cp2, len2, thr=0.20, attrs=attrs2, hysteresis=False, smooth_topo=True)
     assert out2["cls"][0] == 1 and out2["cls"][1] == 1 and out2["cls"][2] == 1
     assert out2["cls"][3] == 2, "Perpendicular leaf branch must stay branch"
     # Verify BOTH segments of shape 2 (including the 80pt tail!) have pipe_class == 'main' in decoded lines
@@ -609,7 +621,7 @@ def test_v5_pass_a_connected_guard_leader_fan_drop_and_x_crossing_rescue():
     rgb[6:10] = [1.0, 0.0, 0.0]
     attrs = {"type_code": np.zeros(n, np.int8), "stroke_rgb": rgb, "fill_rgb": rgb, "width": np.full(n, 0.5, np.float32)}
 
-    out = decode_fire_network(segs, prob, cls_prob, length, thr=0.20, attrs=attrs)
+    out = decode_fire_network(segs, prob, cls_prob, length, thr=0.20, attrs=attrs, hysteresis=True)
     assert out["cls"][2] > 0 and out["cls"][3] > 0, "Both X-crossing and reverse-T same-style pipes must be rescued"
     assert out["cls"][4] > 0, "Connected high-conf pipe (max_p=0.96, deg>=1) must survive Pass A"
     assert out["cls"][5] == 0, "Low-score foreign-color FP must be dropped by Pass A"
@@ -882,3 +894,58 @@ def test_glyph_box_rule_blocks_text_but_keeps_dashes():
         ld.GLYPH_MAX_DIAG = old
     assert not loose[2] and strict[2]
     assert not strict[1]   # single-segment dash stays a candidate
+
+
+def test_f347_moderate_default_zero_bg_flood_and_raw_class_fidelity():
+    """F347: Default decode_fire_network stays moderate & general:
+      1) NEVER pulls in sub-threshold background strokes (even same-pen touching walls/elbows/X-crossings);
+      2) NEVER overrides raw main/branch classes via legacy color/topology rules;
+      3) STILL runs clean CAD geometry + drop_closed_loops + fire foreign-color/callout-fan pruning (off on plumbing).
+    """
+    from openstroke.line_decoder import decode_fire_network
+
+    rows = [
+        # Anchored red main trunk >= 1600pt + elbow
+        [0.0, 0.0, 1600.0, 0.0],       # 0: red main (p=0.98)
+        [1600.0, 0.0, 1600.0, 60.0],   # 1: red main (p=0.98)
+        # Same-pen red sub-threshold background lines touching/crossing main (p=0.05..0.35 -> MUST stay 0!)
+        [800.0, -40.0, 800.0, 40.0],   # 2: same-pen X-crossing (p=0.08)
+        [1600.0, 60.0, 1680.0, 60.0],  # 3: same-pen 90-deg continuation (p=0.35)
+        [400.0, 0.0, 400.0, -50.0],    # 4: same-pen mid-span T (p=0.20)
+        # Confident raw branch line inside a main-majority ring/color -> MUST stay branch!
+        [100.0, 0.0, 100.0, 60.0],     # 5: red branch (p=0.95, p_main=0.15, p_branch=0.80)
+        # Low-conf foreign-color Black FP touching trunk -> pruned on mode="fire", kept on mode="plumbing"
+        [200.0, 0.0, 200.0, 50.0],     # 6: black FP (p=0.55)
+        # Background black lines so black rho < 0.04
+        [0.0, 600.0, 2000.0, 600.0],   # 7: bg
+        [0.0, 650.0, 2000.0, 650.0],   # 8: bg
+    ]
+    n = len(rows)
+    segs = _segs(rows)
+    cp = np.array([
+        [0.02, 0.95, 0.03],   # 0: main
+        [0.02, 0.95, 0.03],   # 1: main
+        [0.92, 0.02, 0.06],   # 2: sub-thr X-crossing
+        [0.65, 0.15, 0.20],   # 3: sub-thr 90-deg continuation
+        [0.80, 0.05, 0.15],   # 4: sub-thr T
+        [0.05, 0.15, 0.80],   # 5: raw branch
+        [0.45, 0.05, 0.50],   # 6: foreign-color low-conf FP
+        [0.99, 0.005, 0.005], # 7: bg
+        [0.99, 0.005, 0.005], # 8: bg
+    ], dtype=np.float32)
+    prob = 1.0 - cp[:, 0]
+    L = np.hypot(segs.seg[:, 2] - segs.seg[:, 0], segs.seg[:, 3] - segs.seg[:, 1])
+    rgb = np.zeros((n, 3), dtype=np.float32)
+    rgb[:6] = [1.0, 0.0, 0.0]
+    attrs = {"type_code": np.zeros(n, np.int8), "stroke_rgb": rgb, "fill_rgb": rgb, "width": np.full(n, 0.5, np.float32)}
+
+    out_fire = decode_fire_network(segs, prob, cp, L, thr=0.50, class_names=("other", "main", "branch"), mode="fire", attrs=attrs)
+    assert np.all(out_fire["cls"][2:5] == 0), f"Default FIRE postproc must NEVER add sub-thr strokes: {out_fire['cls']}"
+    assert out_fire["cls"][5] == 2, f"Default FIRE postproc must preserve raw branch class: {out_fire['cls'][5]}"
+    assert out_fire["cls"][6] == 0, "Foreign-color low-conf FP should be pruned on mode='fire'"
+    assert np.all(out_fire["cls"][7:] == 0)
+
+    # Multi-color plumbing mode keeps minority-color pipe (prune_style defaults False on plumbing)
+    out_plumb = decode_fire_network(segs, prob, cp, L, thr=0.50, class_names=("other", "cold", "hot"), mode="plumbing", attrs=attrs)
+    assert np.all(out_plumb["cls"][2:5] == 0), "Default PLUMBING postproc must NEVER add sub-thr strokes"
+    assert out_plumb["cls"][6] > 0, "Minority-color pipe must NOT be pruned by default on mode='plumbing'"

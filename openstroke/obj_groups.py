@@ -28,6 +28,7 @@ def group_objects_from_edges(
     length: np.ndarray | None = None,
     *,
     thr: float = 0.65,
+    cls_prob: np.ndarray | None = None,
     edge_logits: bool = True,
 ) -> dict | None:
     """Decode class-agnostic objects and return a ``group_objects`` dict, or ``None`` when there is nothing to group.
@@ -46,8 +47,9 @@ def group_objects_from_edges(
     if not edge_logits:
         p = np.clip(vals, 1e-6, 1.0 - 1e-6)
         vals = np.log(p / (1.0 - p))
+    len_arr = None if length is None else np.asarray(length, np.float64)
     inst, objs = decode_objects_v61(prob, (pairs, vals.astype(np.float32)), thr=thr, shared_boundary=False,
-                                    lengths=None if length is None else np.asarray(length, np.float64))
+                                    lengths=len_arr)
     if not objs:
         return None
     ids = np.array([int(o["id"]) for o in objs], np.int64)
@@ -55,7 +57,24 @@ def group_objects_from_edges(
     cp = np.empty((len(ids), N_OBJ8), np.float64)
     cp[:, 0] = p_none
     cp[:, 1:] = ((1.0 - p_none) / (N_OBJ8 - 1))[:, None]
-    return {"instance_id": np.asarray(inst, np.int64), "cluster_ids": ids, "cluster_probs": cp, "source": "obj_v61"}
+    out: dict = {"instance_id": np.asarray(inst, np.int64), "cluster_ids": ids, "cluster_probs": cp, "source": "obj_v61"}
+    if cls_prob is not None and np.asarray(cls_prob).ndim == 2 and np.asarray(cls_prob).shape[1] >= 2:
+        cpa = np.asarray(cls_prob, np.float64)
+        w = np.ones(n, np.float64) if len_arr is None else np.maximum(len_arr, 1e-6)
+        inst_a = out["instance_id"]
+        k = int(ids.max()) + 1
+        g_cls = np.zeros(k, np.int64)
+        fg = inst_a >= 0
+        if fg.any():
+            n_fg_cls = cpa.shape[1] - 1
+            scores = np.zeros((k, n_fg_cls), np.float64)
+            gi_fg = inst_a[fg]
+            w_fg = w[fg]
+            for c_i in range(n_fg_cls):
+                scores[:, c_i] = np.bincount(gi_fg, weights=w_fg * cpa[fg, 1 + c_i], minlength=k)
+            g_cls = 1 + np.argmax(scores, axis=1)
+        out["cluster_cls"] = g_cls
+    return out
 
 
 def style_keys(attrs: dict) -> np.ndarray:
@@ -352,6 +371,7 @@ def stroke_networks(
         return out
 
     cls_k = cls[fg_idx]
+    multi_cls = len(np.unique(cls_k)) > 1
     rgb_k, w_k, fill_k = _extract_visual_pen(attrs, n, fg_idx, eff_w_fg)
 
     u = dv / sl[:, None]
@@ -359,6 +379,111 @@ def stroke_networks(
     pts = np.vstack([s_fg[:, :2], s_fg[:, 2:4]])
     p_seg = np.r_[np.arange(n_seg, dtype=np.int64), np.arange(n_seg, dtype=np.int64)]
     p_out = np.vstack([-u, u])
+
+    # Pre-build segment STRtree once (reused in Step 3b) to detect 90-deg solid corners/tees & cross-class trunk taps (F346)
+    s_env = np.empty((n_seg, 2, 2), np.float64)
+    s_env[:, 0, 0] = np.minimum(s_fg[:, 0], s_fg[:, 2]) - 2.5
+    s_env[:, 0, 1] = np.minimum(s_fg[:, 1], s_fg[:, 3]) - 2.5
+    s_env[:, 1, 0] = np.maximum(s_fg[:, 0], s_fg[:, 2]) + 2.5
+    s_env[:, 1, 1] = np.maximum(s_fg[:, 1], s_fg[:, 3]) + 2.5
+    stree = STRtree(shapely.linestrings(s_env))
+    sqi_all, sri_all = stree.query(shapely.points(pts), predicate=None)
+
+    ep_ortho_corner = np.zeros(2 * n_seg, dtype=bool)
+    seg_ortho_solid = np.zeros(n_seg, dtype=bool)
+    ep_oth_trunk = np.zeros(2 * n_seg, dtype=bool)
+    seg_oth_trunk = np.zeros(n_seg, dtype=bool)
+    seg_cls = cls_k[o_fg]
+
+    ord_so = np.argsort(o_fg, kind="stable")
+    so_own = o_fg[ord_so]
+    so_seg = ord_so
+    same_o = so_own[1:] == so_own[:-1]
+    if same_o.any():
+        sa_o, sb_o = so_seg[:-1][same_o], so_seg[1:][same_o]
+        ortho = (np.abs((u[sa_o] * u[sb_o]).sum(1)) < 0.35) & (sl[sa_o] >= 6.0) & (sl[sb_o] >= 6.0)
+        if ortho.any():
+            ba, bb = sa_o[ortho], sb_o[ortho]
+            seg_ortho_solid[ba] = True
+            seg_ortho_solid[bb] = True
+            for ea, eb in ((ba, bb), (ba, bb + n_seg), (ba + n_seg, bb), (ba + n_seg, bb + n_seg)):
+                sh = np.hypot(pts[ea, 0] - pts[eb, 0], pts[ea, 1] - pts[eb, 1]) <= 1.0
+                if sh.any():
+                    ep_ortho_corner[ea[sh]] = True
+                    ep_ortho_corner[eb[sh]] = True
+
+    if len(sqi_all):
+        sa_c, sb_c = p_seg[sqi_all], sri_all
+        neq = sa_c != sb_c
+        if neq.any():
+            q_i, sa_c, sb_c = sqi_all[neq], sa_c[neq], sb_c[neq]
+            oa_c, ob_c = o_fg[sa_c], o_fg[sb_c]
+            p_e, b0, bv = pts[q_i], s_fg[sb_c, :2], dv[sb_c]
+            bl2 = np.maximum(bv[:, 0] * bv[:, 0] + bv[:, 1] * bv[:, 1], 1e-12)
+            tp = np.clip(((p_e - b0) * bv).sum(1) / bl2, 0.0, 1.0)
+            dpt = np.hypot((b0 + tp[:, None] * bv - p_e)[:, 0], (b0 + tp[:, None] * bv - p_e)[:, 1])
+            cab_c = np.abs((u[sa_c] * u[sb_c]).sum(1))
+            same_p = _same_pen(oa_c, ob_c, cls_k, rgb_k, w_k, fill_k, check_pen)
+            hit_ortho = same_p & (dpt <= 2.0) & (cab_c < 0.35) & (sl[sb_c] >= 6.0)
+            if hit_ortho.any():
+                ep_ortho_corner[q_i[hit_ortho]] = True
+                seg_ortho_solid[sa_c[hit_ortho]] = True
+                seg_ortho_solid[sb_c[hit_ortho]] = True
+            if multi_cls:
+                oth = (cls_k[oa_c] != cls_k[ob_c]) & (dpt <= 2.5) & (cab_c < 0.70) & (sl[sb_c] >= 15.0)
+                if oth.any():
+                    ep_oth_trunk[q_i[oth]] = True
+                    seg_oth_trunk[sa_c[oth]] = True
+                    seg_oth_trunk[sb_c[oth]] = True
+
+    seg_geom_tree = STRtree(shapely.linestrings(s_fg.reshape(-1, 2, 2))) if multi_cls else None
+
+    def _crosses_other_cls_barrier(gp0: np.ndarray, gp1: np.ndarray, gsa: np.ndarray, gd: np.ndarray) -> np.ndarray:
+        """True when a short multi-class collinear gap jumps across a continuous perpendicular pipe of another class
+        (e.g. opposite-side apartment branches tapping across a corridor main)."""
+        m_len = len(gp0)
+        blocked = np.zeros(m_len, dtype=bool)
+        if not multi_cls or m_len == 0:
+            return blocked
+        blocked |= ep_oth_trunk[gp0] & ep_oth_trunk[gp1] & (gd >= 2.5)
+        if seg_geom_tree is not None:
+            pa_xy, pb_xy = pts[gp0], pts[gp1]
+            bv_b = pb_xy - pa_xy
+            bl_b = np.maximum(np.hypot(bv_b[:, 0], bv_b[:, 1]), 1e-6)
+            bu_b = bv_b / bl_b[:, None]
+            ext = np.minimum(1.5, 0.25 * bl_b)[:, None]
+            b_lines = shapely.linestrings(np.stack([pa_xy - bu_b * ext, pb_xy + bu_b * ext], axis=1))
+            bqi, bri = seg_geom_tree.query(b_lines, predicate="intersects")
+            if len(bqi):
+                diff_c = seg_cls[bri] != seg_cls[gsa[bqi]]
+                if diff_c.any():
+                    bqi, bri = bqi[diff_c], bri[diff_c]
+                    bu_q = bu_b[bqi]
+                    non_par = np.abs((bu_q * u[bri]).sum(1)) < 0.70
+                    if non_par.any():
+                        bqi, bri, bu_q = bqi[non_par], bri[non_par], bu_q[non_par]
+                        n_q = np.stack([-bu_q[:, 1], bu_q[:, 0]], axis=1)
+                        p0_q = pa_xy[bqi]
+                        d0 = ((s_fg[bri, :2] - p0_q) * n_q).sum(1)
+                        d1 = ((s_fg[bri, 2:4] - p0_q) * n_q).sum(1)
+                        cuts_both = (np.minimum(d0, d1) <= -2.5) & (np.maximum(d0, d1) >= 2.5)
+                        if cuts_both.any():
+                            blocked[bqi[cuts_both]] = True
+        return blocked
+
+    if check_pen:
+        pen_key = [
+            (
+                int(cls_k[i]), int(fill_k[i]),
+                int(round(float(rgb_k[i, 0]) * 12)),
+                int(round(float(rgb_k[i, 1]) * 12)),
+                int(round(float(rgb_k[i, 2]) * 12)),
+                int(round(float(w_k[i]) * 5)),
+            )
+            for i in range(k_fg)
+        ]
+    else:
+        pen_key = [(int(cls_k[i]), 0, 0, 0, 0, 0) for i in range(k_fg)]
 
     # Step 1: Collinear straight runs (within same class & pen)
     tree = cKDTree(pts)
@@ -399,12 +524,17 @@ def stroke_networks(
                     run_a.append(sa[is_col])
                     run_b.append(sb[is_col])
 
-    # 1b. Nearest-1 collinear dash gap along outward ray:
-    # short-range (<= 8 pt, all endpoints incl. dash-dot ticks) + long-range ((8, max_dash_gap], >= 2.5 pt segments
-    # only so tiny inline text / arrow strokes inside gaps never exhaust k_q).
-    def _query_collinear_gaps(q_idx: np.ndarray, d_lo: float, d_hi: float) -> None:
+    # 1b. Nearest-1 collinear dash gap along outward ray (F346):
+    # - Short-range (0.4..10 pt): all endpoints (sprinkler heads, valves, dense dashes, dash-dot ticks), rejecting
+    #   back-to-back closed 90-deg solid elbows and cross-other-class barriers (opposite taps across a main pipe).
+    # - Long-range ((10, max_dash_gap]): calibrated strictly from verified periodic CAD dashed runs (>=2 uniform
+    #   >10 pt gaps per run) of the same (class, pen) so periodic dashed pipes in PLUMBING & FIRE unify cleanly
+    #   (including 2-dash zigzag legs) while solid dead-end trees NEVER jump across walls or corridors.
+    def _find_collinear_gaps(
+        q_idx: np.ndarray, d_lo: float, d_hi: float, is_long: bool,
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray] | None:
         if len(q_idx) < 2 or d_hi <= d_lo:
-            return
+            return None
         q_pts = pts[q_idx]
         q_tree = cKDTree(q_pts) if len(q_idx) < len(pts) else tree
         k_use = min(24, len(q_idx))
@@ -413,20 +543,24 @@ def stroke_networks(
             dd, ii = dd[:, None], ii[:, None]
         valid = (dd > d_lo) & np.isfinite(dd) & (ii < len(q_idx))
         if not valid.any():
-            return
+            return None
         r_idx, c_idx = np.nonzero(valid)
         p0 = q_idx[r_idx]
         p1 = q_idx[ii[r_idx, c_idx]]
         sa, sb = p_seg[p0], p_seg[p1]
         diff = sa != sb
         if not diff.any():
-            return
+            return None
         p0, p1, sa, sb = p0[diff], p1[diff], sa[diff], sb[diff]
         dist = dd[r_idx[diff], c_idx[diff]]
         oa, ob = o_fg[sa], o_fg[sb]
         ok = _same_pen(oa, ob, cls_k, rgb_k, w_k, fill_k, check_pen)
+        if is_long:
+            ok &= ~(ep_ortho_corner[p0] | ep_ortho_corner[p1])
+        else:
+            ok &= ~(ep_ortho_corner[p0] & ep_ortho_corner[p1])
         if not ok.any():
-            return
+            return None
         p0, p1, sa, sb, dist, oa, ob = p0[ok], p1[ok], sa[ok], sb[ok], dist[ok], oa[ok], ob[ok]
         v = pts[p1] - pts[p0]
         vu = v / dist[:, None]
@@ -444,21 +578,116 @@ def stroke_networks(
             | ((dist > 12.0) & (min_seg >= 2.5) & (dist <= 1.8 * max_seg + 4.0))
         ) & (~((max_seg > 50.0) & (min_seg <= 15.0)))
         good = (fwd0 >= 0.992) & (fwd1 >= 0.992) & (cab >= 0.995) & (perp <= side_t) & gap_ok
-        if good.any():
-            gp0, gsa, gsb, gd = p0[good], sa[good], sb[good], dist[good]
-            ord_d = np.lexsort((gd, gp0))
-            gp0, gsa, gsb, gd = gp0[ord_d], gsa[ord_d], gsb[ord_d], gd[ord_d]
-            first = np.empty(len(gp0), dtype=bool)
-            first[0] = True
-            if len(gp0) > 1:
-                first[1:] = gp0[1:] != gp0[:-1]
-            run_a.append(gsa[first])
-            run_b.append(gsb[first])
+        if not good.any():
+            return None
+        gp0, gp1, gsa, gsb, gd = p0[good], p1[good], sa[good], sb[good], dist[good]
+        ord_d = np.lexsort((gd, gp0))
+        gp0, gp1, gsa, gsb, gd = gp0[ord_d], gp1[ord_d], gsa[ord_d], gsb[ord_d], gd[ord_d]
+        first = np.empty(len(gp0), dtype=bool)
+        first[0] = True
+        if len(gp0) > 1:
+            first[1:] = gp0[1:] != gp0[:-1]
+        gp0, gp1, gsa, gsb, gd = gp0[first], gp1[first], gsa[first], gsb[first], gd[first]
+        if (not is_long) and multi_cls:
+            blk = _crosses_other_cls_barrier(gp0, gp1, gsa, gd)
+            if blk.any():
+                kp = ~blk
+                gp0, gp1, gsa, gsb, gd = gp0[kp], gp1[kp], gsa[kp], gsb[kp], gd[kp]
+                if not len(gsa):
+                    return None
+        return gp0, gp1, gsa, gsb, gd
 
+    short_cut = 10.0
     free_ep = np.flatnonzero(~col_touched)
-    _query_collinear_gaps(free_ep, 0.4, 8.0)
-    if long_gap and max_dash_gap > 8.0:
-        _query_collinear_gaps(free_ep[sl[p_seg[free_ep]] >= 2.5], 8.0, float(max_dash_gap))
+    sh_res = _find_collinear_gaps(free_ep, 0.4, min(short_cut, float(max_dash_gap)), False)
+    if sh_res is not None:
+        run_a.append(sh_res[2])
+        run_b.append(sh_res[3])
+    if long_gap and max_dash_gap > short_cut:
+        q_long = free_ep[sl[p_seg[free_ep]] >= 2.5]
+        lg_res = _find_collinear_gaps(q_long, short_cut, float(max_dash_gap), True)
+        if lg_res is not None:
+            _, _, gsa, gsb, gd = lg_res
+            ca = np.concatenate(run_a + [gsa]) if run_a else gsa
+            cb = np.concatenate(run_b + [gsb]) if run_b else gsb
+            n_tr, tr = connected_components(
+                coo_matrix((np.ones(len(ca)), (ca, cb)), shape=(n_seg, n_seg)), directed=False
+            )
+            ord_tr = np.argsort(tr, kind="stable")
+            tr_cnt = np.bincount(tr, minlength=n_tr)
+            tr_off = np.zeros(n_tr + 1, np.int64)
+            np.cumsum(tr_cnt, out=tr_off[1:])
+
+            runs_with_long = np.unique(tr[gsa])
+            verified_run = np.zeros(n_tr, dtype=bool)
+            pen_gap_samples: dict[tuple[int, int, int, int, int, int], list[float]] = {}
+            for r in runs_with_long.tolist():
+                if tr_cnt[r] < 3:
+                    continue
+                sids = ord_tr[tr_off[r]:tr_off[r + 1]]
+                if float(seg_ortho_solid[sids].mean()) > 0.55:
+                    continue
+                ss, ls = s_fg[sids], sl[sids]
+                u0 = u[sids[int(np.argmax(ls))]]
+                rpts = np.vstack([ss[:, :2], ss[:, 2:4]])
+                ctr = rpts.mean(0)
+                p0_t = (ss[:, :2] - ctr) @ u0
+                p1_t = (ss[:, 2:4] - ctr) @ u0
+                lo_t = np.minimum(p0_t, p1_t)
+                hi_t = np.maximum(p0_t, p1_t)
+                ord_iv = np.argsort(lo_t)
+                lo_t, hi_t = lo_t[ord_iv], hi_t[ord_iv]
+                dashes_t, gaps_t = [], []
+                cur_a, cur_b = float(lo_t[0]), float(hi_t[0])
+                for a_t, b_t in zip(lo_t[1:].tolist(), hi_t[1:].tolist()):
+                    if a_t <= cur_b + 0.6:
+                        if b_t > cur_b:
+                            cur_b = b_t
+                    else:
+                        dashes_t.append(cur_b - cur_a)
+                        gaps_t.append(a_t - cur_b)
+                        cur_a, cur_b = a_t, b_t
+                dashes_t.append(cur_b - cur_a)
+                if len(gaps_t) < 2:
+                    continue
+                da = np.asarray(dashes_t, np.float64)
+                ga = np.asarray(gaps_t, np.float64)
+                long_gs = ga[ga > short_cut]
+                if len(long_gs) < 2:
+                    continue
+                med_d = float(np.median(da))
+                g_ratio = float(np.quantile(long_gs, 0.90)) / max(float(np.quantile(long_gs, 0.10)), 0.5)
+                oth_frac = float(seg_oth_trunk[sids].mean()) if multi_cls else 0.0
+                is_std_dash = (med_d <= 40.0) and (g_ratio <= 2.2)
+                is_inline_dash = (med_d <= 85.0) and (g_ratio <= 1.65) and (oth_frac == 0.0)
+                if is_std_dash or is_inline_dash:
+                    verified_run[r] = True
+                    pk = pen_key[int(o_fg[sids[0]])]
+                    pen_gap_samples.setdefault(pk, []).extend(long_gs.tolist())
+
+            pen_gap_max = {
+                pk: min(
+                    float(max_dash_gap),
+                    max(float(np.quantile(gs, 0.90)) * 1.45 + 4.0, float(np.median(gs)) * 1.75 + 4.0),
+                )
+                for pk, gs in pen_gap_samples.items()
+                if len(gs) >= 2
+            }
+
+            keep_l = np.zeros(len(gsa), dtype=bool)
+            for idx_b in range(len(gsa)):
+                s0, s1, d0 = int(gsa[idx_b]), int(gsb[idx_b]), float(gd[idx_b])
+                if seg_ortho_solid[s0] and seg_ortho_solid[s1]:
+                    continue
+                if verified_run[int(tr[s0])]:
+                    keep_l[idx_b] = True
+                    continue
+                gmax = pen_gap_max.get(pen_key[int(o_fg[s0])])
+                if gmax is not None and d0 <= gmax:
+                    keep_l[idx_b] = True
+            if keep_l.any():
+                run_a.append(gsa[keep_l])
+                run_b.append(gsb[keep_l])
 
     if run_a:
         ra = np.concatenate(run_a)
@@ -596,21 +825,13 @@ def stroke_networks(
             stub_edges.extend(zip(ra_p[is_st].tolist(), rb_p[is_st].tolist(), d_p[is_st].tolist()))
 
     # 3a. Multi-segment shapes link their own runs directly
-    ord_so = np.argsort(o_fg, kind="stable")
-    so_own = o_fg[ord_so]
     so_run = seg_run[ord_so]
     m_sr = (so_own[1:] == so_own[:-1]) & (so_run[1:] != so_run[:-1])
     if m_sr.any():
         core_edges.extend(zip(so_run[:-1][m_sr].tolist(), so_run[1:][m_sr].tolist()))
 
-    # 3b. Direct touches using all original segment endpoints -> original segments
-    s_env = np.empty((n_seg, 2, 2), np.float64)
-    s_env[:, 0, 0] = np.minimum(s_fg[:, 0], s_fg[:, 2]) - 2.5
-    s_env[:, 0, 1] = np.minimum(s_fg[:, 1], s_fg[:, 3]) - 2.5
-    s_env[:, 1, 0] = np.maximum(s_fg[:, 0], s_fg[:, 2]) + 2.5
-    s_env[:, 1, 1] = np.maximum(s_fg[:, 1], s_fg[:, 3]) + 2.5
-    stree = STRtree(shapely.linestrings(s_env))
-    sqi, sri = stree.query(shapely.points(pts), predicate=None)
+    # 3b. Direct touches using all original segment endpoints -> original segments (reusing precomputed stree query)
+    sqi, sri = sqi_all, sri_all
     if len(sqi):
         sa_c = p_seg[sqi]
         sb_c = sri
@@ -751,7 +972,7 @@ def network_groups(
     cls_prob: np.ndarray | None = None,
     attrs: dict | None = None,
 ) -> dict | None:
-    """``group_objects``-style dict of pattern-aware, class-pure pipe networks at ``prob >= thr`` (view layer of line models)."""
+    """``group_objects``-style dict of pattern-aware, class-pure pipe networks at ``prob >= thr`` (optional post-processing utility, never run in raw model view)."""
     p = np.asarray(prob)
     keep = p >= thr
     if cls_prob is not None and np.asarray(cls_prob).ndim == 2 and np.asarray(cls_prob).shape[1] >= 2:

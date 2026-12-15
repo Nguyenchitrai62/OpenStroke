@@ -196,6 +196,11 @@ def load_model(path: str, threads: int) -> None:
         info["model_kind"] = (
             "multiclass" if is_multiclass else ("object" if is_obj else "stroke")
         )
+        # F346: 3+ class line models (FIRE main/branch) train-sweep F2 threshold down to ~0.20 which admits
+        # callout leader arrows & low-conf bg FPs; default the viewer & postproc threshold to the verified 0.50 point.
+        if stroke_classes >= 3 and float(info.get("threshold") or 0.0) < 0.50:
+            info["ckpt_threshold"] = round(float(info.get("threshold") or 0.0), 2)
+            info["threshold"] = 0.50
         APP.setdefault("post_system", "none")
         APP["warming"] = True
         t0 = time.time()
@@ -471,13 +476,15 @@ def run_page(job: dict, doc: dict) -> None:
             # F324: OpenStroke61 / 62 have no GroupClsHead; their own class-agnostic objects feed the same post-processing slot
             from openstroke.obj_groups import group_objects_from_edges
             group_objects = group_objects_from_edges(out["prob"], out["edges"], info["length"], edge_logits=False)
+        pd = post_defaults()
         view_groups = group_objects
         if view_groups is None and out.get("edges") is not None:
-            # F335: multi-class line models (FIRE / PLUMBING): one object = one connected same-class, same-pattern
-            # pipe network (crossings without a joint, different classes, and distinct pen/dash patterns stay apart).
-            # Shown only; the line post-processing does not read it.
-            from openstroke.obj_groups import network_groups
-            view_groups = network_groups(out["prob"], seg, cls_prob=cls_prob, attrs=attrs)
+            # F346 (user): Raw "Object của model" tab always shows genuine raw model items decoded directly
+            # from the model's own learned `same_obj` edges (zero heuristic post-processing / stroke_networks).
+            from openstroke.obj_groups import group_objects_from_edges
+            view_groups = group_objects_from_edges(
+                out["prob"], out["edges"], info["length"], thr=pd["thr"], cls_prob=cls_prob, edge_logits=False,
+            )
         job["data"] = {"payload": str(pfile), "prob": out["prob"], "cls_prob": cls_prob, "class_names": class_names or None,
                        "oprob": out.get("oprob"), "edges": out.get("edges"),
                        "group_objects": group_objects, "segs": seg, "attrs": attrs,
@@ -491,8 +498,8 @@ def run_page(job: dict, doc: dict) -> None:
             "ghost": b64(ghost_strokes(attrs).astype(np.uint8)),
             "layers": [str(n) for n in attrs["layer_names"]], "seconds": {s["key"]: s["seconds"] for s in job["steps"]},
             "total_s": None, **mc_extra}
-        if view_groups is not None and view_groups.get("source") in ("obj_v61", "network"):
-            # F328 / F335: objects decoded from model same_obj links (poly) or class+pattern-pure pipe networks (line)
+        if view_groups is not None and view_groups.get("source") == "obj_v61":
+            # F328 / F346: objects decoded strictly from model same_obj links (zero heuristic post-processing)
             raw_res["mobj"] = b64(np.asarray(view_groups["instance_id"], np.int32))
             raw_res["mobj_n"] = int(len(view_groups["cluster_ids"]))
             if "cluster_cls" in view_groups and len(view_groups["cluster_cls"]):
@@ -504,7 +511,6 @@ def run_page(job: dict, doc: dict) -> None:
         # via a GIL-free socket write without waiting for post-processing to finish.
         job["raw_bytes"] = _dumps_json(raw_res)
         job["result"] = raw_res
-        pd = post_defaults()
         if pd["system"] != "none":
             time.sleep(0.22)   # let polling HTTP thread grab /api/job + raw_bytes before CPU-bound postproc starts
         try:

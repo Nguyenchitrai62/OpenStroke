@@ -48,6 +48,7 @@ from .openstroke60_line import OPENSTROKE60_LINE_ARCH, OS60_LINE_OPTIONAL_PREFIX
 from .openstroke61_obj import OPENSTROKE61_LINE_ARCH, OPENSTROKE61_POLY_ARCH, OS61_OPTIONAL_PREFIXES  # noqa: E402
 from .openstroke62_obj import OPENSTROKE62_LINE_ARCH, OPENSTROKE62_POLY_ARCH, OS62_OPTIONAL_PREFIXES  # noqa: E402
 from .openstroke63_obj import OPENSTROKE63_LINE_ARCH, OPENSTROKE63_POLY_ARCH, OS63_OPTIONAL_PREFIXES  # noqa: E402
+from .openstroke64_obj import OPENSTROKE64_LINE_ARCH, OS64_OPTIONAL_PREFIXES  # noqa: E402
 
 ARCHS["openstroke48"] = dict(OPENSTROKE48_ARCH)
 ARCHS["openstroke49"] = dict(OPENSTROKE49_ARCH)
@@ -70,6 +71,7 @@ ARCHS["openstroke62-poly"] = dict(OPENSTROKE62_POLY_ARCH)
 ARCHS["openstroke62-line"] = dict(OPENSTROKE62_LINE_ARCH)
 ARCHS["openstroke63-poly"] = dict(OPENSTROKE63_POLY_ARCH)
 ARCHS["openstroke63-line"] = dict(OPENSTROKE63_LINE_ARCH)
+ARCHS["openstroke64-line"] = dict(OPENSTROKE64_LINE_ARCH)
 #: Task-variant aliases (2D polygon/block `-poly` vs 1D pipe/wire `-line`) + backward-compatible legacy v51-v58 names.
 ARCH_ALIASES = {
     **{f"openstroke{n}": f"openstroke{n}-poly" for n in range(51, 59)},
@@ -152,6 +154,23 @@ def build(name: str, n_features: int, **cfg) -> nn.Module:
         _OS61_FLAGS = ("obj_v61",)
         _OS62_FLAGS = ("obj_v62",)
         _OS63_FLAGS = ("obj_v63",)
+        _OS64_FLAGS = ("obj_v64",)
+        if name == "openstroke64-line" or any(cfg.get(k) for k in _OS64_FLAGS):
+            from .openstroke64_obj import OpenStroke64Line
+
+            os64_line_keep = {
+                **keep,
+                **{
+                    k: cfg[k]
+                    for k in (*_OS48_FLAGS, *_OS49_FLAGS, *_OS51_FLAGS, "contact_v52", "contact_links", "aff_bg_pairs", "obj_complete",
+                              *_OS57_FLAGS, *_OS58_FLAGS, *_OS58_LINE_FLAGS, *_OS59_LINE_FLAGS, *_OS60_LINE_FLAGS, *_OS64_FLAGS,
+                              "page_gate_drop_p", "tpl_drop_p", "edge_dim", "diff_steps", "style_drop_p", "belief_mask_p", "belief_steps")
+                    if k in cfg
+                },
+            }
+            m = OpenStroke64Line(n_features, **os64_line_keep)
+            m.config = {"arch": "openstroke64-line", **m.config}
+            return m
         if name == "openstroke63-line" or (
             any(cfg.get(k) for k in _OS63_FLAGS) and any(cfg.get(k) for k in (*_OS58_LINE_FLAGS, *_OS59_LINE_FLAGS, *_OS60_LINE_FLAGS))
         ):
@@ -492,12 +511,12 @@ def from_config(config: dict, weights_follow: bool = False) -> nn.Module:
 _OPTIONAL_HEAD_PREFIXES = ("layer_mlp.", "lh_name", "img.", "mode_embed.", "obj_mlp.", "gat.", "edge_mlp.",
                            "piece.", "continuation.", "group_head.", "topo_mlp.", "head.3.", "mask_token", "recon.",
                            *OS49_OPTIONAL_PREFIXES, *OS51_OPTIONAL_PREFIXES, "draw_ctx.", *OS57_OPTIONAL_PREFIXES,
-                           *OS58_OPTIONAL_PREFIXES, *OS59_POLY_OPTIONAL_PREFIXES, *OS60_POLY_OPTIONAL_PREFIXES, *OS58_LINE_OPTIONAL_PREFIXES, *OS59_LINE_OPTIONAL_PREFIXES, *OS60_LINE_OPTIONAL_PREFIXES, *OS61_OPTIONAL_PREFIXES, *OS62_OPTIONAL_PREFIXES, *OS63_OPTIONAL_PREFIXES)
+                           *OS58_OPTIONAL_PREFIXES, *OS59_POLY_OPTIONAL_PREFIXES, *OS60_POLY_OPTIONAL_PREFIXES, *OS58_LINE_OPTIONAL_PREFIXES, *OS59_LINE_OPTIONAL_PREFIXES, *OS60_LINE_OPTIONAL_PREFIXES, *OS61_OPTIONAL_PREFIXES, *OS62_OPTIONAL_PREFIXES, *OS63_OPTIONAL_PREFIXES, *OS64_OPTIONAL_PREFIXES)
 _DROPPABLE_SRC_PREFIXES = ("layer_mlp.", "lh_name", "mode_embed.", "obj_mlp.", "edge_mlp.",
                            "piece.", "continuation.", "group_head.", "mask_token", "recon.",
                            "img.cad_stem.", "topo_mlp.", *OS49_OPTIONAL_PREFIXES, *OS51_OPTIONAL_PREFIXES, "draw_ctx.",
-                           *OS57_OPTIONAL_PREFIXES, *OS58_OPTIONAL_PREFIXES, *OS59_POLY_OPTIONAL_PREFIXES, *OS60_POLY_OPTIONAL_PREFIXES, *OS58_LINE_OPTIONAL_PREFIXES, *OS59_LINE_OPTIONAL_PREFIXES, *OS60_LINE_OPTIONAL_PREFIXES, *OS61_OPTIONAL_PREFIXES, *OS62_OPTIONAL_PREFIXES, *OS63_OPTIONAL_PREFIXES)
-_RESIZE_HEAD_PREFIXES = ("head.3.", "topo_mlp.", "img.cad_stem.", "style_ctx.", "comp_ctx.")
+                           *OS57_OPTIONAL_PREFIXES, *OS58_OPTIONAL_PREFIXES, *OS59_POLY_OPTIONAL_PREFIXES, *OS60_POLY_OPTIONAL_PREFIXES, *OS58_LINE_OPTIONAL_PREFIXES, *OS59_LINE_OPTIONAL_PREFIXES, *OS60_LINE_OPTIONAL_PREFIXES, *OS61_OPTIONAL_PREFIXES, *OS62_OPTIONAL_PREFIXES, *OS63_OPTIONAL_PREFIXES, *OS64_OPTIONAL_PREFIXES)
+_RESIZE_HEAD_PREFIXES = ("head.3.", "topo_mlp.", "img.cad_stem.", "style_ctx.", "comp_ctx.", "obj_refiner_v63.obj_cls_head.", "obj_refiner_v64.obj_cls_head.")
 
 
 def load_weights(model: nn.Module, state: dict, new_heads: bool = False) -> None:
@@ -515,6 +534,21 @@ def load_weights(model: nn.Module, state: dict, new_heads: bool = False) -> None
     if "feat_keep" in own and "feat_keep" not in state:  # checkpoints from before feature_drop: every feature kept
         state = {**state, "feat_keep": own["feat_keep"]}
     if new_heads:
+        # OpenStroke64 (H202 / F348): seamlessly remap obj_refiner_v63.* -> obj_refiner_v64.* on warm-start
+        # (bit-exact Step-0 parity from E184 -> E185 FIRE AND clean shape-matched transfer into binary PLUMBING!)
+        has_own_v64 = any(k.startswith("obj_refiner_v64.") for k in own)
+        has_src_v63 = any(k.startswith("obj_refiner_v63.") for k in state)
+        has_src_v64 = any(k.startswith("obj_refiner_v64.") for k in state)
+        if has_own_v64 and has_src_v63 and not has_src_v64:
+            remapped = {}
+            for k, v in state.items():
+                if k.startswith("obj_refiner_v63."):
+                    nk = "obj_refiner_v64." + k[len("obj_refiner_v63."):]
+                    if nk in own and tuple(v.shape) == tuple(own[nk].shape):
+                        remapped[nk] = v
+                else:
+                    remapped[k] = v
+            state = remapped
         # OpenStroke42 (F235): seamlessly expand 8-kind edge embeddings (g3) -> 16-kind (g3f1 with facing bit 8), zero-init rows 8..15
         # OpenStroke46 (H174): seamlessly expand 4D edge_geometry linear weights (geo_b, geo_v, edge_mlp.geo) -> 6D, zero-init cols 4..5
         # OpenStroke46 Unified: drop shape-mismatched dynamic head / topo_mlp / cad_stem keys and unused optional auxiliary heads
