@@ -111,21 +111,74 @@ OS51_OPTIONAL_PREFIXES = (
     "belief_refiner.",
 )
 
-#: F284: environment switch for activation recompute of the per-link blocks during training ("0" turns it off).
+#: F284: environment switch for activation recompute of the per-link blocks during training ("0" | "light" | "1" | "auto").
 GRAD_CKPT_ENV = "OPENSTROKE_GRAD_CKPT"
+_AUTO_GRAD_CKPT: str | None = None
+
+
+def set_auto_grad_ckpt(mode: str | None) -> None:
+    """Set Trainer-resolved automatic grad-checkpoint mode (``"0"``, ``"light"``, ``"1"``, or ``None``).
+    An explicit ``OPENSTROKE_GRAD_CKPT`` env var (anything other than empty/``"auto"``) always takes precedence."""
+    global _AUTO_GRAD_CKPT
+    _AUTO_GRAD_CKPT = None if mode is None else str(mode).strip().lower()
+
+
+def effective_grad_ckpt() -> str:
+    """Return active gradient-checkpointing mode in ``{"0", "light", "1"}``."""
+    raw = os.environ.get(GRAD_CKPT_ENV, "").strip().lower()
+    if raw in ("0", "off", "false", "none"):
+        return "0"
+    if raw == "light":
+        return "light"
+    if raw in ("1", "on", "true", "full"):
+        return "1"
+    if _AUTO_GRAD_CKPT in ("0", "light", "1"):
+        return _AUTO_GRAD_CKPT
+    return "1"
+
+
+def resolve_grad_ckpt(
+    gpu_mem_gb: float | None,
+    micro_batch: int,
+    *,
+    window: int = 65536,
+    env_val: str | None = None,
+) -> tuple[str, str | None]:
+    """Select the fastest OOM-safe gradient-checkpointing mode (bit-exact same math & gradients, zero accuracy change).
+
+    Measured peak VRAM on 65,536-shape windows (F284 / E182):
+      - ``"1"`` (full recompute): ~40-42 GiB at batch=4 (recomputes 4x GAT + topo_diff + l1_ep + l1_aff + belief_refiner)
+      - ``"light"`` (keep 4x GAT activations): +~4.1 GiB / window (~56-59 GiB at batch=4 -> safe on 80 GiB A100/H100)
+      - ``"0"`` (no recompute): +~8.2 GiB / window (~72-75 GiB at batch=4 -> safe on 95+ GiB Blackwell/H200)
+    """
+    raw = (os.environ.get(GRAD_CKPT_ENV, "") if env_val is None else str(env_val)).strip().lower()
+    if raw in ("0", "off", "false", "none"):
+        return "0", None
+    if raw == "light":
+        return "light", None
+    if raw in ("1", "on", "true", "full"):
+        return "1", None
+    if gpu_mem_gb is None or int(window) < 32768:
+        return "1", None
+    mem = float(gpu_mem_gb)
+    mb = max(1, int(micro_batch))
+    base_gb = 8.5 + 8.6 * mb
+    if base_gb + 8.2 * mb + 14.0 <= mem:
+        return "0", f"auto grad_ckpt=0 ({mem:.1f} GiB VRAM, micro_batch={mb}): skipping graph recompute (~35-45% faster, exact math)"
+    if base_gb + 4.1 * mb + 14.0 <= mem:
+        return "light", f"auto grad_ckpt=light ({mem:.1f} GiB VRAM, micro_batch={mb}): keeping 4x GAT in VRAM (~25-30% faster, exact math)"
+    return "1", None
 
 
 def grad_ckpt_on(module: nn.Module) -> bool:
-    """F284: recompute the per-link blocks in backward instead of keeping their activations (same math, less VRAM). E166 ran out of
-    80 GB: on one dense 65536-shape window GraphAttention keeps 4.1 GiB and EdgeGatedDiffusion 2.3 GiB for backward
-    (research/probes/os51_memory_probe.py), scaled by the batch of 4 and by the link count of the page."""
-    return module.training and torch.is_grad_enabled() and os.environ.get(GRAD_CKPT_ENV, "1") != "0"
+    """F284: recompute the per-link blocks in backward instead of keeping their activations (same math, less VRAM)."""
+    return module.training and torch.is_grad_enabled() and effective_grad_ckpt() != "0"
 
 
 def grad_ckpt_gat_on(module: nn.Module) -> bool:
     """``OPENSTROKE_GRAD_CKPT=light``: keep the GraphAttention activations (the dearest block to recompute, 4.1 GiB / dense window)
     and recompute only EdgeGatedDiffusion and the OpenStroke51/52 blocks; trades ~16 GiB per batch of 4 for speed."""
-    return grad_ckpt_on(module) and os.environ.get(GRAD_CKPT_ENV, "1") != "light"
+    return grad_ckpt_on(module) and effective_grad_ckpt() != "light"
 
 
 def maybe_checkpoint(on: bool, fn, *args, **kwargs):

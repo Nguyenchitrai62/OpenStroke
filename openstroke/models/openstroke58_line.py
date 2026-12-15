@@ -1346,9 +1346,11 @@ class OpenStroke58Line(OpenStroke58):
         self.last_l1_affinity = None
 
         aff_logit = None
+        sid_cached = None
         if self.l1_aff is not None and self.belief_refiner is not None:
             B_cur, N_cur = b["mask0"].shape
             sid, S = live_visual_style_ids(b["x"], b["length"], b["mask0"], max_styles=128)
+            sid_cached = sid
             with torch.no_grad():
                 m_f = (b["mask0"] > 0).float()
                 L_f = b["length"].float().clamp(min=1e-3) * m_f
@@ -1380,7 +1382,7 @@ class OpenStroke58Line(OpenStroke58):
         if self.continuation is not None:
             logit = self.continuation(h, logit, links, link_geo)
         self.last_piece = self.piece(h, logit, b) if self.piece is not None and "pc_tok" in b else None
-        self._v62_ctx = {"links": links, "e_state": e_state, "r_ext": r_ext, "r_geo_l1": r_geo_l1, "aff_logit": aff_logit}
+        self._v62_ctx = {"links": links, "e_state": e_state, "r_ext": r_ext, "r_geo_l1": r_geo_l1, "aff_logit": aff_logit, "sid": sid_cached}
         try:
             logit = self._after_belief(h, logit, b, r_links, r_meta)
         finally:

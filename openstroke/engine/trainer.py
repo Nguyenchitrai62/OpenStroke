@@ -1482,6 +1482,25 @@ class Trainer:
             self.say(vram_note)
         elif accum > 1:
             self.say(f"grad_accum={accum}: micro_batch={micro_batch} x {accum} (effective batch={eff_batch})")
+        from ..models.openstroke51 import effective_grad_ckpt, resolve_grad_ckpt, set_auto_grad_ckpt
+
+        auto_gc, gc_note = resolve_grad_ckpt(gpu_mem_gb, micro_batch, window=c.window)
+        set_auto_grad_ckpt(auto_gc)
+        if gc_note:
+            self.say(gc_note)
+
+        def _step_down_grad_ckpt(where: str) -> bool:
+            cur = effective_grad_ckpt()
+            nxt = "light" if cur == "0" else ("1" if cur == "light" else None)
+            if nxt is None:
+                return False
+            set_auto_grad_ckpt(nxt)
+            opt.zero_grad(set_to_none=True)
+            model.zero_grad(set_to_none=True)
+            if device.type == "cuda":
+                torch.cuda.empty_cache()
+            self.say(f"WARNING: CUDA OOM during {where} at grad_ckpt={cur} -> stepping down to grad_ckpt={nxt}")
+            return True
         ds = WindowDataset(train_pages, c.steps * eff_batch, c.window, aug, seed=c.seed + 1000 * fold,
                            plumbing_share=getattr(c, "plumbing_share", None), raw=gpu_batch,
                            viewer_share=getattr(c, "viewer_share", None),
@@ -1752,7 +1771,13 @@ class Trainer:
                         return z_t.detach()
 
                     try:
-                        tr_plan = plan_for(model, device, fn=_bench_train_step, amp=True, train=True, verbose=True)
+                        for _oom_try in range(3):
+                            try:
+                                tr_plan = plan_for(model, device, fn=_bench_train_step, amp=True, train=True, verbose=True)
+                                break
+                            except torch.cuda.OutOfMemoryError:
+                                if not _step_down_grad_ckpt("plan_for warmup"):
+                                    raise
                     finally:
                         torch.random.set_rng_state(cpu_rng)
                         torch.cuda.set_rng_state(gpu_rng, device)
@@ -1788,19 +1813,44 @@ class Trainer:
                         say=self.say,
                     )
                     opt.zero_grad(set_to_none=True)
-                try:
-                    with torch.autocast(device_type=device.type, dtype=amp_dtype, enabled=amp):
-                        logits = model(b)
-                except Exception as exc:  # noqa: BLE001
-                    from ..gpu import _is_compile_error, uncompile_os48_49
-
-                    if getattr(model, "_openstroke_compiled", False) and _is_compile_error(exc):
-                        uncompile_os48_49(model)
-                        self.say(f"WARNING: torch.compile runtime error ({type(exc).__name__}: {exc}) -> fallback eager")
+                oom_skipped = False
+                for _oom_try in range(3):
+                    try:
                         with torch.autocast(device_type=device.type, dtype=amp_dtype, enabled=amp):
                             logits = model(b)
-                    else:
-                        raise
+                        break
+                    except torch.cuda.OutOfMemoryError:
+                        if not _step_down_grad_ckpt("forward"):
+                            raise
+                        if cycle_count > 0:
+                            oom_skipped = True
+                            break
+                    except Exception as exc:  # noqa: BLE001
+                        from ..gpu import _is_compile_error, uncompile_os48_49
+
+                        if getattr(model, "_openstroke_compiled", False) and _is_compile_error(exc):
+                            uncompile_os48_49(model)
+                            self.say(f"WARNING: torch.compile runtime error ({type(exc).__name__}: {exc}) -> fallback eager")
+                            with torch.autocast(device_type=device.type, dtype=amp_dtype, enabled=amp):
+                                logits = model(b)
+                            break
+                        else:
+                            raise
+                if oom_skipped:
+                    cycle_finite_t = torch.zeros((), device=device, dtype=torch.bool)
+                    if is_step := ((bi + 1) % accum == 0) or (bi + 1 == n_dl):
+                        bad += 1
+                        opt.zero_grad(set_to_none=True)
+                        it += 1
+                        step_idx += 1
+                        cycle_finite_t = torch.ones((), device=device, dtype=torch.bool)
+                        cycle_count = 0
+                        cycle_parts = {}
+                        cycle_shapes_t = torch.zeros((), device=device, dtype=torch.int64)
+                        cycle_pairs = 0
+                        cycle_recovered = 0
+                        cycle_regions = 0
+                    continue
                 if mae_ratio > 0:
                     err = ((logits.float() - model.target_features(b)) ** 2).mean(-1)
                     total = err[b["mae"]].mean()
@@ -1928,6 +1978,10 @@ class Trainer:
                 loss_scaled = total / float(accum) if accum > 1 else total
                 try:
                     scaler.scale(loss_scaled).backward()
+                except torch.cuda.OutOfMemoryError:
+                    if not _step_down_grad_ckpt("backward"):
+                        raise
+                    cycle_finite_t = torch.zeros((), device=device, dtype=torch.bool)
                 except Exception as exc:  # noqa: BLE001
                     from ..gpu import _is_compile_error, uncompile_os48_49
 
@@ -2194,6 +2248,7 @@ class Trainer:
             self.say(f"Hard-pair pilot GT gate {'PASS' if best_epoch >= 0 else 'not met'}; "
                      f"best trained checkpoint {chosen}, best.pt epoch {best_epoch + 1}")
         # Free training GPU memory (model + EMA + AdamW states + DataLoader workers) before finish_fold runs TTA x8
+        set_auto_grad_ckpt(None)
         b = logits = total = parts = vscores = ev = pv = gv = cv = None
         model.zero_grad(set_to_none=True)
         model.to("cpu")

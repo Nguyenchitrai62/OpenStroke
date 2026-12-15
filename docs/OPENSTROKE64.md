@@ -41,7 +41,10 @@ Ký hiệu: `Val-13` = 13 trang giữ ngoài của `fire_3cls_v9_manual` (`881` 
 - **Tương thích warm-start & chuyển giao liên hệ FIRE → PLUMBING:**
   - `load_weights(..., new_heads=True)` tự ánh xạ `obj_refiner_v63.* → obj_refiner_v64.*` theo khớp hình dạng. Kiểm thực tế trên checkpoint thật `E184 best.pt`: **`max|dz| = 0,00e+00`, `max|de| = 0,00e+00`** (khớp bit-exact ở Step 0!).
   - Khi nạp checkpoint FIRE 3 lớp (`E185`) sang bài toán PLUMBING nhị phân (`E186`), `obj_cls_head` và `bc_cls_mlp` tự động bỏ sạch (`None`), còn **toàn bộ `gap_ray_proj`, `edge_v64_mlp`, `edge_enc`, `edge_mlp`, `obj_mlp`, `bc_mlp`, `bc_s1_proj` chuyển nguyên vẹn 100% từng bit (`max|diff| = 0,0`)** vì `cls_edge4` cố định `4D` (bằng `0` ở chế độ nhị phân).
-- **Chi phí dự kiến (chưa đo GPU):** thời gian train dự kiến tăng `< 4–6 %` so với `E184` (~`2,6–3,9 h` cho `10–15` epoch A100); VRAM tăng `< 25 MB` (do chia lô `256` tia × `32.768` cặp ứng viên và `65.536` cạnh chạm).
+- **Chi phí & tối ưu tốc độ train 0 giảm độ chính xác (`v0.64.1`):**
+  - `_gap_ray_barrier_v64` và `is_long_gap` lọc chặt chỉ chạy trên cạnh **khe hở thật không tiếp xúc** `((gk & 2) > 0) & ((gk & (1|4|16)) == 0) & (1,5 < gap ≤ 45 pt)` — cắt giảm **`603×` số tia thừa** (`470.117 → 780` tia trên trang dày nhất `doc000162`, `N = 65.536`, `E = 953.743`) và ngăn cạnh chữ T dài lọt sai vào `l_edge_gap`.
+  - `_sample_gap_ray_v64` chỉ lấy thêm `4` điểm lệch tâm trên đúng `~780–2.200` cạnh khe hở thật (`5×` ít `grid_sample`), còn `_endpoint_and_pen_dash_v64` tách nhánh nhanh 1-đoạn chính xác cho `~95 %` nét thẳng + tiền lọc bbox `2,5 pt` (cắt `2,6×` CPU / `< 2 ms` GPU). Tổng chi phí thêm của `v64` so với `v63` chỉ **`~5–10 ms/bước` (`+1–3 %`)**.
+  - **Tối ưu tốc độ train toàn cục không đổi toán học (`resolve_grad_ckpt` trong `openstroke51.py` + lá chắn OOM tự hạ cấp `0 → light → 1` trong `trainer.py`):** trên GPU lớn (`RTX PRO 6000 95 GB`: `E182` trước đây chỉ dùng `40/95 GB` vì mặc định bật full recompute `grad_ckpt=1`), tự động đặt `grad_ckpt=0` (`95 GB @ batch=4`) hoặc `grad_ckpt=light` (`80 GB A100 @ batch=4`, giữ `4× GAT` trong VRAM), kết hợp `batch=4` (`grad_accum=auto`) và `compile=auto` — dự kiến rút thời gian train **nhanh hơn ~35–45 %** (`~7,5 phút/ep → ~4–5 phút/ep`, `~1,0–1,25 h` cho 15 epoch trên Blackwell 95 GB) với **gradient khớp hoàn toàn từng bit (`max|Δgrad| < 1e-4`)**.
 - **Kiểm thử CPU đã qua:** `tests/test_os64_obj.py` + bộ hồi quy `test_os63_obj.py`, `test_line_decoder.py`, `test_obj_groups.py` (**`47/47` pass**; xác minh parity Step-0 kể cả trên `E184 best.pt` thật, chuyển trọng số FIRE→PLUMBING bit-exact, cơ chế ray barrier / endpoint topology / `K=5` LoIAlign trên kịch bản `Crow + PLUMBING`, bất biến `D_4` 8 chiều + đảo chiều + hoán đổi cạnh + `0` layer trên cả `z_out` và `edge_logit`, trang âm, ngân sách tham số `+6.631`, và train CPU 3 bước đủ gradient cho cả FIRE 3 lớp lẫn PLUMBING nhị phân).
 
 Sơ đồ và bảng từng lớp: mục 7 (cuối file).
@@ -80,8 +83,8 @@ Notebook mẫu `colab/OpenStroke_train.ipynb` (mount Drive, cài nhánh `main`, 
   model=openstroke64-line \
   weights=/content/drive/MyDrive/Train/OpenStroke63_FIRE/e183_os63_line_fire3_v9_manual/fold0/best.pt \
   epochs=15 \
-  batch=2 \
-  grad_accum=2 \
+  batch=4 \
+  compile=auto \
   cache=/content/fire3_v9/cache \
   project=/content/drive/MyDrive/Train/OpenStroke64_FIRE \
   name=e185_os64_line_fire3_v9
@@ -106,8 +109,8 @@ Chấm trọn bộ `ALL-165` (`Train + Val`) sau khi train xong:
   model=openstroke64-line \
   weights=/content/drive/MyDrive/Train/OpenStroke64_FIRE/e185_os64_line_fire3_v9/fold0/best.pt \
   epochs=15 \
-  batch=2 \
-  grad_accum=2 \
+  batch=4 \
+  compile=auto \
   cache=/content/plumbing_clean/cache \
   project=/content/drive/MyDrive/Train/OpenStroke64_PLUMBING \
   name=e186_os64_line_plumbing

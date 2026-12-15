@@ -240,7 +240,8 @@ def test_v64_ray_barrier_endpoint_topology_and_loialign_mechanisms():
         q_s[tok_of[oi]] = torch.tensor([0.01, 0.99])
 
     # 1. Vector Gap-Ray Barrier: Crow cross-apartment edge MUST see both wall & FG main pipe; PLUMBING dash MUST be 0!
-    ray_bar4 = _gap_ray_barrier_v64(b0, poly, sa, sb, seg_valid, gi, gj, qa, qb, gap, p_s, q_s=q_s)
+    # Also verify a touching TEE edge (gk=4) on a long main pipe (gap >> 5 pt!) gets 0 barrier and is NOT treated as long-gap!
+    ray_bar4 = _gap_ray_barrier_v64(b0, poly, sa, sb, seg_valid, gi, gj, qa, qb, gap, p_s, q_s=q_s, gk=gk)
     crow_bar = ray_bar4[idx_crow]
     plumb_bar = ray_bar4[idx_plumb]
     assert crow_bar[0] > 0.35, f"Expected >=2 crossing strokes (wall + main), got log1p/3={crow_bar[0]:.3f}"
@@ -248,10 +249,18 @@ def test_v64_ray_barrier_endpoint_topology_and_loialign_mechanisms():
     assert crow_bar[2] > 0.20, f"Expected FG main crossing sum ~0.99/4, got {crow_bar[2]:.3f}"
     assert crow_bar[3] > 0.20, f"Expected diff-class main crossing sum ~0.97/4, got {crow_bar[3]:.3f}"
     assert float(plumb_bar.abs().max()) == 0.0, f"Uncrossed PLUMBING dash gap must have 0 barrier, got {plumb_bar}"
-    # Touching edges (gap <= 1.5 pt) must have 0 barrier
-    touch_m = gap <= 1.5
+    # Touching edges (ep/tee/contact, even if endpoint-to-endpoint gap > 50 pt on a long main pipe!) must have 0 barrier
+    touch_m = ((gk & (1 | 4 | 16)) > 0) | (gap <= 1.5)
     if bool(touch_m.any()):
         assert float(ray_bar4[touch_m].abs().max()) == 0.0
+    # Synthetic TEE edge (gk=4) between main (0, length 200 pt) and branch A (1) with endpoint gap ~80 pt -> 0 barrier!
+    tee_bar = _gap_ray_barrier_v64(
+        b0, poly, sa, sb, seg_valid,
+        torch.tensor([tok_of[0]], dtype=torch.long), torch.tensor([tok_of[1]], dtype=torch.long),
+        ep0[tok_of[0] : tok_of[0] + 1], ep1[tok_of[1] : tok_of[1] + 1],
+        torch.tensor([80.0]), p_s, q_s=q_s, gk=torch.tensor([4], dtype=torch.long),
+    )
+    assert float(tee_bar.abs().max()) == 0.0, f"Touching TEE edge must never trigger ray barrier, got {tee_bar}"
 
     # 2. Endpoint Touch/Corner Topology + Visual-Pen Dashiness
     ep_topo6, pen_dash10 = _endpoint_and_pen_dash_v64(
@@ -454,3 +463,55 @@ def test_v64_budget_cli_separated_loss_and_multistep_training():
             _ = m(b_neg)
             l_neg = object_centric_loss_v64(m.obj_refiner_v64, m.last_obj_v64, b_neg)
         assert torch.isfinite(l_neg)
+
+
+def test_auto_grad_ckpt_vram_policy_and_exact_gradient_parity():
+    from openstroke.models.openstroke51 import effective_grad_ckpt, resolve_grad_ckpt, set_auto_grad_ckpt
+
+    # 1. VRAM-aware auto selection policy across real Colab / server GPUs
+    assert resolve_grad_ckpt(95.0, 4, window=65536, env_val="")[0] == "0"       # RTX PRO 6000 96GB @ batch=4
+    assert resolve_grad_ckpt(79.2, 4, window=65536, env_val="")[0] == "light"   # A100/H100 80GB @ batch=4
+    assert resolve_grad_ckpt(79.2, 2, window=65536, env_val="")[0] == "0"       # A100/H100 80GB @ batch=2
+    assert resolve_grad_ckpt(48.0, 2, window=65536, env_val="")[0] == "light"   # L40S/A6000 48GB @ batch=2
+    assert resolve_grad_ckpt(39.5, 2, window=65536, env_val="")[0] == "1"       # A100 40GB @ batch=2
+    assert resolve_grad_ckpt(22.5, 1, window=65536, env_val="")[0] == "1"       # L4 24GB @ batch=1
+    # Explicit env override ALWAYS takes precedence
+    assert resolve_grad_ckpt(95.0, 4, window=65536, env_val="1")[0] == "1"
+    assert resolve_grad_ckpt(22.5, 1, window=65536, env_val="0")[0] == "0"
+
+    # 2. Exact forward & backward gradient parity across grad_ckpt = "0" vs "light" vs "1"
+    pg = _make_crow_and_plumbing_scene()
+    b_fire = collate([window(pg, 0, len(pg))], n_levels=3, topo_mode="uni")
+    small_no_eg = {k: v for k, v in SMALL.items() if k not in ("edge_head", "edge_pairs", "group_head")}
+    grads = {}
+    outs = {}
+    try:
+        for mode in ("0", "light", "1"):
+            set_auto_grad_ckpt(mode)
+            assert effective_grad_ckpt() == mode
+            torch.manual_seed(6464)
+            m = build("openstroke64-line", N_FEATURES, stroke_classes=3, **small_no_eg).train()
+            m.obj_refiner_v64.obj_mask_p = 0.0
+            m.belief_refiner.belief_mask_p = 0.0
+            m.tpl_drop_p = 0.0
+            m.style_drop_p = 0.0
+            m.page_gate_drop_p = 0.0
+            m.drop_path = 0.0
+            for mod in m.modules():
+                if hasattr(mod, "p") and isinstance(mod, torch.nn.Dropout):
+                    mod.p = 0.0
+            torch.manual_seed(999)
+            z = m(b_fire)
+            l_main, _ = hierarchical_line_loss_v59(z, b_fire, pos_weight=2.0, alpha=0.5, lovasz=0.5)
+            loss = l_main + OBJ_V64_LOSS_W * object_centric_loss_v64(m.obj_refiner_v64, m.last_obj_v64, b_fire)
+            loss.backward()
+            outs[mode] = z.detach().clone()
+            grads[mode] = {n: p.grad.detach().clone() for n, p in m.named_parameters() if p.grad is not None}
+    finally:
+        set_auto_grad_ckpt(None)
+
+    for mode in ("light", "1"):
+        assert float((outs["0"] - outs[mode]).abs().max()) < 1e-5
+        assert grads["0"].keys() == grads[mode].keys()
+        max_dg = max(float((grads["0"][k] - grads[mode][k]).abs().max()) for k in grads["0"])
+        assert max_dg < 1e-4, f"grad_ckpt=0 vs {mode} gradient mismatch: {max_dg}"

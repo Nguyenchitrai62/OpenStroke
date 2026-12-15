@@ -169,9 +169,11 @@ class UnifiedObjectRefinerV62(UnifiedObjectRefinerV61):
         k0: torch.Tensor,
         v62_ctx: dict | None,
         dev: torch.device,
+        *,
+        n_edges: int | None = None,
     ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
         """Extract exact (r_ext 6D, r_geo_l1 10D, aff1 1D, e_state 32D) aligned 1-to-1 with kept physical edges."""
-        E = int(e_keep.sum().item())
+        E = int(n_edges) if n_edges is not None else int(e_keep.sum().item())
         E0 = int(k0.numel())
         r_ext_e = torch.zeros((E, 6), device=dev, dtype=torch.float32)
         r_gl1_e = torch.zeros((E, 10), device=dev, dtype=torch.float32)
