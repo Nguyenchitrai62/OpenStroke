@@ -29,50 +29,43 @@ Khoảng 17,6 triệu tham số. Hai nhánh `-poly` / `-line` dùng chung bộ m
 
 ```mermaid
 flowchart TB
-  IN[/"Đầu vào: N nét vector × (47 đặc trưng + 16 điểm lấy mẫu)<br/>+ đồ thị tiếp xúc (nối đầu mút, khe nét đứt, giao chữ T)"/]
-  EMB["Bộ mã hóa nét: MLP hình học + PathConv1D dọc đường cong → (N, 64)"]
+  IN[/"Đầu vào vector (không đọc layer): N nét × (47 đặc trưng + 16 điểm) + đồ thị tiếp xúc"/]
+  RN["Nhánh ảnh mượn: ResNet18-FPN (ImageNet, 11,17M)"]
+  CAD["Nhánh ảnh CAD: lấy mẫu dọc nét và tại đầu mút thật"]
+  TRUNK["Tầng 1 · Thân mạng: PTv3 U-Net + GAT × 4 + ngữ cảnh kiểu nét"]
+  S1["Đầu ra tầng 1: logit z0 + ái lực cặp nét a_ij"]
+  REF_POLY["Tầng 2 (-poly): tinh chỉnh niềm tin lặp 6 bước"]
+  REF_LINE["Tầng 2 (-line): tinh chỉnh niềm tin, chống nhấn chìm nút nhiều nhánh"]
+  DASH["Cầu nối nét đứt (-line, 0 tham số): thẳng hàng, khe ≤ 42 pt"]
+  OBJ_POLY["Tầng 3 (-poly): gom đối tượng · 25,7K"]
+  OBJ_LINE["Tầng 3 (-line): gom đối tượng 25,8K + đồng thuận lớp 6,6K"]
+  OUT[/"Đầu ra raw: xác suất / lớp từng nét + liên kết cùng đối tượng"/]
 
-  subgraph IMG["Nhánh ảnh (tự vẽ lại từ vector)"]
-    direction TB
-    RN["ResNet18 (ImageNet) · 11,17M<br/>stride /4 /8 /16 /32"]
-    CAD["CAD stem + FPN /4 + bản đồ phân giải cao /2<br/>lấy mẫu song tuyến dọc nét và tại đầu mút thật"]
-    RN --> CAD
-  end
-
-  subgraph T1["Tầng 1 · Thân mạng"]
-    direction TB
-    PT["PTv3 U-Net, attention cửa sổ trên chuỗi nét đã tuần tự hóa<br/>dims 64 · 96 · 128 · 192 · 256"]
-    GAT["GAT có đặc trưng cạnh × 4 trên đồ thị tiếp xúc<br/>+ ngữ cảnh mẫu CAD lặp lại"]
-    SG["Ngữ cảnh kiểu nét toàn trang<br/>(+ cổng vùng ở nhánh -line)"]
-    PT --> GAT --> SG
-  end
-
-  S1["Đầu tầng 1: logit z0 (N × K) + ái lực cặp nét a_ij"]
-  T2["Tầng 2 · Tinh chỉnh niềm tin lặp<br/>truyền tin có trọng số ái lực, tách kênh cùng / khác kiểu nét"]
-  DASH["Cầu nối nét đứt thẳng hàng cùng kiểu nét ≤ 42 pt<br/>(chỉ -line, 0 tham số)"]
-  T3["Tầng 3 · Tinh chỉnh đối tượng · 25,7K<br/>mã hóa cạnh → logit cùng đối tượng → thành phần liên thông trên GPU<br/>→ chấm điểm cụm → phản hồi khởi tạo 0 về logit nét"]
-  CLS["Đồng thuận lớp theo đối tượng · 6,6K<br/>(chỉ -line, K ≥ 3; không đổi xác suất là đối tượng)"]
-  OUT[/"Đầu ra raw: xác suất / lớp từng nét (N × K) + liên kết cùng đối tượng (E)"/]
-
-  IN --> EMB & RN
-  EMB --> PT
-  CAD --> PT
-  SG --> S1 --> T2 --> T3 --> CLS --> OUT
-  S1 -. "neo z0, a_ij" .-> T3
-  CAD -. "ảnh /2 tại trung điểm khe hở" .-> T3
-  IN -. "đầu mút + kiểu nét" .-> DASH -. "cạnh khe xa" .-> T3
+  IN --> RN
+  IN --> CAD
+  IN --> TRUNK
+  RN --> TRUNK
+  CAD --> TRUNK
+  TRUNK --> S1
+  S1 --> REF_POLY --> OBJ_POLY --> OUT
+  S1 --> REF_LINE --> OBJ_LINE --> OUT
+  IN -.->|"đầu mút + kiểu nét"| DASH -.-> OBJ_LINE
 
   classDef borrowed fill:#dbeafe,stroke:#2563eb,color:#0f172a
   classDef own fill:#dcfce7,stroke:#16a34a,color:#0f172a
   classDef head fill:#ffedd5,stroke:#ea580c,color:#0f172a
   classDef io fill:#f1f5f9,stroke:#64748b,color:#0f172a
   class RN borrowed
-  class EMB,CAD,PT,GAT,SG,S1,T2 own
-  class T3,DASH,CLS head
+  class CAD,TRUNK,S1,REF_POLY,REF_LINE own
+  class OBJ_POLY,OBJ_LINE,DASH head
   class IN,OUT io
 ```
 
 Xanh dương: phần mượn (pretrained ImageNet, BSD-3-Clause). Xanh lá: thân tự viết. Cam: các khối hướng đối tượng. Xám: vào / ra. Nét đứt: tín hiệu phụ.
+
+- **Tầng 1:** bộ mã hóa nét (MLP hình học + PathConv1D dọc đường cong) → PTv3 U-Net (dims 64 → 256, attention cửa sổ trên chuỗi nét) → GAT có đặc trưng cạnh × 4 trên đồ thị tiếp xúc (nối đầu mút, khe nét đứt, giao chữ T), cộng ngữ cảnh mẫu CAD lặp lại và kiểu nét toàn trang; nhánh `-line` thêm cổng vùng.
+- **Tầng 2:** truyền tin dọc các nét nối nhau theo trọng số ái lực a_ij, tách kênh cùng / khác kiểu nét, để cứu nét bị sót và dập nét lạc.
+- **Tầng 3:** chấm "cùng đối tượng" cho từng cặp nét (đọc thêm ảnh phân giải cao tại khe hở), gom cụm bằng thành phần liên thông trên GPU, chấm điểm cụm rồi phản hồi (khởi tạo 0) về logit từng nét. Nhánh `-line` có thêm đồng thuận lớp theo đối tượng.
 
 | Phần | `openstroke62-poly` | `openstroke63-line` (3 lớp) | Nguồn |
 |---|---:|---:|---|
