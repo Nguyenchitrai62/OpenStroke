@@ -392,3 +392,199 @@ def test_group_objects_from_edges_attaches_raw_cluster_cls_without_filtering_edg
     inst = g["instance_id"]
     assert inst[0] == inst[1] == inst[2] != inst[3] == inst[4] and inst[5] == -1
     assert g["cluster_cls"][inst[0]] == 1 and g["cluster_cls"][inst[3]] == 2
+
+
+def test_stroke_networks_zero_length_dash_dots_join_parent_pipe():
+    """Zero-length CAD dash-dot / dash-dot-dot points (L=0) must attach to their parent same-pen pipe,
+    NOT become isolated singletons, while an off-line dot of a different pen stays separate."""
+    from openstroke.obj_groups import stroke_networks
+
+    segs, owner = [], []
+    sid = 0
+    # Horizontal dash-dot-dot pipe along y=0: 4 dashes (L=14, gap=8) + 2 zero-length dots inside each gap + 1 trailing dot
+    for k in range(4):
+        x = k * 22.0
+        segs.append([x, 0.0, x + 14.0, 0.0])
+        owner.append(sid)
+        sid += 1
+        if k < 3:
+            for dx in (16.5, 19.5):
+                segs.append([x + dx, 0.0, x + dx, 0.0])
+                owner.append(sid)
+                sid += 1
+    # Trailing dot 2.5 pt after last dash
+    segs.append([3 * 22.0 + 16.5, 0.0, 3 * 22.0 + 16.5, 0.0])
+    owner.append(sid)
+    sid += 1
+    pipe_end = sid
+
+    # Unrelated zero-length dot of a DIFFERENT color sitting on y=0 must NOT merge into the pipe
+    diff_pen_dot = sid
+    segs.append([16.5, 0.0, 16.5, 0.0])
+    owner.append(sid)
+    sid += 1
+
+    # Unrelated same-pen dot 30 pt away off-line must NOT merge into the pipe
+    far_dot = sid
+    segs.append([30.0, 30.0, 30.0, 30.0])
+    owner.append(sid)
+    sid += 1
+
+    n = sid
+    rgb = np.zeros((n, 3), np.float32)
+    rgb[diff_pen_dot] = [1.0, 0.0, 0.0]
+    attrs = {
+        "stroke_rgb": rgb,
+        "fill_rgb": np.zeros((n, 3), np.float32),
+        "width": np.full(n, 0.8, np.float32),
+        "type_code": np.zeros(n, np.int64),
+    }
+    inst = stroke_networks(np.asarray(segs, float), np.asarray(owner, np.int64), np.ones(n, np.int64), attrs=attrs)
+    assert len(set(inst[:pipe_end].tolist())) == 1 and inst[0] >= 0, f"All dashes + interior/trailing dots must unify, got {inst[:pipe_end]}"
+    assert inst[diff_pen_dot] != inst[0], "Different-pen dot must not merge into pipe"
+    assert inst[far_dot] != inst[0], "Far off-line dot must not merge into pipe"
+
+
+def test_stroke_networks_inline_text_dash_dot_and_capsule_dashes():
+    """PLUMBING v7 fixes:
+    1) Short-dash + tiny-dot (1.2..1.6pt, 5.64pt gaps) + periodic 17pt inline-text gaps unify into 1 pipe,
+       while an identical parallel pipe 4.5pt away stays strictly separate;
+    2) Rounded-cap filled dashes (tc=2, nseg=12, h=0.12) alternating with same-width stroked dashes (tc=0, w=0.12)
+       and touching an uncollapsed filled polygon unify cleanly;
+    3) same_cls_direct_touch=True unifies touching diameter reducers (w=1.14 <-> w=0.72) within one lineK system
+       while default same_cls_direct_touch=False keeps different widths separate."""
+    from openstroke.obj_groups import stroke_networks
+
+    # Part 1: Two parallel dash-dot-dot pipes with 17pt inline text gaps (bs251_p5 pattern)
+    segs, owner = [], []
+    sid = 0
+
+    def add_line(x0, y0, x1, y1):
+        nonlocal sid
+        segs.append([x0, y0, x1, y1])
+        owner.append(sid)
+        sid += 1
+
+    pipes = []
+    for y_p in (0.0, 4.5):
+        s0 = sid
+        x = 0.0
+        for _blk in range(4):
+            # 8.5pt dash + 5.64 gap + 1.5pt dot + 5.64 gap + 1.5pt dot + 5.64 gap + 8.5pt dash + 8.5 gap + 1.7pt dot
+            for L, g in ((8.5, 5.64), (1.5, 5.64), (1.5, 5.64), (8.5, 8.5), (1.7, 17.0)):
+                add_line(x, y_p, x + L, y_p)
+                x += L + g
+        pipes.append((s0, sid))
+    n1 = sid
+    attrs1 = {
+        "stroke_rgb": np.zeros((n1, 3), np.float32),
+        "fill_rgb": np.zeros((n1, 3), np.float32),
+        "width": np.full(n1, 0.96, np.float32),
+        "type_code": np.zeros(n1, np.int64),
+    }
+    inst1 = stroke_networks(np.asarray(segs, float), np.asarray(owner, np.int64), np.ones(n1, np.int64), attrs=attrs1)
+    assert len(set(inst1[pipes[0][0]:pipes[0][1]].tolist())) == 1, f"Pipe 0 fragmented: {set(inst1[pipes[0][0]:pipes[0][1]].tolist())}"
+    assert len(set(inst1[pipes[1][0]:pipes[1][1]].tolist())) == 1, f"Pipe 1 fragmented: {set(inst1[pipes[1][0]:pipes[1][1]].tolist())}"
+    assert inst1[pipes[0][0]] != inst1[pipes[1][0]], "Parallel pipes 4.5pt apart must stay separate"
+
+    # Part 2: Rounded-cap filled dashes (tc=2, 12 segs, h=0.12) alternating with tc=0 w=0.12 stroke dashes (svf_p26)
+    segs2, owner2, tc2, w2 = [], [], [], []
+    sid2 = 0
+
+    def add_capsule(x0, x1, y, h=0.12):
+        nonlocal sid2
+        # 12-segment rounded-cap thin horizontal capsule
+        pts = [
+            (x0, y - h / 2), (x1, y - h / 2),
+            (x1 + 0.03, y - h / 3), (x1 + 0.05, y - h / 6), (x1 + 0.06, y),
+            (x1 + 0.05, y + h / 6), (x1 + 0.03, y + h / 3),
+            (x1, y + h / 2), (x0, y + h / 2),
+            (x0 - 0.03, y + h / 3), (x0 - 0.06, y), (x0 - 0.03, y - h / 3),
+        ]
+        for k in range(len(pts)):
+            a, b = pts[k], pts[(k + 1) % len(pts)]
+            segs2.append([a[0], a[1], b[0], b[1]])
+            owner2.append(sid2)
+        tc2.append(2)
+        w2.append(0.0)
+        sid2 += 1
+
+    add_capsule(0.0, 19.0, 0.0)
+    add_capsule(24.0, 43.0, 0.0)
+    segs2.append([48.0, 0.0, 65.0, 0.0])
+    owner2.append(sid2)
+    tc2.append(0)
+    w2.append(0.12)
+    sid2 += 1
+    add_capsule(70.0, 89.0, 0.0)
+    attrs2 = {
+        "stroke_rgb": np.zeros((sid2, 3), np.float32),
+        "fill_rgb": np.zeros((sid2, 3), np.float32),
+        "width": np.asarray(w2, np.float32),
+        "type_code": np.asarray(tc2, np.int64),
+    }
+    inst2 = stroke_networks(np.asarray(segs2, float), np.asarray(owner2, np.int64), np.ones(sid2, np.int64), attrs=attrs2)
+    assert len(set(inst2.tolist())) == 1 and inst2[0] >= 0, f"Alternating capsule+stroke dashes must unify, got {inst2}"
+
+    # Part 3: Touching diameter reducer (w=1.14 <-> w=0.72) + separate parallel pipe 3.5pt away
+    segs3 = np.array([
+        [0.0, 0.0, 50.0, 0.0],    # DN110 pipe (w=1.14)
+        [50.0, 0.0, 100.0, 0.0],  # DN75 continuation touching at (50, 0) (w=0.72)
+        [0.0, 3.5, 100.0, 3.5],   # parallel pipe 3.5pt away (w=0.72)
+    ], float)
+    attrs3 = {
+        "stroke_rgb": np.zeros((3, 3), np.float32),
+        "fill_rgb": np.zeros((3, 3), np.float32),
+        "width": np.array([1.14, 0.72, 0.72], np.float32),
+        "type_code": np.zeros(3, np.int64),
+    }
+    inst3_def = stroke_networks(segs3, np.arange(3), np.ones(3, np.int64), attrs=attrs3, same_cls_direct_touch=False)
+    inst3_sdt = stroke_networks(segs3, np.arange(3), np.ones(3, np.int64), attrs=attrs3, same_cls_direct_touch=True)
+    assert inst3_def[0] != inst3_def[1], "Default mode keeps different stroke widths separate"
+    assert inst3_sdt[0] == inst3_sdt[1] and inst3_sdt[0] != inst3_sdt[2], (
+        f"same_cls_direct_touch must join touching reducer but keep parallel pipe 3.5pt away separate, got {inst3_sdt}"
+    )
+
+    # Part 4: ISO long-dash triple-dot (51pt dashes + 51pt gap containing three 0.6pt filled 10-gon dots ● ● ●)
+    # Must unify all dashes + round dots into 1 group, while an EMPTY 51pt collinear gap stays strictly separate!
+    segs4, owner4, tc4, w4 = [], [], [], []
+    sid4 = 0
+
+    def add_dot(cx, cy, r=0.3, n_gon=10):
+        nonlocal sid4
+        ang = np.linspace(0.0, 2.0 * np.pi, n_gon, endpoint=False)
+        pts = np.column_stack([cx + r * np.cos(ang), cy + r * np.sin(ang)])
+        for k in range(n_gon):
+            a, b = pts[k], pts[(k + 1) % n_gon]
+            segs4.append([float(a[0]), float(a[1]), float(b[0]), float(b[1])])
+            owner4.append(sid4)
+        tc4.append(2)
+        w4.append(0.0)
+        sid4 += 1
+
+    # Dotted pipe at y=0
+    p4_a0 = sid4
+    for blk in range(3):
+        x = blk * 102.0
+        segs4.append([x, 0.0, x + 51.0, 0.0])
+        owner4.append(sid4); tc4.append(0); w4.append(0.72); sid4 += 1
+        if blk < 2:
+            for dx in (63.75, 76.5, 89.25):
+                add_dot(x + dx, 0.0)
+    p4_a1 = sid4
+    # Empty 51pt gap between two 51pt solid pipes at y=30 (NO dots inside gap -> must NOT bridge!)
+    e_a = sid4
+    segs4.append([0.0, 30.0, 51.0, 30.0]); owner4.append(sid4); tc4.append(0); w4.append(0.72); sid4 += 1
+    e_b = sid4
+    segs4.append([102.0, 30.0, 153.0, 30.0]); owner4.append(sid4); tc4.append(0); w4.append(0.72); sid4 += 1
+    attrs4 = {
+        "stroke_rgb": np.zeros((sid4, 3), np.float32),
+        "fill_rgb": np.zeros((sid4, 3), np.float32),
+        "width": np.asarray(w4, np.float32),
+        "type_code": np.asarray(tc4, np.int64),
+    }
+    inst4 = stroke_networks(np.asarray(segs4, float), np.asarray(owner4, np.int64), np.ones(sid4, np.int64), attrs=attrs4)
+    assert len(set(inst4[p4_a0:p4_a1].tolist())) == 1 and inst4[p4_a0] >= 0, (
+        f"ISO 51pt dash-triple-round-dot must unify into 1 group, got {inst4[p4_a0:p4_a1]}"
+    )
+    assert inst4[e_a] != inst4[e_b], "Empty 51pt gap without dots must stay separate"

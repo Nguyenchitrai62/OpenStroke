@@ -187,7 +187,7 @@ def _filled_dash_centerlines(
     tc_fg: np.ndarray,
     max_w: float = 4.0,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Collapse small filled dashes / right-triangle dash pairs (``tc >= 1, nseg <= 8``) to exact 0-deg centerlines."""
+    """Collapse small filled dashes / rounded-cap dashes / right-triangle dash pairs (``tc >= 1, nseg <= 24``) to exact 0-deg centerlines."""
     k_fg = len(offs) - 1
     eff_w = np.zeros(k_fg, np.float64)
     seg_parts, own_parts = [], []
@@ -197,7 +197,7 @@ def _filled_dash_centerlines(
         if a1 <= a0:
             continue
         ss = s_ord[a0:a1]
-        if tc_fg[ci] >= 1 and len(ss) <= 8:
+        if tc_fg[ci] >= 1 and len(ss) <= 24:
             raw_pts = np.vstack([ss[:, :2], ss[:, 2:4]])
             _, uidx = np.unique(np.round(raw_pts, 3), axis=0, return_index=True)
             vpts = raw_pts[np.sort(uidx)]
@@ -219,7 +219,7 @@ def _filled_dash_centerlines(
                         shift = 0.5 * h * perp
                         q0, q1 = p_a + shift, p_b + shift
                         cl = np.array([[q0[0], q0[1], q1[0], q1[1]]], dtype=np.float64)
-                        w_est = max(0.2, abs(h))
+                        w_est = max(0.1, abs(h))
             elif len(vpts) >= 4:
                 ctr = vpts.mean(0)
                 d = vpts - ctr
@@ -228,11 +228,18 @@ def _filled_dash_centerlines(
                 pa, pp = d @ axis, d @ perp
                 long_s = float(pa.max() - pa.min())
                 short_s = float(pp.max() - pp.min())
-                if long_s >= 1.0 and short_s <= max_w and long_s >= 2.2 * max(short_s, 1e-6):
+                w_cap = max_w if len(ss) <= 8 else min(max_w, 2.5)
+                if long_s >= 1.0 and short_s <= w_cap and long_s >= 2.2 * max(short_s, 1e-6):
                     q0 = ctr + axis * pa.min()
                     q1 = ctr + axis * pa.max()
                     cl = np.array([[q0[0], q0[1], q1[0], q1[1]]], dtype=np.float64)
-                    w_est = max(0.2, short_s)
+                    w_est = max(0.1, short_s)
+                elif len(ss) <= 16 and long_s <= 1.8 and short_s <= 1.8:
+                    # Tiny filled circular/square CAD dash-dot (e.g. 0.6pt 10-gon dot in --- ● ● ● ---)
+                    # Use rotation-invariant circumscribed diameter (not PCA axis of isotropic n-gon).
+                    diam = 2.0 * float(np.hypot(d[:, 0], d[:, 1]).max())
+                    cl = np.array([[ctr[0], ctr[1], ctr[0], ctr[1]]], dtype=np.float64)
+                    w_est = max(0.1, diam)
             if cl is not None:
                 eff_w[ci] = w_est
                 seg_parts.append(cl)
@@ -248,10 +255,11 @@ def _filled_dash_centerlines(
 
 def _extract_visual_pen(
     attrs: dict | None, n: int, fg_idx: np.ndarray, eff_w_fg: np.ndarray
-) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     k_fg = len(fg_idx)
     if attrs is None:
-        return np.zeros((k_fg, 3), np.float64), np.zeros(k_fg, np.float64), np.zeros(k_fg, dtype=bool)
+        z = np.zeros(k_fg, dtype=bool)
+        return np.zeros((k_fg, 3), np.float64), np.zeros(k_fg, np.float64), z, z
     tc = np.asarray(attrs["type_code"], np.int64)[:n]
     is_fill = tc >= 1
     srgb = np.asarray(attrs["stroke_rgb"], np.float64)[:n]
@@ -262,8 +270,9 @@ def _extract_visual_pen(
     rgb_k = rgb[fg_idx]
     w_k = w[fg_idx].copy()
     fill_k = is_fill[fg_idx]
-    w_k = np.where(fill_k & (eff_w_fg > 0), eff_w_fg, w_k)
-    return rgb_k, w_k, fill_k
+    cfill_k = fill_k & (eff_w_fg > 0)
+    w_k = np.where(cfill_k, eff_w_fg, w_k)
+    return rgb_k, w_k, fill_k, cfill_k
 
 
 def _same_pen(
@@ -274,11 +283,16 @@ def _same_pen(
     w_k: np.ndarray,
     fill_k: np.ndarray,
     check_pen: bool,
+    cfill_k: np.ndarray | None = None,
 ) -> np.ndarray:
     ok = cls_k[a] == cls_k[b]
     if not check_pen or not ok.any():
         return ok
-    ok &= fill_k[a] == fill_k[b]
+    same_f = fill_k[a] == fill_k[b]
+    if cfill_k is not None:
+        # Collapsed thin filled dashes (eff_w > 0) visually match same-RGB same-width strokes
+        same_f = same_f | (cfill_k[a] & ~fill_k[b]) | (cfill_k[b] & ~fill_k[a])
+    ok &= same_f
     if not ok.any():
         return ok
     drgb = np.abs(rgb_k[a] - rgb_k[b]).max(axis=1)
@@ -286,7 +300,11 @@ def _same_pen(
     wa, wb = w_k[a], w_k[b]
     dw = np.abs(wa - wb)
     w_tol = np.maximum(0.09, 0.22 * np.minimum(wa, wb))
-    ok &= dw <= w_tol
+    w_ok = dw <= w_tol
+    if cfill_k is not None:
+        # Both filled, one collapsed (eff_w > 0) and one uncollapsed polygon (w == 0) of same RGB
+        w_ok = w_ok | (fill_k[a] & fill_k[b] & ((wa == 0.0) | (wb == 0.0)))
+    ok &= w_ok
     return ok
 
 
@@ -299,6 +317,7 @@ def stroke_networks(
     long_gap: bool = True,
     max_dash_gap: float = 42.0,
     solid_touch_tol: float = 2.0,
+    same_cls_direct_touch: bool = False,
 ) -> np.ndarray:
     """Pattern-aware, class-pure pipe-network objects of 1D line systems (FIRE / PLUMBING, F331/F334, 0 PDF layers).
 
@@ -361,8 +380,12 @@ def stroke_networks(
         dv = s_fg[:, 2:4] - s_fg[:, :2]
         sl = np.hypot(dv[:, 0], dv[:, 1])
         nz = sl > 1e-6
+        s_zero = s_fg[~nz]
+        o_zero = o_fg[~nz]
         s_fg, o_fg, dv, sl = s_fg[nz], o_fg[nz], dv[nz], sl[nz]
     else:
+        s_zero = np.zeros((0, 4), np.float64)
+        o_zero = np.zeros(0, np.int64)
         dv = np.zeros((0, 2), np.float64)
         sl = np.zeros(0, np.float64)
 
@@ -372,7 +395,7 @@ def stroke_networks(
 
     cls_k = cls[fg_idx]
     multi_cls = len(np.unique(cls_k)) > 1
-    rgb_k, w_k, fill_k = _extract_visual_pen(attrs, n, fg_idx, eff_w_fg)
+    rgb_k, w_k, fill_k, cfill_k = _extract_visual_pen(attrs, n, fg_idx, eff_w_fg)
 
     u = dv / sl[:, None]
     n_seg = len(s_fg)
@@ -423,7 +446,7 @@ def stroke_networks(
             tp = np.clip(((p_e - b0) * bv).sum(1) / bl2, 0.0, 1.0)
             dpt = np.hypot((b0 + tp[:, None] * bv - p_e)[:, 0], (b0 + tp[:, None] * bv - p_e)[:, 1])
             cab_c = np.abs((u[sa_c] * u[sb_c]).sum(1))
-            same_p = _same_pen(oa_c, ob_c, cls_k, rgb_k, w_k, fill_k, check_pen)
+            same_p = _same_pen(oa_c, ob_c, cls_k, rgb_k, w_k, fill_k, check_pen, cfill_k)
             hit_ortho = same_p & (dpt <= 2.0) & (cab_c < 0.35) & (sl[sb_c] >= 6.0)
             if hit_ortho.any():
                 ep_ortho_corner[q_i[hit_ortho]] = True
@@ -474,7 +497,7 @@ def stroke_networks(
     if check_pen:
         pen_key = [
             (
-                int(cls_k[i]), int(fill_k[i]),
+                int(cls_k[i]), int(fill_k[i] and not cfill_k[i]),
                 int(round(float(rgb_k[i, 0]) * 12)),
                 int(round(float(rgb_k[i, 1]) * 12)),
                 int(round(float(rgb_k[i, 2]) * 12)),
@@ -499,7 +522,7 @@ def stroke_networks(
         if neq.any():
             pa, pb, sa, sb = pa[neq], pb[neq], sa[neq], sb[neq]
             oa, ob = o_fg[sa], o_fg[sb]
-            ok = _same_pen(oa, ob, cls_k, rgb_k, w_k, fill_k, check_pen)
+            ok = _same_pen(oa, ob, cls_k, rgb_k, w_k, fill_k, check_pen, cfill_k)
             if ok.any():
                 pa, pb, sa, sb, oa, ob = pa[ok], pb[ok], sa[ok], sb[ok], oa[ok], ob[ok]
                 cab = np.abs((u[sa] * u[sb]).sum(1))
@@ -554,7 +577,7 @@ def stroke_networks(
         p0, p1, sa, sb = p0[diff], p1[diff], sa[diff], sb[diff]
         dist = dd[r_idx[diff], c_idx[diff]]
         oa, ob = o_fg[sa], o_fg[sb]
-        ok = _same_pen(oa, ob, cls_k, rgb_k, w_k, fill_k, check_pen)
+        ok = _same_pen(oa, ob, cls_k, rgb_k, w_k, fill_k, check_pen, cfill_k)
         if is_long:
             ok &= ~(ep_ortho_corner[p0] | ep_ortho_corner[p1])
         else:
@@ -573,10 +596,11 @@ def stroke_networks(
         max_seg = np.maximum(sl[sa], sl[sb])
         min_seg = np.minimum(sl[sa], sl[sb])
         gap_ok = (
-            ((dist <= 8.0) & (dist <= 2.4 * max_seg + 2.0))
+            ((dist <= 6.5) & (max_seg <= 3.0))
+            | ((dist <= 8.0) & (dist <= 2.4 * max_seg + 2.0))
             | ((dist > 8.0) & (dist <= 12.0) & (dist <= 2.0 * max_seg + 2.5))
             | ((dist > 12.0) & (min_seg >= 2.5) & (dist <= 1.8 * max_seg + 4.0))
-        ) & (~((max_seg > 50.0) & (min_seg <= 15.0)))
+        ) & (~((dist > 8.0) & (max_seg > 50.0) & (min_seg <= 15.0)))
         good = (fwd0 >= 0.992) & (fwd1 >= 0.992) & (cab >= 0.995) & (perp <= side_t) & gap_ok
         if not good.any():
             return None
@@ -689,6 +713,49 @@ def stroke_networks(
                 run_a.append(gsa[keep_l])
                 run_b.append(gsb[keep_l])
 
+    # 1c. Dot-confirmed dash-dot-dot-dot gaps (e.g. ISO 51pt dash / 51pt gap containing 2-3 CAD dots ● ● ●):
+    #     Only runs when foreground zero-length / tiny-filled dots exist, and ONLY bridges a collinear pair
+    #     when >=1 same-pen foreground dot sits strictly inside the gap — impossible on wall gaps.
+    if long_gap and len(o_zero):
+        q_dot_l = free_ep[sl[p_seg[free_ep]] >= 2.5]
+        dg_hi = max(float(max_dash_gap), 62.0)
+        dg_res = _find_collinear_gaps(q_dot_l, short_cut, dg_hi, True)
+        if dg_res is not None:
+            dp0, dp1, dsa, dsb, dgd = dg_res
+            z_pts_all = 0.5 * (s_zero[:, :2] + s_zero[:, 2:4])
+            u_zown, u_zidx = np.unique(o_zero, return_index=True)
+            z_xy = z_pts_all[u_zidx]
+            z_tree = cKDTree(z_xy)
+            mids_d = 0.5 * (pts[dp0] + pts[dp1])
+            keep_dot = np.zeros(len(dsa), dtype=bool)
+            for idx_d in range(len(dsa)):
+                d_val = float(dgd[idx_d])
+                cand_z = z_tree.query_ball_point(mids_d[idx_d], r=0.5 * d_val + 1.5)
+                if not cand_z:
+                    continue
+                cz = np.asarray(cand_z, np.int64)
+                oa_d = np.full(len(cz), int(o_fg[dsa[idx_d]]), np.int64)
+                oz_d = u_zown[cz]
+                ok_dz = (cls_k[oa_d] == cls_k[oz_d])
+                if check_pen:
+                    ok_dz &= np.abs(rgb_k[oa_d] - rgb_k[oz_d]).max(axis=1) <= 0.08
+                    ok_dz &= (w_k[oz_d] == 0.0) | (w_k[oa_d] == 0.0) | (w_k[oz_d] <= w_k[oa_d] + 0.35)
+                if not ok_dz.any():
+                    continue
+                cz = cz[ok_dz]
+                p_start = pts[dp0[idx_d]]
+                g_dir = (pts[dp1[idx_d]] - p_start) / max(d_val, 1e-6)
+                rel = z_xy[cz] - p_start
+                t_a = rel @ g_dir
+                p_a = np.abs(rel[:, 0] * g_dir[1] - rel[:, 1] * g_dir[0])
+                w_md = max(float(w_k[o_fg[dsa[idx_d]]]), float(w_k[o_fg[dsb[idx_d]]]))
+                ptol = max(1.5, 0.75 * w_md + 0.5)
+                if ((t_a >= 0.08 * d_val) & (t_a <= 0.92 * d_val) & (p_a <= ptol)).any():
+                    keep_dot[idx_d] = True
+            if keep_dot.any():
+                run_a.append(dsa[keep_dot])
+                run_b.append(dsb[keep_dot])
+
     if run_a:
         ra = np.concatenate(run_a)
         rb = np.concatenate(run_b)
@@ -700,91 +767,207 @@ def stroke_networks(
         seg_run = np.arange(n_seg, dtype=np.int64)
 
     # Step 2: Virtual continuous line + clean CAD pattern signature per collinear run
-    ord_r = np.argsort(seg_run, kind="stable")
-    r_cnt = np.bincount(seg_run, minlength=n_runs)
-    r_off = np.zeros(n_runs + 1, np.int64)
-    np.cumsum(r_cnt, out=r_off[1:])
+    def _build_virtual_runs(s_run: np.ndarray, n_r: int):
+        ord_r_ = np.argsort(s_run, kind="stable")
+        r_cnt_ = np.bincount(s_run, minlength=n_r)
+        r_off_ = np.zeros(n_r + 1, np.int64)
+        np.cumsum(r_cnt_, out=r_off_[1:])
 
-    vseg = np.zeros((n_runs, 4), np.float64)
-    vdir = np.zeros((n_runs, 2), np.float64)
-    vspan = np.zeros(n_runs, np.float64)
-    r_kind = np.zeros(n_runs, np.int8)   # 0=neutral/short, 1=solid, 2=dashed/dash-dot
-    r_dash = np.zeros(n_runs, np.float64)
-    r_gap = np.zeros(n_runs, np.float64)
-    r_own = np.zeros(n_runs, np.int64)
-    r_reach = np.full(n_runs, solid_touch_tol, np.float64)
-    r_ngaps = np.zeros(n_runs, np.int64)
-    r_dense_dash = np.zeros(n_runs, dtype=bool)
+        vseg_ = np.zeros((n_r, 4), np.float64)
+        vdir_ = np.zeros((n_r, 2), np.float64)
+        vspan_ = np.zeros(n_r, np.float64)
+        r_kind_ = np.zeros(n_r, np.int8)   # 0=neutral/short, 1=solid, 2=dashed/dash-dot
+        r_dash_ = np.zeros(n_r, np.float64)
+        r_gap_ = np.zeros(n_r, np.float64)
+        r_own_ = np.zeros(n_r, np.int64)
+        r_reach_ = np.full(n_r, solid_touch_tol, np.float64)
+        r_ngaps_ = np.zeros(n_r, np.int64)
+        r_dense_dash_ = np.zeros(n_r, dtype=bool)
 
-    sing_r = np.flatnonzero(r_cnt == 1)
-    if len(sing_r):
-        s_s = ord_r[r_off[sing_r]]
-        vseg[sing_r] = s_fg[s_s]
-        vdir[sing_r] = u[s_s]
-        vspan[sing_r] = sl[s_s]
-        r_own[sing_r] = o_fg[s_s]
-        r_dash[sing_r] = sl[s_s]
-        r_kind[sing_r] = np.where(sl[s_s] > 20.0, 1, 0)
-        r_reach[sing_r] = np.where(sl[s_s] > 20.0, solid_touch_tol, 5.5)
+        sing_r_ = np.flatnonzero(r_cnt_ == 1)
+        if len(sing_r_):
+            s_s = ord_r_[r_off_[sing_r_]]
+            vseg_[sing_r_] = s_fg[s_s]
+            vdir_[sing_r_] = u[s_s]
+            vspan_[sing_r_] = sl[s_s]
+            r_own_[sing_r_] = o_fg[s_s]
+            r_dash_[sing_r_] = sl[s_s]
+            r_kind_[sing_r_] = np.where(sl[s_s] > 20.0, 1, 0)
+            r_reach_[sing_r_] = np.where(sl[s_s] > 20.0, solid_touch_tol, 5.5)
 
-    for r in np.flatnonzero(r_cnt > 1).tolist():
-        sids = ord_r[r_off[r]:r_off[r + 1]]
-        r_own[r] = o_fg[sids[0]]
-        ss = s_fg[sids]
-        ls = sl[sids]
-        u0 = u[sids[int(np.argmax(ls))]]
-        rpts = np.vstack([ss[:, :2], ss[:, 2:4]])
-        ctr = rpts.mean(0)
-        ts = (rpts - ctr) @ u0
-        t_min, t_max = float(ts.min()), float(ts.max())
-        p_lo = ctr + u0 * t_min
-        p_hi = ctr + u0 * t_max
-        vseg[r] = [p_lo[0], p_lo[1], p_hi[0], p_hi[1]]
-        vdir[r] = u0
-        span = max(t_max - t_min, 1e-6)
-        vspan[r] = span
+        for r in np.flatnonzero(r_cnt_ > 1).tolist():
+            sids = ord_r_[r_off_[r]:r_off_[r + 1]]
+            r_own_[r] = o_fg[sids[0]]
+            ss = s_fg[sids]
+            ls = sl[sids]
+            u0 = u[sids[int(np.argmax(ls))]]
+            rpts = np.vstack([ss[:, :2], ss[:, 2:4]])
+            ctr = rpts.mean(0)
+            ts = (rpts - ctr) @ u0
+            t_min, t_max = float(ts.min()), float(ts.max())
+            p_lo = ctr + u0 * t_min
+            p_hi = ctr + u0 * t_max
+            vseg_[r] = [p_lo[0], p_lo[1], p_hi[0], p_hi[1]]
+            vdir_[r] = u0
+            span = max(t_max - t_min, 1e-6)
+            vspan_[r] = span
 
-        p0_t = (ss[:, :2] - ctr) @ u0
-        p1_t = (ss[:, 2:4] - ctr) @ u0
-        lo_t = np.minimum(p0_t, p1_t)
-        hi_t = np.maximum(p0_t, p1_t)
-        ord_iv = np.argsort(lo_t)
-        lo_t, hi_t = lo_t[ord_iv], hi_t[ord_iv]
-        dashes, gaps = [], []
-        cur_a, cur_b = float(lo_t[0]), float(hi_t[0])
-        for a_t, b_t in zip(lo_t[1:].tolist(), hi_t[1:].tolist()):
-            if a_t <= cur_b + 0.6:
-                if b_t > cur_b:
-                    cur_b = b_t
+            p0_t = (ss[:, :2] - ctr) @ u0
+            p1_t = (ss[:, 2:4] - ctr) @ u0
+            lo_t = np.minimum(p0_t, p1_t)
+            hi_t = np.maximum(p0_t, p1_t)
+            ord_iv = np.argsort(lo_t)
+            lo_t, hi_t = lo_t[ord_iv], hi_t[ord_iv]
+            dashes, gaps = [], []
+            cur_a, cur_b = float(lo_t[0]), float(hi_t[0])
+            for a_t, b_t in zip(lo_t[1:].tolist(), hi_t[1:].tolist()):
+                if a_t <= cur_b + 0.6:
+                    if b_t > cur_b:
+                        cur_b = b_t
+                else:
+                    dashes.append(cur_b - cur_a)
+                    gaps.append(a_t - cur_b)
+                    cur_a, cur_b = a_t, b_t
+            dashes.append(cur_b - cur_a)
+            dashes_a = np.asarray(dashes, np.float64)
+            gaps_a = np.asarray(gaps, np.float64)
+            n_g = len(gaps_a)
+            r_ngaps_[r] = n_g
+            ink_ratio = float(dashes_a.sum()) / span
+            ref_d = float(np.quantile(dashes_a, 0.85))
+            maj_d = dashes_a[dashes_a >= 0.35 * ref_d]
+            dash_l = float(np.quantile(maj_d, 0.75)) if len(maj_d) else ref_d
+            med_g = float(np.median(gaps_a)) if n_g else 0.0
+            r_dash_[r] = dash_l
+            r_gap_[r] = med_g
+
+            if n_g == 0:
+                r_kind_[r] = 1 if span > 20.0 else 0
+                r_reach_[r] = solid_touch_tol if span > 20.0 else 5.5
+            elif ink_ratio >= 0.88 and float(dashes_a.min()) >= 25.0:
+                r_kind_[r] = 1
+                r_reach_[r] = solid_touch_tol
             else:
-                dashes.append(cur_b - cur_a)
-                gaps.append(a_t - cur_b)
-                cur_a, cur_b = a_t, b_t
-        dashes.append(cur_b - cur_a)
-        dashes_a = np.asarray(dashes, np.float64)
-        gaps_a = np.asarray(gaps, np.float64)
-        n_g = len(gaps_a)
-        r_ngaps[r] = n_g
-        ink_ratio = float(dashes_a.sum()) / span
-        ref_d = float(np.quantile(dashes_a, 0.85))
-        maj_d = dashes_a[dashes_a >= 0.35 * ref_d]
-        dash_l = float(np.quantile(maj_d, 0.75)) if len(maj_d) else ref_d
-        med_g = float(np.median(gaps_a)) if n_g else 0.0
-        r_dash[r] = dash_l
-        r_gap[r] = med_g
+                r_kind_[r] = 2
+                r_reach_[r] = min(float(max_dash_gap), max(solid_touch_tol, 1.75 * med_g + 1.5))
+                gap_reg = (float(np.quantile(gaps_a, 0.90)) / max(float(np.quantile(gaps_a, 0.10)), 0.3) <= 2.4) if n_g >= 3 else False
+                if n_g >= 3 and gap_reg and dash_l <= 15.0 and ink_ratio <= 0.78 and med_g >= 0.25 * dash_l:
+                    r_dense_dash_[r] = True
+        return vseg_, vdir_, vspan_, r_kind_, r_dash_, r_gap_, r_own_, r_reach_, r_ngaps_, r_dense_dash_
 
-        if n_g == 0:
-            r_kind[r] = 1 if span > 20.0 else 0
-            r_reach[r] = solid_touch_tol if span > 20.0 else 5.5
-        elif ink_ratio >= 0.88 and float(dashes_a.min()) >= 25.0:
-            r_kind[r] = 1
-            r_reach[r] = solid_touch_tol
-        else:
-            r_kind[r] = 2
-            r_reach[r] = min(float(max_dash_gap), max(solid_touch_tol, 1.75 * med_g + 1.5))
-            gap_reg = (float(np.quantile(gaps_a, 0.90)) / max(float(np.quantile(gaps_a, 0.10)), 0.3) <= 2.4) if n_g >= 3 else False
-            if n_g >= 3 and gap_reg and dash_l <= 15.0 and ink_ratio <= 0.78 and med_g >= 0.25 * dash_l:
-                r_dense_dash[r] = True
+    vseg, vdir, vspan, r_kind, r_dash, r_gap, r_own, r_reach, r_ngaps, r_dense_dash = _build_virtual_runs(seg_run, n_runs)
+
+    # Step 2b: Bridge inline-text gaps (<= max_dash_gap) between collinear already-verified dashed/dash-dot runs
+    # (r_kind == 2, vspan >= 8 pt). Fixes short-dash + tiny-dot + inline-text pipes (--- · · --- HW --- · · ---)
+    # where individual 0.4..1.5pt dots sit at run ends and 8.5pt dashes alone fail the single-dash gap cap,
+    # while leaving unbroken solid pipes (r_kind == 1) 100% untouched.
+    if long_gap and max_dash_gap > short_cut and n_runs >= 2:
+        dr_ids = np.flatnonzero((r_kind == 2) & (vspan >= 8.0))
+        if len(dr_ids) >= 2:
+            # Map run endpoint -> whether any original segment endpoint near it is a 90-deg solid corner
+            d_vep = np.vstack([vseg[dr_ids, :2], vseg[dr_ids, 2:4]])
+            d_r = np.r_[dr_ids, dr_ids]
+            d_out = np.vstack([-vdir[dr_ids], vdir[dr_ids]])
+            d_tree = cKDTree(d_vep)
+            k_q = min(16, len(d_vep))
+            dd_d, ii_d = d_tree.query(d_vep, k=k_q, distance_upper_bound=float(max_dash_gap))
+            if dd_d.ndim == 1:
+                dd_d, ii_d = dd_d[:, None], ii_d[:, None]
+            val_d = (dd_d > 0.4) & np.isfinite(dd_d) & (ii_d < len(d_vep))
+            if val_d.any():
+                ri_d, ci_d = np.nonzero(val_d)
+                q0, q1 = ri_d, ii_d[ri_d, ci_d]
+                ra_d, rb_d = d_r[q0], d_r[q1]
+                neq_d = ra_d != rb_d
+                if neq_d.any():
+                    q0, q1, ra_d, rb_d = q0[neq_d], q1[neq_d], ra_d[neq_d], rb_d[neq_d]
+                    dist_d = dd_d[ri_d[neq_d], ci_d[neq_d]]
+                    oa_d, ob_d = r_own[ra_d], r_own[rb_d]
+                    ok_d = _same_pen(oa_d, ob_d, cls_k, rgb_k, w_k, fill_k, check_pen, cfill_k)
+                    if ok_d.any():
+                        q0, q1, ra_d, rb_d, dist_d, oa_d, ob_d = (
+                            q0[ok_d], q1[ok_d], ra_d[ok_d], rb_d[ok_d], dist_d[ok_d], oa_d[ok_d], ob_d[ok_d]
+                        )
+                        v_d = d_vep[q1] - d_vep[q0]
+                        vu_d = v_d / dist_d[:, None]
+                        fwd0_d = (d_out[q0] * vu_d).sum(1)
+                        fwd1_d = (d_out[q1] * (-vu_d)).sum(1)
+                        cab_d = np.abs((vdir[ra_d] * vdir[rb_d]).sum(1))
+                        perp_d = np.abs(vdir[ra_d, 0] * v_d[:, 1] - vdir[ra_d, 1] * v_d[:, 0])
+                        w_md = np.maximum(w_k[oa_d], w_k[ob_d])
+                        side_td = np.maximum(0.90, 0.5 * w_md + 0.45)
+                        d_rat = np.maximum(r_dash[ra_d], r_dash[rb_d]) / np.maximum(np.minimum(r_dash[ra_d], r_dash[rb_d]), 0.5)
+                        g_rat = np.maximum(r_gap[ra_d], r_gap[rb_d]) / np.maximum(np.minimum(r_gap[ra_d], r_gap[rb_d]), 0.5)
+                        max_sp = np.maximum(vspan[ra_d], vspan[rb_d])
+                        good_d = (
+                            (fwd0_d >= 0.990) & (fwd1_d >= 0.990) & (cab_d >= 0.994) & (perp_d <= side_td)
+                            & (d_rat <= 2.8) & (g_rat <= 3.0) & (dist_d <= 2.2 * max_sp + 4.0)
+                        )
+                        if good_d.any():
+                            q0, q1, ra_d, rb_d, dist_d = q0[good_d], q1[good_d], ra_d[good_d], rb_d[good_d], dist_d[good_d]
+                            ord_dd = np.lexsort((dist_d, q0))
+                            q0, q1, ra_d, rb_d, dist_d = q0[ord_dd], q1[ord_dd], ra_d[ord_dd], rb_d[ord_dd], dist_d[ord_dd]
+                            fst_d = np.empty(len(q0), dtype=bool)
+                            fst_d[0] = True
+                            if len(q0) > 1:
+                                fst_d[1:] = q0[1:] != q0[:-1]
+                            ra_d, rb_d, dist_d = ra_d[fst_d], rb_d[fst_d], dist_d[fst_d]
+                            # Chain-level periodic inline-text calibration on gaps > short_cut (mirrors Step 1b),
+                            # so unrelated distant collinear runs never pollute q10/q90.
+                            keep_d = dist_d <= short_cut
+                            long_m = dist_d > short_cut
+                            if long_m.any():
+                                l_idx = np.flatnonzero(long_m)
+                                la, lb, ld = ra_d[l_idx], rb_d[l_idx], dist_d[l_idx]
+                                # Deduplicate undirected run pairs (keeping min gap)
+                                u_a = np.minimum(la, lb)
+                                u_b = np.maximum(la, lb)
+                                ord_u = np.lexsort((ld, u_b, u_a))
+                                u_a, u_b, ld_u = u_a[ord_u], u_b[ord_u], ld[ord_u]
+                                uniq_u = np.ones(len(u_a), dtype=bool)
+                                if len(u_a) > 1:
+                                    uniq_u[1:] = (u_a[1:] != u_a[:-1]) | (u_b[1:] != u_b[:-1])
+                                u_a, u_b, ld_u = u_a[uniq_u], u_b[uniq_u], ld_u[uniq_u]
+                                n_ch, ch_id = connected_components(
+                                    coo_matrix((np.ones(len(u_a)), (u_a, u_b)), shape=(n_runs, n_runs)), directed=False
+                                )
+                                ch_gaps: dict[int, list[float]] = {}
+                                ch_pen: dict[int, tuple[int, int, int, int, int, int]] = {}
+                                for a_r, gd_v in zip(u_a.tolist(), ld_u.tolist()):
+                                    cid_c = int(ch_id[a_r])
+                                    ch_gaps.setdefault(cid_c, []).append(gd_v)
+                                    if cid_c not in ch_pen:
+                                        ch_pen[cid_c] = pen_key[int(r_own[a_r])]
+                                verified_ch: set[int] = set()
+                                pen_ig: dict[tuple[int, int, int, int, int, int], list[float]] = {}
+                                for cid_c, gs in ch_gaps.items():
+                                    if len(gs) >= 2:
+                                        ga = np.asarray(gs, np.float64)
+                                        q10, q90 = float(np.quantile(ga, 0.10)), float(np.quantile(ga, 0.90))
+                                        if q90 / max(q10, 0.5) <= 2.2:
+                                            verified_ch.add(cid_c)
+                                            pen_ig.setdefault(ch_pen[cid_c], []).extend(gs)
+                                pen_ig_lim = {
+                                    pk: min(float(max_dash_gap), max(float(np.quantile(gs, 0.90)) * 1.4 + 4.0, float(np.median(gs)) * 1.7 + 4.0))
+                                    for pk, gs in pen_ig.items()
+                                    if len(gs) >= 2
+                                }
+                                for orig_i, a_r, gd_v in zip(l_idx.tolist(), la.tolist(), ld.tolist()):
+                                    if int(ch_id[a_r]) in verified_ch:
+                                        keep_d[orig_i] = True
+                                    else:
+                                        lim_v = pen_ig_lim.get(pen_key[int(r_own[a_r])])
+                                        if lim_v is not None and gd_v <= lim_v:
+                                            keep_d[orig_i] = True
+                            if keep_d.any():
+                                ma, mb = ra_d[keep_d], rb_d[keep_d]
+                                n_runs_new, r_map = connected_components(
+                                    coo_matrix((np.ones(len(ma)), (ma, mb)), shape=(n_runs, n_runs)), directed=False
+                                )
+                                if n_runs_new < n_runs:
+                                    seg_run = r_map[seg_run]
+                                    n_runs = n_runs_new
+                                    vseg, vdir, vspan, r_kind, r_dash, r_gap, r_own, r_reach, r_ngaps, r_dense_dash = _build_virtual_runs(seg_run, n_runs)
 
     # Step 3: Junction linking — original segment endpoint touches + virtual-run adaptive ray intersections
     core_edges: list[tuple[int, int]] = []
@@ -840,7 +1023,14 @@ def stroke_networks(
         if ok.any():
             sqi, sa_c, sb_c, ra_c, rb_c = sqi[ok], sa_c[ok], sb_c[ok], ra_c[ok], rb_c[ok]
             oa_c, ob_c = o_fg[sa_c], o_fg[sb_c]
-            ok = _same_pen(oa_c, ob_c, cls_k, rgb_k, w_k, fill_k, check_pen)
+            if same_cls_direct_touch:
+                # Within an already human-separated pipe system (e.g. Data Studio line1..line10),
+                # direct physical touches unify stroke<->fill ribbons & diameter reducers of the same color.
+                ok = cls_k[oa_c] == cls_k[ob_c]
+                if check_pen:
+                    ok &= np.max(np.abs(rgb_k[oa_c] - rgb_k[ob_c]), axis=1) <= 0.12
+            else:
+                ok = _same_pen(oa_c, ob_c, cls_k, rgb_k, w_k, fill_k, check_pen, cfill_k)
             if ok.any():
                 sqi, sa_c, sb_c, ra_c, rb_c, oa_c, ob_c = sqi[ok], sa_c[ok], sb_c[ok], ra_c[ok], rb_c[ok], oa_c[ok], ob_c[ok]
                 p_e = pts[sqi]
@@ -852,13 +1042,19 @@ def stroke_networks(
                 d_pt = np.hypot(d_vec[:, 0], d_vec[:, 1])
                 w_m = np.maximum(w_k[oa_c], w_k[ob_c])
                 touch_ab = np.minimum(2.5, np.maximum(solid_touch_tol, 0.75 * w_m + 0.5))
+                if same_cls_direct_touch:
+                    pen_eq = _same_pen(oa_c, ob_c, cls_k, rgb_k, w_k, fill_k, check_pen, cfill_k)
+                    touch_ab = np.where(pen_eq, touch_ab, np.minimum(1.5, touch_ab))
                 ua, ub = u[sa_c], u[sb_c]
                 cos_ab = np.abs((ua * ub).sum(1))
                 perp_ab = np.abs(ua[:, 0] * d_vec[:, 1] - ua[:, 1] * d_vec[:, 0])
                 side_t = np.maximum(0.75, 0.5 * w_m + 0.35)
                 hit = (d_pt <= touch_ab) & ((cos_ab < 0.95) | (d_pt <= 0.6) | (perp_ab <= side_t))
                 if hit.any():
-                    _emit_checked(ra_c[hit], rb_c[hit], np.ones(int(hit.sum()), dtype=bool), d_pt[hit])
+                    if same_cls_direct_touch:
+                        core_edges.extend(zip(ra_c[hit].tolist(), rb_c[hit].tolist()))
+                    else:
+                        _emit_checked(ra_c[hit], rb_c[hit], np.ones(int(hit.sum()), dtype=bool), d_pt[hit])
 
     # 3c. Virtual-run adaptive ray intersections & T-junctions onto dashed virtual lines
     v_dv = vseg[:, 2:4] - vseg[:, :2]
@@ -887,7 +1083,7 @@ def stroke_networks(
         if ok.any():
             qi, ra_c, rb_c = qi[ok], ra_c[ok], rb_c[ok]
             oa_c, ob_c = r_own[ra_c], r_own[rb_c]
-            ok = _same_pen(oa_c, ob_c, cls_k, rgb_k, w_k, fill_k, check_pen)
+            ok = _same_pen(oa_c, ob_c, cls_k, rgb_k, w_k, fill_k, check_pen, cfill_k)
             if ok.any():
                 qi, ra_c, rb_c, oa_c, ob_c = qi[ok], ra_c[ok], rb_c[ok], oa_c[ok], ob_c[ok]
                 ka_c, kb_c = r_kind[ra_c], r_kind[rb_c]
@@ -938,7 +1134,9 @@ def stroke_networks(
         rx, ry = find(x), find(y)
         if rx == ry:
             return
-        if (comp_pure_solid[rx] and comp_dense_dash[ry]) or (comp_dense_dash[rx] and comp_pure_solid[ry]):
+        if (not same_cls_direct_touch) and (
+            (comp_pure_solid[rx] and comp_dense_dash[ry]) or (comp_dense_dash[rx] and comp_pure_solid[ry])
+        ):
             return
         par[ry] = rx
         comp_dense_dash[rx] = bool(comp_dense_dash[rx] or comp_dense_dash[ry])
@@ -954,6 +1152,51 @@ def stroke_networks(
     shape_root = np.full(k_fg, -1, np.int64)
     shape_root[o_fg] = roots_run[seg_run]
     miss = np.flatnonzero(shape_root < 0)
+    # Attach zero-length CAD dash-dot / dash-dot-dot points (L <= 1e-6) to their parent same-pen pipe virtual run
+    if len(miss) and len(o_zero):
+        miss_mask = np.zeros(k_fg, dtype=bool)
+        miss_mask[miss] = True
+        zm = miss_mask[o_zero]
+        if zm.any():
+            z_own = o_zero[zm]
+            z_pts = 0.5 * (s_zero[zm, :2] + s_zero[zm, 2:4])
+            # Deduplicate to one representative point per missing shape
+            u_own, u_idx = np.unique(z_own, return_index=True)
+            z_pts = z_pts[u_idx]
+            z_qi, z_ri = rtree.query(shapely.points(z_pts), predicate=None)
+            if len(z_qi):
+                oa_z = u_own[z_qi]
+                ob_z = r_own[z_ri]
+                ok_z = cls_k[oa_z] == cls_k[ob_z]
+                if check_pen:
+                    ok_z &= np.abs(rgb_k[oa_z] - rgb_k[ob_z]).max(axis=1) <= 0.08
+                    ok_z &= (w_k[oa_z] == 0.0) | (w_k[ob_z] == 0.0) | (w_k[oa_z] <= w_k[ob_z] + 0.35)
+                if ok_z.any():
+                    z_qi, z_ri, oa_z, ob_z = z_qi[ok_z], z_ri[ok_z], oa_z[ok_z], ob_z[ok_z]
+                    p_z = z_pts[z_qi]
+                    b0_z = vseg[z_ri, :2]
+                    ub_z = vdir[z_ri]
+                    rel_z = p_z - b0_z
+                    t_along = (rel_z * ub_z).sum(1)
+                    perp_z = np.abs(rel_z[:, 0] * ub_z[:, 1] - rel_z[:, 1] * ub_z[:, 0])
+                    w_mz = np.maximum(w_k[oa_z], w_k[ob_z])
+                    perp_tol = np.maximum(1.5, 0.75 * w_mz + 0.5)
+                    end_ext = np.where(r_kind[z_ri] == 2, np.minimum(18.0, r_reach[z_ri]), 2.0)
+                    on_run = (perp_z <= perp_tol) & (t_along >= -end_ext) & (t_along <= vspan[z_ri] + end_ext)
+                    if on_run.any():
+                        z_qi, z_ri, oa_z = z_qi[on_run], z_ri[on_run], oa_z[on_run]
+                        perp_ok = perp_z[on_run]
+                        t_ok = t_along[on_run]
+                        out_d = np.maximum(0.0, np.maximum(-t_ok, t_ok - vspan[z_ri]))
+                        score_z = perp_ok + 0.5 * out_d
+                        ord_z = np.lexsort((score_z, z_qi))
+                        z_qi, z_ri, oa_z = z_qi[ord_z], z_ri[ord_z], oa_z[ord_z]
+                        first_z = np.empty(len(z_qi), dtype=bool)
+                        first_z[0] = True
+                        if len(z_qi) > 1:
+                            first_z[1:] = z_qi[1:] != z_qi[:-1]
+                        shape_root[oa_z[first_z]] = roots_run[z_ri[first_z]]
+        miss = np.flatnonzero(shape_root < 0)
     if len(miss):
         shape_root[miss] = n_runs + np.arange(len(miss), dtype=np.int64)
 
