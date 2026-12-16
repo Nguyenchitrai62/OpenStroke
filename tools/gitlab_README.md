@@ -25,23 +25,63 @@ Một kiến trúc dùng cho hai loại bài toán: **khối 2D** (đối tượ
 
 ## Kiến trúc tổng quan
 
-Khoảng 17,6 triệu tham số, cùng một thân mạng cho cả hai nhánh:
+Khoảng 17,6 triệu tham số. Hai nhánh `-poly` / `-line` dùng chung bộ mã hóa, nhánh ảnh và thân mạng; các khối chỉ có ở `-line` được ghi rõ trên sơ đồ.
 
 ```mermaid
 flowchart TB
-  IN["Lệnh vẽ vector của trang: hình học, màu, độ dày, nét đứt, tô (không đọc layer)"]
-  IMG["Nhánh ảnh: tự vẽ lại trang từ vector, lấy đặc trưng ảnh dọc từng nét"]
-  T1["Tầng 1 · Thân mạng: biểu diễn từng nét, đồ thị các nét chạm / nối nhau, ngữ cảnh kiểu nét của cả trang"]
-  T2["Tầng 2 · Tinh chỉnh nét: lan truyền dọc các nét nối nhau để cứu nét bị sót và dập nét lạc"]
-  T3["Tầng 3 · Gom đối tượng: chấm liên kết 'cùng đối tượng', chấm từng cụm, phản hồi lại điểm từng nét"]
-  OUT["Đầu ra raw: xác suất / lớp từng nét + liên kết cùng đối tượng"]
-  POST["Hậu kỳ (ngoài model): -poly dựng đa giác · -line dựng tuyến và phụ kiện"]
-  IN --> T1
-  IN --> IMG --> T1
-  T1 --> T2 --> T3 --> OUT --> POST
+  IN[/"Đầu vào: N nét vector × (47 đặc trưng + 16 điểm lấy mẫu)<br/>+ đồ thị tiếp xúc (nối đầu mút, khe nét đứt, giao chữ T)"/]
+  EMB["Bộ mã hóa nét: MLP hình học + PathConv1D dọc đường cong → (N, 64)"]
+
+  subgraph IMG["Nhánh ảnh (tự vẽ lại từ vector)"]
+    direction TB
+    RN["ResNet18 (ImageNet) · 11,17M<br/>stride /4 /8 /16 /32"]
+    CAD["CAD stem + FPN /4 + bản đồ phân giải cao /2<br/>lấy mẫu song tuyến dọc nét và tại đầu mút thật"]
+    RN --> CAD
+  end
+
+  subgraph T1["Tầng 1 · Thân mạng"]
+    direction TB
+    PT["PTv3 U-Net, attention cửa sổ trên chuỗi nét đã tuần tự hóa<br/>dims 64 · 96 · 128 · 192 · 256"]
+    GAT["GAT có đặc trưng cạnh × 4 trên đồ thị tiếp xúc<br/>+ ngữ cảnh mẫu CAD lặp lại"]
+    SG["Ngữ cảnh kiểu nét toàn trang<br/>(+ cổng vùng ở nhánh -line)"]
+    PT --> GAT --> SG
+  end
+
+  S1["Đầu tầng 1: logit z0 (N × K) + ái lực cặp nét a_ij"]
+  T2["Tầng 2 · Tinh chỉnh niềm tin lặp<br/>truyền tin có trọng số ái lực, tách kênh cùng / khác kiểu nét"]
+  DASH["Cầu nối nét đứt thẳng hàng cùng kiểu nét ≤ 42 pt<br/>(chỉ -line, 0 tham số)"]
+  T3["Tầng 3 · Tinh chỉnh đối tượng · 25,7K<br/>mã hóa cạnh → logit cùng đối tượng → thành phần liên thông trên GPU<br/>→ chấm điểm cụm → phản hồi khởi tạo 0 về logit nét"]
+  CLS["Đồng thuận lớp theo đối tượng · 6,6K<br/>(chỉ -line, K ≥ 3; không đổi xác suất là đối tượng)"]
+  OUT[/"Đầu ra raw: xác suất / lớp từng nét (N × K) + liên kết cùng đối tượng (E)"/]
+
+  IN --> EMB & RN
+  EMB --> PT
+  CAD --> PT
+  SG --> S1 --> T2 --> T3 --> CLS --> OUT
+  S1 -. "neo z0, a_ij" .-> T3
+  CAD -. "ảnh /2 tại trung điểm khe hở" .-> T3
+  IN -. "đầu mút + kiểu nét" .-> DASH -. "cạnh khe xa" .-> T3
+
+  classDef borrowed fill:#dbeafe,stroke:#2563eb,color:#0f172a
+  classDef own fill:#dcfce7,stroke:#16a34a,color:#0f172a
+  classDef head fill:#ffedd5,stroke:#ea580c,color:#0f172a
+  classDef io fill:#f1f5f9,stroke:#64748b,color:#0f172a
+  class RN borrowed
+  class EMB,CAD,PT,GAT,SG,S1,T2 own
+  class T3,DASH,CLS head
+  class IN,OUT io
 ```
 
-Hai nhánh khác nhau ở tầng 2 – 3 và ở loss: nhánh `-line` có thêm cổng vùng và loss tách hai câu hỏi "có phải đối tượng không" / "thuộc lớp nào"; nhánh `-poly` có thêm loss bắt đối tượng đủ cạnh (xem [Đọc log khi train](#đọc-log-khi-train)). Chi tiết từng khối, tham số và bằng chứng ở thẻ kiến trúc trong `docs/`.
+Xanh dương: phần mượn (pretrained ImageNet, BSD-3-Clause). Xanh lá: thân tự viết. Cam: các khối hướng đối tượng. Xám: vào / ra. Nét đứt: tín hiệu phụ.
+
+| Phần | `openstroke62-poly` | `openstroke63-line` (3 lớp) | Nguồn |
+|---|---:|---:|---|
+| Nhánh ảnh ResNet18 | 11.166.912 (63,5 %) | 11.166.912 (63,4 %) | Mượn (ImageNet, BSD-3-Clause) |
+| Bộ mã hóa nét, CAD stem + FPN, thân mạng, tầng 2 | 6.391.569 | 6.418.658 | Tự viết |
+| Tầng 3 (+ đồng thuận lớp ở `-line`) | 25.686 | 32.402 | Tự viết |
+| **Tổng** | **17.584.167** | **17.617.972** | 36,5 – 36,6 % tự viết |
+
+Hai nhánh còn khác nhau ở loss: nhánh `-line` có thêm cổng vùng và loss tách hai câu hỏi "có phải đối tượng không" / "thuộc lớp nào"; nhánh `-poly` có thêm loss bắt đối tượng đủ cạnh (xem [Đọc log khi train](#đọc-log-khi-train)). Bảng từng lớp, tham số và bằng chứng của mỗi khối nằm trong thẻ kiến trúc ở `docs/`.
 
 ## Kết quả hiện tại
 
