@@ -70,7 +70,6 @@ import torch.nn.functional as F
 from ..data import FILL, HAS_FILL, HAS_STROKE, LEVEL_CELLS, LOG_WIDTH, STROKE
 from .image_branch import _proj_map, _sample_ep, _sample_mean, render, render_multi
 from .openstroke2 import (
-    _lovasz_grad,
     compute_graph_topo,
     edge_geometry,
     flat_links,
@@ -78,6 +77,7 @@ from .openstroke2 import (
     link_context,
     lovasz_sigmoid_batch,
     precompute_sdpa_splits,
+    role_lovasz_batched,
     topo_mode_of,
 )
 from .openstroke48 import (
@@ -994,24 +994,8 @@ def hierarchical_line_loss(
 
         if lovasz > 0:
             q_fg = torch.softmax(z_fg, dim=-1)
-            r_lvs = []
-            for bi in range(zf.shape[0]):
-                mi = fg_m[bi]
-                if not bool(mi.any()):
-                    continue
-                qi = q_fg[bi][mi]
-                yi = y_role[bi][mi]
-                c_lvs = []
-                for c_idx in range(K_fg):
-                    fg_c = (yi == c_idx).float()
-                    if fg_c.sum() == 0:
-                        continue
-                    err_c = (fg_c - qi[:, c_idx]).abs()
-                    es, ord_c = torch.sort(err_c, descending=True)
-                    c_lvs.append(torch.dot(es, _lovasz_grad(fg_c[ord_c])))
-                if c_lvs:
-                    r_lvs.append(torch.stack(c_lvs).mean())
-            lv_role = torch.stack(r_lvs).mean() if r_lvs else zf.sum() * 0.0
+            # one batched pass (was a per-window / per-class loop with a GPU->CPU sync per class; same value)
+            lv_role = role_lovasz_batched(q_fg, y_role, fg_m)
         else:
             lv_role = zf.sum() * 0.0
     else:

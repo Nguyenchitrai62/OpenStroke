@@ -1373,8 +1373,10 @@ def object_centric_loss_v63(
     l_obj_cls = zero_t
     has_gt_obj = torch.tensor(False, device=dev)
     pure_gt_tok = torch.zeros(BN, device=dev, dtype=torch.bool)
+    gt_unique = None   # (u_gt, gt_inv) reused by the objectness IoU below (same gt_inst / gt_valid)
     if bool(gt_valid.any()):
         u_gt, gt_inv = torch.unique(gt_inst[gt_valid], return_inverse=True)
+        gt_unique = (u_gt, gt_inv)
         n_gt = len(u_gt)
         gt_root_full = torch.zeros(BN, device=dev, dtype=torch.long)
         gt_idx = torch.nonzero(gt_valid, as_tuple=False).flatten()
@@ -1414,7 +1416,7 @@ def object_centric_loss_v63(
 
         both_cand_gt = in_cand & gt_valid
         if bool(both_cand_gt.any()):
-            u_g, g_inv = torch.unique(gt_inst[gt_valid], return_inverse=True)
+            u_g, g_inv = gt_unique if gt_unique is not None else torch.unique(gt_inst[gt_valid], return_inverse=True)
             n_g = len(u_g)
             gt_len = torch.zeros(n_g, device=dev, dtype=torch.float32).index_add_(0, g_inv, L[gt_valid])
             g_id_full = torch.full((BN,), -1, device=dev, dtype=torch.long)

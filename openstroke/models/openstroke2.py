@@ -1943,6 +1943,66 @@ def lovasz_sigmoid_batch(
     return torch.where(gts.squeeze(1) > 0, pos_lv, neg_lv).mean()
 
 
+def role_lovasz_batched(
+    q: torch.Tensor,
+    y_role: torch.Tensor,
+    m: torch.Tensor,
+    weights: torch.Tensor | None = None,
+    absent_topk: int | None = None,
+) -> torch.Tensor:
+    """Sync-free form of the per-window / per-class role Lovasz loops of ``hierarchical_line_loss`` (v58) and
+    ``hierarchical_line_loss_v59`` (same value up to float summation order; ties sort in any order without changing a Lovasz sum).
+
+    ``q`` (B, N, K) class probabilities, ``y_role`` (B, N) class index, ``m`` (B, N) tokens the loss sees. Per window with any
+    ``m`` token and per class: the (``weights``-weighted) Lovasz-Softmax of ``|[y == c] - q_c|`` over the window's ``m`` tokens.
+    A class absent from a window is skipped (``absent_topk=None``, v58) or scores the weighted mean of its ``absent_topk``
+    largest probabilities (v59). Window value = mean over its scored classes; result = mean over windows with any token."""
+    B, N, K = q.shape
+    if B == 0 or N == 0 or K == 0:
+        return q.sum() * 0.0
+    qk = q.permute(0, 2, 1)                                                  # (B, K, N)
+    if qk.dtype in (torch.float16, torch.bfloat16):                          # the loops promoted to float32 via the float targets
+        qk = qk.float()
+    mk = m.unsqueeze(1).expand(B, K, N)
+    cls = torch.arange(K, device=q.device).view(1, K, 1)
+    fg = ((y_role.unsqueeze(1) == cls) & mk).to(qk.dtype)
+    mf_in = mk.to(qk.dtype)
+    w_in = (weights.to(qk.dtype).unsqueeze(1).expand(B, K, N) if weights is not None else torch.ones_like(qk)) * mf_in
+    gt_tot = (fg * w_in).sum(-1)                                             # (B, K)
+
+    err = (fg - qk).abs()
+    err_pad = torch.where(mk, err, err.new_full((), -1.0))                   # padded tokens sort last and weigh 0
+    err_s, order = torch.sort(err_pad, dim=-1, descending=True)
+    mf = torch.gather(mf_in, -1, order)
+    ws = torch.gather(w_in, -1, order)
+    fg_s = torch.gather(fg, -1, order)
+    tot = gt_tot.unsqueeze(-1)
+    inter = tot - (fg_s * ws).cumsum(-1)
+    union = tot + ((1.0 - fg_s) * ws).cumsum(-1)
+    jac = 1.0 - inter / union.clamp(min=1e-6)
+    if N > 1:
+        jac = torch.cat([jac[..., :1], jac[..., 1:] - jac[..., :-1]], dim=-1)
+    lv = (err_s * mf * jac).sum(-1)                                          # (B, K)
+
+    present = gt_tot > 0
+    if absent_topk is None:
+        scored = present
+        val = lv
+    else:
+        k_top = min(int(absent_topk), N)
+        vals, idx = torch.where(mk, qk, qk.new_full((), float("-inf"))).topk(k_top, dim=-1)
+        ok = torch.gather(mf_in, -1, idx)
+        tw = torch.gather(w_in, -1, idx) * ok
+        fp = (torch.where(ok > 0, vals, vals.new_zeros(())) * tw).sum(-1) / tw.sum(-1).clamp(min=1e-6)
+        scored = m.any(-1, keepdim=True).expand(B, K)                        # every class of a non-empty window
+        val = torch.where(present, lv, fp)
+    sc = scored.to(val.dtype)
+    win = m.any(-1)
+    per_win = (val * sc).sum(-1) / sc.sum(-1).clamp(min=1.0)
+    wf = win.to(val.dtype)
+    return (per_win * wf).sum() / wf.sum().clamp(min=1.0)
+
+
 def closure_loss(logits, b, tau: float = 1.0):
     """OpenStroke30 (H133): every GT object must be picked whole. Per object of a window (true strokes sharing ``oinst``, >= 2 of them), a
     soft minimum of their logits, -tau * logsumexp(-z / tau) (<= the weakest stroke's logit), gets BCE towards 1: the loss sits on the

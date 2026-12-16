@@ -25,6 +25,7 @@ from ..features import FEATURE_NAMES, N_FEATURES
 from ..gpu_batch import build_batch
 from ..metrics import length_counts, per_page, prf, sweep
 from .console import VAL_HEAD, EpochBar, dur, table, val_row
+from .async_save import AsyncWriter
 from .ema import ModelEMA
 from .report import append_results, plot_results
 
@@ -101,6 +102,41 @@ def resolve_micro_batch(
         f"batch={b} -> micro_batch={mb} x grad_accum={accum} (effective batch={b})"
     )
     return mb, accum, note
+
+
+#: ``steps=auto`` bounds: tiny datasets still get a meaningful epoch, huge ones keep validation reasonably frequent.
+AUTO_STEPS_MIN, AUTO_STEPS_MAX = 50, 2000
+
+
+def effective_batch(batch, grad_accum) -> int:
+    """Windows per optimizer step: ``batch`` under ``grad_accum=auto`` (the split keeps it), ``batch * grad_accum`` otherwise."""
+    b = max(1, int(batch or 1))
+    if grad_accum is not None and str(grad_accum).strip().lower() not in ("", "auto"):
+        return b * max(1, int(grad_accum))
+    return b
+
+
+def windows_per_pass(pages, window: int) -> int:
+    """Windows that tile every page once (``ceil(shapes / window)``, at least one per page)."""
+    w = max(1, int(window))
+    return int(sum(max(1, -(-len(p) // w)) for p in pages))
+
+
+def resolve_steps(steps, pages, window: int, eff_batch: int) -> tuple[int, str | None]:
+    """Optimizer steps per epoch. An integer is kept as given; ``"auto"`` (default) makes one epoch one pass over the train
+    pages: ``ceil(windows_per_pass / eff_batch)``, clamped to ``[AUTO_STEPS_MIN, AUTO_STEPS_MAX]``. Sampling is unchanged
+    (pages ~ sqrt(shapes), random crops); only the epoch length follows the dataset size, so warmup / patience / EMA warmup /
+    cosine (all derived from steps x epochs) scale with it."""
+    if steps is not None and str(steps).strip().lower() not in ("", "auto"):
+        n = int(steps)
+        if n < 1:
+            raise ValueError(f"steps must be >= 1 or 'auto', got {n}")
+        return n, None
+    wins = windows_per_pass(pages, window)
+    eb = max(1, int(eff_batch))
+    n = min(AUTO_STEPS_MAX, max(AUTO_STEPS_MIN, -(-wins // eb)))
+    return n, (f"steps=auto -> {n} steps/epoch (one pass = {wins:,} windows of {int(window):,} over {len(pages)} train pages, "
+               f"batch {eb})")
 
 
 PROFILE_ENV = "OPENSTROKE_PROFILE_STEPS"
@@ -392,6 +428,14 @@ def _build_eval_batch(
     return b_cpu
 
 
+def _add_rows(total: np.ndarray, pos: np.ndarray, vals: np.ndarray) -> None:
+    """``np.add.at(total, pos, vals)`` for (n, C) float64 totals, one ``np.bincount`` per column (~10x faster; the same sums,
+    float64 rounding aside)."""
+    n = total.shape[0]
+    for j in range(total.shape[1]):
+        total[:, j] += np.bincount(pos, weights=vals[:, j], minlength=n)
+
+
 def _predict_page(model, page: Page, window_size: int, device, batch: int = 4, tta: int = 1, amp_dtype=None,
                   layer_out: list | None = None, on_batch=None, obj_out: list | None = None, edge_out: list | None = None,
                   piece_out: list | None = None, group_out: list | None = None, cls_out: list | None = None):
@@ -429,13 +473,13 @@ def _predict_page(model, page: Page, window_size: int, device, batch: int = 4, t
         if use_cls and scls is not None:
             if sctotal is None:
                 sctotal = np.zeros((n_page, scls.shape[1]), np.float64)
-            np.add.at(sctotal, pos, scls)
+            _add_rows(sctotal, pos, scls)
         if use_layer:
             ltotal += np.bincount(pos, weights=tok, minlength=n_page)
         if use_obj:
             if ctotal is None:
                 ctotal = np.zeros((len(page), cls.shape[1]), np.float64)
-            np.add.at(ctotal, pos, cls)
+            _add_rows(ctotal, pos, cls)
         if use_group and g_batch:
             for p_w, h_w, s_w in g_batch[0]:
                 if not len(p_w):
@@ -729,9 +773,35 @@ def _train_metrics(bst: dict | None, *, at05: dict | None = None, fitness: float
     return m
 
 
-def save_epoch_artifacts(out: Path, epoch: int, model, val_pages, scores, gdec, bst: dict, fitness: float, c, log=print) -> None:
+def save_epoch_artifacts(out: Path, epoch: int, model, val_pages, scores, gdec, bst: dict, fitness: float, c, log=print,
+                         writer: AsyncWriter | None = None) -> None:
     """``<fold>/epochs/ep<NN>_deploy.pt`` (float16 deploy checkpoint, ~34 MB) and ``<fold>/epochs/val_ep<NN>.npz`` (TTA x1 stroke
-    probabilities as float16 + the group decode the post-processing reads; the page index is in ``val_scores.npz``)."""
+    probabilities as float16 + the group decode the post-processing reads; the page index is in ``val_scores.npz``).
+    With ``writer`` the weights and arrays are snapshotted now and written in the background (same files)."""
+    from .async_save import cpu_snapshot
+
+    ck = cpu_snapshot({"model": model.state_dict(), "config": model.config, "epoch": epoch, "threshold": bst["threshold"],
+                       "val_f2": bst["f2"], "fitness": fitness, "feature_names": FEATURE_NAMES, "args": vars(c),
+                       "date": datetime.now().isoformat(timespec="seconds"),
+                       "train_metrics": _train_metrics(bst, fitness=fitness, threshold=bst["threshold"], tta=1,
+                                                       best_epoch=epoch, epochs_trained=epoch + 1)})
+    arrs = {}
+    for i, (p, s) in enumerate(zip(val_pages, scores)):
+        arrs[p.stem] = np.asarray(s, np.float16)
+        arrs[f"{p.stem}__index"] = p.index.astype(np.int32)
+        if gdec is not None:
+            inst, cids, cprobs = gdec[i]
+            arrs[f"{p.stem}__ginst"] = np.array(inst, np.int32)
+            arrs[f"{p.stem}__gcids"] = np.array(cids, np.int32)
+            arrs[f"{p.stem}__gcprobs"] = np.asarray(cprobs, np.float16)
+    meta = json.dumps({"epoch": epoch + 1, "threshold": float(bst["threshold"]), "val_f2": float(bst["f2"]), "fitness": float(fitness)})
+    if writer is None:
+        _write_epoch_artifacts(out, epoch, ck, arrs, meta, log)
+    else:
+        writer.submit(_write_epoch_artifacts, out, epoch, ck, arrs, meta, log)
+
+
+def _write_epoch_artifacts(out: Path, epoch: int, ck: dict, arrs: dict, meta: str, log=print) -> None:
     import torch
 
     from ..strip import strip
@@ -741,25 +811,11 @@ def save_epoch_artifacts(out: Path, epoch: int, model, val_pages, scores, gdec, 
     tag = f"ep{epoch + 1:02d}"
     tmp = d / f"{tag}.tmp.pt"
     try:
-        torch.save({"model": model.state_dict(), "config": model.config, "epoch": epoch, "threshold": bst["threshold"],
-                    "val_f2": bst["f2"], "fitness": fitness, "feature_names": FEATURE_NAMES, "args": vars(c),
-                    "date": datetime.now().isoformat(timespec="seconds"),
-                    "train_metrics": _train_metrics(bst, fitness=fitness, threshold=bst["threshold"], tta=1,
-                                                    best_epoch=epoch, epochs_trained=epoch + 1)}, tmp)
+        torch.save(ck, tmp)
         strip(tmp, d / f"{tag}_deploy.pt", half=True)
     finally:
         tmp.unlink(missing_ok=True)
-    arrs = {}
-    for i, (p, s) in enumerate(zip(val_pages, scores)):
-        arrs[p.stem] = np.asarray(s, np.float16)
-        arrs[f"{p.stem}__index"] = p.index.astype(np.int32)
-        if gdec is not None:
-            inst, cids, cprobs = gdec[i]
-            arrs[f"{p.stem}__ginst"] = np.asarray(inst, np.int32)
-            arrs[f"{p.stem}__gcids"] = np.asarray(cids, np.int32)
-            arrs[f"{p.stem}__gcprobs"] = np.asarray(cprobs, np.float16)
-    np.savez_compressed(d / f"val_{tag}.npz", **arrs, __meta=np.array(json.dumps(
-        {"epoch": epoch + 1, "threshold": float(bst["threshold"]), "val_f2": float(bst["f2"]), "fitness": float(fitness)})))
+    np.savez_compressed(d / f"val_{tag}.npz", **arrs, __meta=np.array(meta))
     log(f"epochs/{tag}: deploy weights + val scores saved")
 
 
@@ -1106,6 +1162,7 @@ class Trainer:
     def __init__(self, cfg, log, say, pdf_by_stem=None):
         self.cfg, self.log, self.say = cfg, log, say
         self.pdf_by_stem = pdf_by_stem
+        self._steps_req = getattr(cfg, "steps", "auto")   # "auto" or an int; resolved per fold from its train pages
 
     def _device(self):
         from .. import gpu
@@ -1337,6 +1394,12 @@ class Trainer:
         out.mkdir(parents=True, exist_ok=True)
         device, amp_dtype, amp = self._device()
         torch.manual_seed(c.seed + fold)
+        c.steps, steps_note = resolve_steps(self._steps_req, train_pages, c.window,
+                                            effective_batch(c.batch, getattr(c, "grad_accum", "auto")))
+        if steps_note:
+            self.say(steps_note)
+        # checkpoints are snapshotted to CPU then written by a background thread (same files; OPENSTROKE_ASYNC_SAVE=0 writes inline)
+        writer = AsyncWriter(enabled=os.environ.get("OPENSTROKE_ASYNC_SAVE", "1") != "0")
         last = out / "last.pt"
         hard_pairs = getattr(c, "hard_pairs", False)
         recoverable = getattr(c, "region_recoverable", False)
@@ -2074,9 +2137,9 @@ class Trainer:
                          "in successful training steps")
             if mae_ratio > 0:  # no labels to score: keep the latest EMA weights as the start for fine-tuning
                 best, best_epoch = -1.0, epoch
-                torch.save({"model": ema.module.state_dict(), "config": ema.module.config, "epoch": epoch,
-                            "threshold": 0.5, "val_f2": -1.0, "feature_names": FEATURE_NAMES, "args": vars(c)},
-                           out / "best.pt")
+                writer.save({"model": ema.module.state_dict(), "config": ema.module.config, "epoch": epoch,
+                             "threshold": 0.5, "val_f2": -1.0, "feature_names": FEATURE_NAMES, "args": vars(c)},
+                            out / "best.pt")
             elif val_pages and ((epoch + 1) % c.val_every == 0 or epoch + 1 == c.epochs):
                 tv = time.time()
                 ema.repair(model, self.log)
@@ -2135,7 +2198,7 @@ class Trainer:
                 # (the fine-tune warm-up guard below keeps best.pt out of the first half)
                 if save_epochs_on(c) and (epoch + 1) > int(c.epochs) // 2:
                     save_epoch_artifacts(out, epoch, ema.module, val_pages, vscores, getattr(self, "_last_gdec", None),
-                                         bst, fitness, c, self.log)
+                                         bst, fitness, c, self.log, writer=writer)
                 if pv is not None and "obj_pieces_all" in rec:
                     # OpenStroke34: best.pt must not keep an untrained piece head (E127 kept epoch 1 on a stroke F2 tie): F2 x piece object F2
                     fitness = bst["f2"] * rec["obj_pieces_all"]
@@ -2220,21 +2283,19 @@ class Trainer:
                                                                   tta=1, best_epoch=epoch, epochs_trained=epoch + 1, fold=fold)}
                     if save_finetuned:
                         checkpoint["recall_ok"] = recall_ok
-                        pending = out / "best_finetuned.pt.tmp"
-                        torch.save(checkpoint, pending)
-                        pending.replace(out / "best_finetuned.pt")
+                        writer.save(checkpoint, out / "best_finetuned.pt")
                         trained_key, trained_epoch = key, epoch + 1
                         self.say(f"best_finetuned.pt <- epoch {trained_epoch}")
                     if save_best:
                         best, best_epoch = fitness, epoch
-                        torch.save(checkpoint, out / "best.pt")
+                        writer.save(checkpoint, out / "best.pt")
                         self.log(f"best.pt <- epoch {epoch + 1} (val F2 {bst['f2']:.4f} @ {bst['threshold']:.2f}, fitness {best:.4f})")
             from ..gpu import clean_state_dict
 
             epochs_trained = epoch + 1
             rng = {"rng": torch.get_rng_state(), "cuda_rng": torch.cuda.get_rng_state(device) if device.type == "cuda" else None} if fixed_schedule else {}
-            torch.save({"model": clean_state_dict(model), "ema": ema.state_dict(), "opt": opt.state_dict(), "scaler": scaler.state_dict(), **rng, "epoch": epoch,
-                        "iter": it, "best": best, "best_epoch": best_epoch, "config": model.config, "args": vars(c)}, last)
+            writer.save({"model": clean_state_dict(model), "ema": ema.state_dict(), "opt": opt.state_dict(), "scaler": scaler.state_dict(), **rng, "epoch": epoch,
+                         "iter": it, "best": best, "best_epoch": best_epoch, "config": model.config, "args": vars(c)}, last)
             history.append(rec)
             append_results(out, rec)
             plot_results(out)
@@ -2247,6 +2308,7 @@ class Trainer:
             chosen = f"epoch {trained_epoch}" if trained_epoch is not None else "none (no successful paired steps)"
             self.say(f"Hard-pair pilot GT gate {'PASS' if best_epoch >= 0 else 'not met'}; "
                      f"best trained checkpoint {chosen}, best.pt epoch {best_epoch + 1}")
+        writer.close()   # every checkpoint of the fold is on disk before finish_fold reads best.pt / last.pt
         # Free training GPU memory (model + EMA + AdamW states + DataLoader workers) before finish_fold runs TTA x8
         set_auto_grad_ckpt(None)
         b = logits = total = parts = vscores = ev = pv = gv = cv = None

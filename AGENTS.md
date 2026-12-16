@@ -431,6 +431,7 @@ Lưu ý F45: số pipeline đã qua logic hậu kỳ của AI_Takeoff; số mặ
 
 ## 9. Nhật ký
 
+- 2026-12-16: F350 `steps=auto` thành mặc định (một epoch = một lượt phủ trang Train, `steps` không thừa hưởng khi warm-start) + tối ưu không đổi kết quả: ghi checkpoint nền (`engine/async_save.py`), `role_lovasz_batched` bỏ đồng bộ GPU trong loss vai trò v58/v59, dùng lại `torch.unique` trong loss v63/v64, `np.add.at → bincount` khi cộng xác suất lớp lúc Val/infer. Test `tests/test_train_speed_lossless.py`. Chưa đo GPU.
 - 2026-12-04: F302 chẩn đoán `E172 ep8 (hvac.pt)` trên 7 trang OOD (`0875 EAG 20 → 3 fp / 0 pt`, thân `Z0_ONLY` thắng đều `E169`, nhưng 91,7–97,5 % nét ống bị sót rơi `z0 < -4,5` ngoài dải `fake_neg` và `0875 EAG` là `0 % same_style` + `100 %` mẫu lặp) → triển khai **`OpenStroke58`** (`v0.58.0`, `H193`, `docs/OPENSTROKE58.md`, `+256` tham số, exact Step-0 parity `< 1e-5` từ `E155`, `tests/test_os58.py` 6/6 pass). Chờ user chạy Colab `E173`.
 
 - 2026-12-04: F301 probe giải phẫu `FULL` / `603` nét sót / `OOD` (`0875 EAG` 100 % và `ke vach` 93,8 % trong mẫu CAD đồng dạng thuần nền; 174/197 hình kín sót bị khóa 0 tin nhắn; hậu kỳ không phải nút thắt) → triển khai **`OpenStroke57`** (`v0.57.0`, `H192`, `docs/OPENSTROKE57.md`, `+29.848` tham số, exact Step-0 parity `< 1e-5` từ `E155`, `tests/test_os57.py` 7/7 pass). Chờ user chạy Colab `E172`.

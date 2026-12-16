@@ -307,7 +307,8 @@ ALIASES = {
 }   # Task-variant aliases (-poly / -line) + backward-compatible earlier names
 #: Training recipe a checkpoint passes on when a run starts from it (its args.json values; the command line still wins). Paths, epochs,
 #: run names, the device and pretraining are never inherited.
-INHERIT = ("batch", "window", "val_batch", "lr0", "lrf", "cos_lr", "warmup_epochs", "weight_decay", "clip", "ema", "patience", "steps",
+#: ``steps`` is not inherited: it follows the new dataset (``steps=auto``) unless the command line sets it.
+INHERIT = ("batch", "window", "val_batch", "lr0", "lrf", "cos_lr", "warmup_epochs", "weight_decay", "clip", "ema", "patience",
            "tta", "amp", "pos_weight", "poly", "alpha", "lovasz", "fliplr", "rot90", "rot_free", "scale", "color", "gray", "restyle", "restyle_mode",
            "drop_tokens", "paste", "paste_mode", "sparse_bg", "neg_boxes", "neg_parking", "neg_dims", "viewer_clean_iso", "pdf_balance",
            "modes", "no_layers", "viewer_share", "plumbing_share", "feature_drop", "pool_by", "layer_loss", "obj_loss", "edge_loss", "piece_loss", "group_loss", "select_by", "closure",
@@ -405,7 +406,9 @@ def add_args(ap) -> None:
     a("--cache", default=None, help="feature cache (default: <project>/cache)")
     # schedule
     a("--epochs", type=int, default=None)
-    a("--steps", type=int, default=200, help="optimizer steps per epoch")
+    a("--steps", type=_steps_arg, default="auto",
+      help="optimizer steps per epoch: 'auto' (default: one epoch = one pass over the train pages, ceil(windows / batch), "
+           "so bigger datasets train longer at the same epochs) or an integer (e.g. 200, the pre-0.64.2 default)")
     a("--batch", type=int, default=None, help="windows per step (micro-batch when grad_accum is an explicit int; effective batch when grad_accum=auto)")
     a("--grad-accum", default="auto",
       help="gradient accumulation micro-steps per optimizer step: 'auto' (splits batch on GPUs < 48 GiB to keep the same effective batch without OOM) or integer >= 1 (e.g. batch=4 grad_accum=1, or batch=2 grad_accum=2)")
@@ -584,6 +587,16 @@ def argparse_suppress():
     import argparse
 
     return argparse.SUPPRESS
+
+
+def _steps_arg(v):
+    """``steps=``: "auto" or an integer >= 1."""
+    if isinstance(v, str) and v.strip().lower() == "auto":
+        return "auto"
+    n = int(v)
+    if n < 1:
+        raise argparse.ArgumentTypeError(f"steps must be >= 1 or 'auto', got {v!r}")
+    return n
 
 
 def _bool(v) -> bool:

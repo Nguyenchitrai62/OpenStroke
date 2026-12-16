@@ -116,6 +116,8 @@ Chấm trọn bộ `ALL-165` (`Train + Val`) sau khi train xong:
   name=e186_os64_line_plumbing
 ```
 
+Từ `v0.64.2` mặc định `steps=auto` (F350): trên `plumbing_v7` mỗi epoch ≈ `290` bước (một lượt phủ `694` trang Train) thay cho `200`, nên `epochs=15` ≈ `4.350` bước (≈ `4,6 h` A100 ở `3,85 s/bước`). Muốn cùng lượng học với lệnh cũ (`15 × 200 = 3.000` bước) thì dùng `epochs=10`; muốn giữ y hệt lịch cũ thì thêm `steps=200`.
+
 **Điều cần thấy trong log để xác nhận chạy đúng:**
 - Dòng `model` in `openstroke64-line 17.62M params` (FIRE 3 lớp) hoặc `17.61M params` (PLUMBING nhị phân), có `"obj_v64": true` và không còn `"obj_v63": true`.
 - Cột loss có `obj64` (không in `obj63`).

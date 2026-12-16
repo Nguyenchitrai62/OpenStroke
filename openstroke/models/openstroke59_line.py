@@ -54,7 +54,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 from ..data import FILL, HAS_FILL, HAS_STROKE, LOG_WIDTH, STROKE
-from .openstroke2 import flat_links, lovasz_sigmoid_batch
+from .openstroke2 import flat_links, lovasz_sigmoid_batch, role_lovasz_batched
 from .openstroke48 import _zero_linear
 from .openstroke49 import StyleGlobalV49
 from .openstroke51 import _CLOSED_ENDS_I, _FRAC_C_I, shiloach_vishkin_cc
@@ -864,37 +864,8 @@ def hierarchical_line_loss_v59(
 
         if lovasz > 0:
             q_fg = torch.softmax(z_fg, dim=-1)
-            r_lvs = []
-            for bi in range(zf.shape[0]):
-                mi = fg_m[bi]
-                if not bool(mi.any()):
-                    continue
-                qi = q_fg[bi][mi]
-                yi = y_role[bi][mi]
-                wi = w_lv[bi][mi]
-                c_lvs = []
-                for c_idx in range(K_fg):
-                    fg_c = (yi == c_idx).float()
-                    gt_w_tot = (fg_c * wi).sum()
-                    if gt_w_tot <= 0:
-                        k_top = min(16, qi.shape[0])
-                        vals, top_i = qi[:, c_idx].topk(k_top)
-                        tw = wi[top_i]
-                        c_lvs.append((vals * tw).sum() / tw.sum().clamp(min=1e-6))
-                        continue
-                    err_c = (fg_c - qi[:, c_idx]).abs()
-                    es, ord_c = torch.sort(err_c, descending=True)
-                    ws = wi[ord_c]
-                    gts = fg_c[ord_c] * ws
-                    inter = gt_w_tot - gts.cumsum(0)
-                    union = gt_w_tot + ((1.0 - fg_c[ord_c]) * ws).cumsum(0)
-                    jac = 1.0 - inter / union.clamp(min=1e-6)
-                    if jac.numel() > 1:
-                        jac = torch.cat([jac[:1], jac[1:] - jac[:-1]])
-                    c_lvs.append(torch.dot(es, jac))
-                if c_lvs:
-                    r_lvs.append(torch.stack(c_lvs).mean())
-            lv_role = torch.stack(r_lvs).mean() if r_lvs else zf.sum() * 0.0
+            # one batched pass (was a per-window / per-class loop with a GPU->CPU sync per class; same value)
+            lv_role = role_lovasz_batched(q_fg, y_role, fg_m, weights=w_lv, absent_topk=16)
         else:
             lv_role = zf.sum() * 0.0
     else:
