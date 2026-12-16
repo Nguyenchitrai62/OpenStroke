@@ -292,7 +292,7 @@ PRESETS = {
                                           "edge_head": False, "edge_pairs": False, "group_head": False,
                                           "closure": 0.0, "select_by": "stroke", "stroke_classes": 0,
                                           "restyle_mode": "line", "restyle": 0.75, "scale": 1.0, "rot_free": 0.35,
-                                          "paste": 0.35, "paste_mode": "both", "pdf_balance": True, "sparse_bg": 0.18,
+                                          "paste": 0.35, "paste_mode": "both", "pdf_balance": True, "sparse_bg": 0.22,
                                           "neg_boxes": 0.30, "neg_dims": 0.35, "neg_parking": 0.0,
                                           "ribbon_canon": False, "ribbon_aug": 0.25, "heavy_pen": 0.0,
                                           "lr0": 0.0005, "warmup_epochs": 1.0, "epochs": 15}),
@@ -1142,9 +1142,9 @@ def adapt_dataset_heads(args, manifest: dict, pages: dict, say) -> None:
             "dash_aug": 0.35,
         }
         if getattr(args, "obj_v64", False):
-            # F353: sparse positive floor plans (drops 60-95% background on positive windows only + updates page_ctx)
-            # so PageGate never suppresses sparse basement/courtyard/roof plans while keeping negative schematics at 0 pt.
-            line_defaults["sparse_bg"] = 0.18
+            # F353/F356: dual-mode sparse_bg (50% global sparse + 50% spatial-zone exterior clearing, positive windows
+            # only + page_ctx sync) so sparse/outdoor perimeter plans (e.g. `p111`) stay active while negatives stay 0 pt.
+            line_defaults["sparse_bg"] = 0.22
         if not ((getattr(args, "protocol", None) or {}).get("sampling")):
             line_defaults["pdf_balance"] = True
         for k, val in line_defaults.items():

@@ -624,7 +624,17 @@ class StyleGlobalV49(nn.Module):
             (torch.log1p(cnt_s) / 10.0).clamp(0.0, 1.5),
         ], dim=-1).to(hn.dtype)
 
-        ctx = torch.cat([s_out, v_out], dim=-1)
+        keep_pg: torch.Tensor | None = None
+        if self.training and self.page_gate_drop_p > 0.0 and self.page_head is not None:
+            # F356: drop global page summary `v_out` together with `page_mod` so local stroke/PTv3/GAT/s_out
+            # features cannot lean on the page-level classifier shortcut and get silenced on sparse/outdoor plans
+            # (causal ablation on `p111` proved `v_out` carried the full suppression while `page_mod` alone did not).
+            keep_pg = (torch.rand(B, device=dev) >= self.page_gate_drop_p).to(v_out.dtype)[:, None, None]
+            v_out_ctx = v_out * keep_pg
+        else:
+            v_out_ctx = v_out
+
+        ctx = torch.cat([s_out, v_out_ctx], dim=-1)
         gate = torch.sigmoid(self.gate(torch.cat([hn, dom3], dim=-1).to(self.gate.weight.dtype)))
         upd = self.out(ctx * gate)
 
@@ -633,9 +643,8 @@ class StyleGlobalV49(nn.Module):
             self.last_page_logit = p_logit.float()
             p_prob = torch.sigmoid(p_logit.float()).to(v_out.dtype)[:, None, None].expand(B, N, 1)
             pg_upd = self.page_mod(torch.cat([v_out, p_prob], dim=-1).to(self.page_mod.weight.dtype))
-            if self.training and self.page_gate_drop_p > 0.0:
-                keep_pg = (torch.rand(B, device=dev) >= self.page_gate_drop_p).to(pg_upd.dtype)[:, None, None]
-                pg_upd = pg_upd * keep_pg
+            if keep_pg is not None:
+                pg_upd = pg_upd * keep_pg.to(pg_upd.dtype)
             upd = upd + pg_upd
 
         return h + upd.to(h.dtype) * mask[..., None].to(h.dtype)

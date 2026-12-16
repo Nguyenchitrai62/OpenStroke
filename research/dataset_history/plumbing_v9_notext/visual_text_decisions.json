@@ -1,0 +1,1009 @@
+{
+  "doc000238_p0002_gt138": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks dashed pipe bends, elbows, and branch intersections; zero text present."
+  },
+  "doc000262_p0001_gt160": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "No text; RED marks real dashed pipe 90-degree elbow turns in bathrooms."
+  },
+  "doc000267_p0004_gt164": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "Zero text; RED marks real dash-dot pipe segments at a 45-degree junction."
+  },
+  "doc000271_p0001_gt168": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "No text; RED falsely removes real dashed pipe bends, corners, and elbows"
+  },
+  "ds_bs_001_050_8a6de45e_p0001": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks real dashed pipe 90-degree L-shaped elbow corners; no text."
+  },
+  "ds_bs_001_050_8a6de45e_p0009": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "No text; RED falsely removes water-meter manifold pipe T-branch fittings"
+  },
+  "ds_bs_001_050_8a6de45e_p0011": {
+    "verdict": "APPROVE",
+    "n_removed": 51,
+    "note": "Pure inline K text labels; all pipes, bends, and dashed lines kept green."
+  },
+  "ds_bs_001_050_8a6de45e_p0018": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks small '+' riser/drain cross symbols inside bathroom shafts; zero text."
+  },
+  "ds_bs_051_100_16f2faa6_p0002": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "Zero text; RED marks circular pipe fixture trap and riser connection fittings."
+  },
+  "ds_bs_051_100_16f2faa6_p0004": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "Zero text; RED marks 4 U-shaped pipe outlet end-cap symbols."
+  },
+  "ds_bs_051_100_16f2faa6_p0009": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "Zero text; RED marks short pipe tee and header segments at meter manifold."
+  },
+  "ds_bs_051_100_16f2faa6_p0014": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks a small valve/fitting symbol and elbow at riser manifold; zero text present."
+  },
+  "ds_bs_051_100_16f2faa6_p0020": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "No text; RED marks circular/C-shaped pipe riser and end-cap symbols at pipe ends."
+  },
+  "ds_bs_051_100_16f2faa6_p0021": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks circular/arc vertical pipe riser symbols inside shaft; no text."
+  },
+  "ds_bs_101_150_e8539938_p0008": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks pipe riser '+' symbols, L-elbows, and angled pipe bends; no text."
+  },
+  "ds_bs_101_150_e8539938_p0012": {
+    "verdict": "APPROVE",
+    "n_removed": 437,
+    "note": "Pure inline R and K labels; all pipes, risers, and end caps kept green."
+  },
+  "ds_bs_151_200_d3679bf0_p0011": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks real dashed pipe L-elbows, tees, and semicircle riser symbols; no text."
+  },
+  "ds_bs_151_200_d3679bf0_p0012": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks tiny valve/fitting/manifold symbols inside mechanical shaft; no text."
+  },
+  "ds_bs_151_200_d3679bf0_p0013": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "No text; RED falsely removes short parallel pipe segments and bends in a shaft"
+  },
+  "ds_bs_151_200_d3679bf0_p0018": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "No text; RED marks circular pipe riser symbols inside shafts and bathrooms."
+  },
+  "ds_bs_151_200_d3679bf0_p0019": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "No text; RED marks U-shaped pipe stub/fitting terminations inside drainage boxes."
+  },
+  "ds_bs_201_250_0d7afcdc_p0001": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks real dashed pipe 90-degree L-elbows and T-junctions; zero text."
+  },
+  "ds_bs_201_250_0d7afcdc_p0012": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks tiny pipe fitting/flange/elbow symbols inside mechanical shaft; no text."
+  },
+  "ds_bs_251_300_fb353f97_p0001": {
+    "verdict": "CURED_PARTIAL",
+    "n_removed": 192,
+    "note": "RED marks inline H text from HWR/HWS, plus wrongly marks 90-degree pipe elbows at fixture drops. -> surgically filtered & eye-verified"
+  },
+  "ds_bs_251_300_fb353f97_p0002": {
+    "verdict": "APPROVE",
+    "n_removed": 366,
+    "note": "RED marks only inline K kitchen-pipe labels; pipes and floor drains stay green."
+  },
+  "ds_bs_251_300_fb353f97_p0005": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "No text; RED marks vertical row of circular pipe riser symbols inside pipe shaft."
+  },
+  "ds_bs_251_300_fb353f97_p0006": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks circular pipe riser/drop endpoint symbols; zero actual text."
+  },
+  "ds_bs_251_300_fb353f97_p0007": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "No text; RED marks circular pipe riser symbols inside pipe shafts."
+  },
+  "ds_bs_251_300_fb353f97_p0008": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "Zero text; RED marks 12 circular pipe riser symbols lined up in shafts."
+  },
+  "ds_bs_301_350_d0d38c54_p0001": {
+    "verdict": "APPROVE",
+    "n_removed": 378,
+    "note": "All RED strokes are pure inline H letters from HWR pipe labels."
+  },
+  "ds_bs_301_350_d0d38c54_p0004": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "No text; RED falsely removes circular pipe riser symbols and pipe end-cap fittings"
+  },
+  "ds_bs_301_350_d0d38c54_p0005": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks circular pipe riser/drop endpoint arcs on shafts; zero text."
+  },
+  "ds_bs_301_350_d0d38c54_p0015": {
+    "verdict": "APPROVE",
+    "n_removed": 18,
+    "note": "Pure inline RP labels in red; all pipes and riser symbols kept green."
+  },
+  "ds_bs_301_350_d0d38c54_p0021": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "No text; RED falsely removes circular crosshair riser/fixture symbols at pipe endpoints"
+  },
+  "ds_bs_301_350_d0d38c54_p0022": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks circular crosshair riser/drain symbols at pipe branch ends; no text."
+  },
+  "ds_bs_351_400_203cdd06_p0001": {
+    "verdict": "CURED_PARTIAL",
+    "n_removed": 105,
+    "n_protected": 2,
+    "note": "Inline 'K' labels RED, but Crop #1 bottom-left mistakenly marks a circular riser symbol RED -> excluded 2 circular riser dot shapes (nseg>=8)"
+  },
+  "ds_bs_351_400_203cdd06_p0002": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks circular vertical pipe riser symbols at pipe ends; no text."
+  },
+  "ds_bs_351_400_203cdd06_p0003": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "No text; RED marks circular pipe riser/drop symbols at branch terminations."
+  },
+  "ds_bs_351_400_203cdd06_p0004": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks circular pipe riser symbols stacked inside vertical shafts; zero text present."
+  },
+  "ds_bs_351_400_203cdd06_p0005": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks circular vertical pipe riser symbols in shafts and a pipe stub; no text."
+  },
+  "ds_bs_351_400_203cdd06_p0006": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks circular pipe riser/drop endpoint symbols at shaft and wall; zero text."
+  },
+  "ds_bs_351_400_203cdd06_p0007": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "Zero text; RED marks 4 circular pipe riser symbols in plumbing shafts."
+  },
+  "ds_bs_351_400_203cdd06_p0009": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "No text; RED falsely removes a dashed pipe 90-degree elbow and adjacent dashes"
+  },
+  "ds_bs_351_400_203cdd06_p0010": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "No text; RED marks three 90-degree pipe elbow corners on parallel dashed pipes."
+  },
+  "ds_bs_351_400_203cdd06_p0019": {
+    "verdict": "CURED_PARTIAL",
+    "n_removed": 54,
+    "note": "RED marks inline 'K' labels, but wrongly marks dashes on the adjacent parallel dashed pipe. -> surgically filtered & eye-verified"
+  },
+  "ds_bs_351_400_203cdd06_p0026": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "Zero text; RED marks circular crosshair pipe riser symbols clustered in shafts."
+  },
+  "ds_bs_351_400_203cdd06_p0027": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks circular pipe riser/drain crosshair symbols at pipe ends; zero text present."
+  },
+  "ds_c04_01_6d65edd1_p0004": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "No letters/digits; RED only marks repeated inline '+' cross linetype symbols along pipes"
+  },
+  "ds_c04_01_6d65edd1_p0013": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "No text; RED falsely removes small terminal outlet/fixture connection symbols at pipe ends"
+  },
+  "ds_c04_01_6d65edd1_p0014": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "No text; RED falsely removes dashed pipe 90-degree corners and short elbows"
+  },
+  "ds_c04_01_6d65edd1_p0015": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks short U-shaped pipe runs near balcony fixtures; zero text present."
+  },
+  "ds_c04_01_6d65edd1_p0031": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "No text; RED falsely removes dashed pipe corners, elbows, and T-junctions"
+  },
+  "ds_c04_01_6d65edd1_p0036": {
+    "verdict": "APPROVE",
+    "n_removed": 17,
+    "note": "Pure inline 'RP' pipe labels RED; all pipes, elbows, and junctions kept GREEN"
+  },
+  "ds_c04_01_6d65edd1_p0037": {
+    "verdict": "APPROVE",
+    "n_removed": 18,
+    "note": "All 18 RED shapes are pure inline RP vector pipe labels; zero pipes marked."
+  },
+  "ds_c04_01_6d65edd1_p0047": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "No text; RED marks real dashed pipe 90-degree elbows, tees, and diagonal bends."
+  },
+  "ds_c04_02_751fcf64_p0005": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks water-meter manifold valves, pipe end-caps, elbows, and tees; zero text present."
+  },
+  "ds_c04_02_751fcf64_p0033": {
+    "verdict": "APPROVE",
+    "n_removed": 522,
+    "note": "Pure inline PWG, HWS, HWR labels; all pipes, bends, and valves kept green."
+  },
+  "ds_c04_02_751fcf64_p0034": {
+    "verdict": "APPROVE",
+    "n_removed": 258,
+    "note": "RED marks only inline HWS, PW, HWR pipe labels; all pipe strokes stay green."
+  },
+  "ds_c04_02_751fcf64_p0045": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks a dashed pipe elbow and adjacent short pipe dashes; zero text present."
+  },
+  "ds_c04_03_b378e516_p0002": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks small semicircular pipe drop/outlet endpoint symbols at fixtures; zero text."
+  },
+  "ds_c04_03_b378e516_p0005": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks inline pipe linetype '+' cross symbols along pipes; no actual text."
+  },
+  "ds_c04_03_b378e516_p0014": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "Zero text; RED marks real dashed pipe L-bends and T-junctions in bathrooms."
+  },
+  "ds_c04_03_b378e516_p0016": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks four 90-degree dashed pipe elbows; zero text present."
+  },
+  "ds_c04_03_b378e516_p0018": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks three 90-degree pipe corner elbows in a parallel bundle; zero text."
+  },
+  "ds_c04_03_b378e516_p0019": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "No text; RED falsely removes dashed pipe segments, 45-degree bends, and intersections"
+  },
+  "ds_c04_03_b378e516_p0026": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks real pipe elbows, tees, and a U-bend segment; zero text present."
+  },
+  "ds_c04_03_b378e516_p0034": {
+    "verdict": "APPROVE",
+    "n_removed": 910,
+    "note": "Pure inline PWG/HWS/HWR pipe text; all pipes, bends, and valve bowties stay GREEN."
+  },
+  "ds_c04_03_b378e516_p0035": {
+    "verdict": "APPROVE",
+    "n_removed": 180,
+    "note": "Pure inline letter 'H' from HWS/HWR labels in red; zero pipes affected."
+  },
+  "ds_c04_03_b378e516_p0044": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "No text; RED falsely removes dashed pipe corners, elbows, and T-junctions"
+  },
+  "ds_c04_04_7ea2c1cc_p0002": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks real 90-degree L-shaped dashed pipe elbow corners; no text."
+  },
+  "ds_c04_04_7ea2c1cc_p0010": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "Zero text; RED marks a valve bowtie symbol and real pipe elbow bends."
+  },
+  "ds_c04_04_7ea2c1cc_p0013": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "No text; RED falsely removes small pipe fitting/outlet symbols at pipe junctions"
+  },
+  "ds_c04_04_7ea2c1cc_p0014": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "No text; RED marks real dashed pipe 90-degree elbows and tee segments."
+  },
+  "ds_c04_04_7ea2c1cc_p0015": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks real dashed pipe 90-degree L-elbows and intersection corners; no text."
+  },
+  "ds_c04_04_7ea2c1cc_p0019": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks real dashed pipe 90-degree L-elbows and T-junctions; zero text."
+  },
+  "ds_c04_04_7ea2c1cc_p0030": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "Zero text; RED marks real short dashed pipe L-bend segments in bathrooms."
+  },
+  "ds_c04_04_7ea2c1cc_p0033": {
+    "verdict": "APPROVE",
+    "n_removed": 18,
+    "note": "Pure inline RP pipe text (normal and mirrored); pipes and risers stay GREEN."
+  },
+  "ds_c04_04_7ea2c1cc_p0036": {
+    "verdict": "APPROVE",
+    "n_removed": 965,
+    "note": "Pure inline PWG/HWS/HWR labels in red; all pipes and valves kept green."
+  },
+  "ds_c04_04_7ea2c1cc_p0046": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks real dashed pipe intersections, tees, elbows, and stubs; zero text."
+  },
+  "ds_c04_04_7ea2c1cc_p0047": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks real pipe elbows, cleanout end-caps, and riser/fixture stubs; zero text."
+  },
+  "ds_c04_05_0bf4b59f_p0005": {
+    "verdict": "CURED_PARTIAL",
+    "n_removed": 4529,
+    "n_protected": 2,
+    "note": "Inline TR/TB/TX/TM/MG text is clean, but circular pipe-end riser dots are wrongly RED. -> excluded 2 circular riser dot shapes (nseg>=8)"
+  },
+  "ds_c04_05_0bf4b59f_p0020": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "No text; RED falsely removes three parallel 90-degree pipe elbow bends"
+  },
+  "ds_c04_05_0bf4b59f_p0036": {
+    "verdict": "APPROVE",
+    "n_removed": 469,
+    "note": "Pure inline PWG, HWR, HWS labels; all pipes, bends, and valves kept green."
+  },
+  "ds_c04_05_0bf4b59f_p0037": {
+    "verdict": "APPROVE",
+    "n_removed": 144,
+    "note": "Pure inline H glyphs from HWS/HWR labels; all pipes and fittings stay GREEN."
+  },
+  "ds_c04_05_0bf4b59f_p0041": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks dashed pipe elbows, tees, and short pipe segments; zero text present."
+  },
+  "ds_c04_05_0bf4b59f_p0047": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks a real pipe L-bend, tee, and cleanout end-cap; zero text."
+  },
+  "ds_c04_06_4c8e133a_p0001": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "No text; RED marks real 45-degree pipe wye branches and pipe bends."
+  },
+  "ds_c04_06_4c8e133a_p0006": {
+    "verdict": "CURED_PARTIAL",
+    "n_removed": 1361,
+    "note": "Inline TR/TB/TX/MG/TM labels RED, but Crop #1 top-right marks a short pipe stub RED -> surgically filtered & eye-verified"
+  },
+  "ds_c04_06_4c8e133a_p0011": {
+    "verdict": "APPROVE",
+    "n_removed": 957,
+    "note": "RED marks inline HWR pipe labels and one detached pump text underline; pipes intact."
+  },
+  "ds_c04_06_4c8e133a_p0014": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks three dashed pipe T-junctions and one elbow; zero text present."
+  },
+  "ds_c04_06_4c8e133a_p0016": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "No text; RED marks real dashed pipe segments and 90-degree pipe elbows."
+  },
+  "ds_c04_06_4c8e133a_p0020": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks small triangular arrowheads at pipe endpoints into fixtures; no text."
+  },
+  "ds_c04_06_4c8e133a_p0034": {
+    "verdict": "APPROVE",
+    "n_removed": 24,
+    "note": "Pure inline 'G' letters from PWG pipe labels RED; pipes and valves kept GREEN"
+  },
+  "ds_c04_07_997fc190_p0002": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks four bowtie pipe valve symbols on manifold lines; zero text present."
+  },
+  "ds_c04_07_997fc190_p0004": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "No text; RED falsely removes dashed pipe 45-degree and 90-degree elbow bends"
+  },
+  "ds_c04_07_997fc190_p0013": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "No text; RED falsely removes dashed pipe 90-degree corners and T-junctions"
+  },
+  "ds_c04_07_997fc190_p0021": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "Zero text; RED marks 3 real dashed pipe 90-degree corner bends."
+  },
+  "ds_c04_07_997fc190_p0022": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks dashed pipe elbows, tees, and crossing pipe dashes; zero text present."
+  },
+  "ds_c04_07_997fc190_p0026": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "No text; RED falsely removes a single directional flow arrow on the pipe"
+  },
+  "ds_c04_07_997fc190_p0031": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks real dashed pipe corners, tees, and angled junctions; no text."
+  },
+  "ds_c04_07_997fc190_p0035": {
+    "verdict": "APPROVE",
+    "n_removed": 24,
+    "note": "All 24 RED shapes are pure inline RP vector pipe labels; zero pipes marked."
+  },
+  "ds_c04_07_997fc190_p0045": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "No text; RED falsely removes toilet pipe branch fittings and a circular riser symbol"
+  },
+  "ds_c04_08_0d068ff1_p0004": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks real dashed pipe elbows, corners, and intersection segments; no text."
+  },
+  "ds_c04_08_0d068ff1_p0009": {
+    "verdict": "APPROVE",
+    "n_removed": 389,
+    "note": "Pure inline PWG/PWT pipe labels RED; all pipes, valves, and riser symbols GREEN"
+  },
+  "ds_c04_08_0d068ff1_p0013": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks 90-degree dashed pipe elbows and square riser/drain symbols; zero text."
+  },
+  "ds_c04_08_0d068ff1_p0017": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks small triangular arrowheads at pipe endpoints into fixtures; no text."
+  },
+  "ds_c04_08_0d068ff1_p0020": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks 3 real 90-degree L-shaped dashed pipe elbow corners; no text."
+  },
+  "ds_c04_08_0d068ff1_p0032": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "No text; RED falsely removes pipe elbows, dashed corners, and pipe termination symbols"
+  },
+  "ds_c04_08_0d068ff1_p0034": {
+    "verdict": "APPROVE",
+    "n_removed": 675,
+    "note": "RED marks only inline bold letter M pipe labels in linetype gaps; pipes intact."
+  },
+  "ds_c04_08_0d068ff1_p0044": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "Zero text; RED marks real dashed pipe L-bends and T-junctions."
+  },
+  "ds_c04_08_0d068ff1_p0045": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "Zero text; RED marks real dashed pipe tees, L-bends, and pipe end-caps."
+  },
+  "ds_c04_09_4e61c1c4_p0004": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED only marks inline '+' linetype cross symbols along pipes; no actual text."
+  },
+  "ds_c04_09_4e61c1c4_p0009": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "Zero text; RED marks pump and flanged valve fitting symbols."
+  },
+  "ds_c04_09_4e61c1c4_p0013": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks tiny pipe-end connection arrowheads/triangles; zero text present."
+  },
+  "ds_c04_09_4e61c1c4_p0018": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks tiny pipe-end fixture connection arrowheads/triangles; zero text present."
+  },
+  "ds_c04_09_4e61c1c4_p0020": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "No text; RED marks three 90-degree pipe elbow corners on parallel dashed pipes."
+  },
+  "ds_c04_09_4e61c1c4_p0029": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "Zero text; RED marks 3 real short 45-degree pipe elbow bends."
+  },
+  "ds_c04_09_4e61c1c4_p0032": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "No text; RED falsely removes real pipe bends, 90-degree corners, and dashed branches"
+  },
+  "ds_c04_10_ee48c2f2_p0009": {
+    "verdict": "APPROVE",
+    "n_removed": 367,
+    "note": "Pure inline PWG and IR labels in red; all pipes and valves kept green."
+  },
+  "ds_c04_10_ee48c2f2_p0035": {
+    "verdict": "APPROVE",
+    "n_removed": 953,
+    "note": "Pure inline HWR/HWS/PWG vector pipe labels; all pipes kept green."
+  },
+  "ds_c04_10_ee48c2f2_p0036": {
+    "verdict": "APPROVE",
+    "n_removed": 18,
+    "note": "Pure inline RP text labels (3 normal, 3 inverted); pipes and drains kept green."
+  },
+  "ds_c04_10_ee48c2f2_p0044": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "No text; RED marks real dashed pipe 90-degree elbows and tee branches."
+  },
+  "ds_c04_10_ee48c2f2_p0045": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks real dashed pipe intersections, tees, and elbows; zero text."
+  },
+  "ds_dev_001_050_5b57a87b_p0013": {
+    "verdict": "APPROVE",
+    "n_removed": 348,
+    "note": "Pure inline CW/HW/SW/H labels in red; all pipes and flow chevrons kept green."
+  },
+  "ds_dev_001_050_5b57a87b_p0014": {
+    "verdict": "APPROVE",
+    "n_removed": 331,
+    "note": "Pure inline CW/HW pipe text; all pipes, tees, and bends stay GREEN."
+  },
+  "ds_dev_001_050_5b57a87b_p0015": {
+    "verdict": "APPROVE",
+    "n_removed": 265,
+    "note": "RED marks only inline H and SW pipe labels; flow arrows and pipes stay green."
+  },
+  "ds_dev_001_050_5b57a87b_p0024": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "No text; RED falsely removes dashed pipe 90-degree corners and T-junctions"
+  },
+  "ds_dev_001_050_5b57a87b_p0025": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks dashed pipe elbows and short dashed pipe segments; zero text present."
+  },
+  "ds_dev_001_050_5b57a87b_p0026": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "Zero text; RED marks real dashed pipe L-bends and T-junctions."
+  },
+  "ds_dev_001_050_5b57a87b_p0045": {
+    "verdict": "APPROVE",
+    "n_removed": 506,
+    "note": "Pure inline H/SW/CW/HW vector labels; pipes and flow arrows kept green."
+  },
+  "ds_dev_001_050_5b57a87b_p0046": {
+    "verdict": "APPROVE",
+    "n_removed": 463,
+    "note": "Pure inline H/SW/SV/CW/HW text; all flow arrows and pipes stay GREEN."
+  },
+  "ds_dev_051_100_39da3fe6_p0010": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "No text; RED marks four tiny circles from a dash-circle-circle pipe linetype."
+  },
+  "ds_dev_051_100_39da3fe6_p0017": {
+    "verdict": "APPROVE",
+    "n_removed": 552,
+    "note": "Pure inline SV/SW/H/CW/HW text; all directional flow arrows and pipes stay GREEN."
+  },
+  "ds_dev_051_100_39da3fe6_p0019": {
+    "verdict": "APPROVE",
+    "n_removed": 405,
+    "note": "Pure inline SW/SV/H/CW/HW text; all directional flow arrows and pipes stay GREEN."
+  },
+  "ds_dev_051_100_39da3fe6_p0027": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks dashed pipe elbows and T-junctions; zero text present."
+  },
+  "ds_dev_051_100_39da3fe6_p0028": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks dashed pipe elbows, tees, and short dashed segments; zero text present."
+  },
+  "ds_dev_051_100_39da3fe6_p0045": {
+    "verdict": "APPROVE",
+    "n_removed": 526,
+    "note": "Pure inline H/SW/CW/HW labels RED; pipes and directional flow arrows kept GREEN"
+  },
+  "ds_dev_101_150_4d0a0282_p0008": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks inline dash-dot-dot pipe linetype circle/dot pairs; no text."
+  },
+  "ds_dev_101_150_4d0a0282_p0013": {
+    "verdict": "APPROVE",
+    "n_removed": 333,
+    "note": "Pure inline H/SW/CW/HW labels RED; pipes and directional flow arrows kept GREEN"
+  },
+  "ds_dev_101_150_4d0a0282_p0014": {
+    "verdict": "APPROVE",
+    "n_removed": 323,
+    "note": "Pure inline CW/HW/SW/H labels in red; all pipes and flow chevrons kept green."
+  },
+  "ds_dev_101_150_4d0a0282_p0015": {
+    "verdict": "APPROVE",
+    "n_removed": 340,
+    "note": "RED marks only inline CW, HW, SW, H pipe labels; flow arrows remain green."
+  },
+  "ds_dev_101_150_4d0a0282_p0016": {
+    "verdict": "APPROVE",
+    "n_removed": 427,
+    "note": "RED marks only inline H, SW, CW, HW pipe labels; flow arrows remain green."
+  },
+  "ds_dev_101_150_4d0a0282_p0028": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks real dashed pipe 90-degree L-elbows and T-junction corners; no text."
+  },
+  "ds_dev_101_150_4d0a0282_p0046": {
+    "verdict": "APPROVE",
+    "n_removed": 522,
+    "note": "Pure inline H/SW/CW/HW vector labels; pipes and flow arrows kept green."
+  },
+  "ds_dev_151_200_74a4a8cf_p0015": {
+    "verdict": "APPROVE",
+    "n_removed": 322,
+    "note": "Pure inline CW and HW text labels; all green pipes intact."
+  },
+  "ds_dev_151_200_74a4a8cf_p0023": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks dashed pipe elbows, tees, and short pipe segments; zero text present."
+  },
+  "ds_dev_151_200_74a4a8cf_p0040": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks paired dots of a dash-dot-dot pipe linetype; zero text present."
+  },
+  "ds_dev_151_200_74a4a8cf_p0043": {
+    "verdict": "APPROVE",
+    "n_removed": 492,
+    "note": "Pure inline H/SW/CW/HW labels RED; pipes and directional flow arrows kept GREEN"
+  },
+  "ds_dev_151_200_74a4a8cf_p0044": {
+    "verdict": "APPROVE",
+    "n_removed": 516,
+    "note": "Pure inline HW, CW, H, SW labels; all pipes and chevron flow arrows kept green."
+  },
+  "ds_dev_201_250_0725907b_p0018": {
+    "verdict": "APPROVE",
+    "n_removed": 349,
+    "note": "Pure inline CW/HW/H/SW vector labels; pipes and flow arrows kept green."
+  },
+  "ds_dev_201_250_0725907b_p0019": {
+    "verdict": "APPROVE",
+    "n_removed": 559,
+    "note": "Pure inline H/SW/CW/HW vector labels; pipes and flow arrows kept green."
+  },
+  "ds_dev_201_250_0725907b_p0020": {
+    "verdict": "APPROVE",
+    "n_removed": 383,
+    "note": "Pure inline CW, HW, SW, H labels; all pipes and chevron flow arrows kept green."
+  },
+  "ds_dev_201_250_0725907b_p0021": {
+    "verdict": "APPROVE",
+    "n_removed": 351,
+    "note": "Pure inline SW/SV/H/CW/HW text; all directional flow arrows and pipes stay GREEN."
+  },
+  "ds_dev_201_250_0725907b_p0022": {
+    "verdict": "APPROVE",
+    "n_removed": 323,
+    "note": "RED marks only inline CW and HW pipe labels; all pipe strokes stay green."
+  },
+  "ds_dev_201_250_0725907b_p0044": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks real dashed pipe 90-degree L-elbows and T-junctions; zero text."
+  },
+  "ds_dev_251_300_0f5dfe8b_p0017": {
+    "verdict": "APPROVE",
+    "n_removed": 474,
+    "note": "Pure inline HW/CW/H/SW/SV text; all flow arrows, risers, and pipes stay GREEN."
+  },
+  "ds_dev_251_300_0f5dfe8b_p0018": {
+    "verdict": "APPROVE",
+    "n_removed": 387,
+    "note": "Pure inline CW/HW/H/SW labels in red; all pipes and flow chevrons kept green."
+  },
+  "ds_dev_251_300_0f5dfe8b_p0019": {
+    "verdict": "APPROVE",
+    "n_removed": 503,
+    "note": "RED marks only inline H, SW, CW, HW pipe labels; flow arrows remain green."
+  },
+  "ds_dev_251_300_0f5dfe8b_p0020": {
+    "verdict": "APPROVE",
+    "n_removed": 275,
+    "note": "Pure inline H/SW vector labels; pipes and directional flow arrows kept green."
+  },
+  "ds_dev_251_300_0f5dfe8b_p0026": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "Zero text; RED marks real dashed pipe L-bends and T-junctions."
+  },
+  "ds_dev_251_300_0f5dfe8b_p0044": {
+    "verdict": "APPROVE",
+    "n_removed": 507,
+    "note": "Pure inline H/SW/CW/HW labels in red; flow chevrons and pipes kept green."
+  },
+  "ds_dev_251_300_0f5dfe8b_p0047": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "Zero text; RED marks 3 real 45-degree elbow bends on parallel pipes."
+  },
+  "ds_okr2711_fc031268_p0005": {
+    "verdict": "APPROVE",
+    "n_removed": 2084,
+    "note": "Pure inline SHX labels (TR, TB, TX, MG, TM); all pipes and elbows kept green."
+  },
+  "ds_okr2711_fc031268_p0020": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks three nested 90-degree dashed pipe elbows; zero text present."
+  },
+  "ds_okr2711_fc031268_p0021": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks real dashed pipe intersections, tees, and elbow segments; no text."
+  },
+  "ds_okr2711_fc031268_p0022": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "No text; RED marks real dashed pipe segments and 45-degree pipe bends."
+  },
+  "ds_okr2711_fc031268_p0023": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "No text; RED marks 90-degree pipe elbow corners on parallel dashed pipes."
+  },
+  "ds_qc_001_050_5d4716c0_p0017": {
+    "verdict": "APPROVE",
+    "n_removed": 269,
+    "note": "Pure inline SW and H labels in red; all flow chevrons and pipes kept green."
+  },
+  "ds_qc_001_050_5d4716c0_p0018": {
+    "verdict": "APPROVE",
+    "n_removed": 267,
+    "note": "Pure inline H/SW/SV text; all directional flow arrows and pipes stay GREEN."
+  },
+  "ds_qc_001_050_5d4716c0_p0029": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks real dashed pipe T-junction corner segments; no text."
+  },
+  "ds_qc_001_050_5d4716c0_p0048": {
+    "verdict": "APPROVE",
+    "n_removed": 503,
+    "note": "RED marks only inline H, SW, CW, HW pipe labels; flow arrows remain green."
+  },
+  "ds_qc_051_100_0a326ebe_p0017": {
+    "verdict": "APPROVE",
+    "n_removed": 334,
+    "note": "Pure inline CW/HW/H/SW vector labels; pipes and flow arrows kept green."
+  },
+  "ds_qc_051_100_0a326ebe_p0018": {
+    "verdict": "APPROVE",
+    "n_removed": 343,
+    "note": "Pure inline CW, HW, SW, H labels; all pipes and chevron flow arrows kept green."
+  },
+  "ds_qc_051_100_0a326ebe_p0019": {
+    "verdict": "APPROVE",
+    "n_removed": 304,
+    "note": "Pure inline CW/HW labels RED; all pipes, junctions, and elbows kept GREEN"
+  },
+  "ds_qc_051_100_0a326ebe_p0043": {
+    "verdict": "APPROVE",
+    "n_removed": 447,
+    "note": "Pure inline H/SW/CW/HW labels RED; pipes and directional flow arrows kept GREEN"
+  },
+  "ds_qc_051_100_0a326ebe_p0044": {
+    "verdict": "APPROVE",
+    "n_removed": 546,
+    "note": "Pure inline H/SW/CW/HW labels in red; flow chevrons and pipes kept green."
+  },
+  "ds_qc_051_100_0a326ebe_p0045": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks real dashed pipe L-elbows and T-junction segments; zero text."
+  },
+  "ds_qc_051_100_0a326ebe_p0049": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "No text; RED marks a real 45-degree diagonal dashed pipe wye branch."
+  },
+  "lan_chicland_dn_75fbdb57_p006": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "Zero text; RED marks real dashed pipe 90-degree branch L-corners."
+  },
+  "lan_chicland_dn_eae2bfad_p015": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "No text; RED marks real dashed pipe T-junction branch segments."
+  },
+  "lan_hampton_ht_66d982fa_p007": {
+    "verdict": "APPROVE",
+    "n_removed": 111,
+    "note": "RED marks only inline H letters from HWR pipe labels; all pipes stay green."
+  },
+  "lan_hilton_hp_e43687b7_p041": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks real pipe header tee/manifold segments at water meters; zero text."
+  },
+  "lan_hilton_hp_e43687b7_p049": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "No text; RED marks vertical pipe manifold/tee stubs at water meter connections."
+  },
+  "lan_hilton_hp_e43687b7_p057": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks real pipe header tee/manifold segments at water meters; zero text."
+  },
+  "lan_jd_c48a75d3_p030": {
+    "verdict": "REJECT_FROM_PARTIAL",
+    "n_removed": 0,
+    "note": "RED marks inline KI/KD labels, but wrongly marks drain/fixture symbols and pipe stub (Crops #1, #4). -> kept untouched for safety"
+  },
+  "lan_matrix_one_bbb68c7c_p007": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks pipe riser crosshair (+) symbols and short riser stubs in shafts; no text."
+  },
+  "lan_matrix_one_f8b564b9_p015": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks pipe riser crosshair (+) symbols inside vertical shafts; no text."
+  },
+  "lan_matrix_one_f8b564b9_p019": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks pipe riser crosshair plus symbols and a bundle elbow; zero text present."
+  },
+  "lan_matrix_one_f8b564b9_p024": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "Zero text; RED marks plus crosshair riser symbols and short dashed pipe tees."
+  },
+  "lan_one_central_hcm_af136ec6_p011": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "No text; RED marks directional flow arrowheads on pipes and a U-shaped pipe loop."
+  },
+  "lan_one_central_hcm_af136ec6_p013": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "No text; RED falsely removes directional flow arrowheads along plumbing pipes"
+  },
+  "lan_one_central_hcm_af136ec6_p014": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks small inline directional flow-arrow/marker symbols along pipes; no text."
+  },
+  "lan_one_central_hcm_af136ec6_p016": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks filled directional flow arrowheads along pipes; zero actual text."
+  },
+  "lan_parkcity_hn_68acbb4c_p007": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "No text; RED falsely removes valve bowtie symbols and 90-degree dashed pipe elbows"
+  },
+  "lan_sheraton_dn_1e2933e9_p071": {
+    "verdict": "APPROVE",
+    "n_removed": 42,
+    "note": "Pure inline GW labels in red across all crops; pipes and fittings kept green."
+  },
+  "lan_sheraton_dn_1e2933e9_p111": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "No text; RED marks 45-degree pipe wye bends, FCO/fixture symbols, and wavy cut-lines."
+  },
+  "lan_sheraton_dn_1e2933e9_p141": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "Zero text; RED marks wavy pipe cut-line symbols and a circular riser symbol."
+  },
+  "lan_shilla_dn_9c7cc1d4_p010": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "Zero text; RED marks repeating diagonal-slashed square symbols along double-line pipes."
+  },
+  "lan_shilla_dn_9c7cc1d4_p013": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks real straight branch pipe segments with zero text (0 glyphs)."
+  },
+  "lan_shilla_dn_9c7cc1d4_p019": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "Zero text; RED marks 40 real straight pipe branch stubs mistaken for leaders."
+  },
+  "lan_sv114_0a74a53e_p041": {
+    "verdict": "REJECT",
+    "n_removed": 0,
+    "note": "RED marks dashed pipe elbows, tees, and short pipe stub segments; zero text present."
+  }
+}

@@ -196,6 +196,45 @@ Từ `v0.64.2` mặc định `steps=auto` (F350): trên `plumbing_v7` mỗi epoc
          name=e186c_os64_line_plumbing_v8_balanced
        ```
 
+### 6.3 `E186c-line` (`e186c_os64_line_plumbing_v8_balanced`, PLUMBING nhị phân, `v0.64.4`, `15` epoch A100-SXM4-80GB, `4,79 h`, `steps=auto=278`, `compile=auto`, `scores=true`)
+
+- **Thiết lập thực chạy:** `openstroke64-line` nhị phân (`17.614.255` tham số), warm-start từ `E185 best.pt` (FIRE 3 lớp), `datasets/plumbing_v8_balanced` (`673` Train [`619` dương / `54` âm] + `58` Val [`48` dương / `10` âm]), `15` epoch (`steps=auto=278`, `batch=4`, `lr0=0,0005`, `sparse_bg=0,18`, `ribbon_aug` đa đoạn `tc=2`, `auto grad_ckpt=light`, `compile=auto`, `scores=true`). Tốc độ **`2,9–3,1 s/it` (`13,5–14,3 phút/ep`, VRAM `54,3–64,6 GB`)**, tự chấm trọn bộ `731/731` trang (`992 s`) → `all_scores.npz`.
+- **Hội tụ mượt trọn 15 epoch (triệt tiêu hoàn toàn lỗi kẹt ở Ep 2 của `E186b`):** Val-58 tăng đều `Ep 1: 0,7951 → Ep 2: 0,8530 → Ep 6: 0,8867 (val_neg_sch = 0,0 pt) → Ep 11 BEST: 0,9013 (F2@0,5: 0,8877, all_pr: 0,9039, all_clean_pr: 0,9071) → Ep 12: 0,9009 (F2@0,5: 0,8944) → Ep 15: 0,8973 (F2@0,5: 0,8942)`.
+
+| Thước đo (`plumbing_v8_balanced`) | `E186c best` (Ep 11, `TTA ×8`) | `E186c last` (Ep 15, `TTA ×8`) | `ALL-731 best` (`TTA ×1`) | Nhận xét pháp y |
+|---|---:|---:|---:|---|
+| **Val-58 Stroke F2 (`@0,25` / `@0,50`)** | **`0,898` (`P 0,819 R 0,921`)** / `0,889` (`P 0,849 R 0,900`) | **`0,900` (`P 0,826 R 0,921`)** / **`0,894` (`P 0,850 R 0,905`)** | Val-48 dương: **`0,920`** (`@0,50`: `0,916`) | Đột phá vượt mốc `0,90`; `last` Ep 15 nhỉnh hơn `best` và sạch `val_neg_sch` hơn |
+| **Chẩn đoán bỏ 2 trang `neg_hvac` ống nước lạnh bị gán nhãn sai / bỏ thêm `p111`** | `0,918` / `0,939` (`@0,25`) | **`0,920` / `0,942` (`@0,25`)** | — | Chỉ ghi chẩn đoán (không thay số chính); chứng minh trần thực tế đã ở vùng `0,92–0,94` |
+| **Val-58 `decode_lines` F2 (`@0,25`, `0` layer, 0 logic AI_Takeoff)** | **`0,915` (`P 0,841 R 0,936`, `558,5k / 501,3k pt`)** | — | — | `17/18` trang `ds_okr2711` đạt `0,955–1,000`; `49,1k pt` FP đến từ 2 trang `neg_hvac` gán nhãn sai |
+| **Train-619 / ALL-731 (gồm đủ 64 trang âm) (`@0,25` / `@0,50`)** | — | — | **`0,945` (`P 0,901 R 0,957`) / ALL `0,941`** (`@0,50`: **`0,936`**) | Rất cân bằng, không overfit; `0/619` trang Train dương bị sập |
+| **`val_viewer` (`18` trang `OKR2711` 100 % giữ ngoài)** | **`0,970`** (`15/18` đạt `0,948–1,000`, `p0003 = 1,000`) | **`0,971`** | — | Giữ ngoài 100 % dự án; `decode_lines` `0,955–1,000` trên `17/18` trang |
+| **`val_lan_tc2` (`4` trang `whitex` băng nét đặc giữ ngoài)** | **`0,837`** (`Ep 11` raw `0,850`; `p002: 0,548 → 0,837`, `p007/p008: 0,863`, `P 0,96–1,00`) | `0,831` | — | **`ribbon_aug` đa đoạn `tc=2` + `shilla_dn` giải quyết dứt điểm vụ sập `−22 pp` ở `E186b`!** |
+| **`val_sql` / `val_sql_pr` (`15` trang SQLite)** | **`0,902` / `0,924`** (`doc000259_p0001: 0,657 → 0,948`, `p0003: 0,671 → 0,944`) | **`0,908` / `0,929`** (`@0,50`: `0,918`) | — | Lỗi `doc000267_p0004` (`0,578`) thực chất `~95 %` FP rơi vào khung mặt cắt trục đứng góc dưới phải (`val_sql_pr` loại sạch) |
+| **`val_lan_tc0` (`11` trang) — có / bỏ `p111` (chẩn đoán)** | `0,736` / **`0,889`** (`chicland_p006 = 1,000`, `p015 = 0,999`, `sheraton_p031 = 0,969`) | `0,737` / **`0,891`** | — | `lan_sheraton_dn_p111` (`12.617 pt`) vẫn bị `PageGate` dập về `0,000` (`max_p = 0,062`) |
+| **Trang âm `ValNeg-10` (`val_neg_sch` `6` / `val_neg_hvac` `4`) & `TrnNeg-54`** | `sch`: `5/6` sạch (`~2k pt` ở `neg_f9_jrp_0845_p001`); `hvac`: **`e13 2/2 = 0,0 pt`**, `2` bản cũ `46.229 pt` | **`sch: 6/6 = 0,0 pt` tuyệt đối!**; `hvac`: `e13 2/2 = 0,0 pt` | **`TrnNeg-54`: `5.512 pt @0,50` (`48/54` sạch, giảm `−94,8 %` vs `E186b` `156.066 pt`!)** | Soi ảnh & layer phát hiện `2` bản `neg_hvac_202*` cũ chứa **`96–99 %` ống nước lạnh/nước ngưng/gas thật** (`CHILLED`, `CONDENSATE`, `AC-DRAIN`, `MVAC-REF`), không phải ống gió! |
+| **RAW `OBJECTS` (`all` / `strokes50 ≥ 50 pt` / `≥ 200 pt` / Oracle `GT_p+modE ≥ 50 pt`)** | `train.log` (`58` tr): `0,195` / **`0,398`** (`249/1.001/532`); `48` tr dương: `0,205` (`@0,50`: `0,225`) / **`0,413`** / `0,363` / **`0,551`** | `0,207` (`@0,50`: `0,227`) / **`0,411`** / `0,359` / **`0,550`** | — | `~3.400/5.804` (`59 %`) cụm dự đoán đến từ chữ SHX chèn trong nét (`ds_okr2711_p0014: 1.338 pred / 87 GT`, `p0026: 1.113 / 56`) + `530` cụm trên 2 trang `neg_hvac` gán nhãn sai! |
+
+- **Kết luận thẳng thắn `E186c` (bước nhảy vượt bậc, mở ra bản dữ liệu chuẩn cuối `plumbing_v9_notext`):**
+  1. **Cả 3 nâng cấp của `v0.64.4` + split cân bằng đã được chứng minh bằng số:** hội tụ mượt trọn `15` ep (Val `0,898–0,900`, `decode_lines 0,915`, `ALL-731 0,941`), cứu hẳn `val_lan_tc2` (`0,837`, `p002 +28,9 pp`), `val_viewer` giữ ngoài đạt **`0,971`**, và `TrnNeg-54` FP giảm **`−94,8 %`** (`156k → 5,5k pt`, `48/54` sạch).
+  2. **Phát hiện pháp y trực quan quan trọng nhất:** 2 trang âm cũ `neg_hvac_2025_oct_q1_p012` (`27.133 pt`) và `neg_hvac_2023_les_hn_p038` (`19.096 pt`) thực chất là **bản vẽ mạng ống nước lạnh Chilled Water / nước ngưng Condensate / ống gas VRV** (`96–99 %` nét model bắt là ống 1D thật, `0` ống gió!), trong khi `2/2` trang âm HVAC ống gió thuần (`neg_hvac_e13_doc000214`) đạt **`0,0 pt` FP tuyệt đối**.
+  3. **Lưu ý trung thực về sạch tập test & 3 hạng mục chốt cho `plumbing_v9_notext` (`E186d`):** (a) Tập Train của `E186c` vẫn còn lẫn **`55` trang `QC`** (dù `18` trang `OKR2711` nằm hoàn toàn trong Val và đạt `0,971`) — cần tách toàn bộ `73` trang `OKR + QC` ra thành tập Test giữ kín độc lập; (b) lọc sạch chữ vector SHX chèn trong nét ống (giải quyết đồng thời chiều dài giả và nạn vỡ cụm `1.338 / 1.113` trên `ds_okr2711`); (c) loại 2 bản `neg_hvac_202*` chứa ống nước lạnh/nước ngưng (và kiểm tra `neg_hvac_e13_vw_be293cae71c9_p0001` có layer `M-REF`); (d) soi thêm `PageGate` trên `lan_sheraton_dn_p111` (bố cục đường thoát nước mưa vuông góc trên nền trắng cực giống sơ đồ nguyên lý trục đứng). Chưa chấm LIVE OOD PLUMBING.
+  4. **Hoàn tất gói tối ưu `v0.64.6` + bộ dữ liệu sạch `plumbing_v9_notext` cho `E186d` (`F356`, `0` thay đổi tham số `17,62M` / `17,61M`):**
+     - **Dữ liệu `datasets/plumbing_v9_notext` (`653` trang = `594` Train [`542` pos / `52` neg] + `59` Val [`49` pos gồm `19` `val_viewer` sạch `051-100`+`251-300`, `15` `val_sql`, `11` `val_lan_tc0`, `4` `val_lan_tc2`; `10` neg gồm `6` `val_neg_sch` + `4` `val_neg_hvac` thuần ống gió]):** tách sạch `73` trang `OKR (18) + QC (55)` sang `datasets/plumbing_v9_test_okr_qc` + bỏ `3` bản sao hình học (`ov ≥ 0,889`), loại `2` bản `neg_hvac_202*` chứa ống nước lạnh/gas, và duyệt trực quan `100 %` (`201/201` trang ứng viên) gỡ **`30.431` nét chữ vector SHX (`174.040,6 pt`)** trên `65` trang (`56` Main + `9` Test), `0` lệch `gt/*.json ↔ .npz`, `0` cảnh báo `folds.resolve`, nén sẵn `datasets/openstroke_plumbing_v9_notext_data.zip` (`1.162,1 MB`) và `datasets/openstroke_plumbing_v9_test_okr_qc_data.zip` (`114,6 MB`).
+     - **Sửa tận gốc `p111` theo bằng chứng nhân quả (`openstroke/models/openstroke49.py` + `openstroke/data.py`, `0` tham số mới):** (1) đồng bộ `page_gate_drop_p = 0,25` rơi cả `v_out` lẫn `pg_upd` khi train (thử nghiệm nhân quả chứng minh `NO page_mod` giữ `p111 s1=0,041`, còn `NO style_ctx` nhảy `0,033 → 0,873` do `v_out` mang trọn tín hiệu `v_summary` lọt qua dropout cũ); (2) nâng `sparse_bg` (`0,22`) lên chế độ kép `50 %` thưa toàn cục + **`50 %` xóa nền vùng ngoài lõi kiến trúc (`22–55 %` dải/khối công trình giữ lại, ngoài lõi xóa `92–100 %` nền, giữ `100 %` ống — `no-op` tuyệt đối trên trang âm)**. **Lệnh `E186d` (Colab A100):**
+       ```bash
+       !openstroke train \
+         data=/content/plumbing_v9/plumbing_v9_notext \
+         model=openstroke64-line \
+         weights=/content/drive/MyDrive/Train/OpenStroke64_FIRE/e185_os64_line_fire3_v9/fold0/best.pt \
+         epochs=15 \
+         batch=4 \
+         compile=auto \
+         cache=/content/plumbing_v9/cache \
+         scores=true \
+         project=/content/drive/MyDrive/Train/OpenStroke64_PLUMBING \
+         name=e186d_os64_line_plumbing_v9_notext
+       ```
+
 ## 7. Phụ lục: kiến trúc theo lớp
 
 ### Luồng dữ liệu

@@ -3185,11 +3185,40 @@ def augment(w: dict, aug: Augment, rng: np.random.Generator) -> dict:
     if aug.sparse_bg > 0 and rng.random() < aug.sparse_bg:
         bg = w["label"] == 0
         if int(bg.sum()) >= 64 and bool((w["label"] > 0).any()):
-            drop_frac = float(rng.uniform(0.60, 0.95))
-            keep = (~bg) | (rng.random(len(w["label"])) >= drop_frac)
+            if rng.random() < 0.50 and "xy" in w and len(w["xy"]) == len(bg):
+                # F356 Dual-mode spatial-zone exterior clearing: keeps 100% of pipes everywhere plus a real
+                # architectural building core strip/box (20–55% of window extent), while clearing 92–100% of
+                # background outside that core -> reproduces outdoor/basement perimeter plans (e.g. `p111`)
+                # where pipes extend into clean white space without turning pure schematics positive.
+                xy_s = w["xy"].astype(np.float64)
+                x0, y0 = float(xy_s[:, 0].min()), float(xy_s[:, 1].min())
+                span_x = max(float(xy_s[:, 0].max()) - x0, 1.0)
+                span_y = max(float(xy_s[:, 1].max()) - y0, 1.0)
+                mode_z = int(rng.integers(0, 3))
+                if mode_z == 0:  # horizontal building band
+                    bh = float(rng.uniform(0.22, 0.55)) * span_y
+                    by = y0 + float(rng.uniform(0.0, max(span_y - bh, 0.0)))
+                    in_core = (xy_s[:, 1] >= by) & (xy_s[:, 1] <= by + bh)
+                elif mode_z == 1:  # vertical building band
+                    bw = float(rng.uniform(0.22, 0.55)) * span_x
+                    bx = x0 + float(rng.uniform(0.0, max(span_x - bw, 0.0)))
+                    in_core = (xy_s[:, 0] >= bx) & (xy_s[:, 0] <= bx + bw)
+                else:  # 2D building core sub-rectangle
+                    bw = float(rng.uniform(0.35, 0.70)) * span_x
+                    bh = float(rng.uniform(0.35, 0.70)) * span_y
+                    bx = x0 + float(rng.uniform(0.0, max(span_x - bw, 0.0)))
+                    by = y0 + float(rng.uniform(0.0, max(span_y - bh, 0.0)))
+                    in_core = (xy_s[:, 0] >= bx) & (xy_s[:, 0] <= bx + bw) & (xy_s[:, 1] >= by) & (xy_s[:, 1] <= by + bh)
+                core_keep_p = float(rng.uniform(0.55, 1.0))
+                ext_keep_p = float(rng.uniform(0.0, 0.08))
+                u_sp = rng.random(len(bg))
+                keep = (~bg) | (in_core & (u_sp < core_keep_p)) | ((~in_core) & (u_sp < ext_keep_p))
+            else:
+                drop_frac = float(rng.uniform(0.60, 0.95))
+                keep = (~bg) | (rng.random(len(w["label"])) >= drop_frac)
             keep_frac = float(keep.mean())
             w = {k: (v if k in WINDOW_TABLES else v[keep]) for k, v in w.items()}
-            # F353: keep page_ctx (n_page, n_win/n_page) and style shares physically consistent with sparse background
+            # F353/F356: keep page_ctx (n_page, n_win/n_page) and style shares physically consistent with sparse background
             # so PageGate genuinely sees sparse positive floor plans (e.g. basement stormwater / open-courtyard plans).
             if "page_ctx" in w and w["page_ctx"] is not None:
                 pctx = np.asarray(w["page_ctx"], dtype=np.float32).copy()

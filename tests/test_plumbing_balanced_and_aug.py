@@ -156,16 +156,19 @@ def test_sparse_bg_updates_page_ctx_on_positive_and_noop_on_negative():
     labels_neg = [0] * 120
     aug = D.Augment(fliplr=0.0, rot90=False, scale=0.0, color=0.0, gray=0.0, restyle=0.0, drop_tokens=0.0, sparse_bg=1.0)
 
-    # Positive window: drops 60-95% of BG, keeps 100% of FG, lowers page_ctx[0], refreshes style shares
-    w_pos = _make_straight_window(segs, labels_pos, [1] * 10 + [-1] * 110, [0] * 120, extra_edges=[(0, 1, 17), (1, 50, 17)])
+    # Positive window: both global-sparse & spatial-zone exterior clearing modes must keep 100% FG, drop BG,
+    # lower page_ctx[0], and stay finite (verify across multiple seeds covering both modes!)
+    segs_2d = [(float((i % 12) * 20), float((i // 12) * 20), float((i % 12) * 20 + 12), float((i // 12) * 20)) for i in range(120)]
+    w_pos = _make_straight_window(segs_2d, labels_pos, [1] * 10 + [-1] * 110, [0] * 120, extra_edges=[(0, 1, 17), (1, 50, 17)])
     old_pctx0 = float(w_pos["page_ctx"][0])
-    out_pos = D.augment(w_pos, aug, np.random.default_rng(123))
-    assert int((out_pos["label"] > 0).sum()) == 10, "Must keep 100% of positive strokes"
-    assert len(out_pos["x"]) < 65, "Must drop 60-95% of background strokes"
-    assert float(out_pos["page_ctx"][0]) < old_pctx0, "page_ctx[0] (log_n_page) must decrease after sparse_bg"
-    assert 0.0 < float(out_pos["page_ctx"][1]) <= 1.0
-    b = D.collate([out_pos])
-    assert torch.isfinite(b["x"]).all() and torch.isfinite(b["page_ctx"]).all()
+    for seed in (123, 124, 125, 126, 127):
+        out_pos = D.augment(w_pos, aug, np.random.default_rng(seed))
+        assert int((out_pos["label"] > 0).sum()) == 10, "Must keep 100% of positive strokes"
+        assert len(out_pos["x"]) < 105, "Must drop substantial background strokes in both sparse_bg modes"
+        assert float(out_pos["page_ctx"][0]) < old_pctx0, "page_ctx[0] (log_n_page) must decrease after sparse_bg"
+        assert 0.0 < float(out_pos["page_ctx"][1]) <= 1.0
+        b = D.collate([out_pos])
+        assert torch.isfinite(b["x"]).all() and torch.isfinite(b["page_ctx"]).all()
 
     # Negative window: strict NO-OP (preserves 0 pt FP behavior on negative schematics!)
     w_neg = _make_straight_window(segs, labels_neg, [-1] * 120, [0] * 120)
@@ -204,12 +207,12 @@ def test_openstroke64_line_architecture_zero_drift_and_sparse_bg_adapt():
     m_plumb = build_model("openstroke2", D.N_FEATURES, **{**ARCHS["openstroke64-line"], "stroke_classes": 1, "img_pretrained": False})
     assert sum(p.numel() for p in m_fire.parameters()) == 17_624_603
     assert sum(p.numel() for p in m_plumb.parameters()) == 17_614_255
-    assert PRESETS["openstroke64-line"][1]["sparse_bg"] == pytest.approx(0.18)
+    assert PRESETS["openstroke64-line"][1]["sparse_bg"] == pytest.approx(0.22)
     # Historical presets untouched
     assert "sparse_bg" not in PRESETS["openstroke63-line"][1]
     assert "sparse_bg" not in PRESETS["openstroke62-line"][1]
 
-    # Warm-start adaptation sets sparse_bg=0.18 for obj_v64 line runs unless explicitly overridden
+    # Warm-start adaptation sets sparse_bg=0.22 for obj_v64 line runs unless explicitly overridden
     class _DummyPage:
         mode = "plumbing"
         label = np.array([0, 1], dtype=np.int64)
@@ -220,7 +223,7 @@ def test_openstroke64_line_architecture_zero_drift_and_sparse_bg_adapt():
         sparse_bg=0.0, ribbon_aug=0.25, dash_aug=0.35, _explicit=set(), protocol=None,
     )
     adapt_dataset_heads(args, {"class_names": ["other", "pipe"]}, {"p1": _DummyPage()}, lambda *a, **k: None)
-    assert args.sparse_bg == pytest.approx(0.18)
+    assert args.sparse_bg == pytest.approx(0.22)
 
     # Explicit CLI override sparse_bg=0.0 wins
     args_exp = types.SimpleNamespace(
@@ -275,3 +278,64 @@ def test_real_plumbing_page_chained_ribbon_and_sparse_bg_smoke(tmp_path):
     assert (out["x"][:, D._I["type_fs"]] > 0.5).any(), "ribbon_aug=1.0 must synthesize type_fs (tc=2) shapes"
     b = D.collate([out])
     assert torch.isfinite(b["x"]).all() and torch.isfinite(b["pts"]).all() and torch.isfinite(b["page_ctx"]).all()
+
+
+def test_style_global_v49_synced_v_out_and_page_mod_dropout():
+    """F356: page_gate_drop_p=1.0 during train() must drop BOTH v_out and pg_upd (while keeping s_out & eval() exact)."""
+    from openstroke.models.openstroke49 import StyleGlobalV49
+
+    torch.manual_seed(0)
+    mod = StyleGlobalV49(dim=32, heads=2, page_gate=True, page_gate_drop_p=1.0)
+    # Give non-zero weights to out & page_mod so dropout effect is directly measurable
+    with torch.no_grad():
+        mod.out.weight.normal_(0.0, 0.2)
+        mod.page_mod.weight.normal_(0.0, 0.2)
+    segs = [(float(i * 10), 0.0, float(i * 10 + 8), 0.0) for i in range(16)]
+    w = _make_straight_window(segs, [1] * 4 + [0] * 12, [0] * 4 + [-1] * 12, [0] * 16)
+    b = D.collate([w])
+    h = torch.randn(1, 16, 32)
+
+    mod.eval()
+    with torch.no_grad():
+        y_eval = mod(h, b)
+        pg_eval = mod.last_page_logit.clone()
+    assert torch.isfinite(y_eval).all() and torch.isfinite(pg_eval).all()
+
+    # In train() with page_gate_drop_p=1.0, v_out & pg_upd are both zeroed, changing output vs eval()
+    # while still emitting last_page_logit for supervision!
+    mod.train()
+    mod.style_drop_p = 0.0
+    with torch.no_grad():
+        y_drop = mod(h, b)
+        pg_drop = mod.last_page_logit.clone()
+    assert torch.allclose(pg_eval, pg_drop, atol=1e-5), "last_page_logit supervision must stay intact"
+    assert (y_eval - y_drop).abs().max().item() > 1e-3, "v_out + pg_upd dropout must actually change h in train()"
+
+
+def test_plumbing_v9_notext_zero_okr_qc_and_zero_leakage():
+    """Verify plumbing_v9_notext history & local dataset carry 0 OKR/QC pages, 0 mislabeled neg_hvac, 0 warnings."""
+    hist = Path(__file__).resolve().parents[1] / "research" / "dataset_history" / "plumbing_v9_notext"
+    f_path = hist / "folds.json"
+    p_path = hist / "protocol.json"
+    if not f_path.exists():
+        pytest.skip("plumbing_v9_notext history not exported yet")
+    fd = F.load(f_path)
+    pr = json.loads(p_path.read_text(encoding="utf-8"))
+    assert fd["status"] == "confirmed" and fd["k"] == 1
+    cohorts = pr["report_cohorts"]
+    assert set(cohorts.keys()) == {"val_lan_tc0", "val_lan_tc2", "val_sql", "val_viewer", "val_neg_sch", "val_neg_hvac"}
+    val_all = set().union(*cohorts.values())
+    assert len(val_all) == 59
+    assert not any("okr" in s.lower() or "_qc_" in s.lower() for s in val_all)
+    assert "neg_hvac_2025_oct_q1_f7616579_p012" not in val_all
+    assert "neg_hvac_2023_les_hn_f3a6e0ea_p038" not in val_all
+
+    local_ds = Path(__file__).resolve().parents[1] / "datasets" / "plumbing_v9_notext"
+    if local_ds.exists():
+        mf = json.loads((local_ds / "manifest.json").read_text(encoding="utf-8"))
+        stems = [r["stem"] for r in mf["records"]]
+        assert not any("okr" in s.lower() or "_qc_" in s.lower() for s in stems)
+        res, warn = F.resolve(mf, F.load(local_ds / "folds.json"))
+        assert warn == []
+        assert sum(1 for _, fl, _ in res if fl != 0) == 594
+        assert sum(1 for _, fl, _ in res if fl == 0) == 59
