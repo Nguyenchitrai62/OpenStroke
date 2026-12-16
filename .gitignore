@@ -26,6 +26,8 @@ research/dataset_history/**/*.png
 research/dataset_history/**/*.jpg
 research/dataset_history/**/*.pt
 research/dataset_history/**/*.joblib
+research/dataset_history/**/__pycache__/
+research/dataset_history/**/*.pyc
 # GitLab product copy (tools/push_all.py) and its local wheels
 .gitlab_export/
 dist_hicasstroke/

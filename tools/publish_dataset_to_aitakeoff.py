@@ -59,23 +59,23 @@ SYSTEM_CONFIGS: dict[str, dict[str, Any]] = {
     "hvac": {
         "folder_name": "HVAC",
         "mode": "hvac",
-        "dataset_dir": ROOT / "datasets" / "e13_v6",
-        "score_pack_dir": ROOT / "datasets" / "score_pack_v7_all",
-        "gt_name": "openstroke_hvac_e13_v6",
+        "dataset_dir": ROOT / "datasets" / "e13_v10_verified",
+        "score_pack_dir": ROOT / "datasets" / "score_pack_v11_verified",
+        "gt_name": "openstroke_hvac_e13_v10_verified",
     },
     "fire": {
         "folder_name": "FIRE",
         "mode": "fire",
-        "dataset_dir": ROOT / "datasets" / "fire_3cls_v5",
+        "dataset_dir": ROOT / "datasets" / "fire_3cls_v9_manual",
         "score_pack_dir": None,
-        "gt_name": "openstroke_fire_3cls_v5",
+        "gt_name": "openstroke_fire_3cls_v9_manual",
     },
     "plumbing": {
         "folder_name": "PLUMBING",
         "mode": "plumbing",
-        "dataset_dir": ROOT / "datasets" / "plumbing_v4",
+        "dataset_dir": ROOT / "datasets" / "plumbing_v7",
         "score_pack_dir": None,
-        "gt_name": "openstroke_plumbing_v4",
+        "gt_name": "openstroke_plumbing_v7",
     },
 }
 
@@ -234,6 +234,37 @@ def build_pdf_resolver(
 
         _walk(obj)
 
+    # Auto-index local viewer export PDFs (e.g. datasets/viewer_plumbing38_20261215/{files_meta.json,pdfs/})
+    datasets_root = ROOT / "datasets"
+    if datasets_root.is_dir():
+        for vdir in sorted(datasets_root.glob("viewer_*")):
+            pdfs_dir = vdir / "pdfs"
+            if not pdfs_dir.is_dir():
+                continue
+            by_file_in_dir = {p.name.lower(): p for p in pdfs_dir.glob("*.pdf")}
+            for p in by_file_in_dir.values():
+                _add_path(str(p))
+            meta_p = vdir / "files_meta.json"
+            if meta_p.is_file():
+                try:
+                    meta = json.loads(meta_p.read_text(encoding="utf-8"))
+                    rows = meta if isinstance(meta, list) else (meta.get("files") or [])
+                    for row in rows:
+                        if not isinstance(row, dict):
+                            continue
+                        fn = str(row.get("filename") or row.get("name") or "")
+                        sha = str(row.get("sha256") or "")
+                        cand = by_file_in_dir.get(fn.lower()) if fn else None
+                        if cand is None and fn:
+                            matches = [p for k, p in by_file_in_dir.items() if k.endswith(fn.lower())]
+                            cand = matches[0] if matches else None
+                        if cand is not None:
+                            _add_path(str(cand), sha)
+                            if fn:
+                                by_name.setdefault(fn.lower(), []).append(cand)
+                except Exception:
+                    pass
+
     return by_sha, by_name
 
 
@@ -285,7 +316,9 @@ def resolve_pdf_for_record(
 def build_hvac_objects(rec: dict[str, Any]) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     cfg = SYSTEM_CONFIGS["hvac"]
     stem = rec["stem"]
-    gt_path = Path(cfg["score_pack_dir"]) / "gt" / f"{stem}.json"
+    gt_path = Path(cfg["dataset_dir"]) / "gt" / f"{stem}.json"
+    if not gt_path.is_file() and cfg.get("score_pack_dir"):
+        gt_path = Path(cfg["score_pack_dir"]) / "gt" / f"{stem}.json"
     raw_objs = json.loads(gt_path.read_text(encoding="utf-8"))
     objs: list[dict[str, Any]] = []
     class_counts: dict[str, int] = {}
@@ -574,6 +607,8 @@ def build_plumbing_objects(rec: dict[str, Any]) -> tuple[list[dict[str, Any]], d
 
     objs: list[dict[str, Any]] = []
     line_objs: list[dict[str, Any]] = []
+    pre_members: dict[str, list[int]] = {}
+    missing_member_lines: list[dict[str, Any]] = []
     class_counts: dict[str, int] = {}
 
     for i, ln in enumerate(gt.get("lines") or []):
@@ -605,6 +640,11 @@ def build_plumbing_objects(rec: dict[str, Any]) -> tuple[list[dict[str, Any]], d
             item["dn"] = list(ln["dn"])
         objs.append(item)
         line_objs.append(item)
+        raw_m = ln.get("members")
+        if isinstance(raw_m, list) and raw_m:
+            pre_members[rid] = sorted(int(m) for m in raw_m)
+        else:
+            missing_member_lines.append(item)
         class_counts["Line"] = class_counts.get("Line", 0) + 1
 
     base_id = len(objs)
@@ -636,7 +676,10 @@ def build_plumbing_objects(rec: dict[str, Any]) -> tuple[list[dict[str, Any]], d
         class_counts[sname] = class_counts.get(sname, 0) + 1
 
     npz_path = ds_dir / rec["npz"]
-    member_shapes = _match_strokes_to_lines(npz_path, line_objs) if line_objs else {}
+    member_shapes: dict[str, list[int]] = dict(pre_members)
+    if missing_member_lines:
+        matched = _match_strokes_to_lines(npz_path, missing_member_lines)
+        member_shapes.update(matched)
 
     plan_regions = gt.get("plan_regions") or []
     plumbing_truth = None
@@ -806,6 +849,7 @@ def clean_old_dataset_folder(client: AITakeoffClient, root_folder_id: int, prese
 def main() -> None:
     ap = argparse.ArgumentParser(description="Publish OpenStroke datasets to AI_Takeoff Web Dataset/<system>/ folders.")
     ap.add_argument("--systems", nargs="+", default=["hvac", "fire", "plumbing"], choices=("hvac", "fire", "plumbing"))
+    ap.add_argument("--dataset-dir", default="", help="Override dataset_dir (only when a single --systems item is given)")
     ap.add_argument("--url", default="http://127.0.0.1:8001")
     ap.add_argument("--root-folder", type=int, default=35, help="AI_Takeoff Dataset folder id (default: 35)")
     ap.add_argument("--sync-dir", default=str(ROOT / "datasets" / "aitakeoff_sync"))
@@ -816,11 +860,19 @@ def main() -> None:
     ap.add_argument("--limit", type=int, default=0, help="Limit pages per system (for pilot verification)")
     ap.add_argument("--stems", nargs="*", help="Only publish specific stems")
     ap.add_argument("--clean-old", action="store_true", help="Remove old unreviewable docs in root-folder & legacy subfolders AFTER staging")
+    ap.add_argument("--sync-update", action="store_true", help="Incrementally update Dataset/<SYSTEM>: reuse kept PDFs & refresh GT, upload new stems, delete obsolete stems in that system folder")
     ap.add_argument("--resume", action="store_true", help="Skip stems already present in sync index whose AI_Takeoff doc still exists")
     ap.add_argument("--stage-only", action="store_true", help="Only stage 1-page PDFs and verify dimensions; do not upload")
     ap.add_argument("--dry-run", action="store_true", help="Resolve PDFs & count objects without modifying AI_Takeoff")
     ap.add_argument("--delay", type=float, default=0.05, help="Polite delay (seconds) between uploads")
     args = ap.parse_args()
+
+    if args.dataset_dir:
+        if len(args.systems) != 1:
+            raise SystemExit("[ERROR] --dataset-dir can only be used with a single --systems value.")
+        ds_override = Path(args.dataset_dir).resolve()
+        SYSTEM_CONFIGS[args.systems[0]]["dataset_dir"] = ds_override
+        SYSTEM_CONFIGS[args.systems[0]]["gt_name"] = f"openstroke_{args.systems[0]}_{ds_override.name}"
 
     sync_dir = Path(args.sync_dir)
     stage_root = sync_dir / "staged_pdfs"
@@ -831,6 +883,9 @@ def main() -> None:
 
     # Load any extra PDF index maps + auto-detect known cached maps
     extra_paths = [Path(p) for p in args.pdf_index]
+    auto_exact = sync_dir / "pdf_sources_exact.json"
+    if auto_exact.is_file() and auto_exact not in extra_paths:
+        extra_paths.append(auto_exact)
     stem_override: dict[str, str] = {}
     for p in extra_paths:
         if p.is_file():
@@ -862,17 +917,22 @@ def main() -> None:
             recs = recs[: args.limit]
         plan_by_sys[sys_name] = recs
         for r in recs:
+            out_pdf = stage_root / sys_name / f"{r['stem']}.pdf"
             src_pdf = resolve_pdf_for_record(sys_name, r, by_sha, by_name, stem_override, exist_cache)
+            src_page = int(r.get("page_number") or r.get("page") or 1)
+            if src_pdf is None and out_pdf.is_file():
+                # Fallback to already-staged single-page PDF (e.g. HVAC vw_* after original cleanup)
+                src_pdf = out_pdf
+                src_page = 1
             if src_pdf is None:
                 missing_all.append((sys_name, r["stem"], str(r.get("filename") or r.get("pdf") or "")))
                 continue
             r["_src_pdf"] = str(src_pdf)
-            out_pdf = stage_root / sys_name / f"{r['stem']}.pdf"
             r["_staged_pdf"] = str(out_pdf)
             extract_tasks.append({
                 "stem": f"{sys_name}:{r['stem']}",
                 "src": str(src_pdf),
-                "page_number": int(r.get("page_number") or r.get("page") or 1),
+                "page_number": src_page,
                 "out": str(out_pdf),
                 "subject": f"openstroke_dataset:{sys_name}:{r['stem']}",
             })
@@ -978,6 +1038,10 @@ def main() -> None:
     existing_doc_ids = {int(d["id"]) for d in existing_docs}
 
     # Step 5: Create Dataset/<SYSTEM> folders & upload + import GT per page
+    if args.sync_update and (args.limit > 0 or stems_filter):
+        raise SystemExit("[ERROR] Refusing --sync-update with --limit or --stems (only run --sync-update on full system sync!).")
+
+    existing_docs_by_id = {int(d["id"]): d for d in existing_docs}
     overall_summary: dict[str, Any] = {}
     for sys_name in args.systems:
         cfg = SYSTEM_CONFIGS[sys_name]
@@ -989,24 +1053,37 @@ def main() -> None:
 
         idx_path = sync_dir / f"{sys_name}_index.json"
         existing_index: dict[str, dict[str, Any]] = {}
-        if args.resume and idx_path.is_file():
+        if (args.resume or args.sync_update) and idx_path.is_file():
             old_idx = json.loads(idx_path.read_text(encoding="utf-8"))
             for row in old_idx.get("pages") or []:
-                if int(row.get("document_id") or 0) in existing_doc_ids:
+                did = int(row.get("document_id") or 0)
+                if did in existing_doc_ids:
                     existing_index[str(row["stem"])] = row
+
+        # In --sync-update mode, record all docs currently inside this system's folder tree
+        # so obsolete stems are cleanly removed once every new/kept page is published.
+        sys_current_doc_ids: set[int] = set()
+        if args.sync_update:
+            for fid in dict.fromkeys([folder_id, neg_folder_id]):
+                listing = client.list_folder(fid)
+                for doc_entry in listing.get("documents") or []:
+                    sys_current_doc_ids.add(int(doc_entry["id"]))
 
         sys_export_dir = exported_root / sys_name
         sys_export_dir.mkdir(parents=True, exist_ok=True)
 
         pages_index: list[dict[str, Any]] = []
+        kept_doc_ids: set[int] = set()
         uploaded_n = 0
+        reused_n = 0
         skipped_n = 0
+        deleted_n = 0
         total_objs = 0
         t_sys = time.perf_counter()
 
         for k, r in enumerate(recs, 1):
             stem = str(r["stem"])
-            if args.resume and stem in existing_index:
+            if args.resume and not args.sync_update and stem in existing_index:
                 pages_index.append(existing_index[stem])
                 total_objs += int(existing_index[stem].get("n_objects") or 0)
                 skipped_n += 1
@@ -1027,8 +1104,26 @@ def main() -> None:
             staged_pdf = Path(r["_staged_pdf"])
             kind = str(r.get("kind") or "pos")
             target_fid = neg_folder_id if kind.lower().startswith("neg") else folder_id
-            doc = client.upload_pdf(staged_pdf, disp_name, target_fid)
-            doc_id = int(doc["id"])
+
+            doc_id: int | None = None
+            if args.sync_update and stem in existing_index:
+                prev = existing_index[stem]
+                prev_did = int(prev.get("document_id") or 0)
+                prev_doc = existing_docs_by_id.get(prev_did)
+                if (
+                    prev_doc is not None
+                    and int(prev_doc.get("folder_id") or -1) == target_fid
+                    and str(prev_doc.get("filename") or "") == disp_name
+                ):
+                    doc_id = prev_did
+                    reused_n += 1
+
+            if doc_id is None:
+                doc = client.upload_pdf(staged_pdf, disp_name, target_fid)
+                doc_id = int(doc["id"])
+                uploaded_n += 1
+
+            kept_doc_ids.add(doc_id)
 
             split = str(r.get("split") or "train")
             note_bits = [
@@ -1087,7 +1182,7 @@ def main() -> None:
                 "orig_page_number": int(r.get("page_number") or r.get("page") or 1),
                 "display_filename": disp_name,
                 "document_id": doc_id,
-                "folder_id": folder_id,
+                "folder_id": target_fid,
                 "ground_truth_id": int(gt_res["id"]),
                 "exported_updated_at": str(gt_res.get("updated_at") or ""),
                 "staged_sha256": str(pdf_info["sha256"]),
@@ -1098,10 +1193,9 @@ def main() -> None:
                 "npz": str(r["npz"]),
                 "export_file": f"exported/{sys_name}/{stem}.json",
             })
-            uploaded_n += 1
             total_objs += len(objs)
 
-            if k % 15 == 0 or k == len(recs):
+            if k % 25 == 0 or k == len(recs):
                 # Incremental checkpoint save so --resume is always safe
                 idx_path.write_text(
                     json.dumps(
@@ -1123,20 +1217,30 @@ def main() -> None:
                     encoding="utf-8",
                 )
                 elapsed = time.perf_counter() - t_sys
-                rate = uploaded_n / max(elapsed, 1e-3)
+                rate = k / max(elapsed, 1e-3)
                 print(
-                    f"  [{sys_name.upper()}] {k}/{len(recs)} (uploaded={uploaded_n}, skipped={skipped_n}, objs={total_objs}, {rate:.1f} p/s)",
+                    f"  [{sys_name.upper()}] {k}/{len(recs)} (uploaded={uploaded_n}, reused={reused_n}, skipped={skipped_n}, objs={total_objs}, {rate:.1f} p/s)",
                     flush=True,
                 )
 
             if args.delay > 0:
                 time.sleep(args.delay)
 
+        if args.sync_update:
+            obsolete_ids = sorted(sys_current_doc_ids - kept_doc_ids)
+            if obsolete_ids:
+                print(f"  [{sys_name.upper()}] Removing {len(obsolete_ids)} obsolete docs from Dataset/{cfg['folder_name']}...", flush=True)
+                for did in obsolete_ids:
+                    client.delete_document(did)
+                    deleted_n += 1
+
         overall_summary[sys_name] = {
             "folder_id": folder_id,
             "pages": len(pages_index),
             "uploaded": uploaded_n,
+            "reused": reused_n,
             "skipped": skipped_n,
+            "deleted_obsolete": deleted_n,
             "total_objects": total_objs,
             "seconds": round(time.perf_counter() - t_sys, 1),
         }
