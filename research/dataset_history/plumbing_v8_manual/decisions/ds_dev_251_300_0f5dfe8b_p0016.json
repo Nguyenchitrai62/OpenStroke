@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_251_300_0f5dfe8b_p0016",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_251_300_0f5dfe8b_p0016",
+  "status": "verified_clean",
+  "visual_notes": "Apt 08 L25-26 water supply and drainage plans 100% RED; cyan shaft openings, orange fixture symbols, and 3D schematics cleanly excluded.",
+  "edits": []
+}

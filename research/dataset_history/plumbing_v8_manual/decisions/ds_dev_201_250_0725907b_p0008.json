@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_201_250_0725907b_p0008",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_201_250_0725907b_p0008",
+  "status": "verified_clean",
+  "visual_notes": "6 shophouse SAP-05 L1-L3 supply and drainage plans cleanly RED; fixtures, shaft boxes, and sheet frame cleanly excluded (ORANGE).",
+  "edits": []
+}

@@ -1,0 +1,9 @@
+{
+  "stem": "ds_bs_051_100_16f2faa6_p0006",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_bs_051_100_16f2faa6_p0006",
+  "status": "verified_clean",
+  "visual_notes": "HH1 Tower B1 L1 drainage layout; ME-P-SA-STORM 100% labeled (bg=0), orange verified as sanitary fixtures (M-_SANIFIXR_E-1) cleanly excluded.",
+  "edits": []
+}

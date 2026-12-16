@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_09_4e61c1c4_p0046",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_09_4e61c1c4_p0046",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean: RWDP Layout Plan Level 6 Tower B (SIF14); all perimeter rainwater pipes cleanly labeled y=1; small orange is top balcony hardscape/gutter.",
+  "edits": []
+}

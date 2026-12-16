@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_07_997fc190_p0004",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_07_997fc190_p0004",
+  "status": "verified_clean",
+  "visual_notes": "Clean 2D Basement 1 drainage plan (zoom-verified): all 5 drainage/storm/vent pipe layers labeled red; cyan = Muong Thu Nuoc trenches/tanks and orange = septic tank outlines/ramp curb/callout leaders cleanly excluded.",
+  "edits": []
+}

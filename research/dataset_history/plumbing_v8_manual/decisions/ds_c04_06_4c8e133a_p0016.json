@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_06_4c8e133a_p0016",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_06_4c8e133a_p0016",
+  "status": "verified_clean",
+  "visual_notes": "Clean 2D Level 3-19 Tower U38 water supply plan (zoom-verified): all 0-JRP-CW/HW pipes labeled red; cyan = water heaters/balcony markers and orange = VS-FUR-PLUMB sanitary fixtures cleanly excluded.",
+  "edits": []
+}

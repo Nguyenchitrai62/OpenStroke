@@ -1,0 +1,9 @@
+{
+  "stem": "lan_vng_d0672113_p025",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "lan_vng_d0672113_p025",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean: Plumbing & Sanitary Piping Layout - Toilet at 1st Floor (8 detail plans); all CP/WP/SP/VP/RP pipes cleanly labeled y=1 and fixtures/equipment properly y=0.",
+  "edits": []
+}

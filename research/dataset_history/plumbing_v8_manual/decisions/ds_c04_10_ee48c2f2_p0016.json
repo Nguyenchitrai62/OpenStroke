@@ -1,0 +1,17 @@
+{
+  "stem": "ds_c04_10_ee48c2f2_p0016",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_10_ee48c2f2_p0016",
+  "status": "edited",
+  "keep_raw_oinst": true,
+  "visual_notes": "Clean Level 20 RWDP layout plan except 1 missed symmetrical DN80 branch pipe on left refuge shaft (0-JRP-RWDP, 3 shapes, 51pt); added those 3 explicit pipe shapes.",
+  "edits": [
+    {
+      "action": "set_label",
+      "to": 1,
+      "group_id": "new",
+      "shapes": [46108, 46560, 46563]
+    }
+  ]
+}

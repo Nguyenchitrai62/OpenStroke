@@ -1,0 +1,9 @@
+{
+  "stem": "ds_bs_301_350_d0d38c54_p0009",
+  "split": "train",
+  "base_dataset": "v6",
+  "base_stem": "lan_uoa2_hcm_ea2aad4c_p022",
+  "status": "edited",
+  "visual_notes": "Restored from cleaner v6 twin lan_uoa2_hcm_ea2aad4c_p022 (219sh/1946pt vs v7 182sh/1695pt): v7 missed 3 real water supply branches (top-left shaft stub [800,780], mid-right tap branch [1190,960], and far-right CW-DN20 tap branch [1680,900]); v6 labels all 3 cleanly with zero clutter.",
+  "edits": []
+}

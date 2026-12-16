@@ -1,0 +1,9 @@
+{
+  "stem": "ds_okr2711_fc031268_p0005",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_okr2711_fc031268_p0005",
+  "status": "verified_clean",
+  "visual_notes": "Basement B3 ceiling plumbing plan (35,961pt) cleanly RED across entire floor; orange water tank hatch (CTN) cleanly excluded.",
+  "edits": []
+}

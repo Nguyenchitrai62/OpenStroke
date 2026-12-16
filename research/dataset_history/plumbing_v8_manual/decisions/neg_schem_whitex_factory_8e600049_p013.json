@@ -1,0 +1,9 @@
+{
+  "stem": "neg_schem_whitex_factory_8e600049_p013",
+  "split": "val",
+  "base_dataset": "v7",
+  "base_stem": "neg_schem_whitex_factory_8e600049_p013",
+  "status": "verified_clean",
+  "visual_notes": "Visually verified pure schematic diagram (SCHEMATIC OF PLUMBING AND SANITARY SYSTEM FOR CANTEEN 1); 0 real 2D floor-plan plumbing pipes, correctly y=0.",
+  "edits": []
+}

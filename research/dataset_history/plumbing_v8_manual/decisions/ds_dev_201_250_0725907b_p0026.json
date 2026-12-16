@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_201_250_0725907b_p0026",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_201_250_0725907b_p0026",
+  "status": "verified_clean",
+  "visual_notes": "2D supply and drainage plans (C4G-07) cleanly RED; keyplan and bottom 3D schematics cleanly excluded (CYAN).",
+  "edits": []
+}

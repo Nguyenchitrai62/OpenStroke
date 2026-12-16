@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_10_ee48c2f2_p0014",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_10_ee48c2f2_p0014",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean: Level 3 (2) wastewater plan (PB-W/PB-S/PB-V, 15158pt); all apartment drainage pipes cleanly labeled; cyan strokes confirmed via zoom to be SHX riser/pipe text labels, callout leaders, and matchline cleanly excluded.",
+  "edits": []
+}

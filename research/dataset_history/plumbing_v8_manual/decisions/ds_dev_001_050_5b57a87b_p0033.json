@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_001_050_5b57a87b_p0033",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_001_050_5b57a87b_p0033",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean: Apartment K2-DUP1 Level 25 water supply detail (2544pt); top 2D supply plan completely labeled; bottom 3D schematics and orange walls/titleblock cleanly excluded.",
+  "edits": []
+}

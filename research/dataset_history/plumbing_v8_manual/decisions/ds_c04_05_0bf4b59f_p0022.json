@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_05_0bf4b59f_p0022",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_05_0bf4b59f_p0022",
+  "status": "verified_clean",
+  "visual_notes": "Level 4 plumbing plan TSS (v6 twin lan_one_central_hcm_19673281_p010 compared side-by-side + zoomed): v7 cleanly labels both dashes and dots of CW pipes and excludes Air Vent Cap symbol, cleaner than v6 which dropped dots and labeled Air Vent Cap red.",
+  "edits": []
+}

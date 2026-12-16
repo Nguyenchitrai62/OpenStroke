@@ -1,0 +1,15 @@
+{
+  "stem": "neg_f9_neg_ff_merged_20p_dad43912_p003",
+  "split": "train",
+  "base_dataset": "fire_v9",
+  "base_stem": "neg_ff_merged_20p_dad43912_p003",
+  "source": "extra_neg_riser_schem",
+  "kind": "neg_riser_schem",
+  "status": "verified_clean",
+  "edits": [
+    {
+      "action": "clear_page"
+    }
+  ],
+  "visual_notes": "Visually verified pure 15-story vertical riser schematic (0 2D plumbing pipes, 0 Val-39 project overlap)."
+}

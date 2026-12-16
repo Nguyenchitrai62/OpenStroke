@@ -1,0 +1,17 @@
+{
+  "stem": "ds_qc_051_100_0a326ebe_p0043",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_qc_051_100_0a326ebe_p0043",
+  "status": "edited",
+  "visual_notes": "2D apartment supply & drainage plans clean except missed bottom-right balcony rainwater drain D60-2%-0.4M (AV-P-DR-Nước thải mưa [2]); 3D schematics cleanly excluded.",
+  "edits": [
+    {
+      "action": "set_layer_label",
+      "layers": ["AV-P-DR-Nước thải mưa [2]"],
+      "box": [1690, 820, 1770, 910],
+      "to": 1,
+      "note": "Add missed bottom-right balcony rainwater drain D60-2%-0.4M"
+    }
+  ]
+}

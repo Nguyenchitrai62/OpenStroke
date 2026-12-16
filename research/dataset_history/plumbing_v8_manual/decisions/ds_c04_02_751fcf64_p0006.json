@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_02_751fcf64_p0006",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_02_751fcf64_p0006",
+  "status": "verified_clean",
+  "visual_notes": "Diff twin vs v6 lan_matrix_one_f8b564b9_p011 (ratio 1.075): zoomed BR confirmed v7 cleanly labels all 5 parallel D250 rainwater pipes to viewport edge whereas v6 truncated them halfway.",
+  "edits": []
+}

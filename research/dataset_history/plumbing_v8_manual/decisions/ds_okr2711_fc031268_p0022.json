@@ -1,0 +1,9 @@
+{
+  "stem": "ds_okr2711_fc031268_p0022",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_okr2711_fc031268_p0022",
+  "status": "verified_clean",
+  "visual_notes": "Tower B1 L3 sanitary transfer plan (24,506pt) 100% RED; orange riser shaft boxes cleanly excluded.",
+  "edits": []
+}

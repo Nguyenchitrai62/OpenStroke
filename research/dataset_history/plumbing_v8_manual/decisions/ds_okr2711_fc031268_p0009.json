@@ -1,0 +1,9 @@
+{
+  "stem": "ds_okr2711_fc031268_p0009",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_okr2711_fc031268_p0009",
+  "status": "verified_clean",
+  "visual_notes": "Zoom-verified Tower L39.1 L2 sanitary transfer plan (35,889pt) 100% RED; cyan callout leader lines and orange KT-Betong walls cleanly excluded.",
+  "edits": []
+}

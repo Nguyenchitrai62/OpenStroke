@@ -1,0 +1,30 @@
+{
+  "stem": "lan_chicland_dn_eae2bfad_p015",
+  "split": "val",
+  "base_dataset": "v7",
+  "base_stem": "lan_chicland_dn_eae2bfad_p015",
+  "status": "edited",
+  "visual_notes": "Removed all 51 callout leader lines in A-CNL (M8, D76 TM1..TM7, D90 TM6, D125 TP1..TP6/TH/TN, CN-CK-D63/NH-NN-D50/CN5-D63) plus 2 pipe-relocation arrow strokes in tn mua on Floors 8 & 9 while preserving all real water supply headers and branch pipes.",
+  "edits": [
+    {
+      "action": "set_label",
+      "to": 0,
+      "shapes": [
+        34015, 34017, 34019, 34021, 34517, 34519, 36553, 36556,
+        36558, 37248, 37250, 37261, 37263, 37265, 37267, 37269,
+        37291, 37293, 37295, 70935, 70937, 70939, 70941, 71949,
+        71951, 71953, 71955, 71957, 72475, 72477, 72479, 72987,
+        72989, 72991, 73498, 73500, 73502, 73529, 73532, 73534,
+        74206, 74208, 74211, 74221, 74223, 74225, 74227, 74229,
+        74247, 74249, 74251
+      ],
+      "reason": "All 51 callout leader lines in A-CNL on Floors 8 & 9"
+    },
+    {
+      "action": "set_layer_label",
+      "to": 0,
+      "layers": ["tn mua"],
+      "reason": "Two non-pipe relocation arrow strokes on left wall of Floor 9"
+    }
+  ]
+}

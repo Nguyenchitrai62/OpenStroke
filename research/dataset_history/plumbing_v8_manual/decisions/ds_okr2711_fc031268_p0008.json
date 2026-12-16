@@ -1,0 +1,9 @@
+{
+  "stem": "ds_okr2711_fc031268_p0008",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_okr2711_fc031268_p0008",
+  "status": "dropped",
+  "visual_notes": "Ground-floor (0874-CW-302-1) has only 38 shapes / 1650pt indoor pipes RED while entire perimeter 0-JRP-RWDP stormwater drain trench (9938pt) and outdoor CW-DN20/TAP lines (0-JRP-CW PIPE, 0 - JRP - RECYCLE) are unlabeled y=0; partial/ambiguous training signal.",
+  "edits": []
+}

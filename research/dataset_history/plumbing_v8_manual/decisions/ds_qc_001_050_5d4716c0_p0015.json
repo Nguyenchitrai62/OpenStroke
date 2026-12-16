@@ -1,0 +1,22 @@
+{
+  "stem": "ds_qc_001_050_5d4716c0_p0015",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_qc_001_050_5d4716c0_p0015",
+  "status": "edited",
+  "visual_notes": "Added missed vertical D20-L4.8M cold water pipe (shape 9529, B-P-cold water [4]) to washing machine in top-left plan and removed stray RED riser dot outside left edge of top-right drainage plan; 3D schematics and balcony X-boxes cleanly excluded.",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [9529],
+      "to": 1,
+      "note": "Add missed vertical D20-L4.8M cold water pipe to balcony washing machine"
+    },
+    {
+      "action": "set_box_label",
+      "box": [1350, 685, 1385, 720],
+      "to": 0,
+      "note": "Remove stray RED riser dot outside left wall of top-right drainage plan"
+    }
+  ]
+}

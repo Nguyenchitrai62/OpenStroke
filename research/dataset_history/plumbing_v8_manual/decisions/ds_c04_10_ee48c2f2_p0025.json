@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_10_ee48c2f2_p0025",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_10_ee48c2f2_p0025",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean: Level 40-52 water supply & drainage layout (3465pt); all corridor and apartment plumbing runs cleanly labeled; orange riser shaft boxes and cyan valve symbols cleanly excluded.",
+  "edits": []
+}

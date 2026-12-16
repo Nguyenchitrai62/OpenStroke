@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_051_100_39da3fe6_p0016",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_051_100_39da3fe6_p0016",
+  "status": "verified_clean",
+  "visual_notes": "Jade Square Apartment 10 supply+drainage plans; verified zoomed view — all 2D supply/drainage/balcony drain pipes cleanly RED, glazing/callout arrow/3D schematics cleanly excluded.",
+  "edits": []
+}

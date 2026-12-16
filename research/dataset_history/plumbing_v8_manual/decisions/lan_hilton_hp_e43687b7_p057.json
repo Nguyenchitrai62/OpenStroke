@@ -1,0 +1,9 @@
+{
+  "stem": "lan_hilton_hp_e43687b7_p057",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "lan_hilton_hp_e43687b7_p057",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean: Level 22 Apt Plan Cold & Hot Water Supply; all CW pipes (M-_DWATCOPI_E0_N) cleanly labeled y=1 with zero perimeter tag clutter (cyan marks are inline PWG linetype text and valves properly y=0).",
+  "edits": []
+}

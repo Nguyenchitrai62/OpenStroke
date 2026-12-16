@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_09_4e61c1c4_p0004",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_09_4e61c1c4_p0004",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean: Basement 5 Water Supply & Drainage (TSS-P-10102-BAS-01); all 2D plumbing pipes cleanly labeled y=1; orange is concrete columns (KT-Betong), shaft X-openings, and note box.",
+  "edits": []
+}

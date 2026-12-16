@@ -1,0 +1,9 @@
+{
+  "stem": "ds_bs_351_400_203cdd06_p0015",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_bs_351_400_203cdd06_p0015",
+  "status": "verified_clean",
+  "visual_notes": "Coninco HH1 L44 Water Supply: all water pipes bold red; cyan blob is booster pump/pressure tank equipment cleanly excluded.",
+  "edits": []
+}

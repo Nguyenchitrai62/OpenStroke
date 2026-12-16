@@ -1,0 +1,9 @@
+{
+  "stem": "neg_hh01_hn_c937901c_p043",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "neg_hh01_hn_c937901c_p043",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean negative: Installation Typical Detail - Sheet 2 (Chi tiết lắp đặt điển hình), section details only with 0 2D floor-plan pipes.",
+  "edits": []
+}

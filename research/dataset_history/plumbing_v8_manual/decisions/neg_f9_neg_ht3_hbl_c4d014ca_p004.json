@@ -1,0 +1,15 @@
+{
+  "stem": "neg_f9_neg_ht3_hbl_c4d014ca_p004",
+  "split": "train",
+  "base_dataset": "fire_v9",
+  "base_stem": "neg_ht3_hbl_c4d014ca_p004",
+  "source": "extra_neg_riser_schem",
+  "kind": "neg_riser_schem",
+  "status": "verified_clean",
+  "edits": [
+    {
+      "action": "clear_page"
+    }
+  ],
+  "visual_notes": "Visually verified pure multi-floor vertical riser schematic (0 2D plumbing pipes, 0 Val-39 project overlap)."
+}

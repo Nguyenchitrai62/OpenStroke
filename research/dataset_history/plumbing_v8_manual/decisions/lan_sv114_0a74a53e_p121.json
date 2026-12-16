@@ -1,0 +1,9 @@
+{
+  "stem": "lan_sv114_0a74a53e_p121",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "lan_sv114_0a74a53e_p121",
+  "status": "dropped",
+  "visual_notes": "Dropped (zoom-confirmed): RWDP Layout Plan Level 4M Tower B consists mostly of short DN80 SLEEVE stubs and is half-labeled (3771pt unlabeled cyan sleeves/pipes in same 0-JRP-RWDP layer).",
+  "edits": []
+}

@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_201_250_0725907b_p0016",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_201_250_0725907b_p0016",
+  "status": "verified_clean",
+  "visual_notes": "Public WC supply and drainage 2D plans (T4 KHU 1) cleanly RED; bottom 3D schematics cleanly excluded (CYAN).",
+  "edits": []
+}

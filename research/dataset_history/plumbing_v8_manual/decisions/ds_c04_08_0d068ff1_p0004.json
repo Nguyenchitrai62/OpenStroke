@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_08_0d068ff1_p0004",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_08_0d068ff1_p0004",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean (zoom-confirmed): Basement 1 Drainage System Plan (HH-01); all SP/VP/WP/KP/RP/RD drainage pipes cleanly labeled y=1, while cyan perimeter double-lines are concrete drainage trenches (MUONG THU NUOC) and sump pit boxes, and orange is septic/water tank structure.",
+  "edits": []
+}

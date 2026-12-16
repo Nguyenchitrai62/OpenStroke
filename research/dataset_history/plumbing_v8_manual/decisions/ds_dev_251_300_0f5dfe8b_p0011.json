@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_251_300_0f5dfe8b_p0011",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_251_300_0f5dfe8b_p0011",
+  "status": "verified_clean",
+  "visual_notes": "Zoom-verified L4 and L24 public WC drainage plans (TR/TX/TH) 100% RED (full-page preview had PDF aspect stretch only); 3D schematics cleanly CYAN.",
+  "edits": []
+}

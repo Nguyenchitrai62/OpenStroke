@@ -1,0 +1,9 @@
+{
+  "stem": "ds_bs_051_100_16f2faa6_p0011",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_bs_051_100_16f2faa6_p0011",
+  "status": "verified_clean",
+  "visual_notes": "Jade Square L25-26 HH1 plumbing plan (verified at 1800px zoom); all corridor CW and balcony storm pipes complete, orange=vertical pipe shafts, cyan=balcony FD symbols.",
+  "edits": []
+}

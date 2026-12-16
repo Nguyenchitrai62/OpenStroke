@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_02_751fcf64_p0022",
+  "split": "train",
+  "base_dataset": "v6",
+  "base_stem": "doc000232_p0001_gt132",
+  "status": "edited",
+  "visual_notes": "Restored from v6 sqlite_gt twin doc000232_p0001_gt132 (ratio 0.906): zoomed center confirmed v7 missed H-nuoc hoi (478pt hot-water return branch connections) and DEND_TWW (29pt), while v6 cleanly labels all CW/HW/HWR piping and excludes KT-Net be tong concrete walls.",
+  "edits": []
+}

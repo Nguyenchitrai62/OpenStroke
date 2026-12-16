@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_101_150_4d0a0282_p0025",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_101_150_4d0a0282_p0025",
+  "status": "verified_clean",
+  "visual_notes": "Inno C3-CH01 Apartment C3G-01A supply+drainage plans; kept v7 over v6 twin doc000247_p0002_gt147 because v6 missed two vertical CW supply pipes (312pt) on left plan while v7 is complete and clean.",
+  "edits": []
+}

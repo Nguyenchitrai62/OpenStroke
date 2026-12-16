@@ -1,0 +1,9 @@
+{
+  "stem": "ds_bs_251_300_fb353f97_p0027",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_bs_251_300_fb353f97_p0027",
+  "status": "verified_clean",
+  "visual_notes": "Spirit of Saigon L25 drainage layout (12156pt); all drainage/vent pipes complete, cyan is solely straight callout leader lines to riser bubbles cleanly excluded, orange=concrete columns.",
+  "edits": []
+}

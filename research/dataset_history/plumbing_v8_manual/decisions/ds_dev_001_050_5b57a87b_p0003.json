@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_001_050_5b57a87b_p0003",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_001_050_5b57a87b_p0003",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean: 3BR 3 drainage water layout plans (2256pt); all 2D apartment drainage pipes cleanly labeled; bottom 3D isometric schematic and cyan layer-0 walls/furniture cleanly excluded.",
+  "edits": []
+}

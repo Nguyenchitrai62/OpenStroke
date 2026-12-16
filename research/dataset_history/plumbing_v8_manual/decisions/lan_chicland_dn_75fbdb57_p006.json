@@ -1,0 +1,24 @@
+{
+  "stem": "lan_chicland_dn_75fbdb57_p006",
+  "split": "val",
+  "base_dataset": "v7",
+  "base_stem": "lan_chicland_dn_75fbdb57_p006",
+  "status": "edited",
+  "visual_notes": "Removed all 49 diagonal/horizontal callout leader lines (M8, D76 TM1..TM7, D90 TM6, D125 TP1..TP6/TH/TN, CN-CK-D63/NH-NN-D50/CN5-D63) on Floors 4 & 5 while preserving all real water supply headers and apartment branch pipes in A-CNL and 1CNN cuc bo.",
+  "edits": [
+    {
+      "action": "set_label",
+      "to": 0,
+      "shapes": [
+        39320, 39322, 39324, 41875, 41877, 41879, 41881, 41883,
+        42529, 42531, 42548, 42550, 42552, 42554, 42556, 42570,
+        42572, 42574, 73030, 73032, 73034, 73036, 74045, 74047,
+        74049, 74051, 74053, 74568, 74570, 74572, 75080, 75082,
+        75084, 75590, 75592, 75594, 75622, 75625, 75627, 76319,
+        76321, 76323, 76325, 76327, 76329, 76331, 76349, 76351,
+        76353
+      ],
+      "reason": "All 49 callout leader lines in A-CNL on Floors 4 & 5"
+    }
+  ]
+}

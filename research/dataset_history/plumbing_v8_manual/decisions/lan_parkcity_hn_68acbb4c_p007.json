@@ -1,0 +1,32 @@
+{
+  "stem": "lan_parkcity_hn_68acbb4c_p007",
+  "split": "val",
+  "base_dataset": "v7",
+  "base_stem": "lan_parkcity_hn_68acbb4c_p007",
+  "status": "edited",
+  "visual_notes": "Removed 33 isolated tiny vertical balcony riser circles in CPG-PS-ST (non-pipe symbols on a water supply plan) and added the missed dashed CWP-DN150 and CWP-DN100 horizontal water supply mains in CPG-PS-CWP (S.S) running from Tower T1 to CW-SA shaft.",
+  "edits": [
+    {
+      "action": "set_layer_label",
+      "to": 0,
+      "layers": [
+        "CPG-PS-ST"
+      ],
+      "reason": "All 33 fg shapes in CPG-PS-ST are isolated 1.6pt vertical balcony riser/drain circles, not horizontal pipes"
+    },
+    {
+      "action": "set_layer_label",
+      "to": 1,
+      "layers": [
+        "CPG-PS-CWP (S.S)"
+      ],
+      "box": [
+        910,
+        400,
+        1270,
+        600
+      ],
+      "reason": "Restore missed dashed CWP-DN150 and CWP-DN100 water supply mains from Tower T1 to CW-SA shaft"
+    }
+  ]
+}

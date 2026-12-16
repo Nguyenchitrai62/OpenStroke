@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_06_4c8e133a_p0001",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_06_4c8e133a_p0001",
+  "status": "verified_clean",
+  "visual_notes": "Clean 2D Basement 2 stormwater plan (zoom-verified): all ST80/ST100/DN50 pipes labeled red; cyan = callout leaders/pump pit labels and orange = PB-ST Muong Ham drainage trenches cleanly excluded.",
+  "edits": []
+}

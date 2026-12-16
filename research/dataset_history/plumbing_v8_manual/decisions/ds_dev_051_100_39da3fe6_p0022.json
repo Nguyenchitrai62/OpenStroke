@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_051_100_39da3fe6_p0022",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_051_100_39da3fe6_p0022",
+  "status": "verified_clean",
+  "visual_notes": "Inno C3-CH01 Apartment B5G-12 supply+drainage plans; all 2D pipes cleanly RED, keyplan/border/3D schematics cleanly CYAN.",
+  "edits": []
+}

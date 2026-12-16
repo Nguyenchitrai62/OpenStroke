@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_07_997fc190_p0002",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_07_997fc190_p0002",
+  "status": "verified_clean",
+  "visual_notes": "Clean 2D Basement water supply plan: all basement water supply pipes labeled red with virtually zero cyan/orange noise.",
+  "edits": []
+}

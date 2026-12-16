@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_06_4c8e133a_p0034",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_06_4c8e133a_p0034",
+  "status": "verified_clean",
+  "visual_notes": "Clean 2D Level 02 APT water supply plan (zoom-verified): all PWG pipe strokes labeled red; cyan = inline PWG linetype letters and orange = WC sanitary fixtures & flow arrows cleanly excluded.",
+  "edits": []
+}

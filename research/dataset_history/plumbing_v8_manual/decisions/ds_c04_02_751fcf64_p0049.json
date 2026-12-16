@@ -1,0 +1,17 @@
+{
+  "stem": "ds_c04_02_751fcf64_p0049",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_02_751fcf64_p0049",
+  "status": "edited",
+  "visual_notes": "Zoomed bottom confirmed all CW and balcony drainage (D60-2%, PT DN50) pipes are cleanly labeled RED; removed 1 stray 17pt architectural wall stroke on layer 1-thaythuong.",
+  "edits": [
+    {
+      "action": "set_layer_label",
+      "layers": [
+        "1-thaythuong"
+      ],
+      "to": 0
+    }
+  ]
+}

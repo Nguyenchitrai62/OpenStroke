@@ -1,0 +1,9 @@
+{
+  "stem": "ds_qc_001_050_5d4716c0_p0038",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_qc_001_050_5d4716c0_p0038",
+  "status": "verified_clean",
+  "visual_notes": "2D K2-DUP3 Level 26 supply & drainage plans (including balcony drain) fully labeled RED; 3D schematics CYAN and walls/title ORANGE cleanly excluded.",
+  "edits": []
+}

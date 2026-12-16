@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_051_100_39da3fe6_p0006",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_051_100_39da3fe6_p0006",
+  "status": "verified_clean",
+  "visual_notes": "Golden Place A Shophouse SAP-06 (T3/T2/T1 supply+drainage); kept v7 over v6 twin doc000263_p0002_gt169 because v6 included 451pt P - Chu thich annotation clutter while v7 labels all 2D pipes cleanly.",
+  "edits": []
+}

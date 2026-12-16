@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_101_150_4d0a0282_p0010",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_101_150_4d0a0282_p0010",
+  "status": "verified_clean",
+  "visual_notes": "Apartment CH1-07 drainage plan (Coninco); all 2D drainage/logia pipes cleanly RED, balcony hatches ORANGE, 3D schematics and legend cleanly excluded.",
+  "edits": []
+}

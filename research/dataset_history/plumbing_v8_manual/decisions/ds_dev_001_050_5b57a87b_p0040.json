@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_001_050_5b57a87b_p0040",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_001_050_5b57a87b_p0040",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean: Public WC 2 Level 29 supply & drainage detail (5432pt); top 2D supply and drainage plans completely labeled; bottom 3D schematics and orange structural walls cleanly excluded.",
+  "edits": []
+}

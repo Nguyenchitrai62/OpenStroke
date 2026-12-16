@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_07_997fc190_p0031",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_07_997fc190_p0031",
+  "status": "verified_clean",
+  "visual_notes": "Clean 2D Level 4-13 office sanitary plan: all sanitary pipes cleanly labeled red; single orange line is FF room callout leader cleanly excluded.",
+  "edits": []
+}

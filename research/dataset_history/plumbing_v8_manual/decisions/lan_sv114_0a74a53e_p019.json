@@ -1,0 +1,9 @@
+{
+  "stem": "lan_sv114_0a74a53e_p019",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "lan_sv114_0a74a53e_p019",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean: Plumbing Layout Plan Level 4M Tower A; CW supply run cleanly labeled y=1 with zero clutter.",
+  "edits": []
+}

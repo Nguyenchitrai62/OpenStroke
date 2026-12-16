@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_01_6d65edd1_p0020",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_01_6d65edd1_p0020",
+  "status": "verified_clean",
+  "visual_notes": "HH-01 Tower B1 L43 Collect Vent: all vent pipes bold red; orange shapes are riser shaft boxes cleanly excluded.",
+  "edits": []
+}

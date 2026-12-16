@@ -1,0 +1,15 @@
+{
+  "stem": "neg_f9_neg_jrp_0845_ffcb5050_p001",
+  "split": "train",
+  "base_dataset": "fire_v9",
+  "base_stem": "neg_jrp_0845_ffcb5050_p001",
+  "source": "extra_neg_riser_schem",
+  "kind": "neg_riser_schem",
+  "status": "verified_clean",
+  "edits": [
+    {
+      "action": "clear_page"
+    }
+  ],
+  "visual_notes": "Visually verified pure equipment/valve installation detail diagrams (0 2D plumbing pipes, 0 Val-39 project overlap)."
+}

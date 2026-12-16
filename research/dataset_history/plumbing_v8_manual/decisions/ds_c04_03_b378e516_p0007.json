@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_03_b378e516_p0007",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_03_b378e516_p0007",
+  "status": "verified_clean",
+  "visual_notes": "Basement 2 CW layout cleanly labeled RED; pump room tank walls and equipment cleanly excluded in cyan/orange.",
+  "edits": []
+}

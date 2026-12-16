@@ -1,0 +1,15 @@
+{
+  "stem": "neg_f9_neg_n03_t6_22e1e5b1_p020",
+  "split": "train",
+  "base_dataset": "fire_v9",
+  "base_stem": "neg_n03_t6_22e1e5b1_p020",
+  "source": "extra_neg_riser_schem",
+  "kind": "neg_riser_schem",
+  "status": "verified_clean",
+  "edits": [
+    {
+      "action": "clear_page"
+    }
+  ],
+  "visual_notes": "Visually verified pure vertical riser & tank schematic (0 2D plumbing pipes, 0 Val-39 project overlap)."
+}

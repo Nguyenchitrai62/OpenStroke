@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_02_751fcf64_p0033",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_02_751fcf64_p0033",
+  "status": "verified_clean",
+  "visual_notes": "Level 04 hotel CW/HW supply plan cleanly labeled RED; zoomed center confirmed cyan marks are valves, water meters, and risers; orange marks are bathroom fixtures and flow arrows.",
+  "edits": []
+}

@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_02_751fcf64_p0027",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_02_751fcf64_p0027",
+  "status": "dropped",
+  "visual_notes": "Zoomed hotel wing confirmed entire 0-JRP-HWR hot water return system (1034pt) running parallel to CW/HW is unlabeled, and same layer mixes HWR pipes with heat-pump equipment outlines (HP-01/HP-02).",
+  "edits": []
+}

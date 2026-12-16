@@ -1,0 +1,7 @@
+{
+  "stem": "ds_dev_051_100_39da3fe6_p0004",
+  "status": "verified_clean",
+  "base_dataset": "v7",
+  "edits": [],
+  "visual_notes": "Coordinator visual QA override (cold_qa + label_diff): magenta overlay verified 0-RH-COLD WATER PIPE on v7 is 100% tiny fixture drop/tap end-cap circles while all 2D CW/HW pipes are complete RED, AND v7 preserves the bottom 3D isometric hard-negative strokes (which v6 doc000262_p0004_gt160 stripped)."
+}

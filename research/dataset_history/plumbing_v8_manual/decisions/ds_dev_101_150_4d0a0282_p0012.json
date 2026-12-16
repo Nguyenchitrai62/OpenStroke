@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_101_150_4d0a0282_p0012",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_101_150_4d0a0282_p0012",
+  "status": "verified_clean",
+  "visual_notes": "Jade Square Apartment 01 supply+drainage plans; all 2D pipes cleanly RED, glazing/callout arrows/3D schematics cleanly excluded.",
+  "edits": []
+}

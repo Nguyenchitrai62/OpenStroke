@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_08_0d068ff1_p0003",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_08_0d068ff1_p0003",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean (zoom-confirmed vs v6 twin lan_ct04_hy_10b861af_p011): Stormwater Basement 1-7 (DC4); v7 cleanly labels all PB-ST pipes while properly excluding concrete grating trench (MUONG THU NUOC KEM GRATING) and riser callout leaders that v6 wrongly labeled y=1.",
+  "edits": []
+}

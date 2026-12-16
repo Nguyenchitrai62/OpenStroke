@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_01_6d65edd1_p0011",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_01_6d65edd1_p0011",
+  "status": "dropped",
+  "visual_notes": "Gia Lam L26 Wastewater: missed vertical dashed V125 vent pipe in pool technical room and dashed pipe in detail inset, interleaved with heavy SHX text on PB-V/PB-W/PB-S layers.",
+  "edits": []
+}

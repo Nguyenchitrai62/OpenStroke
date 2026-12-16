@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_201_250_0725907b_p0015",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_201_250_0725907b_p0015",
+  "status": "verified_clean",
+  "visual_notes": "2D drainage plan (CH2-PH03) cleanly RED; CTN callout leaders/riser tables ORANGE and 3D schematic + legend CYAN cleanly excluded.",
+  "edits": []
+}

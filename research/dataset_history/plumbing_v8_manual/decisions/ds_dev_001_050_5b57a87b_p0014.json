@@ -1,0 +1,15 @@
+{
+  "stem": "ds_dev_001_050_5b57a87b_p0014",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_001_050_5b57a87b_p0014",
+  "status": "edited",
+  "visual_notes": "Kept more complete v7 2D apartment supply plan (v6 twin missed segments) and removed accidental labeled 3D isometric schematic tail inside box [850, 920, 1150, 1200] (54 shapes, 426pt).",
+  "edits": [
+    {
+      "action": "set_box_label",
+      "to": 0,
+      "box": [850, 920, 1150, 1200]
+    }
+  ]
+}

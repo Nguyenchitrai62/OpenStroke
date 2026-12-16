@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_251_300_0f5dfe8b_p0014",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_251_300_0f5dfe8b_p0014",
+  "status": "verified_clean",
+  "visual_notes": "Zoom-verified CH2-PH01 L1 drainage plan (TR/TX/TH/TM/TB/MG) 100% RED; orange CTN verified as callout leaders, shaft boxes, and stair arrows; 3D schematics cleanly CYAN.",
+  "edits": []
+}

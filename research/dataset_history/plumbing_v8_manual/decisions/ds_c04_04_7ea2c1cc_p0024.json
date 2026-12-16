@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_04_7ea2c1cc_p0024",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_04_7ea2c1cc_p0024",
+  "status": "verified_clean",
+  "visual_notes": "Level 1 plumbing plan Marvella: 0pt bg across all 5 labeled pipe layers; orange is KT-Net be tong concrete core walls.",
+  "edits": []
+}

@@ -1,0 +1,9 @@
+{
+  "stem": "lan_matrix_one_f8b564b9_p028",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "lan_matrix_one_f8b564b9_p028",
+  "status": "dropped",
+  "visual_notes": "Dropped (zoom-confirmed): Roof Water Tank Plumbing Layout has water tank perimeter walls, tank divider walls, and riser shaft boxes labeled y=1 mixed inside P - Ong cap nuoc lanh on both towers.",
+  "edits": []
+}

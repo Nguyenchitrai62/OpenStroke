@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_201_250_0725907b_p0017",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_201_250_0725907b_p0017",
+  "status": "verified_clean",
+  "visual_notes": "2D supply and drainage plans (CH 08 Jade Square) cleanly RED; architectural louvers CYAN and bottom 3D schematics cleanly excluded.",
+  "edits": []
+}

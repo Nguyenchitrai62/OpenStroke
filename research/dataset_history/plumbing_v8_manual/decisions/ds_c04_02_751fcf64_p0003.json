@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_02_751fcf64_p0003",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_02_751fcf64_p0003",
+  "status": "verified_clean",
+  "visual_notes": "Basement 1-1 wastewater plan and public toilet detail cleanly labeled RED; zoomed BL/TL confirmed cyan dashed box is septic tank below plus callout leaders, orange is detail frame.",
+  "edits": []
+}

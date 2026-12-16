@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_08_0d068ff1_p0038",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_08_0d068ff1_p0038",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean (zoom-confirmed): Sanitary Layout Plan Level 21 Tower U39.1 (0874-PS-U39.1-308); all horizontal sanitary pipes cleanly labeled y=1; orange is concrete shear walls (KT-Betong) and cyan is vertical riser circles.",
+  "edits": []
+}

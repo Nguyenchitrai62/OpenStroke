@@ -1,0 +1,9 @@
+{
+  "stem": "ds_qc_001_050_5d4716c0_p0008",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_qc_001_050_5d4716c0_p0008",
+  "status": "verified_clean",
+  "visual_notes": "All 6 shophouse SAP-01 (Levels 1-3) supply & drainage sub-plans fully labeled RED; sanitary fixtures and border ORANGE cleanly excluded.",
+  "edits": []
+}

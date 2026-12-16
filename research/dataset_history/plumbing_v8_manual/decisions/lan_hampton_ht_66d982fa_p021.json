@@ -1,0 +1,9 @@
+{
+  "stem": "lan_hampton_ht_66d982fa_p021",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "lan_hampton_ht_66d982fa_p021",
+  "status": "dropped",
+  "visual_notes": "Dropped (zoom-confirmed): Typical Apartment Detail (8 units) is partially labeled across multiple units (e.g., long unlabeled cyan DN50-VP vent pipe in Type B and missing pipes in Type C; MEP-H-N-VENT-35VE 1130pt bg vs 683pt fg, DRAIN-70-DN100 2110pt bg vs 438pt fg).",
+  "edits": []
+}

@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_10_ee48c2f2_p0037",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_10_ee48c2f2_p0037",
+  "status": "dropped",
+  "visual_notes": "Dropped: half-labeled Level 1 plumbing plan missing major floor-plan drainage runs (1.INNO-TM bg=3277pt, 1.INNO CN bg=1277pt, 1.INNO-TR bg=768pt visible in cyan) while also labeling a vertical section detail inset at top-right as pipe.",
+  "edits": []
+}

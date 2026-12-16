@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_02_751fcf64_p0036",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_02_751fcf64_p0036",
+  "status": "verified_clean",
+  "visual_notes": "Level 1 ceiling drainage collecting pipes cleanly labeled RED; orange lines are architectural wall outlines.",
+  "edits": []
+}

@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_02_751fcf64_p0028",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_02_751fcf64_p0028",
+  "status": "verified_clean",
+  "visual_notes": "Hotel level 26 sanitary drainage layout 100% cleanly labeled RED with zero missed pipes.",
+  "edits": []
+}

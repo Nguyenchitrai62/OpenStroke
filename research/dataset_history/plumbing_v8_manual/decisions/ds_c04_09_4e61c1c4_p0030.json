@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_09_4e61c1c4_p0030",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_09_4e61c1c4_p0030",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean: Vent Pipe Plan Level 23 (HH1-1 CONINCO); all 2D vent pipes cleanly labeled y=1; orange is A-LAT SAN floor/column markers and CTN callout leaders; unlabeled drainage layers are shaft riser dots only.",
+  "edits": []
+}

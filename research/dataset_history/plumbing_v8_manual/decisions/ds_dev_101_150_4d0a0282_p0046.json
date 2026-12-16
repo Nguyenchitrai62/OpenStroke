@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_101_150_4d0a0282_p0046",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_101_150_4d0a0282_p0046",
+  "status": "verified_clean",
+  "visual_notes": "Hesco Apartment B1 supply+drainage plans; all 2D pipes cleanly RED and both 3D schematics (including top-left supply schematic corner) cleanly CYAN.",
+  "edits": []
+}

@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_07_997fc190_p0021",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_07_997fc190_p0021",
+  "status": "verified_clean",
+  "visual_notes": "Clean 2D Level 40/42 Tower A1 water supply plan: all pipes cleanly labeled red with zero cyan/orange clutter.",
+  "edits": []
+}

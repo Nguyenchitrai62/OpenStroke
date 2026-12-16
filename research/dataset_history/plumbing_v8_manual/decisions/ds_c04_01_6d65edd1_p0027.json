@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_01_6d65edd1_p0027",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_01_6d65edd1_p0027",
+  "status": "verified_clean",
+  "visual_notes": "Coninco HH1 L2 Drainage: verified via zoom that all horizontal drainage pipes (D75-2%/D90-2%) are bold red; all orange lines are callout leaders to riser tables and cyan dots are floor-drain/riser circles cleanly excluded.",
+  "edits": []
+}

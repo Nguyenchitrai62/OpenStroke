@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_03_b378e516_p0016",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_03_b378e516_p0016",
+  "status": "verified_clean",
+  "visual_notes": "Tower C4Z1 level 5-25 wastewater pipes cleanly labeled RED; cyan lines are riser callout leaders.",
+  "edits": []
+}

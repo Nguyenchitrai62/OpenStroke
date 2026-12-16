@@ -1,0 +1,9 @@
+{
+  "stem": "ds_bs_051_100_16f2faa6_p0012",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_bs_051_100_16f2faa6_p0012",
+  "status": "verified_clean",
+  "visual_notes": "LUMI L29 plumbing plan (9409pt); complete spotless labeling with zero cyan and zero orange.",
+  "edits": []
+}

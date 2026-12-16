@@ -1,0 +1,17 @@
+{
+  "stem": "ds_bs_351_400_203cdd06_p0020",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_bs_351_400_203cdd06_p0020",
+  "status": "edited",
+  "keep_raw_oinst": true,
+  "visual_notes": "Clean L30 water supply layout (dashed cyan loops are landscape detail P-701/P-702 callout boundaries, cleanly excluded). Added 1 clearly missed vertical D40 branch pipe shape (id=42864, L=54.5pt at x=1188.6, y=1110..1164.5) attached to existing corridor pipe group 0.",
+  "edits": [
+    {
+      "action": "set_label",
+      "to": 1,
+      "shapes": [42864],
+      "group_id": 0
+    }
+  ]
+}

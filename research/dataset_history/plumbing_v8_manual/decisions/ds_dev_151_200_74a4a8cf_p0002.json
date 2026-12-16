@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_151_200_74a4a8cf_p0002",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_151_200_74a4a8cf_p0002",
+  "status": "verified_clean",
+  "visual_notes": "6 apartment drainage plans cleanly RED; zoomed-verified CYAN is only viewport frames, text labels, callout leaders, and riser circles.",
+  "edits": []
+}

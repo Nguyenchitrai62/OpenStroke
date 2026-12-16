@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_251_300_0f5dfe8b_p0027",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_251_300_0f5dfe8b_p0027",
+  "status": "verified_clean",
+  "visual_notes": "CH-12A/15/15A water supply plans 100% RED; orange KT-Betong concrete walls and cyan WH water heater boxes cleanly excluded.",
+  "edits": []
+}

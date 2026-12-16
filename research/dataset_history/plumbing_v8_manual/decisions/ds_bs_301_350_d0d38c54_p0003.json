@@ -1,0 +1,9 @@
+{
+  "stem": "ds_bs_301_350_d0d38c54_p0003",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_bs_301_350_d0d38c54_p0003",
+  "status": "verified_clean",
+  "visual_notes": "Bai Dat Do L2 Zone 2 Water Supply: all 2D floor plan pipes bold red; zero cyan/orange defects.",
+  "edits": []
+}

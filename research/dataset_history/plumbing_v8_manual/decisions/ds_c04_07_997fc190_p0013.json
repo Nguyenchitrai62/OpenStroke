@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_07_997fc190_p0013",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_07_997fc190_p0013",
+  "status": "verified_clean",
+  "visual_notes": "Clean 2D Level 29 wastewater plan (sibling of 06_p0014): all PB-W/PB-V/PB-S pipes labeled red; cyan = SHX pipe text labels and callout leaders cleanly excluded.",
+  "edits": []
+}

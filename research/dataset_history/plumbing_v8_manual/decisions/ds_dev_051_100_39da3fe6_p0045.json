@@ -1,0 +1,15 @@
+{
+  "stem": "ds_dev_051_100_39da3fe6_p0045",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_051_100_39da3fe6_p0045",
+  "status": "edited",
+  "visual_notes": "Kept v7 over v6 twin doc000270_p0003_gt167 (v6 missed 1222pt CW pipe and included 1196pt drainage fixtures), and removed the top branch of the bottom-left 3D supply isometric schematic (x=290..430, y=950..1100) erroneously labeled y=1 using set_box_label [150, 940, 550, 1200] -> 0. All 2D supply and drainage pipes are complete and clean above y=900.",
+  "edits": [
+    {
+      "action": "set_box_label",
+      "box": [150, 940, 550, 1200],
+      "to": 0
+    }
+  ]
+}

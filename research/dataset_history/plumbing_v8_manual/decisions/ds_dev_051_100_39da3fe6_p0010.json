@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_051_100_39da3fe6_p0010",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_051_100_39da3fe6_p0010",
+  "status": "verified_clean",
+  "visual_notes": "Apartment CH 05 supply+drainage plans (CDC); all 2D supply and drainage pipes cleanly RED, architecture and both 3D schematics cleanly CYAN.",
+  "edits": []
+}

@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_10_ee48c2f2_p0036",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_10_ee48c2f2_p0036",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean: HH2 Level 4(5A) water supply & drainage plan (6338pt); all corridor water supply mains and drawn drainage pipes cleanly labeled; confirmed via zoom that orange clusters are riser shaft icons and cyan dots are balcony FD DN50 icons.",
+  "edits": []
+}

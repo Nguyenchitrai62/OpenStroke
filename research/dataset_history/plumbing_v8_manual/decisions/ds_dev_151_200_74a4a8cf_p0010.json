@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_151_200_74a4a8cf_p0010",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_151_200_74a4a8cf_p0010",
+  "status": "verified_clean",
+  "visual_notes": "2D drainage plan (CH2-08) cleanly RED; zoomed-verified ORANGE lines are CTN callout leaders/riser tables; 3D schematic and legend cleanly excluded.",
+  "edits": []
+}

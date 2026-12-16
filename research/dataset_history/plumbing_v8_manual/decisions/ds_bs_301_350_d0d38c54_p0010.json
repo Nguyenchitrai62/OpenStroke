@@ -1,0 +1,9 @@
+{
+  "stem": "ds_bs_301_350_d0d38c54_p0010",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_bs_301_350_d0d38c54_p0010",
+  "status": "verified_clean",
+  "visual_notes": "Tay Mo Dai Mo L20 Plumbing: all corridor water pipes bold red; cyan shapes are shaft riser markers and title block dividers cleanly excluded.",
+  "edits": []
+}

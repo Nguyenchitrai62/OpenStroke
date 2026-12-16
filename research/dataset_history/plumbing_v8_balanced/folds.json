@@ -1,0 +1,807 @@
+{
+  "status": "confirmed",
+  "k": 1,
+  "note": "Balanced project-level Train/Val split for plumbing_v8_manual (0 label/.npz changes, 0 project/SHA leakage). Train=673 pages (619 pos incl. shilla_dn tc=2 + tay_do sqlite_gt, 54 neg incl. 21 HVAC); Val=58 pages (48 pos: 18 viewer_completed + 15 sqlite_gt + 11 lan_tc0 + 4 whitex lan_tc2; 10 neg: 6 schematics + 4 HVAC duct plans).",
+  "groups": [
+    {
+      "sha256": "0725907b1907413d0557322a0d9d1020eca4a4d5dbc4c348d6b7e448728f1e9e",
+      "fold": -1,
+      "group": "ds38_ctn_dev_201-250_layered",
+      "pdf": "CTN_DEV_201-250_LAYERED.pdf",
+      "pages": 33
+    },
+    {
+      "sha256": "0a326ebea8dee313d6224276917d764cd7b6797a6eea7fb70b04b79164235266",
+      "fold": -1,
+      "group": "ds38_ctn_qc_051-100_layered",
+      "pdf": "CTN_QC_051-100_LAYERED.pdf",
+      "pages": 28
+    },
+    {
+      "sha256": "0a74a53e627ceca785730d91f7052ff0b22cae9eb4dcbc49103f90b22cade2fc",
+      "fold": -1,
+      "group": "sv114",
+      "pdf": "PLUMBING-2025_SV1.14-Projec__PS-tender-1.14.pdf",
+      "pages": 3
+    },
+    {
+      "sha256": "0bf4b59fb44b1d289349558808026bc80a8640d14388ca8985e1ae58c1827a62",
+      "fold": -1,
+      "group": "ds38_ctn_04_500_05",
+      "pdf": "CTN_04_500_05.pdf",
+      "pages": 26
+    },
+    {
+      "sha256": "0cfec9385114c6ba179ad8403684168478c16a303bf6adb945fca51f6e84fdde",
+      "fold": 0,
+      "group": "parkcity_hn",
+      "pdf": "GTG_CTN_DEV_051-100_p47-50.pdf",
+      "pages": 1
+    },
+    {
+      "sha256": "0d068ff16bef3e61ece2d0c4f05a410a8ffea744799a3702a185d7a7281ad6d0",
+      "fold": -1,
+      "group": "ds38_ctn_04_500_08",
+      "pdf": "CTN_04_500_08.pdf",
+      "pages": 25
+    },
+    {
+      "sha256": "0d7afcdc2bb734587498841549c6a642a4206b95546c8f09124c7583545aa27f",
+      "fold": -1,
+      "group": "ds38_ctn_dev400_bosung_201-250",
+      "pdf": "CTN_DEV400_BOSUNG_201-250.pdf",
+      "pages": 12
+    },
+    {
+      "sha256": "0f5dfe8b0663f39d1428c3e563de5ff9918a8bc9bfdd0d889e014ea3244807ee",
+      "fold": -1,
+      "group": "ds38_ctn_dev_251-300_layered",
+      "pdf": "CTN_DEV_251-300_LAYERED.pdf",
+      "pages": 29
+    },
+    {
+      "sha256": "101f7c8f7a68f5091fb9de052a5e55dc927b2f27928355a96538766e756b5d1d",
+      "fold": -1,
+      "group": "hilton_hp",
+      "pdf": "Hilton Hải Phòng.pdf",
+      "pages": 1
+    },
+    {
+      "sha256": "10b861af945496ef48b23f7097d636595d131e700ef42de18981f316698aa367",
+      "fold": -1,
+      "group": "ct04_hy",
+      "pdf": "2024_CT04 Project_Hung Yen Location.pdf",
+      "pages": 1
+    },
+    {
+      "sha256": "149929c74be03eba87e209f6e593d76cb13175feadeb0e2fea8c66711dda538d",
+      "fold": 0,
+      "group": "whitex_factory",
+      "pdf": "33. Nha may Whitex.pdf",
+      "pages": 4
+    },
+    {
+      "sha256": "16f2faa61fce3d23644762deedbb59abab8b45550dbf3ded75e83f2262f38ae9",
+      "fold": -1,
+      "group": "ds38_ctn_dev400_bosung_051-100",
+      "pdf": "CTN_DEV400_BOSUNG_051-100.pdf",
+      "pages": 11
+    },
+    {
+      "sha256": "1e2933e9ef8031391e617138694748ce12949e17f9fc49200fe445b5a2f2a7e4",
+      "fold": 0,
+      "group": "sheraton_dn",
+      "pdf": "Data-training-AI-02.-Sheraton-Da-Na__05.-HYDRAULIC.pdf",
+      "pages": 4
+    },
+    {
+      "sha256": "203cdd0692ea5d9e41d313409a371b93f24a23eac1d33c748a30aca374f12ad4",
+      "fold": -1,
+      "group": "ds38_ctn_dev400_bosung_351-400",
+      "pdf": "CTN_DEV400_BOSUNG_351-400.pdf",
+      "pages": 20
+    },
+    {
+      "sha256": "20cd48682898696e8451a6fae80dc2de69b02cd3dfed63d875acb1da12ffc267",
+      "fold": -1,
+      "group": "lumiere_evergreen",
+      "pdf": "Lumiere Evergreen.pdf",
+      "pages": 2
+    },
+    {
+      "sha256": "21e819d747ab97540d388e11240a47272f10210a93d92f6a01e31b4a27a4bcda",
+      "fold": 0,
+      "group": "jrp_0845",
+      "pdf": "0845-FP-201.pdf",
+      "pages": 1
+    },
+    {
+      "sha256": "22e1e5b1a75661f42405eccf53dd004cf9e1a19b719e3e57328ed185d5d2777e",
+      "fold": -1,
+      "group": "n03_t6",
+      "pdf": "Data-training-AI-25.-N03-T6__PCCC-TKTC-NO3-T6.pdf",
+      "pages": 1
+    },
+    {
+      "sha256": "24413c433811fcd10c08aee217bdd8a6722cd4838febb140cf83f2477800286e",
+      "fold": -1,
+      "group": "24413c433811",
+      "pdf": "FULL ACMV_HT_20200727_MatBang__pages_009-012.pdf",
+      "pages": 1
+    },
+    {
+      "sha256": "260755c1c6cde3fda7a1a854325aa5819da84cd4139654d63406a64251b8c3d6",
+      "fold": -1,
+      "group": "neg_hvac_2023_gt_tbs",
+      "pdf": "HVAC.pdf",
+      "pages": 1
+    },
+    {
+      "sha256": "33d266b4ca6d440d0823c37a5a0b99ceccea60203759c78eac517ed39798a024",
+      "fold": 0,
+      "group": "parkcity_hn",
+      "pdf": "GTG_CTN_DEV_051-100_p33-38.pdf",
+      "pages": 1
+    },
+    {
+      "sha256": "351fafcd822f0df695e0e8751d43972148ed3c57e17c10032c7a67b79bf3cc3e",
+      "fold": 0,
+      "group": "nobu_dn",
+      "pdf": "GTG_CTN_DEV_051-100_p43-46.pdf",
+      "pages": 1
+    },
+    {
+      "sha256": "36a97fe79a6476269dafd3d00163f017746652310d644335bcabc9eb33ff77f5",
+      "fold": 0,
+      "group": "nobu_dn",
+      "pdf": "GTG_CTN_DEV_001-050_p37-40.pdf",
+      "pages": 2
+    },
+    {
+      "sha256": "39da3fe600fc2ac971c74afebb0a1e7223561df91acc406699734226e6d99392",
+      "fold": -1,
+      "group": "ds38_ctn_dev_051-100_layered",
+      "pdf": "CTN_DEV_051-100_LAYERED.pdf",
+      "pages": 31
+    },
+    {
+      "sha256": "3c634f5b2ca1fc431dec0c9069441d3e87827ff6de1425e4f097d413f5056536",
+      "fold": -1,
+      "group": "htmv2",
+      "pdf": "Data-training-AI-20.-HTMV2-Project__HTMV2_Sprinkler-Drawing.pdf",
+      "pages": 1
+    },
+    {
+      "sha256": "41d1cadfb796dcb997fc763e0bf14ce4dca7d7c35d68617fcc64667a14d59a26",
+      "fold": 0,
+      "group": "parkcity_hn",
+      "pdf": "GTG_CTN_DEV_001-050_p48-50.pdf",
+      "pages": 2
+    },
+    {
+      "sha256": "42b9298d59a1636cb8e51188213ed0800a96643bdb3a1e4709d0cb072c176ac7",
+      "fold": -1,
+      "group": "sv114",
+      "pdf": "GT38_CTN_04_500_05_b_p6_45.pdf",
+      "pages": 1
+    },
+    {
+      "sha256": "45434a2efa40e9cccad5e0e997ad2f715e2874d44484905465e9d3c3c08e42a9",
+      "fold": 0,
+      "group": "nobu_dn",
+      "pdf": "GT38_CTN_04_500_06_p2_40.pdf",
+      "pages": 1
+    },
+    {
+      "sha256": "4c8e133afe9711868458f312b0f9241cce952c3c3c26a035a1711572189a1cc2",
+      "fold": -1,
+      "group": "ds38_ctn_04_500_06",
+      "pdf": "CTN_04_500_06.pdf",
+      "pages": 24
+    },
+    {
+      "sha256": "4cb13f59873db020d231104ad10a2e263db83a9a4c3ae10e15b2895e2e662df6",
+      "fold": -1,
+      "group": "4cb13f59873d",
+      "pdf": "FULL ACMV_HT_20200727_MatBang__pages_013-016.pdf",
+      "pages": 2
+    },
+    {
+      "sha256": "4cde1eb95fe3ce604edfad19ab67ad9575aecee65a304d84cb4f1039de44a051",
+      "fold": -1,
+      "group": "tay_do",
+      "pdf": "GTG_CTN_DEV_051-100_p1-4.pdf",
+      "pages": 2
+    },
+    {
+      "sha256": "4d0a0282b00b9801e9f8830b7840bdf7fde50c3fe383484acfd6e5d8d81cd75c",
+      "fold": -1,
+      "group": "ds38_ctn_dev_101-150_layered",
+      "pdf": "CTN_DEV_101-150_LAYERED.pdf",
+      "pages": 33
+    },
+    {
+      "sha256": "4d1a160ef32fcdd165aec2d76e3a625d71e46865359dcd3503f16885ead4f627",
+      "fold": 0,
+      "group": "parkcity_hn",
+      "pdf": "GT38_CTN_DEV_251-300_p34_48.pdf",
+      "pages": 1
+    },
+    {
+      "sha256": "4e61c1c42bdd84caa5c0c6c7fe36c8c8d2f56d0bdc08607d4cd1308bb20a1ca5",
+      "fold": -1,
+      "group": "ds38_ctn_04_500_09",
+      "pdf": "CTN_04_500_09.pdf",
+      "pages": 24
+    },
+    {
+      "sha256": "4e7711972d1e13c2f2158ceaf0fd3fb3eca345176d8f5b47f86af92b167da00b",
+      "fold": -1,
+      "group": "time_square",
+      "pdf": "14.-Time-Square-Fire__MERGED_4p.pdf",
+      "pages": 1
+    },
+    {
+      "sha256": "4fa556b36e5ce33004211023639df773cfb0a675986354fe76719f828332da09",
+      "fold": -1,
+      "group": "time_square",
+      "pdf": "14.-Time-Square-Hydraulic__MERGED_13p.pdf",
+      "pages": 4
+    },
+    {
+      "sha256": "5020cc2e72773b8afe4f68cb594c29c265488c2435c0b1444348104bad907f5c",
+      "fold": -1,
+      "group": "hh01_hn",
+      "pdf": "GTG_CTN_DEV_051-100_p43-46.pdf",
+      "pages": 1
+    },
+    {
+      "sha256": "550e741c1ae99ca6beed5ccc68a26631924e914a33f72fd20f5774c9343b9e9b",
+      "fold": -1,
+      "group": "hh12_0884",
+      "pdf": "READY-fire__0884-He-thong-chua-chay.pdf",
+      "pages": 1
+    },
+    {
+      "sha256": "575359ed4ac2927a380da460ce3c2d1c4a61e1dd3317c448b7dfaa71635a2aa6",
+      "fold": -1,
+      "group": "575359ed4ac2",
+      "pdf": "TB1.pdf",
+      "pages": 1
+    },
+    {
+      "sha256": "5b57a87bc60aa1c2089c74927b4c2d986545dedfc38026b1047266597e65924d",
+      "fold": -1,
+      "group": "ds38_ctn_dev_001-050_layered",
+      "pdf": "CTN_DEV_001-050_LAYERED.pdf",
+      "pages": 32
+    },
+    {
+      "sha256": "5d4716c026011f2945db98631503781db1be005d410f7539fcb04f06d99a31d8",
+      "fold": -1,
+      "group": "ds38_ctn_qc_001-050_layered",
+      "pdf": "CTN_QC_001-050_LAYERED.pdf",
+      "pages": 27
+    },
+    {
+      "sha256": "616dda3c109661908e88d6c604b0f34e10d4f554ed20027b7303f1e811b3fc2d",
+      "fold": -1,
+      "group": "neg_hvac_2024_rtf_pt",
+      "pdf": "3.-HVAC-2024_RTF.PT__MERGED_3p.pdf",
+      "pages": 1
+    },
+    {
+      "sha256": "65aef300e813995e5b20345d708494c6f4abd5555308c93103f93f7365ad0765",
+      "fold": -1,
+      "group": "solapark_f2ch01",
+      "pdf": "D3 - D5 - D6 – F2-CH01.pdf",
+      "pages": 1
+    },
+    {
+      "sha256": "666e3017d03f551362d8466b253e41b04aac5764db7b0c553a204a01ff23b4b7",
+      "fold": -1,
+      "group": "marvella_nt",
+      "pdf": "GT38_CTN_04_500_02_p22_30.pdf",
+      "pages": 1
+    },
+    {
+      "sha256": "66d982fa6bea56ed2872e1e8d6f82d2f947a0eb3f98a4a1135ba47e5dccb89a3",
+      "fold": -1,
+      "group": "hampton_ht",
+      "pdf": "08.-The-Hampton-Ho-Hydraulic__Tower-1-Hydraulic.pdf",
+      "pages": 6
+    },
+    {
+      "sha256": "66ebf47bf99c93093da17c5fb96d73d52cd26c2be28dae9946543d1bbbe0a18a",
+      "fold": 0,
+      "group": "s4_tower",
+      "pdf": "READY-plumbing__S4__02_DRAINAGE__recovered_color_layers.pdf",
+      "pages": 3
+    },
+    {
+      "sha256": "68759fb0ddff57375d53e547c87515e7ba40d40604afee56c0f404ea4fc45ac4",
+      "fold": -1,
+      "group": "68759fb0ddff",
+      "pdf": "03. HT3-RFR-TD-M-BOH_MatBang.pdf",
+      "pages": 1
+    },
+    {
+      "sha256": "68acbb4cdd2b3b8484995d87517ef2c2db6a461e045e836df6b13d436dd5a62f",
+      "fold": 0,
+      "group": "parkcity_hn",
+      "pdf": "Parkcity Hà Nội.pdf",
+      "pages": 1
+    },
+    {
+      "sha256": "6921838f10735300845d770516c024b94d91657e2ea3fd15dcf08e26cc64dd58",
+      "fold": -1,
+      "group": "vng_cpe",
+      "pdf": "10.-VNG-4.-PDF-FF__MERGED_9p.pdf",
+      "pages": 1
+    },
+    {
+      "sha256": "6d65edd1f09c5379ddbc5ffd5e624ac6c4f9df6bb6d3b330d073f0db0d789a1f",
+      "fold": -1,
+      "group": "ds38_ctn_04_500_01",
+      "pdf": "CTN_04_500_01.pdf",
+      "pages": 26
+    },
+    {
+      "sha256": "747e487a7f535b519ea2d734a9734b2056b4f8b2860bf99b49f8d61bbb07085f",
+      "fold": -1,
+      "group": "747e487a7f53",
+      "pdf": "HH2-ACMV-TD-2024.10.28_MatBang__pages_013-016.pdf",
+      "pages": 1
+    },
+    {
+      "sha256": "74a4a8cfa7d52f455036b79ebc21bfa4ee262c79cee40470cafdda5596fafefa",
+      "fold": -1,
+      "group": "ds38_ctn_dev_151-200_layered",
+      "pdf": "CTN_DEV_151-200_LAYERED.pdf",
+      "pages": 30
+    },
+    {
+      "sha256": "751fcf64cbb70bceb2b6cc24ffe96f12b367a1e35bbb6111940143702b5ff5cd",
+      "fold": -1,
+      "group": "ds38_ctn_04_500_02",
+      "pdf": "CTN_04_500_02.pdf",
+      "pages": 22
+    },
+    {
+      "sha256": "75fbdb577b5cd83678bce05939e45276274c5486105ee3dbb3d0604d6697ce51",
+      "fold": 0,
+      "group": "chicland_dn",
+      "pdf": "Chic-land Đà Nẵng.pdf",
+      "pages": 2
+    },
+    {
+      "sha256": "761df3463b48319752088dbfab4472b988006b9ee0a8925eee553a8a38e67c7c",
+      "fold": -1,
+      "group": "761df3463b48",
+      "pdf": "01_MVAC_B10_MatBang__pages_001-004.pdf",
+      "pages": 2
+    },
+    {
+      "sha256": "7ea2c1ccdce427bba28c7edec3f8a5c63bbbcab34af82e0c8b6516a36fa3f70e",
+      "fold": -1,
+      "group": "ds38_ctn_04_500_04",
+      "pdf": "CTN_04_500_04.pdf",
+      "pages": 26
+    },
+    {
+      "sha256": "80e00f306e2ab224931e620cb9376374b589ba72a2c8e2c5be2a2646a7320fe5",
+      "fold": -1,
+      "group": "hilton_hp",
+      "pdf": "35.-Hilton-HP-P-S__P-S-FULL.pdf",
+      "pages": 2
+    },
+    {
+      "sha256": "835ad25779ff2771a929dc961930c380ae4a409ad5b5ca0e9c8278f3446d040d",
+      "fold": 0,
+      "group": "nobu_dn",
+      "pdf": "GTG_CTN_DEV_051-100_p39-42.pdf",
+      "pages": 1
+    },
+    {
+      "sha256": "881cc93b606d5b31786b8655b4c789f2f87f9ff15045659bc987a958bb259220",
+      "fold": 0,
+      "group": "parkcity_hn",
+      "pdf": "GTG_CTN_DEV_001-050_p25-28.pdf",
+      "pages": 2
+    },
+    {
+      "sha256": "8a6de45ee806e28fce2bc181af015c2183d8cdf03a30fd764517cbf7ac29a1cd",
+      "fold": -1,
+      "group": "ds38_ctn_dev400_bosung_001-050",
+      "pdf": "CTN_DEV400_BOSUNG_001-050.pdf",
+      "pages": 8
+    },
+    {
+      "sha256": "8c1a297cf955a1057a724e9348ec9254ccc481a344a05cf534a180c37b999d11",
+      "fold": -1,
+      "group": "hh12",
+      "pdf": "TH5H-PLUMBING__2.-PL_HH123__efab12c087.pdf",
+      "pages": 1
+    },
+    {
+      "sha256": "8c389a2fc9af8166111d1d44093ed7ee04616f8da468b1b226b37aa69cc2f365",
+      "fold": -1,
+      "group": "marvella_nt",
+      "pdf": "Data-training-AI-30.-Marvella-Nha-T__CTN-KS-NHA-TRANG-PHAN-THAN.pdf",
+      "pages": 1
+    },
+    {
+      "sha256": "8c740091bd03def85340e378d600a2ba933b1e92f6ee8cc32294afc6b0389a79",
+      "fold": -1,
+      "group": "sv114",
+      "pdf": "SV1.14.pdf",
+      "pages": 1
+    },
+    {
+      "sha256": "8e60004936c6e7d93716bcc9bcd8cb5267c0dcef762ec059fd8ca89f8d88e894",
+      "fold": 0,
+      "group": "whitex_factory",
+      "pdf": "33.-Nha-may-Whitex-Plumbing-Sanitary-__MERGED_41p.pdf",
+      "pages": 4
+    },
+    {
+      "sha256": "945e2ed2940d8e96baa63450be29a9b70472c33a08e93d0055267482daf4d820",
+      "fold": -1,
+      "group": "lumiere_evergreen",
+      "pdf": "GT38_CTN_04_500_06_b_p9_45.pdf",
+      "pages": 1
+    },
+    {
+      "sha256": "96aa68c03f13bbcbf8a4caa346858a1d3771ec6712d36c94680f28c80db6f57f",
+      "fold": -1,
+      "group": "tay_do",
+      "pdf": "GTG_CTN_DEV_001-050_p1-4.pdf",
+      "pages": 1
+    },
+    {
+      "sha256": "96d9239568adc5281e4e0ca71d6c9452671127bc90ee80f54d5209bc6069f86b",
+      "fold": -1,
+      "group": "chung_cu_vinh",
+      "pdf": "01-TKKT-PCCC-CHUNG CU CAO TANG (KY HIEU 1A).pdf",
+      "pages": 1
+    },
+    {
+      "sha256": "98fa7e3f225755fb5afa9116f60959a9ea31fc9af5eff54049d118bc53909adf",
+      "fold": 0,
+      "group": "98fa7e3f2257",
+      "pdf": "Y1_10-20.pdf",
+      "pages": 2
+    },
+    {
+      "sha256": "994af877386433ef6c3b61507a44952b2cf72b44979e3690b4946c0439b1467a",
+      "fold": -1,
+      "group": "994af8773864",
+      "pdf": "03. HT3-RFR-TD-M-3V1_MatBang__pages_001-004.pdf",
+      "pages": 2
+    },
+    {
+      "sha256": "997fc190d0c964a5c5534e505bb4459a5a383b56a0ff92cec9b6191044fd25ce",
+      "fold": -1,
+      "group": "ds38_ctn_04_500_07",
+      "pdf": "CTN_04_500_07.pdf",
+      "pages": 22
+    },
+    {
+      "sha256": "9b751f9ced21ef6b247e35f1adbcef4e2c6fb356c7bedd31bf6ddc1a2b5435d0",
+      "fold": -1,
+      "group": "hesco",
+      "pdf": "Hesco.pdf",
+      "pages": 1
+    },
+    {
+      "sha256": "9c7cc1d4116b41c4dd3e37cbd4c0631ec9bf3a54817e7ff401a17ef0249c33df",
+      "fold": -1,
+      "group": "shilla_dn",
+      "pdf": "09.-Shilla-Da-Nang-4---PDF---CTN__MERGED_50p.pdf",
+      "pages": 5
+    },
+    {
+      "sha256": "a8c5f0dba9b3e34fd9a6a179b1100172586cca806e8fc441d3baa702c408a224",
+      "fold": 0,
+      "group": "sheraton_dn",
+      "pdf": "GTG_CTN_DEV_001-050_p37-40.pdf",
+      "pages": 1
+    },
+    {
+      "sha256": "a8dcb1229a9ee933cfe2f1f956f760bda3b19f119362af9230b588e5959ffe2e",
+      "fold": -1,
+      "group": "a8dcb1229a9e",
+      "pdf": "03. HT3-RFR-TD-M-2V1_MatBang__pages_001-004.pdf",
+      "pages": 1
+    },
+    {
+      "sha256": "abae62f59eb375ffae7daca2f6e185e5fc7b2f52ae5c27c881633edc68cf4f09",
+      "fold": -1,
+      "group": "phoenix_legend",
+      "pdf": "ICE G018-F-101 - FIRE SPRINKLER _ FIRE HOSE SYSTEM SCHEMATIC.pdf",
+      "pages": 1
+    },
+    {
+      "sha256": "abb0caf5f16b8207daacc8ffa5a40bb27392e2bce36c7fe96036d840e334c8ea",
+      "fold": -1,
+      "group": "hesco",
+      "pdf": "GTG_CTN_DEV_001-050_p13-24.pdf",
+      "pages": 1
+    },
+    {
+      "sha256": "ace952aab634cf63e5460c7e9714d4dcb71916a4efb2837cf19e5a830b9666f6",
+      "fold": -1,
+      "group": "hesco",
+      "pdf": "GTG_CTN_DEV_001-050_p43-46.pdf",
+      "pages": 1
+    },
+    {
+      "sha256": "af136ec6e2396baebb0acfea300cd2f5009631f13735345a0cee7df8b74d19db",
+      "fold": -1,
+      "group": "one_central_hcm",
+      "pdf": "PLUMBING-2025_One-Central-P__TSS-P-DETAIL.pdf",
+      "pages": 5
+    },
+    {
+      "sha256": "b2a3421ddacee292f323368a025c2b5331e8ed7b36c79bb2d60d5a0cd3a78002",
+      "fold": -1,
+      "group": "van_lang_vt",
+      "pdf": "READY-plumbing__17082026__03.-CTN-PHAN-NGAM.pdf",
+      "pages": 1
+    },
+    {
+      "sha256": "b378e516664df29fc1c2f05351b3b378746dfb9d84f77c912b644eccc640a405",
+      "fold": -1,
+      "group": "ds38_ctn_04_500_03",
+      "pdf": "CTN_04_500_03.pdf",
+      "pages": 21
+    },
+    {
+      "sha256": "b40901ebee38732bbc16ff1546b41bd1db702cbcb9b27ad663ecb0b25d8f91d2",
+      "fold": -1,
+      "group": "y45",
+      "pdf": "Ban ve PCCC.pdf",
+      "pages": 1
+    },
+    {
+      "sha256": "b4a4cb27eb13ac12e10db11cd01879ec3f92dc0047ec2fdec4bd3e27ce072006",
+      "fold": -1,
+      "group": "b4a4cb27eb13",
+      "pdf": "01_MVAC_B10_MatBang__pages_005-008.pdf",
+      "pages": 1
+    },
+    {
+      "sha256": "bb273a8eb74d4108cf0d8ec025e90f74fb4e3ba8cb6a40e5021e3cef4940b48b",
+      "fold": -1,
+      "group": "van_lang_vt",
+      "pdf": "GTG_CTN_DEV_001-050_p48-50.pdf",
+      "pages": 1
+    },
+    {
+      "sha256": "bbb68c7ced96062eaf983c0aa1e39d70b73f1eefa5c0db28fe3ae4c37c150c48",
+      "fold": -1,
+      "group": "matrix_one",
+      "pdf": "32. The Matrix One.pdf",
+      "pages": 1
+    },
+    {
+      "sha256": "be293cae71c92ea87b9478896b8701a4bd21d471218aeb3db978c940d595aa16",
+      "fold": -1,
+      "group": "be293cae71c9",
+      "pdf": "HH2-ACMV-TD-2024.10.28_MatBang__pages_025-028.pdf",
+      "pages": 1
+    },
+    {
+      "sha256": "c48a75d37e59477f5fbb8238b721d42b6e2de5873a0bc353b4ba2d1a67439b83",
+      "fold": -1,
+      "group": "hh12",
+      "pdf": "Ban-ve-PLUMBING-JD__2.-PL_HH123.pdf",
+      "pages": 2
+    },
+    {
+      "sha256": "c4d014ca518a8893299d64292540e9efb0dd4a91d20295880a7139785f1ad8af",
+      "fold": -1,
+      "group": "ht3_hbl",
+      "pdf": "READY-fire__07.-HT3-RFR-TD-FP-HBL.pdf",
+      "pages": 1
+    },
+    {
+      "sha256": "c937901ca615113d42fed5e48d0c1dc23ef1fcdc1765fb4f64b76061c19fd28d",
+      "fold": -1,
+      "group": "hh01_hn",
+      "pdf": "PLUMBING-2024_HH01-Project___HH1-TD-Z.pdf",
+      "pages": 1
+    },
+    {
+      "sha256": "d0672113a7b31513fca14be8de9e192fd1182ee45cebeaed6d3ccf74d47a9e9e",
+      "fold": -1,
+      "group": "vng",
+      "pdf": "10.-VNG-3.-PDF-PS__MERGED_41p.pdf",
+      "pages": 2
+    },
+    {
+      "sha256": "d0d38c545e200c0cbf29134c6e406358681adccfdf2329eeb954ca3e8fa7b64c",
+      "fold": -1,
+      "group": "ds38_ctn_dev400_bosung_301-350",
+      "pdf": "CTN_DEV400_BOSUNG_301-350.pdf",
+      "pages": 15
+    },
+    {
+      "sha256": "d3679bf0d163de04e7fd13f3e8852fed67a19f21feca6680a3e520e542f6bba6",
+      "fold": -1,
+      "group": "ds38_ctn_dev400_bosung_151-200",
+      "pdf": "CTN_DEV400_BOSUNG_151-200.pdf",
+      "pages": 10
+    },
+    {
+      "sha256": "d5427fa398ba5c75cab484c97757d4960fe8f442749bac7d3a8ddb2e4a5664d3",
+      "fold": 0,
+      "group": "parkcity_hn",
+      "pdf": "GTG_CTN_DEV_051-100_p27-32.pdf",
+      "pages": 1
+    },
+    {
+      "sha256": "d5cdda67b54787a3796002d9777108740c8fd2ca78cf0516a15b59b24dfc12d1",
+      "fold": -1,
+      "group": "d5cdda67b547",
+      "pdf": "03. HT3-RFR-TD-M-Beach bar_MatBang.pdf",
+      "pages": 1
+    },
+    {
+      "sha256": "d71a65facbdc83a1c6e214ba8a8afaf135f2b62a508137c2830417252830988a",
+      "fold": -1,
+      "group": "d71a65facbdc",
+      "pdf": "HVAC_MatBang__pages_001-004.pdf",
+      "pages": 1
+    },
+    {
+      "sha256": "d9db6314630afbaf90808865566e58fbe134817a3f51cae47e8dad55e8ba5df9",
+      "fold": -1,
+      "group": "golden_palace_hh1",
+      "pdf": "GTG_CTN_DEV_051-100_p12-15.pdf",
+      "pages": 1
+    },
+    {
+      "sha256": "dad43912fde2c0301c22894a169f896e0d544cebad7bbc0c12d712d100720ccf",
+      "fold": -1,
+      "group": "ff_merged_20p",
+      "pdf": "Fire-fighting-PDF__MERGED_20p.pdf",
+      "pages": 1
+    },
+    {
+      "sha256": "db22033b9bbbea7169c2bfb18d981aeb043659a873561c8e3cd035c346ed1b49",
+      "fold": -1,
+      "group": "matrix_one_hh2",
+      "pdf": "32.-The-Matrix-One-PCCC__GPA-HH2-1.pdf",
+      "pages": 1
+    },
+    {
+      "sha256": "df2882cd8b8e703752387b2e1239cccba836fe249e35f71f636e92303700ecbc",
+      "fold": -1,
+      "group": "ct01_hn",
+      "pdf": "PLUMBING-2024_CT01-Project___P-S.pdf",
+      "pages": 2
+    },
+    {
+      "sha256": "e241de8b8f63cb6c1c41613d2f0465856f9d1e1f53fad10d718e719d14d46676",
+      "fold": -1,
+      "group": "e241de8b8f63",
+      "pdf": "Dieu hoa NO3-T6_MatBang__pages_005-008.pdf",
+      "pages": 2
+    },
+    {
+      "sha256": "e3a867e1e10f71c56d6d8204aa4a9dd4496bde13c3b8eb4519d5f2b564703ff2",
+      "fold": -1,
+      "group": "phoenix_legend",
+      "pdf": "31.-Phoenix-Legend-Hydraulic__MERGED_20p.pdf",
+      "pages": 3
+    },
+    {
+      "sha256": "e43687b7f45aedeb7eceb253d627b87efeed2b6c7c3de26803eb808c6a3ada15",
+      "fold": -1,
+      "group": "hilton_hp",
+      "pdf": "35.-Hilton-HP-P-S__PS.pdf",
+      "pages": 3
+    },
+    {
+      "sha256": "e85399382f94f891dd3dc21ee6b91fd0050a0edbdc296020e7c084ef84fee857",
+      "fold": -1,
+      "group": "ds38_ctn_dev400_bosung_101-150",
+      "pdf": "CTN_DEV400_BOSUNG_101-150.pdf",
+      "pages": 7
+    },
+    {
+      "sha256": "ea2aad4c1af97a743f5b8459ef6296d33b6d551d416953fdf277a211ee018960",
+      "fold": -1,
+      "group": "uoa2_hcm",
+      "pdf": "PLUMBING-2025_UOA2-Project___UOA-2---PLUMBING.pdf",
+      "pages": 5
+    },
+    {
+      "sha256": "eae2bfad1457c5a24250ccf20dd6e51c239eac368ed97d623d986a733b49a0e8",
+      "fold": 0,
+      "group": "chicland_dn",
+      "pdf": "03.-Chic-land-Da-N-PHAN-NUOC__TKTC-PHAN-NUOC-20170215-TT.pdf",
+      "pages": 1
+    },
+    {
+      "sha256": "ecec9cee0860252a0aa453cfc0bdbedad6f10ffb3d87cacc28795433b20fba73",
+      "fold": -1,
+      "group": "golden_palace_hh1",
+      "pdf": "GTG_CTN_DEV_001-050_p5-8.pdf",
+      "pages": 1
+    },
+    {
+      "sha256": "ee48c2f23d49ba71ea065947f031816bb00e7ee314c43d36c675dcddbc265f57",
+      "fold": -1,
+      "group": "ds38_ctn_04_500_10",
+      "pdf": "CTN_04_500_10.pdf",
+      "pages": 21
+    },
+    {
+      "sha256": "f0292c45279bc2c65d2feea742e3690c935c07519a8e25619bd51b6d39469f19",
+      "fold": 0,
+      "group": "sheraton_dn",
+      "pdf": "GTG_CTN_DEV_051-100_p39-42.pdf",
+      "pages": 1
+    },
+    {
+      "sha256": "f3a6e0ea9d493f5e8ec684c7bcffe462f0dec2a9f47c9f5ead37033037af94ee",
+      "fold": 0,
+      "group": "neg_hvac_2023_les_hn",
+      "pdf": "3.-HVAC-2023_LES.HN__MERGED_75p.pdf",
+      "pages": 1
+    },
+    {
+      "sha256": "f761657957acc6613a4998b07845336af064a283a72d9c43be2eede1500b3e21",
+      "fold": 0,
+      "group": "neg_hvac_2025_oct_q1",
+      "pdf": "2.BASEMENT.pdf",
+      "pages": 1
+    },
+    {
+      "sha256": "f8b564b9911379fa5a1e8a4d55cfa1bba5bcd6c0188b3ad32d9cb3e0a9ecef10",
+      "fold": -1,
+      "group": "matrix_one",
+      "pdf": "NUOC-20200115_TKKT_HH21__3_MB.pdf",
+      "pages": 3
+    },
+    {
+      "sha256": "fb353f97a1a3d2e2df2955a5bfad1133c9e0920552a7f87e74b93759666e2006",
+      "fold": -1,
+      "group": "ds38_ctn_dev400_bosung_251-300",
+      "pdf": "CTN_DEV400_BOSUNG_251-300.pdf",
+      "pages": 8
+    },
+    {
+      "sha256": "fc031268ef37ed0e733ee4a3045f233db2a1f6ff506a08e2871707dbcbe89038",
+      "fold": 0,
+      "group": "ds38_okr2711_bosung_plumbing",
+      "pdf": "OKR2711_BOSUNG_PLUMBING.pdf",
+      "pages": 18
+    },
+    {
+      "sha256": "fcdf240ef63cbb49263c66d6a7afb51d99cc7c48d46fd5d766b86f818a60a2b2",
+      "fold": -1,
+      "group": "fcdf240ef63c",
+      "pdf": "FULL ACMV_HT_20200727_MatBang__pages_017-020.pdf",
+      "pages": 2
+    },
+    {
+      "sha256": "fd04755d730f0ba110c688eefdff56a59b176ce5f21f52d02d5356bf1463526e",
+      "fold": -1,
+      "group": "lumiere_evergreen",
+      "pdf": "2023_Lumiere-Everg-CW__MERGED_43p.pdf",
+      "pages": 1
+    },
+    {
+      "sha256": "ffcb505075df84aa4d1c3cd706236a2cf863b081958dbb7b35ce6e9adb291c94",
+      "fold": 0,
+      "group": "jrp_0845",
+      "pdf": "0845-FP-401.pdf",
+      "pages": 1
+    }
+  ],
+  "duplicate_choice": {},
+  "exclude_stems": []
+}

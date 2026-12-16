@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_251_300_0f5dfe8b_p0015",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_251_300_0f5dfe8b_p0015",
+  "status": "verified_clean",
+  "visual_notes": "Public WC L2-3 water supply plan 100% RED; bottom 3D schematic cleanly CYAN.",
+  "edits": []
+}

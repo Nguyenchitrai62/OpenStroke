@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_07_997fc190_p0035",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_07_997fc190_p0035",
+  "status": "verified_clean",
+  "visual_notes": "Clean 2D Level 2 HH2 plumbing plan: all supply/drainage pipes labeled red; orange = vertical riser symbols cleanly excluded.",
+  "edits": []
+}

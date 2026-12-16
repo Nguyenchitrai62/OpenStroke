@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_001_050_5b57a87b_p0045",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_001_050_5b57a87b_p0045",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean (v7 preferred over v6 twin doc000260_p0003_gt156): Apartment A4 supply & drainage detail (7052pt vs 5638pt in v6); all 2D supply and drainage pipes including balcony drain completely labeled; bottom 3D schematics cleanly excluded.",
+  "edits": []
+}

@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_03_b378e516_p0019",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_03_b378e516_p0019",
+  "status": "verified_clean",
+  "visual_notes": "Tower A1 level 3 dense drainage layout 100% cleanly labeled RED with zero missed pipes.",
+  "edits": []
+}

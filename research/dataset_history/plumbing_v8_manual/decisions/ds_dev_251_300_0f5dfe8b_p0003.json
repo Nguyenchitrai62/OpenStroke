@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_251_300_0f5dfe8b_p0003",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_251_300_0f5dfe8b_p0003",
+  "status": "verified_clean",
+  "visual_notes": "Duplex 2 lower & upper 2D water supply plans 100% RED; bottom 3D schematics cleanly CYAN (excluded).",
+  "edits": []
+}

@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_051_100_39da3fe6_p0046",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_051_100_39da3fe6_p0046",
+  "status": "verified_clean",
+  "visual_notes": "Inno C3-CH01 Penthouse PH8-01 water supply plan; all 2D supply pipes cleanly RED, keyplan/border/WH boxes cleanly CYAN.",
+  "edits": []
+}

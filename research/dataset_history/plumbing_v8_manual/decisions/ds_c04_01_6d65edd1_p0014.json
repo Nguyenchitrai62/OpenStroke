@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_01_6d65edd1_p0014",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_01_6d65edd1_p0014",
+  "status": "verified_clean",
+  "visual_notes": "Gia Lam Tower Z34 L3-24 Plumbing: all water pipes bold red; tiny cyan/orange blobs are water meter/valve boxes cleanly excluded.",
+  "edits": []
+}

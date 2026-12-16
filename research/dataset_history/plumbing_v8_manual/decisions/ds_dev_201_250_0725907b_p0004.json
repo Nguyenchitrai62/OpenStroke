@@ -1,0 +1,36 @@
+{
+  "stem": "ds_dev_201_250_0725907b_p0004",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_201_250_0725907b_p0004",
+  "status": "edited",
+  "visual_notes": "Compared v7 vs v6 twin doc000249_p0001_gt149 side-by-side and zoomed: v6 drops 724 strokes (entire 3D schematic hard negatives) and includes 3 electrical socket strokes, whereas v7 preserves full PDF vectors + 3D hard negatives cleanly and only missed 20 short 90-degree HW elbow curves and CW connecting stubs (113.6pt total) inside the 2D floor plan. Explicitly added those 20 pipe shapes on v7.",
+  "edits": [
+    {
+      "action": "set_label",
+      "to": 1,
+      "shapes": [
+        27689,
+        27765,
+        27961,
+        27964,
+        27967,
+        27999,
+        28021,
+        28040,
+        28055,
+        28099,
+        28250,
+        28256,
+        28276,
+        28311,
+        28341,
+        28356,
+        28539,
+        28566,
+        28587,
+        28599
+      ]
+    }
+  ]
+}

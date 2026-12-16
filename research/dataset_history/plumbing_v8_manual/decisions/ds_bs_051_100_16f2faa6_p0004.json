@@ -1,0 +1,9 @@
+{
+  "stem": "ds_bs_051_100_16f2faa6_p0004",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_bs_051_100_16f2faa6_p0004",
+  "status": "verified_clean",
+  "visual_notes": "Coteccons/PME L26 water supply + restroom detail inset (verified at 1800px zoom); all PB-CW/PB-HW pipes complete, cyan is solely text callouts, unit tags, leaders, and inset border cleanly excluded.",
+  "edits": []
+}

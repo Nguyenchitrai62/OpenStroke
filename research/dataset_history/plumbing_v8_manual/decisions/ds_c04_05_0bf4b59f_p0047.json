@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_05_0bf4b59f_p0047",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_05_0bf4b59f_p0047",
+  "status": "verified_clean",
+  "visual_notes": "Level 21 Tower A sanitary plan (v6 twin doc000236_p0002_gt136 compared side-by-side): v7 is cleaner/more complete, capturing 2 real sanitary pipe stubs missed as cyan in v6.",
+  "edits": []
+}

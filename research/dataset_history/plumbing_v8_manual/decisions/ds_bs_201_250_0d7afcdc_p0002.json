@@ -1,0 +1,9 @@
+{
+  "stem": "ds_bs_201_250_0d7afcdc_p0002",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_bs_201_250_0d7afcdc_p0002",
+  "status": "verified_clean",
+  "visual_notes": "Tower Z34 L2 sanitary drainage layout (30363pt); complete spotless labeling across all apartments, zero orange.",
+  "edits": []
+}

@@ -1,0 +1,9 @@
+{
+  "stem": "ds_bs_301_350_d0d38c54_p0014",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_bs_301_350_d0d38c54_p0014",
+  "status": "verified_clean",
+  "visual_notes": "PTA 9062 L02 Apt Drainage: verified via zoom that bottom cyan rectangle is gutter drain 'by other' cleanly excluded; all drainage pipes bold red.",
+  "edits": []
+}

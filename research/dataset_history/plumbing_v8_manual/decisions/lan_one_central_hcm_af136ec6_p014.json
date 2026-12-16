@@ -1,0 +1,9 @@
+{
+  "stem": "lan_one_central_hcm_af136ec6_p014",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "lan_one_central_hcm_af136ec6_p014",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean: Hotel Typical Water Supply & Drainage Layout Sheet 4/7 (Suite 1-S1, Suite 2-S2); all supply/drainage pipes cleanly labeled y=1, linetype dots/riser symbols/room boundaries properly y=0.",
+  "edits": []
+}

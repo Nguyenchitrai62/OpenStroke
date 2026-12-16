@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_01_6d65edd1_p0034",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_01_6d65edd1_p0034",
+  "status": "dropped",
+  "visual_notes": "PTA 9062 L03 Water Supply (inspected side-by-side with differing v6 twin lan_hilton_hp_101f7c8f_p009): v7 labels ~4097pt (55% of y=1 length) of dense inline CAD linetype SHX text (HWR/HWS/PWG) and valve bowties as pipes, inconsistent with clean sister sheet ds_bs_351_400_203cdd06_p0018; v6 twin is also inconsistent with partial HWR/HWS letters and 3 flow arrows labeled y=1.",
+  "edits": []
+}

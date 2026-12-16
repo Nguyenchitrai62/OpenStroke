@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_09_4e61c1c4_p0024",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_09_4e61c1c4_p0024",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean (zoom-confirmed): Water Supply & Drainage Level 42 (TSS-P-10135-TWA-0); all horizontal water pipes cleanly labeled y=1; orange is vertical riser symbols, stair arc, lift jambs, and concrete columns.",
+  "edits": []
+}

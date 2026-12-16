@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_251_300_0f5dfe8b_p0006",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_251_300_0f5dfe8b_p0006",
+  "status": "verified_clean",
+  "visual_notes": "PH3 2D drainage plan 100% RED; orange riser shaft boxes and bottom 3D schematic cleanly excluded.",
+  "edits": []
+}

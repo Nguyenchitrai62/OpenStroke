@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_02_751fcf64_p0008",
+  "split": "train",
+  "base_dataset": "v6",
+  "base_stem": "lan_hh12_8c1a297c_p025",
+  "status": "edited",
+  "visual_notes": "Restored from v6 twin lan_hh12_8c1a297c_p025 (ratio 0.909): zoomed pump room confirmed v7 missed entire pump-room pipe headers (00-N-4-NUOC LANH 765pt + H-N-CWATR-50CW 548pt), while v6 cleanly labels all headers and excludes pump bodies and basement traffic lanes (giaothongham).",
+  "edits": []
+}

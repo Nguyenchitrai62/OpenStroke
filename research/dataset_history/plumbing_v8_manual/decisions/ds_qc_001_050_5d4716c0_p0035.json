@@ -1,0 +1,9 @@
+{
+  "stem": "ds_qc_001_050_5d4716c0_p0035",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_qc_001_050_5d4716c0_p0035",
+  "status": "verified_clean",
+  "visual_notes": "2D D1 water supply main plan (1:50) and 3 enlarged details (1:25) fully labeled RED; 3D schematic cleanly excluded in CYAN.",
+  "edits": []
+}

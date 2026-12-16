@@ -1,0 +1,9 @@
+{
+  "stem": "neg_phoenix_legend_e3a867e1_p008",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "neg_phoenix_legend_e3a867e1_p008",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean negative: Podium Cold Water Supply Schematic Sheet 1 (Sơ đồ nguyên lý cấp nước lạnh), schematic diagram only with 0 2D floor-plan pipes.",
+  "edits": []
+}

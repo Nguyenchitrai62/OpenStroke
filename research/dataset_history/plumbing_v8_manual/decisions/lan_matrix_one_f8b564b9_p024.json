@@ -1,0 +1,9 @@
+{
+  "stem": "lan_matrix_one_f8b564b9_p024",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "lan_matrix_one_f8b564b9_p024",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean: Level 42 Plumbing Layout Tower A & B; all CW/UF/vent/drainage pipes cleanly labeled y=1, border and sanitary fixtures properly y=0.",
+  "edits": []
+}

@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_09_4e61c1c4_p0017",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_09_4e61c1c4_p0017",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean: Wastewater Enlarged Apartment Details Level 4-24(2) (DC4-MEP-C4Z2-WW-302); all 2D drainage pipes across all 5 apartment details cleanly labeled y=1; cyan is riser bubbles and callout leaders.",
+  "edits": []
+}

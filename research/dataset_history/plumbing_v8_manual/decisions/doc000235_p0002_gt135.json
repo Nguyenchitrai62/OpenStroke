@@ -1,0 +1,9 @@
+{
+  "stem": "doc000235_p0002_gt135",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "doc000235_p0002_gt135",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean: Plumbing Layout Plan Level 29 Tower A; all 2D CW supply pipes (0-JRP-CW) cleanly labeled y=1 with zero missed pipes and zero text/leader/fixture clutter.",
+  "edits": []
+}

@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_03_b378e516_p0021",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_03_b378e516_p0021",
+  "status": "verified_clean",
+  "visual_notes": "Level 3 water supply and drainage piping cleanly labeled RED; orange shapes are shaft X-boxes, floor drains, and note border.",
+  "edits": []
+}

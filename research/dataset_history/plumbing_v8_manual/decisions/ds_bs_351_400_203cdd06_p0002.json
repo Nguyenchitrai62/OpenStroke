@@ -1,0 +1,9 @@
+{
+  "stem": "ds_bs_351_400_203cdd06_p0002",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_bs_351_400_203cdd06_p0002",
+  "status": "verified_clean",
+  "visual_notes": "Bai Dat Do L1 Zone 1 Water Supply: all water supply pipes bold red; zero cyan/orange defects.",
+  "edits": []
+}

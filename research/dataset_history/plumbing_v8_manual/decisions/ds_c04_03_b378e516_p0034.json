@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_03_b378e516_p0034",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_03_b378e516_p0034",
+  "status": "verified_clean",
+  "visual_notes": "Diff twin vs v6 doc000233_p0001_gt133 (ratio 2.336): v7 cleanly labels all PWS/HWS/HWR parallel runs (7939pt) whereas v6 missed over half of all 3 systems (3399pt); orange shapes are bathroom fixtures.",
+  "edits": []
+}

@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_051_100_39da3fe6_p0007",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_051_100_39da3fe6_p0007",
+  "status": "verified_clean",
+  "visual_notes": "Golden Place A Shophouse SAP-07 (T3/T2/T1 supply+drainage); all 6 floor plans have all supply/drainage pipes cleanly RED, border/fixtures ORANGE.",
+  "edits": []
+}

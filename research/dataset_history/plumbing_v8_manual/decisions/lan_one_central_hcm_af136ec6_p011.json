@@ -1,0 +1,9 @@
+{
+  "stem": "lan_one_central_hcm_af136ec6_p011",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "lan_one_central_hcm_af136ec6_p011",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean (zoom-confirmed): Hotel Typical Water Supply & Drainage Layout Sheet 1/7 (Standard 2 Bed-D, Standard 1 Bed-K); all supply/drainage pipe dashes cleanly labeled y=1, cyan dots are dash-dot linetype dots and fixture arrows/riser circles properly y=0.",
+  "edits": []
+}

@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_04_7ea2c1cc_p0036",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_04_7ea2c1cc_p0036",
+  "status": "verified_clean",
+  "visual_notes": "Level 6 hotel CW/HW plan (v6 twin lan_hilton_hp_101f7c8f_p012 compared side-by-side + zoomed): v7 cleanly labels all 3 CW/HWS/HWR systems (11.2k pt) whereas v6 missed ~4.6k pt across all 3 layers; orange is flow arrows/dim.",
+  "edits": []
+}

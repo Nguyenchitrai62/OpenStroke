@@ -1,0 +1,9 @@
+{
+  "stem": "ds_bs_001_050_8a6de45e_p0013",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_bs_001_050_8a6de45e_p0013",
+  "status": "verified_clean",
+  "visual_notes": "LUMI L20 plumbing plan (verified at 1800px zoom); all horizontal water/drainage pipes cleanly labeled, cyan is solely vertical riser shaft circles cleanly excluded.",
+  "edits": []
+}

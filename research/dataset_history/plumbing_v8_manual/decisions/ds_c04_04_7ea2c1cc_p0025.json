@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_04_7ea2c1cc_p0025",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_04_7ea2c1cc_p0025",
+  "status": "verified_clean",
+  "visual_notes": "Typical L15-17 Marvella (v6 twin lan_marvella_nt_8c389a2f_p016 compared side-by-side + zoomed): v7 cleanly labels 100% of CW/HW/RW pipes and cleanly excludes room-entry shutoff valve boxes (H-nuoc hoi) that v6 falsely labeled red.",
+  "edits": []
+}

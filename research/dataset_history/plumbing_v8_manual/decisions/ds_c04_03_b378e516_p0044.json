@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_03_b378e516_p0044",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_03_b378e516_p0044",
+  "status": "verified_clean",
+  "visual_notes": "Tower B level 9-23 CW layout cleanly labeled RED.",
+  "edits": []
+}

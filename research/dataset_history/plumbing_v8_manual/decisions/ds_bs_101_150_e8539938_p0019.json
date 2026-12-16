@@ -1,0 +1,9 @@
+{
+  "stem": "ds_bs_101_150_e8539938_p0019",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_bs_101_150_e8539938_p0019",
+  "status": "verified_clean",
+  "visual_notes": "Tower L39.1 L20 RWDP layout (3617pt); 0-JRP-RWDP 100% labeled (bg=0), orange verified as KT-Betong structural walls cleanly excluded.",
+  "edits": []
+}

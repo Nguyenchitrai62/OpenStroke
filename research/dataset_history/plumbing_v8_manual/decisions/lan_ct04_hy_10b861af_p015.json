@@ -1,0 +1,9 @@
+{
+  "stem": "lan_ct04_hy_10b861af_p015",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "lan_ct04_hy_10b861af_p015",
+  "status": "dropped",
+  "visual_notes": "Dropped (zoom-confirmed): Wastewater Layout 4th FL heavily polluted with dozens of callout leader lines (W100/S100/V100 tags) labeled y=1 mixed directly inside PB-W/PB-S/PB-V layers.",
+  "edits": []
+}

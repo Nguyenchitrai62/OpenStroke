@@ -1,0 +1,9 @@
+{
+  "stem": "neg_schem_phoenix_legend_e3a867e1_p002",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "neg_schem_phoenix_legend_e3a867e1_p002",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean negative: Legend of Symbols & Abbreviations sheet (Chú thích ký hiệu), 0 2D floor-plan pipes.",
+  "edits": []
+}

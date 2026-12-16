@@ -1,0 +1,7 @@
+{
+  "stem": "ds_dev_001_050_5b57a87b_p0002",
+  "status": "verified_clean",
+  "base_dataset": "v7",
+  "edits": [],
+  "visual_notes": "Coordinator visual QA override (cold_qa + label_diff): v7 labels all 2D CW/HW pipes cleanly, excludes fixture drop circles on 0-RH-COLD WATER PIPE, and preserves the bottom 3D isometric hard-negative strokes (which v6 doc000253_p0002_gt151 stripped)."
+}

@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_09_4e61c1c4_p0006",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_09_4e61c1c4_p0006",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean (verified vs v6 twin lan_matrix_one_bbb68c7c_p002): Underground Drainage Basement B3 (PL3-03-001); v7 completely labels all dashed drainage pipes (4.4k pt) and cleanly excludes bottom-right concrete tank outline that v6 wrongly labeled y=1.",
+  "edits": []
+}

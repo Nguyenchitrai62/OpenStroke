@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_10_ee48c2f2_p0031",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_10_ee48c2f2_p0031",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean: Hotel Level 37 water supply plumbing layout (8328pt); all 8 bathroom bays CW/HW pipe networks cleanly labeled; tiny cyan riser/valve symbols cleanly excluded.",
+  "edits": []
+}

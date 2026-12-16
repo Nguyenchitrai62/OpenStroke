@@ -1,0 +1,21 @@
+{
+  "stem": "lan_sheraton_dn_1e2933e9_p111",
+  "split": "val",
+  "base_dataset": "v7",
+  "base_stem": "lan_sheraton_dn_1e2933e9_p111",
+  "status": "edited",
+  "visual_notes": "Removed the two large square hatched private stormwater manhole boxes (top-right and bottom-right, 4 shapes) falsely labeled y=1, matching all other manholes on the sheet which are y=0; all stormwater pipes preserved.",
+  "edits": [
+    {
+      "action": "set_label",
+      "to": 0,
+      "shapes": [
+        2635,
+        2636,
+        2683,
+        2684
+      ],
+      "reason": "Two large hatched square manhole boxes (top-right and bottom-right) in H-STORMWATER-DRAINAGE"
+    }
+  ]
+}

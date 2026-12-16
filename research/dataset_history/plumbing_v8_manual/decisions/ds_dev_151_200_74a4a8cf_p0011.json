@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_151_200_74a4a8cf_p0011",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_151_200_74a4a8cf_p0011",
+  "status": "verified_clean",
+  "visual_notes": "2D drainage plan (CH2-PH02) cleanly RED; zoomed-verified CYAN lines in plan are callout leaders to riser tables; 3D schematics and legend cleanly excluded.",
+  "edits": []
+}

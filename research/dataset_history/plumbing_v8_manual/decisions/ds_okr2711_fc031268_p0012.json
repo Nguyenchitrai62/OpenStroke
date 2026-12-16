@@ -1,0 +1,9 @@
+{
+  "stem": "ds_okr2711_fc031268_p0012",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_okr2711_fc031268_p0012",
+  "status": "verified_clean",
+  "visual_notes": "Apt AP-05 & AP-06 supply & drainage plans 100% RED; orange verified as P-SANRFIM sanitary fixtures.",
+  "edits": []
+}

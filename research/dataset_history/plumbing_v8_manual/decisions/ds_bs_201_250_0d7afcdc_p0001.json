@@ -1,0 +1,9 @@
+{
+  "stem": "ds_bs_201_250_0d7afcdc_p0001",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_bs_201_250_0d7afcdc_p0001",
+  "status": "verified_clean",
+  "visual_notes": "Tower Z34 L2 water supply plan (21818pt); all 0-JRP-CW and 0-JRP-HW pipes complete, orange verified as VS-FUR-PLUMB fixtures and tiny 0-JRP-CWP meter symbols.",
+  "edits": []
+}

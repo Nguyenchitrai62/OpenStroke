@@ -1,0 +1,9 @@
+{
+  "stem": "lan_s4_tower_66ebf47b_p040",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "lan_s4_tower_66ebf47b_p040",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean: Level 5 Zone 2 Drainage Layout; all 2D drainage/vent/kitchen pipes cleanly labeled y=1 with zero missed pipes and zero clutter.",
+  "edits": []
+}

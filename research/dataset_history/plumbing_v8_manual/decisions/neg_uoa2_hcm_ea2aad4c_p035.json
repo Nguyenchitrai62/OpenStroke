@@ -1,0 +1,9 @@
+{
+  "stem": "neg_uoa2_hcm_ea2aad4c_p035",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "neg_uoa2_hcm_ea2aad4c_p035",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean negative: Storm Water System Schematic Diagram (Sơ đồ nguyên lý hệ thống thoát nước mưa), vertical riser schematic only with 0 2D floor-plan pipes.",
+  "edits": []
+}

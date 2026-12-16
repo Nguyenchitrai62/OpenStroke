@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_09_4e61c1c4_p0045",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_09_4e61c1c4_p0045",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean: Sanitary Layout Plan Level 12,14-18 Tower A (SIF14); all office core sanitary pipes cleanly labeled y=1 with zero clutter.",
+  "edits": []
+}

@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_201_250_0725907b_p0044",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_201_250_0725907b_p0044",
+  "status": "verified_clean",
+  "visual_notes": "2D supply plans (PH6-03 Level 1 & Level 2) cleanly RED; zoomed-verified CYAN is only wall frame, water heaters, stair arrow, and borders.",
+  "edits": []
+}

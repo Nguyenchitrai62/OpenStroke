@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_10_ee48c2f2_p0024",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_10_ee48c2f2_p0024",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean: Level 21 water supply & drainage layout (3827pt); all corridor supply/drainage mains and apartment branches cleanly labeled; orange riser shaft boxes and note box cleanly excluded.",
+  "edits": []
+}

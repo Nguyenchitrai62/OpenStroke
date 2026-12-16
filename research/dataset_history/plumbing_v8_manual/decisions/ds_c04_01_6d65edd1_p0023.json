@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_01_6d65edd1_p0023",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_01_6d65edd1_p0023",
+  "status": "verified_clean",
+  "visual_notes": "Marvella Hotel L12A Plumbing: all 3 pipe layers 100% labeled (bg=0); orange outline is concrete wall layer KT-Net be tong cleanly excluded.",
+  "edits": []
+}

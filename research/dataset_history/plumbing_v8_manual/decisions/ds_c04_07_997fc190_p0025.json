@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_07_997fc190_p0025",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_07_997fc190_p0025",
+  "status": "verified_clean",
+  "visual_notes": "Clean 2D Level 40 water supply & drainage plan: all pipes labeled red; orange = shaft X boxes, riser circles, and legend box cleanly excluded.",
+  "edits": []
+}

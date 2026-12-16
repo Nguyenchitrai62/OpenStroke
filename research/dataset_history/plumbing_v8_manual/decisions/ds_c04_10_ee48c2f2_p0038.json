@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_10_ee48c2f2_p0038",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_10_ee48c2f2_p0038",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean: Tower L39M.1 Level 2-5 water supply plan (11153pt); all corridor mains and apartment branches cleanly labeled; orange architectural walls/columns cleanly excluded.",
+  "edits": []
+}

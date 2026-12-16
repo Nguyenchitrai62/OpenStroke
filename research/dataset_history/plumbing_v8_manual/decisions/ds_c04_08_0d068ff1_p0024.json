@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_08_0d068ff1_p0024",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_08_0d068ff1_p0024",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean: Water Supply & Drainage Level 41 (TSS-P-10150-TWB-0); all 2D corridor/apartment pipes cleanly labeled y=1; orange is concrete columns, shaft X-boxes, riser icons, and note box.",
+  "edits": []
+}

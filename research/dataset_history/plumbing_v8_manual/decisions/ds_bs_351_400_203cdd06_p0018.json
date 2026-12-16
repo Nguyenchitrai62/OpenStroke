@@ -1,0 +1,9 @@
+{
+  "stem": "ds_bs_351_400_203cdd06_p0018",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_bs_351_400_203cdd06_p0018",
+  "status": "verified_clean",
+  "visual_notes": "PTA 9062 L04 Apt Water Supply: verified via cyan-on-top that all straight pipes are bold red while inline PWG linetype letters (cyan) and WC fixtures (orange) are cleanly excluded.",
+  "edits": []
+}

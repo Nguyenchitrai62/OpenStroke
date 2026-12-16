@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_101_150_4d0a0282_p0011",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_101_150_4d0a0282_p0011",
+  "status": "verified_clean",
+  "visual_notes": "Apartment CH2-02 water supply plan (Coninco); all 2D supply pipes cleanly RED, 3D schematic and legend cleanly excluded.",
+  "edits": []
+}

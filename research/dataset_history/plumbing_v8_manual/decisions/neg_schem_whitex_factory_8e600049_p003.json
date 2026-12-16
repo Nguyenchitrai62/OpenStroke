@@ -1,0 +1,9 @@
+{
+  "stem": "neg_schem_whitex_factory_8e600049_p003",
+  "split": "val",
+  "base_dataset": "v7",
+  "base_stem": "neg_schem_whitex_factory_8e600049_p003",
+  "status": "verified_clean",
+  "visual_notes": "Visually verified pure schematic diagram (SCHEMATIC OF MAIN WATER SUPPLY SYSTEM); 0 real 2D floor-plan plumbing pipes, correctly y=0.",
+  "edits": []
+}

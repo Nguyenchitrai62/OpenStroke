@@ -1,0 +1,9 @@
+{
+  "stem": "doc000232_p0002_gt132",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "doc000232_p0002_gt132",
+  "status": "dropped",
+  "visual_notes": "Dropped: partially labeled Level 2 plan with multiple missed 2D pipes visible in cyan (left/right D60-2% storm pipes, WC NAM D25 CW branch, top branch; B-P-storm water only 348pt labeled vs 1455pt unlabeled in-plan).",
+  "edits": []
+}

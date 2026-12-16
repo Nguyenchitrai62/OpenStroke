@@ -2218,13 +2218,255 @@ def _ribbon_rows_batch(segs: np.ndarray, rgb: np.ndarray, n_pts: int) -> tuple[n
     return rows, xy, pts
 
 
+def _refresh_style_shares(x: np.ndarray) -> None:
+    """Recompute ``style_shape_share`` and ``style_len_share`` in-place after token count / style changes."""
+    if len(x) == 0:
+        return
+    s2 = style_ids(x)
+    ns = int(s2.max()) + 1
+    L_w = np.expm1(np.clip(x[:, _I["log_len"]].astype(np.float64), 0.0, 12.0))
+    scnt = np.bincount(s2, minlength=ns).astype(np.float64)
+    slen = np.bincount(s2, weights=L_w, minlength=ns)
+    x[:, _I["style_shape_share"]] = (scnt[s2] / max(len(x), 1)).astype(x.dtype)
+    x[:, _I["style_len_share"]] = (slen[s2] / max(float(L_w.sum()), 1e-6)).astype(x.dtype)
+
+
+def _chain_straight_ribbons(
+    w: dict,
+    tgt: np.ndarray,
+    ep_a: np.ndarray,
+    ep_b: np.ndarray,
+    hw_tgt: np.ndarray,
+    sid_tgt: np.ndarray,
+    rng: np.random.Generator,
+    n_pts: int,
+    *,
+    tol: float = 1.5,
+    max_chains: int = 250,
+    max_segs: int = 10,
+    max_chain_len: float = 2800.0,
+) -> tuple[dict, np.ndarray, np.ndarray] | None:
+    """F353: chain touching straight segments into realistic multi-segment AutoCAD wide-polyline ``type_fs`` (tc=2)
+    ribbons (12-60 triangle segments, 200-2,800 pt), matching real CAD ``PLINE`` exports such as ``whitex`` / ``shilla``.
+
+    Strict anti-leakage & multi-class safety lock:
+      Two segments can ONLY chain when ALL FOUR match: visual style ``sid``, ``label`` (never mixes pipe/bg or
+      FIRE ``main``/``branch``), ``oinst`` (never merges distinct objects/apartments), and ``ocls`` (never merges
+      HVAC ``Duct``/``Elbow``). Background strokes of the same visual style chain alike (label-blind anti-shortcut).
+    """
+    from scipy.spatial import cKDTree
+
+    m_cnt = len(tgt)
+    if m_cnt < 4 or "ppos" in w:
+        return None
+    lab = w["label"]
+    oinst = w.get("oinst")
+    ocls = w.get("ocls")
+
+    # Build compatibility key per straight candidate
+    keys = [
+        (
+            int(sid_tgt[i]),
+            int(lab[tgt[i]]),
+            int(oinst[tgt[i]]) if oinst is not None else -1,
+            int(ocls[tgt[i]]) if ocls is not None else 0,
+        )
+        for i in range(m_cnt)
+    ]
+
+    # Spatial touch search across all 2*M endpoints (endpoint 2*i = ep_a[i], 2*i+1 = ep_b[i])
+    pts_ep = np.empty((2 * m_cnt, 2), dtype=np.float64)
+    pts_ep[0::2] = ep_a
+    pts_ep[1::2] = ep_b
+    pairs = cKDTree(pts_ep).query_pairs(r=float(tol))
+    if not pairs:
+        return None
+
+    # Keep closest compatible touching neighbor per (seg, side)
+    best_nbr: list[list[tuple[float, int, int] | None]] = [[None, None] for _ in range(m_cnt)]
+    for u_ep, v_ep in pairs:
+        su, side_u = u_ep >> 1, u_ep & 1
+        sv, side_v = v_ep >> 1, v_ep & 1
+        if su == sv or keys[su] != keys[sv]:
+            continue
+        dist = float(np.hypot(pts_ep[u_ep, 0] - pts_ep[v_ep, 0], pts_ep[u_ep, 1] - pts_ep[v_ep, 1]))
+        cur_u = best_nbr[su][side_u]
+        if cur_u is None or dist < cur_u[0]:
+            best_nbr[su][side_u] = (dist, sv, side_v)
+        cur_v = best_nbr[sv][side_v]
+        if cur_v is None or dist < cur_v[0]:
+            best_nbr[sv][side_v] = (dist, su, side_u)
+
+    seg_vec = ep_b - ep_a
+    seg_len = np.hypot(seg_vec[:, 0], seg_vec[:, 1])
+    seg_u = seg_vec / np.maximum(seg_len, 1e-9)[:, None]
+
+    # Order seeds: foreground first (shuffled) + background (shuffled) so both FG & BG chains are represented
+    has_nbr = [i for i in range(m_cnt) if best_nbr[i][0] is not None or best_nbr[i][1] is not None]
+    if not has_nbr:
+        return None
+    fg_seeds = [i for i in has_nbr if lab[tgt[i]] > 0]
+    bg_seeds = [i for i in has_nbr if lab[tgt[i]] == 0]
+    rng.shuffle(fg_seeds)
+    rng.shuffle(bg_seeds)
+    fg_cap = max_chains // 2 if bg_seeds else max_chains
+    seed_order = fg_seeds + bg_seeds
+
+    used = np.zeros(m_cnt, dtype=bool)
+    chains: list[list[int]] = []
+    vert_list: list[np.ndarray] = []
+    fg_chains = 0
+
+    def _extend(start_seg: int, start_side: int, target_k: int, cur_len: float, cur_dir: np.ndarray,
+                in_chain: set[int]) -> tuple[list[int], list[np.ndarray], float]:
+        segs_out: list[int] = []
+        verts_out: list[np.ndarray] = []
+        cur_s, cur_side = start_seg, start_side
+        d_prev = cur_dir
+        tot_l = cur_len
+        while len(segs_out) < target_k:
+            nb = best_nbr[cur_s][cur_side]
+            if nb is None:
+                break
+            _, nxt, nxt_entry_side = nb
+            if used[nxt] or nxt in in_chain:
+                break
+            nxt_len = float(seg_len[nxt])
+            if tot_l + nxt_len > max_chain_len:
+                break
+            # Direction along nxt moving AWAY from nxt_entry_side
+            nxt_dir = seg_u[nxt] if nxt_entry_side == 0 else -seg_u[nxt]
+            if float(d_prev[0] * nxt_dir[0] + d_prev[1] * nxt_dir[1]) < -0.85:
+                break   # reject sharp 180-deg hairpin fold-back
+            in_chain.add(nxt)
+            segs_out.append(nxt)
+            nxt_exit_side = 1 - nxt_entry_side
+            verts_out.append(ep_b[nxt] if nxt_exit_side == 1 else ep_a[nxt])
+            tot_l += nxt_len
+            cur_s, cur_side = nxt, nxt_exit_side
+            d_prev = nxt_dir
+        return segs_out, verts_out, tot_l
+
+    for seed in seed_order:
+        if len(chains) >= max_chains:
+            break
+        if used[seed]:
+            continue
+        is_fg = bool(lab[tgt[seed]] > 0)
+        if is_fg and fg_chains >= fg_cap and bg_seeds:
+            continue
+        target_k = int(rng.integers(2, max_segs + 1))
+        in_ch = {seed}
+        l0 = float(seg_len[seed])
+        fwd_s, fwd_v, l1 = _extend(seed, 1, target_k - 1, l0, seg_u[seed], in_ch)
+        rem_k = max(0, target_k - 1 - len(fwd_s))
+        bwd_s, bwd_v, _ = _extend(seed, 0, rem_k, l1, -seg_u[seed], in_ch)
+        ch = list(reversed(bwd_s)) + [seed] + fwd_s
+        if len(ch) < 2:
+            continue
+        verts = list(reversed(bwd_v)) + [ep_a[seed], ep_b[seed]] + fwd_v
+        for m_i in ch:
+            used[m_i] = True
+        chains.append(ch)
+        vert_list.append(np.asarray(verts, dtype=np.float64))
+        if is_fg:
+            fg_chains += 1
+
+    if not chains:
+        return None
+
+    seg_list: list[np.ndarray] = []
+    valid_chains: list[list[int]] = []
+    for ch, verts in zip(chains, vert_list):
+        segs = triangulated_ribbon(verts, float(hw_tgt[ch[0]]))
+        if len(segs):
+            seg_list.append(segs)
+            valid_chains.append(ch)
+    if not valid_chains:
+        return None
+
+    x, xy, pts = w["x"], w["xy"], w["pts"]
+    keepers = np.asarray([tgt[ch[0]] for ch in valid_chains], dtype=np.int64)
+    rows_c, cxy_c, cpts_c = _ribbon_rows_ragged(seg_list, x[keepers][:, STROKE].astype(np.float32), n_pts)
+    x[np.ix_(keepers, _RIBBON_COLS)] = rows_c[:, _RIBBON_COLS]
+    xy[keepers] = cxy_c.astype(xy.dtype)
+    pts[keepers] = cpts_c.astype(pts.dtype)
+    new_len = w["length"].copy()
+    new_len[keepers] = np.expm1(np.clip(rows_c[:, _I["log_len"]].astype(np.float64), 0.0, 12.0)).astype(new_len.dtype)
+
+    n_orig = len(x)
+    keep_mask = np.ones(n_orig, dtype=bool)
+    pos = w["pos"]
+    abs_old_pos: list[int] = []
+    abs_new_pos: list[int] = []
+    chained_local = np.zeros(m_cnt, dtype=bool)
+    for ch in valid_chains:
+        chained_local[ch] = True
+        k_pos = int(pos[tgt[ch[0]]])
+        for m_i in ch[1:]:
+            row_i = int(tgt[m_i])
+            keep_mask[row_i] = False
+            abs_old_pos.append(int(pos[row_i]))
+            abs_new_pos.append(k_pos)
+
+    out = {k: (v if k in WINDOW_TABLES else v[keep_mask]) for k, v in w.items()}
+    out["length"] = new_len[keep_mask]
+    _refresh_style_shares(out["x"])
+
+    # Remap pos-based graph edges from absorbed chain segments -> keeper pos (preserving every external junction!)
+    if "edges" in out and len(out["edges"]) and abs_old_pos:
+        e_in = out["edges"]
+        ek_in = out["ekind"]
+        old_arr = np.asarray(abs_old_pos, dtype=np.int64)
+        new_arr = np.asarray(abs_new_pos, dtype=np.int64)
+        p_lo = int(min(int(e_in.min()), int(old_arr.min())))
+        p_hi = int(max(int(e_in.max()), int(old_arr.max())))
+        span = p_hi - p_lo + 1
+        if span <= 4_000_000:
+            rmap = np.arange(p_lo, p_hi + 1, dtype=np.int64)
+            rmap[old_arr - p_lo] = new_arr
+            e0 = rmap[e_in[:, 0] - p_lo]
+            e1 = rmap[e_in[:, 1] - p_lo]
+        else:
+            mp = dict(zip(abs_old_pos, abs_new_pos))
+            e0 = np.fromiter((mp.get(int(v), int(v)) for v in e_in[:, 0]), dtype=np.int64, count=len(e_in))
+            e1 = np.fromiter((mp.get(int(v), int(v)) for v in e_in[:, 1]), dtype=np.int64, count=len(e_in))
+        alive = e0 != e1
+        e0, e1, ek = e0[alive], e1[alive], ek_in[alive]
+        if len(e0):
+            ea = np.minimum(e0, e1)
+            eb = np.maximum(e0, e1)
+            base_k = int(eb.max()) + 1
+            key_e = ea * base_k + eb
+            order_e = np.argsort(key_e, kind="stable")
+            ks, eas, ebs, eks = key_e[order_e], ea[order_e], eb[order_e], ek[order_e]
+            first = np.empty(len(ks), dtype=bool)
+            first[0] = True
+            first[1:] = ks[1:] != ks[:-1]
+            grp_idx = np.flatnonzero(first)
+            if len(grp_idx) < len(ks):
+                ek_u = np.bitwise_or.reduceat(eks, grp_idx)
+                out["edges"] = np.stack([eas[grp_idx], ebs[grp_idx]], axis=1)
+                out["ekind"] = ek_u
+            else:
+                out["edges"] = np.stack([eas, ebs], axis=1)
+                out["ekind"] = eks
+        else:
+            out["edges"] = np.zeros((0, 2), dtype=np.int64)
+            out["ekind"] = np.zeros((0,), dtype=np.int64)
+
+    # Remap old row indices -> new row indices in `out` for remaining (unchained) straight & non-straight shapes
+    old_to_new = np.full(n_orig, -1, dtype=np.int64)
+    old_to_new[keep_mask] = np.arange(int(keep_mask.sum()), dtype=np.int64)
+    return out, old_to_new, chained_local
+
+
 def ribbonize_window(w: dict, rng: np.random.Generator, *, max_shapes: int = 4000) -> dict:
-    """F279 (label-blind): redraw 25-60 % of the window's straight-stroke styles as real triangulated wide-polyline ribbons
-    (``type='fs'``, width 0, exact triangle geometry, 0.3-2.5 pt wide), the way AutoCAD / Foxit export ``PLINE`` with a global
-    width. Ducts, pipes and background are converted alike, so the label never depends on how the exporter wrote the line --
-    the invariance F270 forced by rewriting the input, learned instead (model input stays lossless). Without it E155 picks 0 %
-    of the ducts of a page whose ducts are exported as ribbons (``eval_ood_hvac.py --stress ribbon``). At most ``max_shapes``
-    shapes per window (longer shapes first, by length-weighted sampling) keep the CPU cost bounded."""
+    """F279 + F353 (label-blind): redraw 25-60 % of the window's straight-stroke styles as real triangulated
+    wide-polyline ribbons (``type='fs'``, width 0, exact triangle geometry, 0.3-2.5 pt wide), the way AutoCAD / Foxit
+    export ``PLINE`` with a global width. With 50 % probability, touching same-style / same-label / same-object
+    straight segments are first chained into multi-segment bent ``type_fs`` ribbons (12-60 segs, 200-2,800 pt),
+    closing the long-polyline ``tc=2`` domain gap without ever crossing class or instance boundaries."""
     x, xy, pts = w["x"], w["xy"], w["pts"]
     cand = ((x[:, TYPE_COLS[0]] > 0.5) & (x[:, HAS_STROKE] > 0.5) & (x[:, HAS_FILL] < 0.5)
             & (x[:, _I["frac_l"]] > 0.95) & (x[:, _I["log_len"]] > np.log1p(4.0)))
@@ -2250,30 +2492,46 @@ def ribbonize_window(w: dict, rng: np.random.Generator, *, max_shapes: int = 400
     u = d / np.maximum(nd, 1e-9)[:, None]
     off_line = np.abs((P[..., 0] - P[:, :1, 0]) * u[:, None, 1] - (P[..., 1] - P[:, :1, 1]) * u[:, None, 0]).max(1)
     straight = (nd > 1e-6) & (off_line < 0.05)
+    old_to_new: np.ndarray | None = None
     if straight.any():
         ids = np.flatnonzero(straight)
         arc = np.expm1(np.clip(x[sel[ids], _I["log_len"]].astype(np.float64), 0.0, 12.0))
         half_step = 0.5 * arc / n_pts
         a = P[ids, 0] - u[ids] * half_step[:, None]
         b = P[ids, -1] + u[ids] * half_step[:, None]
-        o = np.stack([-u[ids, 1], u[ids, 0]], 1) * hw_g[ginv[ids]][:, None]
-        al, ar, bl, br = a + o, a - o, b + o, b - o
-        seg6 = np.stack([np.c_[al, ar], np.c_[ar, bl], np.c_[bl, al], np.c_[ar, br], np.c_[br, bl], np.c_[bl, ar]], 1)
-        rows, cxy, cpts = _ribbon_rows_batch(seg6, x[sel[ids]][:, STROKE].astype(np.float32), n_pts)
-        tgt = sel[ids]
-        x[np.ix_(tgt, _RIBBON_COLS)] = rows[:, _RIBBON_COLS]
-        xy[tgt] = cxy.astype(xy.dtype)
-        pts[tgt] = cpts.astype(pts.dtype)
+        hw_ids = hw_g[ginv[ids]]
+        rem_mask = np.ones(len(ids), dtype=bool)
+        if len(ids) >= 6 and rng.random() < 0.50:
+            chained = _chain_straight_ribbons(w, sel[ids], a, b, hw_ids, ginv[ids], rng, n_pts)
+            if chained is not None:
+                w, old_to_new, chained_local = chained
+                x, xy, pts = w["x"], w["xy"], w["pts"]
+                rem_mask = ~chained_local
+        if rem_mask.any():
+            r_ids = ids[rem_mask]
+            ra, rb = a[rem_mask], b[rem_mask]
+            ru = u[r_ids]
+            o = np.stack([-ru[:, 1], ru[:, 0]], 1) * hw_ids[rem_mask][:, None]
+            al, ar, bl, br = ra + o, ra - o, rb + o, rb - o
+            seg6 = np.stack([np.c_[al, ar], np.c_[ar, bl], np.c_[bl, al], np.c_[ar, br], np.c_[br, bl], np.c_[bl, ar]], 1)
+            tgt = old_to_new[sel[r_ids]] if old_to_new is not None else sel[r_ids]
+            rows, cxy, cpts = _ribbon_rows_batch(seg6, x[tgt][:, STROKE].astype(np.float32), n_pts)
+            x[np.ix_(tgt, _RIBBON_COLS)] = rows[:, _RIBBON_COLS]
+            xy[tgt] = cxy.astype(xy.dtype)
+            pts[tgt] = cpts.astype(pts.dtype)
     ns_mask = ~straight
     if ns_mask.any():
         ns_ids = np.flatnonzero(ns_mask)
-        ns_sel = sel[ns_ids]
+        ns_sel_orig = sel[ns_ids]
+        ns_sel = old_to_new[ns_sel_orig] if old_to_new is not None else ns_sel_orig
         ns_hw = hw_g[ginv[ns_ids]].tolist()
         ns_arc = np.expm1(np.clip(x[ns_sel, _I["log_len"]], 0.0, 12.0)).tolist()
         ns_P = P[ns_ids].tolist()
         seg_list: list[np.ndarray] = []
         keep_tgt: list[int] = []
         for idx_k, pk, ak, hwk in zip(ns_sel.tolist(), ns_P, ns_arc, ns_hw):
+            if idx_k < 0:
+                continue
             v = _polyline_vertices(pk, float(ak))
             if len(v) < 2:
                 continue
@@ -2929,7 +3187,19 @@ def augment(w: dict, aug: Augment, rng: np.random.Generator) -> dict:
         if int(bg.sum()) >= 64 and bool((w["label"] > 0).any()):
             drop_frac = float(rng.uniform(0.60, 0.95))
             keep = (~bg) | (rng.random(len(w["label"])) >= drop_frac)
+            keep_frac = float(keep.mean())
             w = {k: (v if k in WINDOW_TABLES else v[keep]) for k, v in w.items()}
+            # F353: keep page_ctx (n_page, n_win/n_page) and style shares physically consistent with sparse background
+            # so PageGate genuinely sees sparse positive floor plans (e.g. basement stormwater / open-courtyard plans).
+            if "page_ctx" in w and w["page_ctx"] is not None:
+                pctx = np.asarray(w["page_ctx"], dtype=np.float32).copy()
+                n_page_old = float(np.expm1(float(pctx[0]) * 12.0))
+                n_win_new = int(keep.sum())
+                n_page_new = max(n_page_old * keep_frac, float(n_win_new))
+                pctx[0] = np.float32(np.log1p(n_page_new) / 12.0)
+                pctx[1] = np.float32(min(1.0, float(n_win_new) / max(n_page_new, 1.0)))
+                w["page_ctx"] = pctx
+            _refresh_style_shares(w["x"])
     if aug.neg_boxes > 0 and rng.random() < aug.neg_boxes:
         w = inject_neg_boxes(w, rng)
     if getattr(aug, "neg_parking", 0.0) > 0 and rng.random() < aug.neg_parking:

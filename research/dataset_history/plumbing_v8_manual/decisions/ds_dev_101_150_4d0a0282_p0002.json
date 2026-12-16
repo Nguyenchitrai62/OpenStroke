@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_101_150_4d0a0282_p0002",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_101_150_4d0a0282_p0002",
+  "status": "verified_clean",
+  "visual_notes": "Duplex 2 Lower/Upper Level drainage plans (HH01); all 2D drainage pipes cleanly RED, fixtures ORANGE, both 3D schematics cleanly CYAN.",
+  "edits": []
+}

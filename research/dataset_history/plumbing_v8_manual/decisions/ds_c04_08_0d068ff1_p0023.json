@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_08_0d068ff1_p0023",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_08_0d068ff1_p0023",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean: Water Supply Level 33 (TSS-P-10148-TWB-0); all corridor and apartment supply pipes cleanly labeled y=1; orange is concrete columns, shaft/riser icons, and note box.",
+  "edits": []
+}

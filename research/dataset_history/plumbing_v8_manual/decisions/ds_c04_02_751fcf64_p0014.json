@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_02_751fcf64_p0014",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_02_751fcf64_p0014",
+  "status": "verified_clean",
+  "visual_notes": "Tower U38 level 20 CW layout cleanly labeled RED; orange/cyan marks are meter and shaft symbols.",
+  "edits": []
+}

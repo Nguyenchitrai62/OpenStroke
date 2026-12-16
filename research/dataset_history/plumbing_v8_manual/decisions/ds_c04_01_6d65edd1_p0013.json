@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_01_6d65edd1_p0013",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_01_6d65edd1_p0013",
+  "status": "verified_clean",
+  "visual_notes": "Gia Lam U38 Water Supply (verified vs differing v6 twin lan_vgl_1915_710cfa68_p031): v7 is cleaner than v6, keeping all CW/HW pipes while cleanly excluding water heater circles, riser bubbles, and callout leaders erroneously labeled in v6.",
+  "edits": []
+}

@@ -2593,11 +2593,17 @@ class Trainer:
 
         suites = []
         has_region_gt = any(getattr(p, "ocls", None) is not None and bool((p.ocls > 0).any()) for p in val_pages)
+        show_ge50 = oe.has_micro_objects(val_pages, min_len=50.0)
         if escores is not None or has_region_gt:
             suites.append(
                 ("strokes", {p.stem: oe.stroke_counts(p, s, thr, escores[i] if escores else None)
                              for i, (p, s) in enumerate(zip(val_pages, scores))})
             )
+            if show_ge50:
+                suites.append(
+                    ("strokes50", {p.stem: oe.stroke_counts(p, s, thr, escores[i] if escores else None, min_len=50.0)
+                                   for i, (p, s) in enumerate(zip(val_pages, scores))})
+                )
         if escores:   # one (pairs, logits) per val page; an empty list (no link output) has nothing to decode
             suites.append(
                 ("mx", {p.stem: oe.stroke_counts(p, s, thr, escores[i], signed=True)
@@ -2635,7 +2641,8 @@ class Trainer:
         """Object F2 from the model alone (openstroke.object_eval), printed in the log so no file has to leave Colab (user 2026-11-19)."""
         from .. import object_eval as oe
 
-        res, by_stroke, by_mx, by_6cls, by_piece, by_lines = {}, {}, {}, {}, {}, {}
+        res, by_stroke, by_stroke50, by_mx, by_6cls, by_piece, by_lines = {}, {}, {}, {}, {}, {}, {}
+        show_ge50 = oe.has_micro_objects(val_pages, min_len=50.0)
         cls_gt, cls_vw = {}, {}
         npz_by_stem: dict[str, Path] = {}
         data_dir = Path(self.cfg.data) if getattr(self.cfg, "data", None) else None
@@ -2652,6 +2659,10 @@ class Trainer:
             c = oe.stroke_counts(p, scores[i], thr, escores[i] if escores else None)
             if c is not None:
                 by_stroke[p.stem] = c
+            if show_ge50:
+                c50 = oe.stroke_counts(p, scores[i], thr, escores[i] if escores else None, min_len=50.0)
+                if c50 is not None:
+                    by_stroke50[p.stem] = c50
             if escores:
                 cm = oe.stroke_counts(p, scores[i], thr, escores[i], signed=True)
                 if cm is not None:
@@ -2674,6 +2685,7 @@ class Trainer:
                     by_piece[p.stem] = c
         for name, per_page, what in (
                 ("strokes", by_stroke, f"strokes p >= {thr:.2f} joined by same-object links >= {oe.LINK}, matched without class"),
+                ("strokes50", by_stroke50, f"real objects >= 50 pt (strokes p >= {thr:.2f}, links >= {oe.LINK}, excluding <50pt micro-stubs)"),
                 ("mx", by_mx, f"strokes p >= {thr:.2f} grouped by H142 signed mutex partition, matched without class"),
                 ("6cls", by_6cls, f"OpenStroke41 end-to-end 6-class objects (H142 mutex + GroupClsHead, FP rejected), matched WITH class"),
                 ("pieces", by_piece, f"pieces p >= {oe.PIECE_THR} joined by links >= {oe.LINK} within one predicted class, matched with class "

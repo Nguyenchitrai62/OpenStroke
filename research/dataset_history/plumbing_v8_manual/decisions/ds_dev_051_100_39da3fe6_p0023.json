@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_051_100_39da3fe6_p0023",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_051_100_39da3fe6_p0023",
+  "status": "verified_clean",
+  "visual_notes": "Inno C3-CH01 Duplex DUP2G-04 Level 1 & 2 drainage plans; all 2D pipes cleanly RED, architecture/keyplan/3D schematics cleanly CYAN.",
+  "edits": []
+}

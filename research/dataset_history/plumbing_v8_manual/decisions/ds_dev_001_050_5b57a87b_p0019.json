@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_001_050_5b57a87b_p0019",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_001_050_5b57a87b_p0019",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean: Apartment C3AG-10 supply & drainage detail (3805pt); top 2D supply and drainage plans completely labeled; bottom 3D schematics and keyplan cleanly excluded.",
+  "edits": []
+}

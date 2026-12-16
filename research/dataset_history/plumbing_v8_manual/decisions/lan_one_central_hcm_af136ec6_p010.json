@@ -1,0 +1,9 @@
+{
+  "stem": "lan_one_central_hcm_af136ec6_p010",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "lan_one_central_hcm_af136ec6_p010",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean: Office Typical Drainage Layout + Detail 02; all 2D drainage/vent/storm pipes cleanly labeled y=1, columns/shafts/callout leaders cleanly y=0.",
+  "edits": []
+}

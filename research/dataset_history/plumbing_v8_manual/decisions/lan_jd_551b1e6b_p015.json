@@ -1,0 +1,9 @@
+{
+  "stem": "lan_jd_551b1e6b_p015",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "lan_jd_551b1e6b_p015",
+  "status": "dropped",
+  "visual_notes": "Dropped: Jade Square HH3 floor 4(5A) typical plan (same template as hh12_p061) heavily cluttered with ~1300+ vertical riser circle and FD drain symbols labeled y=1.",
+  "edits": []
+}

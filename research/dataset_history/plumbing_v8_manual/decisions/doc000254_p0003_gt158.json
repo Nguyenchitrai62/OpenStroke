@@ -1,0 +1,9 @@
+{
+  "stem": "doc000254_p0003_gt158",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "doc000254_p0003_gt158",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean (zoom-confirmed): Apartment CH1-01 Drainage Plan; all 2D drainage/vent/storm pipes cleanly labeled y=1, callout leaders (CTN) and riser circles/3D isometric cleanly y=0.",
+  "edits": []
+}

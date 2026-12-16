@@ -1,0 +1,9 @@
+{
+  "stem": "lan_sheraton_dn_1e2933e9_p071",
+  "split": "val",
+  "base_dataset": "v7",
+  "base_stem": "lan_sheraton_dn_1e2933e9_p071",
+  "status": "verified_clean",
+  "visual_notes": "Visually inspected full sheet and zoomed top/bottom Back of House Sheet 7 drainage plan; all SP/WP/VP/GW/CP pipes cleanly labeled y=1; orange pumps/sumps/fixtures and cyan riser dots/arrows correctly y=0.",
+  "edits": []
+}

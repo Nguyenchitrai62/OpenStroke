@@ -1,0 +1,9 @@
+{
+  "stem": "neg_ct01_hn_df2882cd_p051",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "neg_ct01_hn_df2882cd_p051",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean negative: Sanitary System Schematic Diagram (Sơ đồ nguyên lý hệ thống thoát nước - Tháp U38), vertical riser schematic only with 0 2D floor-plan indoor plumbing pipes.",
+  "edits": []
+}

@@ -1,0 +1,9 @@
+{
+  "stem": "lan_matrix_one_f8b564b9_p015",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "lan_matrix_one_f8b564b9_p015",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean: Level 1 Plumbing Layout Tower A & B; all storm/CW/waste/soil/vent/kitchen pipes cleanly labeled y=1, border and sanitary fixtures properly y=0.",
+  "edits": []
+}

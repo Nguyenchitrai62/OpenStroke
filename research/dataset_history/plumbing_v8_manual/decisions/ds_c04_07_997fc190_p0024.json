@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_07_997fc190_p0024",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_07_997fc190_p0024",
+  "status": "verified_clean",
+  "visual_notes": "Clean 2D Level 25 water supply plan (diff twin vs v6 lan_one_central_hcm_fe131d21_p017 zoom-verified): v7 cleanly labels full HWR loop (10 groups) without the 100 vertical shaft riser dots over-labeled in v6.",
+  "edits": []
+}

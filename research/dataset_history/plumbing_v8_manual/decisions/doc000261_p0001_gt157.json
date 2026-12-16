@@ -1,0 +1,9 @@
+{
+  "stem": "doc000261_p0001_gt157",
+  "split": "val",
+  "base_dataset": "v7",
+  "base_stem": "doc000261_p0001_gt157",
+  "status": "verified_clean",
+  "visual_notes": "Visually inspected full sheet and zoomed 2D apartment Type C1M floor plan; all CWP/HWP 2D pipes cleanly labeled y=1; HWT boxes, valves, breakline, and bottom schematic correctly y=0.",
+  "edits": []
+}

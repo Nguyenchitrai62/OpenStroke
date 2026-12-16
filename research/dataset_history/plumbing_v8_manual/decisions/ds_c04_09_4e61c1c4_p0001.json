@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_09_4e61c1c4_p0001",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_09_4e61c1c4_p0001",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean (zoom-confirmed vs v6 twin lan_vgl_1915_710cfa68_p005): Stormwater Basement 1 Zone 1-2 (B3-CT06); v7 cleanly labels all PB-ST pipes and properly excludes callout leaders, sump pit hatch, and 1.98k pt bottom viewport border that v6 wrongly labeled y=1.",
+  "edits": []
+}

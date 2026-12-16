@@ -1,0 +1,17 @@
+{
+  "stem": "lan_hilton_hp_80e00f30_p040",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "lan_hilton_hp_80e00f30_p040",
+  "status": "edited",
+  "visual_notes": "Edited (1 clean layer fix): Level 08 Apt Plan Cold & Hot Water Supply had perimeter riser/vent tag clusters on M-_SANIVENT_T- (131sh, 647pt) mistakenly labeled y=1; cleared M-_SANIVENT_T- to y=0, leaving all corridor CW pipes (M-_DWATCOPI_E0_N(GRAV)/E0_N) spotless.",
+  "edits": [
+    {
+      "action": "set_layer_label",
+      "layers": [
+        "M-_SANIVENT_T-"
+      ],
+      "to": 0
+    }
+  ]
+}

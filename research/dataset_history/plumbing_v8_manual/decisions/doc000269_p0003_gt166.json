@@ -1,0 +1,9 @@
+{
+  "stem": "doc000269_p0003_gt166",
+  "split": "val",
+  "base_dataset": "v7",
+  "base_stem": "doc000269_p0003_gt166",
+  "status": "verified_clean",
+  "visual_notes": "Visually inspected full sheet and zoomed Garden Family Suite (Sheet 2); all 2D CW/HW pipes cleanly labeled y=1; orange sanitary fixtures, terrace roof overhang edge, and slope arrows correctly y=0.",
+  "edits": []
+}

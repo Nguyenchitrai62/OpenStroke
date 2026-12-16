@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_08_0d068ff1_p0008",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_08_0d068ff1_p0008",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean: Sanitary Layout Plan Basement 1 Sheet 2 (0884-PS-HT-302.2); all 2D WP/VP sanitary pipes cleanly labeled y=1; tiny orange bits are floor trench/callout annotations.",
+  "edits": []
+}

@@ -1,0 +1,9 @@
+{
+  "stem": "lan_one_central_hcm_19673281_p020",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "lan_one_central_hcm_19673281_p020",
+  "status": "dropped",
+  "visual_notes": "Dropped (zoom-confirmed): Level 7 Enlarged Water Supply & Drainage Layout has an unlabeled cyan DN15-CW pipe branch (to kitchen & upper floor) in MEP-H-N-CWATR-50CW plus partial labeling.",
+  "edits": []
+}

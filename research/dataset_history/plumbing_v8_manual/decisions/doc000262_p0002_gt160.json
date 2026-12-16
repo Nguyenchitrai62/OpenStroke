@@ -1,0 +1,9 @@
+{
+  "stem": "doc000262_p0002_gt160",
+  "split": "val",
+  "base_dataset": "v7",
+  "base_stem": "doc000262_p0002_gt160",
+  "status": "verified_clean",
+  "visual_notes": "Visually inspected full sheet and zoomed 2D drainage plan (KS6); all 2D supply and drainage pipes cleanly labeled y=1; cyan callout leader arrows (including right-edge vertical arrow), orange shaft boxes, and bottom 3D isometric schematics correctly y=0.",
+  "edits": []
+}

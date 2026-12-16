@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_09_4e61c1c4_p0003",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_09_4e61c1c4_p0003",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean: Stormwater Basement 2-1 (DC4-MEP-BM-ST-202-1); all 2D PB-ST pipes cleanly labeled y=1; orange is concrete floor trench (PB-ST Muong Ham) and cyan is pump pit boxes/callout leaders.",
+  "edits": []
+}

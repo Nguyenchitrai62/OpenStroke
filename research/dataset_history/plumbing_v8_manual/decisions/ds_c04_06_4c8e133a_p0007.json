@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_06_4c8e133a_p0007",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_06_4c8e133a_p0007",
+  "status": "verified_clean",
+  "visual_notes": "Clean 2D Basement 3 ceiling plumbing plan (layer-verified): all 6 B-P-* pipe layers labeled red; curved orange lines are giaothongham basement carpark traffic paths cleanly excluded.",
+  "edits": []
+}

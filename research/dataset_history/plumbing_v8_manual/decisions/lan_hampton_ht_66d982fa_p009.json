@@ -1,0 +1,9 @@
+{
+  "stem": "lan_hampton_ht_66d982fa_p009",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "lan_hampton_ht_66d982fa_p009",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean (zoom-confirmed): Level 1 Sanitation Kitchen Layout; all kitchen drainage and vent pipes (KWP/VP) cleanly labeled y=1, callout leaders/floor drains/grease trap tank cleanly y=0.",
+  "edits": []
+}

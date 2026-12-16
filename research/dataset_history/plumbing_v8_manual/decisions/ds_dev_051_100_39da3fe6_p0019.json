@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_051_100_39da3fe6_p0019",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_051_100_39da3fe6_p0019",
+  "status": "verified_clean",
+  "visual_notes": "Hesco Apartment C-10 A6 supply+drainage plans; all 2D supply/drainage pipes cleanly RED, water heaters/fixtures/3D schematics cleanly excluded.",
+  "edits": []
+}

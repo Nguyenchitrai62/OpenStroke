@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_07_997fc190_p0015",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_07_997fc190_p0015",
+  "status": "verified_clean",
+  "visual_notes": "Clean 2D Level 2-8 water supply plan: all CW/HW pipes labeled red; cyan = matchline, SHX text labels, and meter/valve symbols cleanly excluded.",
+  "edits": []
+}

@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_08_0d068ff1_p0025",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_08_0d068ff1_p0025",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean (zoom-confirmed vs v6 twin lan_marvella_nt_e12b7e05_p009): Typical Floor Plumbing Plan L6-7 (Marvella PL3-03-009); v7 cleanly labels 100% of CW/HW/HWR pipes (3 groups) and properly excludes branch valve blocks (H-nuoc hoi) that v6 included.",
+  "edits": []
+}

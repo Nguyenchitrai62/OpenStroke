@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_01_6d65edd1_p0045",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_01_6d65edd1_p0045",
+  "status": "verified_clean",
+  "visual_notes": "Tower B L34 Water Supply: all water pipes bold red; tiny cyan/orange water-meter box cleanly excluded.",
+  "edits": []
+}

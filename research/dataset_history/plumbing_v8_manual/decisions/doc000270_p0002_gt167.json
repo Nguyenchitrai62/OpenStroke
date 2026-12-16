@@ -1,0 +1,9 @@
+{
+  "stem": "doc000270_p0002_gt167",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "doc000270_p0002_gt167",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean: Studio 1-3 Water Supply Layout Plans; all 2D CW/HW pipes on the 3 top floor plans cleanly labeled y=1 while the 3 bottom 3D schematics are cleanly y=0.",
+  "edits": []
+}

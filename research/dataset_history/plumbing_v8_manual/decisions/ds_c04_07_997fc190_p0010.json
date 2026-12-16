@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_07_997fc190_p0010",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_07_997fc190_p0010",
+  "status": "verified_clean",
+  "visual_notes": "Clean 2D Level 3 office plumbing plan: all core plumbing pipes labeled red; orange = structural columns, stairs, and building slab perimeter cleanly excluded.",
+  "edits": []
+}

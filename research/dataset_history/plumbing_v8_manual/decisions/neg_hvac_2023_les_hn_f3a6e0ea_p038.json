@@ -1,0 +1,9 @@
+{
+  "stem": "neg_hvac_2023_les_hn_f3a6e0ea_p038",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "neg_hvac_2023_les_hn_f3a6e0ea_p038",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean negative: Mechanical Ventilation and Air Conditioning System floor plan (MVAC ducts SAD/RAG/EAD/SAG and VRF refrigerant lines), 0 plumbing pipes.",
+  "edits": []
+}

@@ -1,0 +1,9 @@
+{
+  "stem": "ds_bs_351_400_203cdd06_p0012",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_bs_351_400_203cdd06_p0012",
+  "status": "dropped",
+  "visual_notes": "Spirit of Saigon L48 Drainage: long non-pipe riser callout leader lines labeled RED on layer '0' (755pt) and drainage layers, mixed with missed orange DN80-RP drainage pipe.",
+  "edits": []
+}

@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_201_250_0725907b_p0046",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_201_250_0725907b_p0046",
+  "status": "verified_clean",
+  "visual_notes": "4 typical apartment supply plans (CH-05A, CH-06, CH-08A, CH-08) cleanly RED; shear walls and keyplan cleanly excluded (ORANGE).",
+  "edits": []
+}

@@ -1,0 +1,9 @@
+{
+  "stem": "neg_jd_c48a75d3_p010",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "neg_jd_c48a75d3_p010",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean negative: Wastewater Riser Schematic Diagram 01 - HH2 (Sơ đồ nguyên lý thoát nước thải 01 - HH2), vertical schematic only with 0 2D floor-plan pipes.",
+  "edits": []
+}

@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_10_ee48c2f2_p0002",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_10_ee48c2f2_p0002",
+  "status": "dropped",
+  "visual_notes": "Dropped: severely under-labeled basement sanitary plan (fg=1571pt vs 0-JRP-WP bg_inPlan=8186pt, 0-JRP-WASTE bg_inPlan=1765pt, 0-WATER PIPE bg_inPlan=3670pt); entire pool pump/heat pump room and drainage pipes left unlabeled in cyan/orange.",
+  "edits": []
+}

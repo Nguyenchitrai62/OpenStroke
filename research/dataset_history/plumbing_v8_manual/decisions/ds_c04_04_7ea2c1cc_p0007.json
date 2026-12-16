@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_04_7ea2c1cc_p0007",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_04_7ea2c1cc_p0007",
+  "status": "dropped",
+  "visual_notes": "Basement 1 drainage plan has widespread missing stormwater and sewage runs left cyan on all 4 sides (B-P-storm water 3450pt, B-P-sewage 1546pt, kitchen/vent 1257pt unlabeled) plus 7 non-pipe layers leaked stray labels.",
+  "edits": []
+}

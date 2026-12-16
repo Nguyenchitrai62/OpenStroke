@@ -1,0 +1,23 @@
+{
+  "stem": "ds_qc_051_100_0a326ebe_p0044",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_qc_051_100_0a326ebe_p0044",
+  "status": "edited",
+  "visual_notes": "2D water supply plan and left half of drainage plan clean, but entire right bathroom drainage network and bottom-right balcony drain in 2D drainage plan were unlabeled (CYAN in exact same pipe layers); restored cleanly via single layer+box edit.",
+  "edits": [
+    {
+      "action": "set_layer_label",
+      "layers": [
+        "AV-P-DR-Nước thải rửa [2]",
+        "AV-P-VE-Hơi [2]",
+        "AV-P-DR-Nước thải bẩn [2]",
+        "AV-P-DR-Nước thải mưa [2]",
+        "AV-P-DR-Nước thải bếp [2]"
+      ],
+      "box": [1690, 120, 2060, 920],
+      "to": 1,
+      "note": "Add missed right bathroom drainage network and bottom-right balcony rainwater drain in 2D drainage plan"
+    }
+  ]
+}

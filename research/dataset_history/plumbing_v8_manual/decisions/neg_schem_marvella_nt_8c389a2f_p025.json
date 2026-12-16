@@ -1,0 +1,9 @@
+{
+  "stem": "neg_schem_marvella_nt_8c389a2f_p025",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "neg_schem_marvella_nt_8c389a2f_p025",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean negative: Waste Water Riser Diagram-01 (Sơ đồ nguyên lý thoát nước thải toàn nhà - Sơ đồ 1), vertical schematic only with 0 2D floor-plan pipes.",
+  "edits": []
+}

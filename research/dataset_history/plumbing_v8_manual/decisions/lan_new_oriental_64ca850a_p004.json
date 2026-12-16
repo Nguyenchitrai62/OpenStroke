@@ -1,0 +1,9 @@
+{
+  "stem": "lan_new_oriental_64ca850a_p004",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "lan_new_oriental_64ca850a_p004",
+  "status": "dropped",
+  "visual_notes": "Dropped (zoom-confirmed): 6-7th & 8th Floor Plumbing Layout has the entire 6-7th floor exterior building wall outline (2415pt of 2904pt fg, 83%) mistakenly labeled y=1 on layer -cw-pipe, with only two tiny L-pipes on the sheet.",
+  "edits": []
+}

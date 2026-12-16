@@ -1,0 +1,9 @@
+{
+  "stem": "ds_okr2711_fc031268_p0018",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_okr2711_fc031268_p0018",
+  "status": "verified_clean",
+  "visual_notes": "Block K2 L6 water supply plan (2,791pt) 100% RED; orange 1-thaythuong walls/frame cleanly excluded.",
+  "edits": []
+}

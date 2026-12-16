@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_03_b378e516_p0028",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_03_b378e516_p0028",
+  "status": "dropped",
+  "visual_notes": "Zoomed plan confirmed entire 0-JRP-HWR hot water return system (6160pt, >50% of page piping across corridor and plant room) is unlabeled, and same layer mixes pipes with heat-pump equipment outlines (HP-01) and fire-room leader arrows.",
+  "edits": []
+}

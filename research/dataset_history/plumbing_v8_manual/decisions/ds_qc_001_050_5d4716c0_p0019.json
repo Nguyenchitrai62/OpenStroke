@@ -1,0 +1,9 @@
+{
+  "stem": "ds_qc_001_050_5d4716c0_p0019",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_qc_001_050_5d4716c0_p0019",
+  "status": "verified_clean",
+  "visual_notes": "Both typical apartment (06 & 08) cold/hot water supply plans fully labeled RED; 3D isometric diagrams CYAN and balcony tap symbols ORANGE cleanly excluded.",
+  "edits": []
+}

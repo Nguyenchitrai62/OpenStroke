@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_10_ee48c2f2_p0021",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_10_ee48c2f2_p0021",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean: Tower A1 Level 12 collecting vent pipe layout plan (1308pt); all horizontal collecting vent pipes cleanly labeled; orange vertical riser shaft boxes and leader lines cleanly excluded.",
+  "edits": []
+}

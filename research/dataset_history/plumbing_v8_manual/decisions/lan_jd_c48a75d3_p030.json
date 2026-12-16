@@ -1,0 +1,9 @@
+{
+  "stem": "lan_jd_c48a75d3_p030",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "lan_jd_c48a75d3_p030",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean (zoom-confirmed): Technical Floor Drainage Layout HH1; dense network of sewage/soil/storm/kitchen/vent horizontal pipes cleanly labeled y=1, callout leaders and text cleanly y=0.",
+  "edits": []
+}

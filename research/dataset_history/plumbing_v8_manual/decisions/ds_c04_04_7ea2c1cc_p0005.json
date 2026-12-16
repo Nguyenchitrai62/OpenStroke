@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_04_7ea2c1cc_p0005",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_04_7ea2c1cc_p0005",
+  "status": "dropped",
+  "visual_notes": "Only tiny pump room has pipes and H-cold water is severely half-labeled (4429pt cyan unlabeled elbows/centerlines/tank-riser vs 2270pt red outer double-line walls); zoomed and confirmed messy.",
+  "edits": []
+}

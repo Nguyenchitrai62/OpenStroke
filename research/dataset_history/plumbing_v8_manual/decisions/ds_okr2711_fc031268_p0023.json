@@ -1,0 +1,9 @@
+{
+  "stem": "ds_okr2711_fc031268_p0023",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_okr2711_fc031268_p0023",
+  "status": "verified_clean",
+  "visual_notes": "Basement 1 Sheet 1 water supply plan (9,477pt) 100% RED; tank/equipment outlines cleanly excluded.",
+  "edits": []
+}

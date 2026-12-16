@@ -1,0 +1,9 @@
+{
+  "stem": "lan_time_square_4fa556b3_p003",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "lan_time_square_4fa556b3_p003",
+  "status": "dropped",
+  "visual_notes": "Dropped: Central Water Supply Schematic & Irrigating Water Supply Schematic (Sơ đồ nguyên lý) mistakenly labeled positive with 393 y=1 shapes; schematics contain 0 2D floor-plan pipes.",
+  "edits": []
+}

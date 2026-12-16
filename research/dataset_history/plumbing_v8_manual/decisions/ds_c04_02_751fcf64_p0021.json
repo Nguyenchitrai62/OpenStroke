@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_02_751fcf64_p0021",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_02_751fcf64_p0021",
+  "status": "verified_clean",
+  "visual_notes": "Diff twin vs v6 lan_one_central_hcm_fe131d21_p023 (ratio 0.712): zoomed center confirmed v7 keeps continuous dash-dot CW/SP/WP/VP runs and cleanly excludes vertical riser circles, whereas v6 broke dash-dot CW dots and labeled 50+ isolated riser circles.",
+  "edits": []
+}

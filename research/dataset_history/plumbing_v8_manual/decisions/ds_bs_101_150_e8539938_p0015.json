@@ -1,0 +1,9 @@
+{
+  "stem": "ds_bs_101_150_e8539938_p0015",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_bs_101_150_e8539938_p0015",
+  "status": "verified_clean",
+  "visual_notes": "LUMI L3-12 & 14-19 plumbing plan (verified at 1800px zoom); all horizontal water/drain pipes cleanly labeled, cyan is solely vertical riser shaft circles.",
+  "edits": []
+}

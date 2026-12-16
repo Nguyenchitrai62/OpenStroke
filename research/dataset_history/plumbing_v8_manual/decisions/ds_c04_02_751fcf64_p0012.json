@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_02_751fcf64_p0012",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_02_751fcf64_p0012",
+  "status": "verified_clean",
+  "visual_notes": "Level 27 wastewater plan and zoomed detail inset cleanly labeled RED; cyan strokes are pipe text tags, leaders, and detail border.",
+  "edits": []
+}

@@ -1,0 +1,17 @@
+{
+  "stem": "ds_c04_07_997fc190_p0030",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_07_997fc190_p0030",
+  "status": "edited",
+  "visual_notes": "Level 25 mechanical/refuge water supply plan missed entire Hot Water Return layer 0-JRP-HWR [26] (365sh, 6050.7pt) covering corridor HWR headers and heat-exchanger/pump piping; added via set_layer_label. Equipment boxes (HX-01..03, HP-01), pumps, and callout arrows remain cleanly excluded.",
+  "edits": [
+    {
+      "action": "set_layer_label",
+      "layers": [
+        "0-JRP-HWR [26]"
+      ],
+      "to": 1
+    }
+  ]
+}

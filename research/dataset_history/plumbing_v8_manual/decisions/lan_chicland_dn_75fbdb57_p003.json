@@ -1,0 +1,67 @@
+{
+  "stem": "lan_chicland_dn_75fbdb57_p003",
+  "split": "val",
+  "base_dataset": "v7",
+  "base_stem": "lan_chicland_dn_75fbdb57_p003",
+  "status": "edited",
+  "visual_notes": "Removed callout leader lines (ONG HUT NUOC SINH HOAT-D76, CUM BOM SINH HOAT, D140/D110/D90/D60/CN-CK/CN5/VOI RUA leaders, stray top-right diagonal leader + dot), ramp slope arrows, vectorized SHX text (D20-L=3600, D20-L=4300, FL-0.78/0.72/1.17 + underlines, and R linetype letters along T-TNT) while preserving all real basement plumbing pipes.",
+  "edits": [
+    {
+      "action": "set_layer_label",
+      "to": 0,
+      "layers": ["cap nuoc lanh"],
+      "reason": "All 40 shapes in cap nuoc lanh are vectorized SHX elevation text (FL-0.78, FL-0.72, FL-1.17)"
+    },
+    {
+      "action": "set_layer_label",
+      "to": 0,
+      "layers": ["1-CAPLANH"],
+      "reason": "All 3 shapes in 1-CAPLANH are callout leader lines for D140 TN7 / D140 TP7 / D110 TH7"
+    },
+    {
+      "action": "set_label",
+      "to": 0,
+      "shapes": [
+        33802, 33829, 33831, 33833, 33835, 33877, 34083, 34085,
+        34617, 34619, 34621, 35707, 35715, 35731, 35747, 35973,
+        35989, 36005, 36145, 36350, 36371
+      ],
+      "reason": "Callout leader lines, FL tag underlines, and ramp slope arrows in A-CNL"
+    },
+    {
+      "action": "set_label",
+      "to": 0,
+      "shapes": [
+        36376, 36377, 36378, 36379, 36380, 36381, 36382, 36384,
+        36385, 36387, 36388, 36389, 36390, 36391, 36392, 36393,
+        36394, 36395, 36396, 36397
+      ],
+      "reason": "Vectorized SHX text D20-L=3600 and D20-L=4300 in A-CNL"
+    },
+    {
+      "action": "set_label",
+      "to": 0,
+      "shapes": [35665, 35666, 35703, 35704, 35705, 35796, 35797, 36013, 36369],
+      "reason": "Callout leader brackets and underlines in tn mua"
+    },
+    {
+      "action": "set_label",
+      "to": 0,
+      "shapes": [36351],
+      "reason": "Leader endpoint dot in T-TNR at top-right stray callout"
+    },
+    {
+      "action": "set_label",
+      "to": 0,
+      "shapes": [
+        35414, 35415, 35443, 35444, 35446, 35447, 35449, 35450,
+        35452, 35453, 35455, 35456, 35458, 35459, 35461, 35462,
+        35464, 35465, 35467, 35468, 36085, 36086, 36088, 36089,
+        36091, 36092, 36094, 36095, 36097, 36098, 36100, 36101,
+        36103, 36104, 36106, 36107, 36109, 36110, 36112, 36113,
+        36115, 36116
+      ],
+      "reason": "Vectorized SHX letter R linetype glyphs along T-TNT pipe (matching S glyphs already y=0 on T-TNR)"
+    }
+  ]
+}

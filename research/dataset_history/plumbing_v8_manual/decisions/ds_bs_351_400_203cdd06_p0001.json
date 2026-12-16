@@ -1,0 +1,9 @@
+{
+  "stem": "ds_bs_351_400_203cdd06_p0001",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_bs_351_400_203cdd06_p0001",
+  "status": "verified_clean",
+  "visual_notes": "PTA 9062 L2 Event Room Pantry Drainage: verified via zoom that cyan rectangles are kitchen floor trenches (FT) cleanly excluded; all KP/VP pipes bold red.",
+  "edits": []
+}

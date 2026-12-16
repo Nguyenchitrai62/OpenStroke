@@ -1,0 +1,9 @@
+{
+  "stem": "doc000268_p0001_gt165",
+  "split": "val",
+  "base_dataset": "v7",
+  "base_stem": "doc000268_p0001_gt165",
+  "status": "verified_clean",
+  "visual_notes": "Visually inspected full sheet and zoomed shaft/pump area (Type S3-2F); all 2D storm drainage pipes cleanly labeled y=1; cyan riser shaft box, pump symbols, and breaklines correctly y=0.",
+  "edits": []
+}

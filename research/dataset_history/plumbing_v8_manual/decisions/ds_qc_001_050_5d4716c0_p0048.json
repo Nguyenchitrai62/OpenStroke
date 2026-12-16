@@ -1,0 +1,9 @@
+{
+  "stem": "ds_qc_001_050_5d4716c0_p0048",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_qc_001_050_5d4716c0_p0048",
+  "status": "verified_clean",
+  "visual_notes": "2D B8 supply & drainage plans (including balcony drain) fully labeled RED; 3D schematics CYAN and fixture symbols ORANGE cleanly excluded.",
+  "edits": []
+}

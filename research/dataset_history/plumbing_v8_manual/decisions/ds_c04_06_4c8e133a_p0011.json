@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_06_4c8e133a_p0011",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_06_4c8e133a_p0011",
+  "status": "verified_clean",
+  "visual_notes": "Clean 2D Level 1 water supply & sanitation plan (diff twin vs v6 lan_hampton_ht_f27e6c14_p002 zoom-verified): v7 is strictly more complete on MEP-H-N-HWATR-50HWR (6898pt vs v6 3533pt); kitchen revision cloud cleanly excluded.",
+  "edits": []
+}

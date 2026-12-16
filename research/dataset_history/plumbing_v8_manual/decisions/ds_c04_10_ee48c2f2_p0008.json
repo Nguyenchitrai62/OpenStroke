@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_10_ee48c2f2_p0008",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_10_ee48c2f2_p0008",
+  "status": "dropped",
+  "visual_notes": "Dropped: severely half-labeled Basement 2 sanitary plan (fg=30sh/1965pt in top-right quadrant only); entire lower-right drainage pipe network on same 0-JRP - WP [39] layer (1891pt cyan) plus 0-JRP-CW [26] (2872pt orange) left unlabeled.",
+  "edits": []
+}

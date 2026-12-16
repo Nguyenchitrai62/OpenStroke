@@ -1,0 +1,9 @@
+{
+  "stem": "lan_hilton_hp_80e00f30_p014",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "lan_hilton_hp_80e00f30_p014",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean (zoom-confirmed): Basement 4 Apt Plan Cold & Hot Water Supply; all CW pipe dashes cleanly labeled y=1 (cyan strokes are inline PWG linetype text and gate valves properly y=0; orange is parking/ramp XREF).",
+  "edits": []
+}

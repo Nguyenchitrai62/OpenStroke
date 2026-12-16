@@ -1,0 +1,9 @@
+{
+  "stem": "ds_bs_051_100_16f2faa6_p0021",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_bs_051_100_16f2faa6_p0021",
+  "status": "verified_clean",
+  "visual_notes": "Marriott Hotel L7 drainage layout (3073pt); all kitchen/cafe/terrace pipes complete, tiny cyan FD squares cleanly excluded.",
+  "edits": []
+}

@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_04_7ea2c1cc_p0012",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_04_7ea2c1cc_p0012",
+  "status": "verified_clean",
+  "visual_notes": "Level 2 CW plan L26M: complete apartment water supply network in RED; cyan is riser/valve text annotations and titleblock line.",
+  "edits": []
+}

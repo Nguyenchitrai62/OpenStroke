@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_08_0d068ff1_p0002",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_08_0d068ff1_p0002",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean: Plumbing Layout Plan Basement Sheet 2 (0873-CW-101-2); all 2D CW pipes cleanly labeled y=1 with zero missed pipes and zero clutter.",
+  "edits": []
+}

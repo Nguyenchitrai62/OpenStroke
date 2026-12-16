@@ -1,0 +1,9 @@
+{
+  "stem": "ds_bs_251_300_fb353f97_p0001",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_bs_251_300_fb353f97_p0001",
+  "status": "verified_clean",
+  "visual_notes": "PTA 9062 L7 specialty kitchen CW/HWS/HWR supply (verified at 1800px zoom); all PWG/HWS/HWR pipe segments cleanly labeled, cyan is solely inline PWG/HWS letters & valve symbols, orange=kitchen fixtures/grid.",
+  "edits": []
+}

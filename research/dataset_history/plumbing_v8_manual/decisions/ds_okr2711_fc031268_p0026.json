@@ -1,0 +1,9 @@
+{
+  "stem": "ds_okr2711_fc031268_p0026",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_okr2711_fc031268_p0026",
+  "status": "verified_clean",
+  "visual_notes": "Basement B1 ceiling plumbing plan (33,235pt across 9 pipe layers, ~99% coverage) cleanly RED; orange 1-thaythuong walls/frame cleanly excluded.",
+  "edits": []
+}

@@ -1,0 +1,9 @@
+{
+  "stem": "neg_schem_van_lang_vt_b2a3421d_p037",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "neg_schem_van_lang_vt_b2a3421d_p037",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean negative: Typical Installation Detail 01 (Chi tiết lắp đặt điển hình 01), plumbing cross-section details only with 0 2D floor-plan pipes.",
+  "edits": []
+}

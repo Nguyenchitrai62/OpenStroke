@@ -1,0 +1,9 @@
+{
+  "stem": "neg_hampton_ht_66d982fa_p005",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "neg_hampton_ht_66d982fa_p005",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean negative: Storm Drainage Schematic (Sơ đồ nguyên lý thoát nước mưa), vertical riser schematic only with 0 2D floor-plan pipes.",
+  "edits": []
+}

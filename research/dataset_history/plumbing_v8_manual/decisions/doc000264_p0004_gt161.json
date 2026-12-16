@@ -1,0 +1,9 @@
+{
+  "stem": "doc000264_p0004_gt161",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "doc000264_p0004_gt161",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean (zoom-confirmed): Apartment CH2-PH01 Level 2 Drainage Plan; all 2D TM/TR/TX/TH/TB pipes cleanly labeled y=1, orange CTN strokes are callout leader lines (properly y=0), and 3D isometric is cleanly y=0.",
+  "edits": []
+}

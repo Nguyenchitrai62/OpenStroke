@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_04_7ea2c1cc_p0046",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_04_7ea2c1cc_p0046",
+  "status": "verified_clean",
+  "visual_notes": "Level 1 sanitary plan: complete sanitary/waste/vent/CW pipes in RED; orange is SCI-DRAINAGE landscape/driveway curbs and catch basins, cyan is underground tank outlines.",
+  "edits": []
+}

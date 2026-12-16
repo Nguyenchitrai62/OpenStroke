@@ -1,0 +1,7 @@
+{
+  "stem": "ds_c04_10_ee48c2f2_p0026",
+  "status": "verified_clean",
+  "base_dataset": "v7",
+  "edits": [],
+  "visual_notes": "Coordinator visual QA consistency override (label_diff): v7 cleanly labels all CW/HW/HWR corridor & room branch pipes while excluding room-entry H-nuoc hoi valve boxes (matching all sister Marvella sheets verified by B05 & B07)."
+}

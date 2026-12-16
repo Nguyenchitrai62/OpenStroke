@@ -1,0 +1,9 @@
+{
+  "stem": "neg_time_square_4fa556b3_p004",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "neg_time_square_4fa556b3_p004",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean negative: Sewage Treatment Plant System Schematic (Sơ đồ nguyên lý hệ thống trạm xử lý nước thải), schematic only with 0 2D floor-plan pipes.",
+  "edits": []
+}

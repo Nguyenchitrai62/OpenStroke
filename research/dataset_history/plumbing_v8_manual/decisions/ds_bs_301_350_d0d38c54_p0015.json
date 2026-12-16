@@ -1,0 +1,9 @@
+{
+  "stem": "ds_bs_301_350_d0d38c54_p0015",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_bs_301_350_d0d38c54_p0015",
+  "status": "verified_clean",
+  "visual_notes": "Jade Square HH1 L13-18 Plumbing: all corridor water pipes bold red; small orange/cyan dots are shaft and floor-drain symbols cleanly excluded.",
+  "edits": []
+}

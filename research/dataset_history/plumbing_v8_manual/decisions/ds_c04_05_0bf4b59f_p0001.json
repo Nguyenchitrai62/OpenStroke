@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_05_0bf4b59f_p0001",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_05_0bf4b59f_p0001",
+  "status": "verified_clean",
+  "visual_notes": "Basement 1 stormwater plan: all stormwater pipe branches RED; orange is PB-ST Muong Ham perimeter basement trench, cyan is callout/sump symbols.",
+  "edits": []
+}

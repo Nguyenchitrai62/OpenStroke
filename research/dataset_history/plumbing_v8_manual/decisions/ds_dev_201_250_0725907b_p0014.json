@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_201_250_0725907b_p0014",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_201_250_0725907b_p0014",
+  "status": "verified_clean",
+  "visual_notes": "2D supply plan plus 3 zoomed WC plans (CH2-PH02) cleanly RED; verified unlabeled Gtechcons-HW is only faucet outlet dots; 3D schematic cleanly excluded.",
+  "edits": []
+}

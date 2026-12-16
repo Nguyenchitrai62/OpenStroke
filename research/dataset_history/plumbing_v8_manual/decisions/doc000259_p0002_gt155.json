@@ -1,0 +1,9 @@
+{
+  "stem": "doc000259_p0002_gt155",
+  "split": "val",
+  "base_dataset": "v7",
+  "base_stem": "doc000259_p0002_gt155",
+  "status": "verified_clean",
+  "visual_notes": "Visually inspected Presidential Suite drainage plan; all 2D sewer, soil, and vent pipes cleanly labeled y=1; orange sanitary fixtures and riser circles correctly y=0.",
+  "edits": []
+}

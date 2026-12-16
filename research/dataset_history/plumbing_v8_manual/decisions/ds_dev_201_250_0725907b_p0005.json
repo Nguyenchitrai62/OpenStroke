@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_201_250_0725907b_p0005",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_201_250_0725907b_p0005",
+  "status": "verified_clean",
+  "visual_notes": "2D drainage plans (DUPLEX 1 Lower & Upper) cleanly RED; fixtures ORANGE and bottom 3D schematics CYAN cleanly excluded.",
+  "edits": []
+}

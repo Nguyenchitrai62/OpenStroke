@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_10_ee48c2f2_p0045",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_10_ee48c2f2_p0045",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean: Tower B Level 13 sanitary layout plan (6127pt); all apartment sanitary drainage networks cleanly labeled; orange balcony curbs and cyan riser icons cleanly excluded.",
+  "edits": []
+}

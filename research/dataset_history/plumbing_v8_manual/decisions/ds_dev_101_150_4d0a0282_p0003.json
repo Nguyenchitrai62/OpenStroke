@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_101_150_4d0a0282_p0003",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_101_150_4d0a0282_p0003",
+  "status": "verified_clean",
+  "visual_notes": "PH4 drainage plan (HH01); all 2D drainage pipes cleanly RED, fixtures ORANGE, 3D schematic cleanly CYAN.",
+  "edits": []
+}

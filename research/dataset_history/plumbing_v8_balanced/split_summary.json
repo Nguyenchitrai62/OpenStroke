@@ -1,0 +1,35 @@
+{
+  "total_pages": 731,
+  "train_pages": 673,
+  "val_pages": 58,
+  "train_pos": 619,
+  "train_neg": 54,
+  "val_pos": 48,
+  "val_neg": 10,
+  "val_cohorts": {
+    "val_lan_tc0": 11,
+    "val_lan_tc2": 4,
+    "val_sql": 15,
+    "val_viewer": 18,
+    "val_neg_sch": 6,
+    "val_neg_hvac": 4
+  },
+  "val_projects": [
+    "Y1_10-20.pdf",
+    "chicland_dn",
+    "ds38_okr2711_bosung_plumbing",
+    "jrp_0845",
+    "neg_hvac_2023_les_hn",
+    "neg_hvac_2025_oct_q1",
+    "nobu_dn",
+    "parkcity_hn",
+    "s4_tower",
+    "sheraton_dn",
+    "whitex_factory"
+  ],
+  "train_diag_stems": [
+    "lan_shilla_dn_9c7cc1d4_p013",
+    "ds_bs_301_350_d0d38c54_p0001",
+    "doc000261_p0003_gt157"
+  ]
+}

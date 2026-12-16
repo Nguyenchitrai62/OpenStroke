@@ -1,0 +1,23 @@
+{
+  "stem": "lan_hampton_ht_66d982fa_p007",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "lan_hampton_ht_66d982fa_p007",
+  "status": "edited",
+  "visual_notes": "Edited (1 clean box fix): Level 1 Water Supply & Sanitation Toilet Layout had 10 non-pipe changing-room locker/bench hatch blocks (1810pt) mistakenly labeled y=1 on MEP-H-N-VENT-35VE inside [1330, 1785, 1630, 1860]; cleared that box to y=0, leaving all 2D supply and drainage pipes spotless.",
+  "edits": [
+    {
+      "action": "set_layer_label",
+      "layers": [
+        "MEP-H-N-VENT-35VE"
+      ],
+      "box": [
+        1330,
+        1785,
+        1630,
+        1860
+      ],
+      "to": 0
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "stem": "ds_okr2711_fc031268_p0020",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_okr2711_fc031268_p0020",
+  "status": "verified_clean",
+  "visual_notes": "Tower B1 L40-42 corridor water supply plan (5,670pt) 100% RED; tiny valve/riser symbols cleanly excluded.",
+  "edits": []
+}

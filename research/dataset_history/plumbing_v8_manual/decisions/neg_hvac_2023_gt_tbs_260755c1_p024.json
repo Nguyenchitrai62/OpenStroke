@@ -1,0 +1,9 @@
+{
+  "stem": "neg_hvac_2023_gt_tbs_260755c1_p024",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "neg_hvac_2023_gt_tbs_260755c1_p024",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean negative: HVAC Layout - Basement 2 Floor (Mặt bằng ĐHKK & Thông gió), HVAC ventilation ducts only with 0 plumbing pipes.",
+  "edits": []
+}

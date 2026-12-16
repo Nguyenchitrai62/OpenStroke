@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_03_b378e516_p0013",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_03_b378e516_p0013",
+  "status": "verified_clean",
+  "visual_notes": "Level 23 wastewater layout cleanly labeled RED; cyan shapes are pipe text blocks and left viewport line.",
+  "edits": []
+}

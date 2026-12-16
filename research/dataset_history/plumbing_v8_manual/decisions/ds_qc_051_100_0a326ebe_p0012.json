@@ -1,0 +1,9 @@
+{
+  "stem": "ds_qc_051_100_0a326ebe_p0012",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_qc_051_100_0a326ebe_p0012",
+  "status": "verified_clean",
+  "visual_notes": "2D CH2-05 drainage plan fully labeled RED; 3D schematic and legend CYAN, callout leaders ORANGE cleanly excluded.",
+  "edits": []
+}

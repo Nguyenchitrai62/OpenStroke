@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_151_200_74a4a8cf_p0009",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_151_200_74a4a8cf_p0009",
+  "status": "verified_clean",
+  "visual_notes": "2D drainage plan (CH1-05) cleanly RED (matches v6 twin ratio 1.009); wall hatches ORANGE and bottom 3D schematic + legend CYAN cleanly excluded.",
+  "edits": []
+}

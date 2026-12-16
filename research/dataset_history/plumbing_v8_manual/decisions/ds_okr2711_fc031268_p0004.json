@@ -1,0 +1,9 @@
+{
+  "stem": "ds_okr2711_fc031268_p0004",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_okr2711_fc031268_p0004",
+  "status": "verified_clean",
+  "visual_notes": "Zoom-verified L3 drainage transfer plan (dense parallel TH/MG/TM/TB/TX/TR pipe bundles) 100% RED; orange CTN callout leaders cleanly excluded.",
+  "edits": []
+}

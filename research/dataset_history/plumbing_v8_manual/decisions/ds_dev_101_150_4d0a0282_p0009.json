@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_101_150_4d0a0282_p0009",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_101_150_4d0a0282_p0009",
+  "status": "verified_clean",
+  "visual_notes": "Public WC T4 & T24 water supply plans (Coninco); verified aligned 2384x1684 render — all 2D supply pipes cleanly RED, architecture/border/3D schematics cleanly CYAN.",
+  "edits": []
+}

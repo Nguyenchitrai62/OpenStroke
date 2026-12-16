@@ -1,0 +1,9 @@
+{
+  "stem": "doc000267_p0004_gt164",
+  "split": "val",
+  "base_dataset": "v7",
+  "base_stem": "doc000267_p0004_gt164",
+  "status": "verified_clean",
+  "visual_notes": "Visually inspected full sheet and zoomed sump-pump corner (Type S1-3F & S1-4F); all 2D storm/drainage/vent pipes cleanly labeled y=1; cyan sump tank/pumps and bottom schematic correctly y=0.",
+  "edits": []
+}

@@ -1,0 +1,9 @@
+{
+  "stem": "lan_uoa2_hcm_ea2aad4c_p017",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "lan_uoa2_hcm_ea2aad4c_p017",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean: Level 12,14 Water Supply System Layout Plan (UOA Tower 2); all CW pipes (M-_DWATCOPI_E-N) cleanly labeled y=1 with zero missed pipes and zero clutter.",
+  "edits": []
+}

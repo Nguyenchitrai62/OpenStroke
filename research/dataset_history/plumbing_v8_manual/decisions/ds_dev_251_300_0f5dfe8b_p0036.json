@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_251_300_0f5dfe8b_p0036",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_251_300_0f5dfe8b_p0036",
+  "status": "verified_clean",
+  "visual_notes": "Apt K2-SV 09 L3 supply & drainage plans 100% RED; orange 1-thaythuong walls/frame and 3D schematics cleanly excluded.",
+  "edits": []
+}

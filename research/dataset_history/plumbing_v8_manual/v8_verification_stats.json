@@ -1,0 +1,20 @@
+{
+  "total_audited": 767,
+  "kept": 731,
+  "dropped_train": 36,
+  "verified_clean": 681,
+  "edited": 50,
+  "restored_from_v6": 5,
+  "train_pos": 634,
+  "train_neg": 58,
+  "val_pos": 33,
+  "val_neg": 6,
+  "total_fg_shapes": 717583,
+  "total_fg_pt": 4943564.5,
+  "total_tc2_pt": 217807.0,
+  "total_oinst_groups": 14314,
+  "total_singletons": 2893,
+  "folds_resolve_warnings": 0,
+  "train_val_sha_overlap": 0,
+  "gt_npz_mismatch": 0
+}

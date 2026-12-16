@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_07_997fc190_p0045",
+  "split": "train",
+  "base_dataset": "v6",
+  "base_stem": "lan_sv114_8c740091_p023",
+  "status": "edited",
+  "visual_notes": "Restored from cleaner, more complete v6 twin lan_sv114_8c740091_p023 (zoom-verified): v7 missed 0-JRP-WASTE (51pt), 0-JRP-KWP (14pt), and short pipe runs in P. Dieu Hoa, P. Nuoc, and restrooms; v6 labels all 6 pipe layers completely and cleanly.",
+  "edits": []
+}

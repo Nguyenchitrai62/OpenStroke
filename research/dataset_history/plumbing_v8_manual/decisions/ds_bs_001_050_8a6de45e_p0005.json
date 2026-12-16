@@ -1,0 +1,9 @@
+{
+  "stem": "ds_bs_001_050_8a6de45e_p0005",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_bs_001_050_8a6de45e_p0005",
+  "status": "dropped",
+  "visual_notes": "Severely incomplete Level 4 drainage plan (Golden Place A): entire vent pipe layer (ong thong hoi, 4969pt, 1091sh) is completely unlabeled, plus over half of the labeled drainage layers (15877pt bg_inPlan across ong thoat mua/rua/xi/may giat) are unlabeled alongside mixed CTN gutters/leaders.",
+  "edits": []
+}

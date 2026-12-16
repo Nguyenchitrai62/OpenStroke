@@ -1,0 +1,9 @@
+{
+  "stem": "ds_bs_101_150_e8539938_p0023",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_bs_101_150_e8539938_p0023",
+  "status": "verified_clean",
+  "visual_notes": "Marriott Hotel L23 water supply layout (1015pt); crisp complete pipes with zero orange and negligible cyan symbol.",
+  "edits": []
+}

@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_07_997fc190_p0026",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_07_997fc190_p0026",
+  "status": "verified_clean",
+  "visual_notes": "Clean 2D Level 4 Tower A+B plumbing plan: all supply/drainage pipes labeled red; cyan = Ranh B200 gutters, riser callout bubbles/leaders, text, and title frame cleanly excluded.",
+  "edits": []
+}

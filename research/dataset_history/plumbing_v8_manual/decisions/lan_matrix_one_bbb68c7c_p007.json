@@ -1,0 +1,9 @@
+{
+  "stem": "lan_matrix_one_bbb68c7c_p007",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "lan_matrix_one_bbb68c7c_p007",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean (zoom-confirmed): Basement B1 Plumbing Layout; all parallel drainage/storm/CW/vent/kitchen pipe bundles cleanly labeled y=1, callout tags and title block cleanly y=0.",
+  "edits": []
+}

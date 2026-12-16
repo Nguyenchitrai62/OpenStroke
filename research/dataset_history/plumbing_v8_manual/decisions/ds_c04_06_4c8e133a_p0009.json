@@ -1,0 +1,17 @@
+{
+  "stem": "ds_c04_06_4c8e133a_p0009",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_06_4c8e133a_p0009",
+  "status": "edited",
+  "visual_notes": "Clean 2D Basement 1 sanitary plan except 1 missed horizontal DN80 H/L waste pipe (shape 293687, 128pt, 0-JRP-WASTE [11]) near TR/T2.2; added via set_label. All cyan perimeter/room bands are drainage trenches cleanly excluded.",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [
+        293687
+      ],
+      "to": 1
+    }
+  ]
+}

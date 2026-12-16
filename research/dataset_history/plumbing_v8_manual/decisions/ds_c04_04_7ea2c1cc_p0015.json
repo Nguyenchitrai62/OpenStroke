@@ -1,0 +1,18 @@
+{
+  "stem": "ds_c04_04_7ea2c1cc_p0015",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_04_7ea2c1cc_p0015",
+  "status": "edited",
+  "visual_notes": "Compared against v6 twin lan_ct01_hn_df2882cd_p066: v7 is much more complete in toilet sanitary/vent piping (v6 missed ~1.67k pt of 0-JRP-SP/0-JRP-VP). Removed 9 stray non-pipe shapes (13 pt) accidentally labeled on architectural layers VS-WALL-HATCH and XR_Landscape 1F_dwg.",
+  "edits": [
+    {
+      "action": "set_layer_label",
+      "to": 0,
+      "layers": [
+        "Kiến trúc tầng 1|VS-WALL-HATCH",
+        "Kiến trúc tầng 1|XR_Landscape 1F_dwg"
+      ]
+    }
+  ]
+}

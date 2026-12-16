@@ -1,0 +1,9 @@
+{
+  "stem": "ds_bs_151_200_d3679bf0_p0002",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_bs_151_200_d3679bf0_p0002",
+  "status": "verified_clean",
+  "visual_notes": "Coteccons/PME L23 waste water part 2 (8621pt); all PB-W/PB-V/PB-S pipes complete across all apartments, cyan is solely stacked text annotations, leaders, and matchline.",
+  "edits": []
+}

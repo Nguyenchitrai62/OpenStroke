@@ -1,0 +1,9 @@
+{
+  "stem": "lan_sv114_0a74a53e_p041",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "lan_sv114_0a74a53e_p041",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean: Plumbing Layout Plan Level 13 Tower B; all CW/HW/CWP water supply pipes around tower core cleanly labeled y=1 with zero clutter.",
+  "edits": []
+}

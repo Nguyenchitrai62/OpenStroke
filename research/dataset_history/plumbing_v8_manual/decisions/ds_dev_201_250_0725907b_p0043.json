@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_201_250_0725907b_p0043",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_201_250_0725907b_p0043",
+  "status": "verified_clean",
+  "visual_notes": "Tower and basement WC 2D drainage plans cleanly RED (matches v6 twin ratio 1.003); fixtures ORANGE and bottom 3D schematics CYAN cleanly excluded.",
+  "edits": []
+}

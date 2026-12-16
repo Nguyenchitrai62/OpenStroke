@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_03_b378e516_p0023",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_03_b378e516_p0023",
+  "status": "verified_clean",
+  "visual_notes": "Level 28 ceiling ventpipe collection plan (P - Ong thong hoi) 100% cleanly labeled RED; orange lines are KT-Net be tong concrete walls.",
+  "edits": []
+}

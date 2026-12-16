@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_051_100_39da3fe6_p0013",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_051_100_39da3fe6_p0013",
+  "status": "verified_clean",
+  "visual_notes": "Apartment CH2-DL01 T1 drainage plan (Coninco); verified zoomed view — all 2D drainage and logia rainwater pipes cleanly RED, furniture/leaders ORANGE, 3D schematics cleanly excluded.",
+  "edits": []
+}

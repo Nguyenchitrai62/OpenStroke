@@ -1,0 +1,9 @@
+{
+  "stem": "ds_okr2711_fc031268_p0010",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_okr2711_fc031268_p0010",
+  "status": "verified_clean",
+  "visual_notes": "Basement Sheet 2 water supply plan (27,338pt) 100% RED; orange KT-Betong concrete walls cleanly excluded.",
+  "edits": []
+}

@@ -1,0 +1,9 @@
+{
+  "stem": "neg_schem_hilton_hp_101f7c8f_p001",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "neg_schem_hilton_hp_101f7c8f_p001",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean negative: Drawing List, Note & Legend sheet (Danh mục bản vẽ, ghi chú & ký hiệu), 0 2D floor-plan pipes.",
+  "edits": []
+}

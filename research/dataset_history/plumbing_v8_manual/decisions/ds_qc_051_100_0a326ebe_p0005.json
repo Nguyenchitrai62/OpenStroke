@@ -1,0 +1,23 @@
+{
+  "stem": "ds_qc_051_100_0a326ebe_p0005",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_qc_051_100_0a326ebe_p0005",
+  "status": "edited",
+  "visual_notes": "Main Level 3 shophouse supply & drainage plans clean, but all 4 right-side Level 1 & Level 2 WC sub-plans were completely unlabeled (CYAN in exact same pipe layers); restored cleanly via single layer+box edit.",
+  "edits": [
+    {
+      "action": "set_layer_label",
+      "layers": [
+        "P - Ong cap nuoc lanh",
+        "P - Ong cap nuoc nong",
+        "P - Ong thoat nuoc rua",
+        "P - Ong thoat nuoc xi tieu",
+        "P - Ong thong hoi"
+      ],
+      "box": [1450, 300, 2020, 1300],
+      "to": 1,
+      "note": "Label all 4 missed Level 1 and Level 2 WC supply/drainage sub-plans on the right"
+    }
+  ]
+}

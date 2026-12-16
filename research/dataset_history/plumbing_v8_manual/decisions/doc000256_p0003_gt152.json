@@ -1,0 +1,9 @@
+{
+  "stem": "doc000256_p0003_gt152",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "doc000256_p0003_gt152",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean (zoom-confirmed): Apartment A3,B2 Drainage Plan; all 2D drainage/vent pipe strokes cleanly labeled y=1, inline linetype glyphs/floor drains/riser boxes/3D isometric cleanly y=0.",
+  "edits": []
+}

@@ -1,0 +1,9 @@
+{
+  "stem": "ds_okr2711_fc031268_p0015",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_okr2711_fc031268_p0015",
+  "status": "verified_clean",
+  "visual_notes": "Basement B3 Zone A plumbing plan (9,203pt) 100% RED; cyan drawing border and keyplan cleanly excluded.",
+  "edits": []
+}

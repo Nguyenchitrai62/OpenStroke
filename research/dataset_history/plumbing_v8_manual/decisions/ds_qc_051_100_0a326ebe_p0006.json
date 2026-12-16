@@ -1,0 +1,17 @@
+{
+  "stem": "ds_qc_051_100_0a326ebe_p0006",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_qc_051_100_0a326ebe_p0006",
+  "status": "edited",
+  "visual_notes": "All 6 shophouse supply/drainage sub-plans clean except missed L-shaped cold water pipe (D25-1.5M, D20-2.6M on P - Ong cap nuoc lanh [2]) in top-left WC of Level 3 supply plan.",
+  "edits": [
+    {
+      "action": "set_layer_label",
+      "layers": ["P - Ong cap nuoc lanh [2]"],
+      "box": [305, 285, 425, 418],
+      "to": 1,
+      "note": "Add missed L-shaped cold water pipe D25-1.5M / D20-2.6M in top-left WC"
+    }
+  ]
+}

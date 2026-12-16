@@ -1,0 +1,9 @@
+{
+  "stem": "ds_bs_351_400_203cdd06_p0010",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_bs_351_400_203cdd06_p0010",
+  "status": "verified_clean",
+  "visual_notes": "HH-01 Tower A1 L3-12,14 Water Supply: all water pipes bold red; tiny cyan water-meter/valve symbols cleanly excluded.",
+  "edits": []
+}

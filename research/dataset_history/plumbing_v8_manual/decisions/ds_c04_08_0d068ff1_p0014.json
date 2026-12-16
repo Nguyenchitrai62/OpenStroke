@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_08_0d068ff1_p0014",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_08_0d068ff1_p0014",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean (zoom-confirmed vs v6 twin lan_vgl_1915_710cfa68_p029): Wastewater Level 30 (B3-CT06); v7 cleanly labels all bathroom/kitchen PB-W/V/S pipes and excludes ~6.6k pt of riser callout leaders that v6 wrongly labeled y=1.",
+  "edits": []
+}

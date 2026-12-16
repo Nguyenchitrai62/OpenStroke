@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_02_751fcf64_p0020",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_02_751fcf64_p0020",
+  "status": "verified_clean",
+  "visual_notes": "Diff twin vs v6 lan_one_central_hcm_19673281_p004 (ratio 0.901): zoomed left confirmed v7 cleanly includes dash-dot CW dots and excludes shaft riser symbols (A-CNN), cleaner than v6.",
+  "edits": []
+}

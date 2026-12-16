@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_08_0d068ff1_p0032",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_08_0d068ff1_p0032",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean: Sanitary Layout Plan Level 6 (0884-PS-HT-309); all 2D sanitary drainage pipes across all bathrooms cleanly labeled y=1 with zero clutter.",
+  "edits": []
+}

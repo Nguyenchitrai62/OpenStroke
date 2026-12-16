@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_001_050_5b57a87b_p0011",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_001_050_5b57a87b_p0011",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean: Apartment CH05 supply & drainage detail (3149pt); top 2D supply and drainage plans completely labeled; bottom 3D isometric schematics and glazing frames cleanly excluded.",
+  "edits": []
+}

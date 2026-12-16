@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_07_997fc190_p0036",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_07_997fc190_p0036",
+  "status": "verified_clean",
+  "visual_notes": "Clean 2D Level 26 HH2 vent collection plan (sibling of 06_p0037): all dashed vent pipes labeled red; orange = vertical shaft/balcony riser dots cleanly excluded.",
+  "edits": []
+}

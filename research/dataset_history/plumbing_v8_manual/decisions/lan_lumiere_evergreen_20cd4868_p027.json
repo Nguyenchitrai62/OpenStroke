@@ -1,0 +1,9 @@
+{
+  "stem": "lan_lumiere_evergreen_20cd4868_p027",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "lan_lumiere_evergreen_20cd4868_p027",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean: RWDP Layout Plan Level 21 Tower L39M.1; all balcony rainwater drainage pipes (0-JRP-RWDP) cleanly labeled y=1 and concrete walls/riser dots properly y=0.",
+  "edits": []
+}

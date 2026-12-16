@@ -1,0 +1,9 @@
+{
+  "stem": "ds_bs_351_400_203cdd06_p0030",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_bs_351_400_203cdd06_p0030",
+  "status": "verified_clean",
+  "visual_notes": "Spirit of Saigon L23 Water Supply: verified via zoom that all CW/HW/HWR pipe dashes are bold red; cyan dots are dot-dash linestyle dots; orange shapes are KT-Betong columns/note box cleanly excluded.",
+  "edits": []
+}

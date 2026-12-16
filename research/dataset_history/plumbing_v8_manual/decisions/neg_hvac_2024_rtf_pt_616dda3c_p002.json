@@ -1,0 +1,9 @@
+{
+  "stem": "neg_hvac_2024_rtf_pt_616dda3c_p002",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "neg_hvac_2024_rtf_pt_616dda3c_p002",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean negative: Ventilation Layout Plan for FF Pump House (Mặt bằng bố trí thông gió), exhaust fans and tank outlines only with 0 plumbing pipes.",
+  "edits": []
+}

@@ -1,0 +1,16 @@
+{
+  "stem": "ds_bs_051_100_16f2faa6_p0014",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_bs_051_100_16f2faa6_p0014",
+  "status": "edited",
+  "visual_notes": "LUMI L29 Z29 plumbing plan; all corridor/branch pipes clean except one short vertical dashed drainage pipe (D110-1%-2.3 at x=1390..1418, y=815..905) left unlabeled on Repair - Pen 0.84pt. Recovered via single boxed layer edit.",
+  "edits": [
+    {
+      "action": "set_layer_label",
+      "layers": ["Repair — Pen 0.84pt RGB(0,0,0) [xref 1177]"],
+      "box": [1390, 815, 1418, 905],
+      "to": 1
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_201_250_0725907b_p0024",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_201_250_0725907b_p0024",
+  "status": "verified_clean",
+  "visual_notes": "2 apartment supply plans (TYPICAL 06 and 08 L20) cleanly RED; terrace borders ORANGE and right 3D isometrics CYAN cleanly excluded.",
+  "edits": []
+}

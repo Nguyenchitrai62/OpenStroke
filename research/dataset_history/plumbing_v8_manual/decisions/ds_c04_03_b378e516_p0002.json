@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_03_b378e516_p0002",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_03_b378e516_p0002",
+  "status": "verified_clean",
+  "visual_notes": "Basement 1-1 water supply layout and top toilet detail cleanly labeled RED; cyan marks are detail frame and riser symbols.",
+  "edits": []
+}

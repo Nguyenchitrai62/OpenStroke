@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_10_ee48c2f2_p0018",
+  "split": "train",
+  "base_dataset": "v6",
+  "base_stem": "lan_ct04_hy_10b861af_p023",
+  "status": "edited",
+  "visual_notes": "Restored clean & complete v6 twin (25101pt): v6 labels all PB-CW cold water and PB-HW hot water apartment branches cleanly while excluding water heaters, whereas v7 missed ~50% of PB-HW (2703pt vs 5226pt) and ~2850pt of PB-CW.",
+  "edits": []
+}

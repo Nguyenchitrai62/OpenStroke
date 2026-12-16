@@ -1,0 +1,9 @@
+{
+  "stem": "neg_hampton_ht_66d982fa_p002",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "neg_hampton_ht_66d982fa_p002",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean negative: Cold Water Supply Schematic (Sơ đồ nguyên lý cấp nước sinh hoạt), vertical riser schematic only with 0 2D floor-plan pipes.",
+  "edits": []
+}

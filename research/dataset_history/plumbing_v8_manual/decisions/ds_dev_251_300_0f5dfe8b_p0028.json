@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_251_300_0f5dfe8b_p0028",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_251_300_0f5dfe8b_p0028",
+  "status": "verified_clean",
+  "visual_notes": "CH-09/10/11/12 sanitary drainage plans 100% RED; orange KT-Betong concrete walls and cyan riser/drain circles cleanly excluded.",
+  "edits": []
+}

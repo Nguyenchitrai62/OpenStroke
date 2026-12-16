@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_10_ee48c2f2_p0044",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_10_ee48c2f2_p0044",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean: Tower B Level 26 water supply plumbing plan (11265pt); all apartment water supply networks cleanly labeled; orange balcony curbs and cyan riser/leader marks cleanly excluded.",
+  "edits": []
+}

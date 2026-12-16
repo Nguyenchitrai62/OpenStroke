@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_09_4e61c1c4_p0018",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_09_4e61c1c4_p0018",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean: Water Supply Level 21,23,25 (CT04-C4L2); all corridor and apartment CW pipes cleanly labeled y=1; cyan is meter room tags and fixture symbols.",
+  "edits": []
+}

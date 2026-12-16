@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_10_ee48c2f2_p0035",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_10_ee48c2f2_p0035",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean: Level 15 hotel cold & hot water supply plan (17820pt); all corridor and guestroom supply pipes cleanly labeled; orange sanitary fixture outlines cleanly excluded.",
+  "edits": []
+}

@@ -1,0 +1,9 @@
+{
+  "stem": "ds_bs_351_400_203cdd06_p0013",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_bs_351_400_203cdd06_p0013",
+  "status": "verified_clean",
+  "visual_notes": "UOA Tower 2 L4 Water Supply: all pipes on M-_DWATCOPI_E-N bold red (bg_inPlan=0); orange shapes are fire/shaft markers cleanly excluded.",
+  "edits": []
+}

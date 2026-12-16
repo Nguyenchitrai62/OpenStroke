@@ -1,0 +1,9 @@
+{
+  "stem": "doc000250_p0002_gt150",
+  "split": "val",
+  "base_dataset": "v7",
+  "base_stem": "doc000250_p0002_gt150",
+  "status": "verified_clean",
+  "visual_notes": "Visually inspected full sheet and zoomed 2D apartment Type A floor plan; all CWP/HWP 2D pipes cleanly labeled y=1; HWT boxes, valves, risers, and bottom schematic diagram correctly y=0.",
+  "edits": []
+}

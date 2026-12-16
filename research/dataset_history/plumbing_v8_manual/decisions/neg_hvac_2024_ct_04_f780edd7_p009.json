@@ -1,0 +1,9 @@
+{
+  "stem": "neg_hvac_2024_ct_04_f780edd7_p009",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "neg_hvac_2024_ct_04_f780edd7_p009",
+  "status": "dropped",
+  "visual_notes": "Dropped ambiguous HVAC piping negative: 2D residential floor plan with 7608pt M-AC-DRAIN condensate drain pipes (DN20/DN25) and M-AC-GAS single-line pipes (no ducts), visually ambiguous with indoor plumbing condensate piping.",
+  "edits": []
+}

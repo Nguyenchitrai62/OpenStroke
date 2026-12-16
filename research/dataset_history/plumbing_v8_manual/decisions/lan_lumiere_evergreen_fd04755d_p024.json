@@ -1,0 +1,9 @@
+{
+  "stem": "lan_lumiere_evergreen_fd04755d_p024",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "lan_lumiere_evergreen_fd04755d_p024",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean: Plumbing Layout Plan Level 2-5 Tower L39.1; all 0-JRP-CW corridor supply pipes (11687pt) cleanly labeled y=1 (only 45pt tap/riser symbols y=0).",
+  "edits": []
+}

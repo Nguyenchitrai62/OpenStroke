@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_07_997fc190_p0008",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_07_997fc190_p0008",
+  "status": "verified_clean",
+  "visual_notes": "Clean 2D Basement 1 sanitary plan (zoom-verified): all 7 sanitary pipe layers labeled red; orange perimeter = TRENCH 200x50 and cyan = ramp trench/sump pits/callout leaders cleanly excluded.",
+  "edits": []
+}

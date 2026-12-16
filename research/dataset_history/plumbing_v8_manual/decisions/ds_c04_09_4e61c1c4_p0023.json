@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_09_4e61c1c4_p0023",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_09_4e61c1c4_p0023",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean: Water Supply & Drainage Level 9 (TSS-P-10115-POD-0); all 2D pipes cleanly labeled y=1; orange is concrete columns (KT-Betong), shaft X-openings, and note box.",
+  "edits": []
+}

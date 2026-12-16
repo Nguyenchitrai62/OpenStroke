@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_06_4c8e133a_p0003",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_06_4c8e133a_p0003",
+  "status": "verified_clean",
+  "visual_notes": "Clean 2D Basement 1 plumbing plan (zoom-verified): all 6 pipe layers labeled red (0-11pt in-plan bg); orange = KT-Net be tong concrete walls and waste-treatment equipment blocks; bottom detail cleanly excluded.",
+  "edits": []
+}

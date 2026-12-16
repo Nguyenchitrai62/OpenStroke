@@ -1,0 +1,9 @@
+{
+  "stem": "ds_bs_201_250_0d7afcdc_p0007",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_bs_201_250_0d7afcdc_p0007",
+  "status": "verified_clean",
+  "visual_notes": "Golden Place A L30-32-34 water supply (compared side-by-side vs v6 twin lan_golden_palace_hh1_a06f5d37_p015); v7 is more complete (includes top-left D32 branch missing in v6) with 00-N-4-NUOC LANH bg=0.",
+  "edits": []
+}

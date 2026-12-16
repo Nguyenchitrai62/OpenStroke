@@ -1,0 +1,9 @@
+{
+  "stem": "lan_ct01_hn_df2882cd_p111",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "lan_ct01_hn_df2882cd_p111",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean (zoom-confirmed): RWDP Layout Plan Level 1 Sheet 3; all stormwater drainage pipes cleanly labeled y=1, manhole boxes cleanly y=0, orange is landscape XREF.",
+  "edits": []
+}

@@ -1,0 +1,17 @@
+{
+  "stem": "ds_qc_051_100_0a326ebe_p0049",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_qc_051_100_0a326ebe_p0049",
+  "status": "edited",
+  "visual_notes": "2D apartment supply & drainage plans clean except missed top-left balcony rainwater drain D60-2%-0.8M (P - Ong thoat nuoc mua [4]) in top-right drainage plan; 3D schematics cleanly excluded.",
+  "edits": [
+    {
+      "action": "set_layer_label",
+      "layers": ["P - Ong thoat nuoc mua [4]"],
+      "box": [1410, 110, 1475, 190],
+      "to": 1,
+      "note": "Add missed balcony rainwater floor drain D60-2%-0.8M in drainage plan"
+    }
+  ]
+}

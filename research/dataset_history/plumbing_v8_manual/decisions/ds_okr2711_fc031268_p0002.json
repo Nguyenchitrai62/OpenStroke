@@ -1,0 +1,9 @@
+{
+  "stem": "ds_okr2711_fc031268_p0002",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_okr2711_fc031268_p0002",
+  "status": "verified_clean",
+  "visual_notes": "Zoom-verified L17 drainage transfer plan (TM/TR/TX/TH/MG/TB) 100% RED; cyan callout leaders to riser tags and orange tongchieudai border/grid cleanly excluded.",
+  "edits": []
+}

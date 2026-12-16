@@ -1,0 +1,9 @@
+{
+  "stem": "ds_bs_301_350_d0d38c54_p0004",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_bs_301_350_d0d38c54_p0004",
+  "status": "verified_clean",
+  "visual_notes": "Bai Dat Do L2 Zone 2 Drainage: all 2D drainage pipes bold red; zero missed pipes or clutter.",
+  "edits": []
+}

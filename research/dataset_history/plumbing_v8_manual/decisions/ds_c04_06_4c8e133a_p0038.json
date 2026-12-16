@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_06_4c8e133a_p0038",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_06_4c8e133a_p0038",
+  "status": "verified_clean",
+  "visual_notes": "Clean 2D Level 21-39 Tower U39.1 water supply plan: all CW pipes labeled red; orange = architectural walls/balconies cleanly excluded.",
+  "edits": []
+}

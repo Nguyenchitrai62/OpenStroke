@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_06_4c8e133a_p0032",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_06_4c8e133a_p0032",
+  "status": "verified_clean",
+  "visual_notes": "Clean 2D Level 25-26 HH3 plumbing plan (diff twin vs v6 lan_jd_551b1e6b_p017 zoom-verified): all horizontal corridor pipes labeled red identically to v6, while cleanly excluding 1140 vertical shaft/balcony riser circles that v6 over-labeled.",
+  "edits": []
+}

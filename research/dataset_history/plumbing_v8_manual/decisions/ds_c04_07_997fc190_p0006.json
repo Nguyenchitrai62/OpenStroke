@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_07_997fc190_p0006",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_07_997fc190_p0006",
+  "status": "verified_clean",
+  "visual_notes": "Clean 2D Basement B3 underground drainage plan: all underground stormwater pipes labeled red; cyan = title frame and right treatment-plant/boundary outlines cleanly excluded.",
+  "edits": []
+}

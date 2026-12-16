@@ -1,0 +1,9 @@
+{
+  "stem": "ds_bs_001_050_8a6de45e_p0003",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_bs_001_050_8a6de45e_p0003",
+  "status": "verified_clean",
+  "visual_notes": "Spirit of Saigon apartment typical water supply (compared side-by-side vs v6 twin lan_one_central_hcm_af136ec6_p007 at 1800px zoom); v7 captures complete CW/HW dash-dot pipes cleanly, orange=concrete/frame.",
+  "edits": []
+}

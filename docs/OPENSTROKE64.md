@@ -128,7 +128,73 @@ Từ `v0.64.2` mặc định `steps=auto` (F350): trên `plumbing_v7` mỗi epoc
 
 ## 6. Kết quả thật
 
-*Chưa chạy GPU.* Sẽ cập nhật đầy đủ **RAW `same_obj` item (Val-13 + Train-121 + OOD `Crow.pdf`)**, **RAW nét (Val-13 TTA ×8 + OOD)** và **hậu kỳ gọn `F347 @0,50` trên Train-121 + Val-13 + ALL-165 + OOD** ngay khi nhận log & `val_scores.npz` / `all_scores.npz` của `E185` (và sau đó `E186` PLUMBING).
+### 6.1 `E185-line` (`e185_os64_line_fire3_v9`, FIRE 3 lớp, `v0.64.1`, `10` epoch trên A100-SXM4-80GB, `2,55 h`, `compile=off`, `auto grad_ckpt=light`)
+
+- **Thiết lập thực chạy:** `openstroke64-line` (`17.624.603` tham số), warm-start từ `E184 best` (`e183_os63_line_fire3_v9_manual/fold0/best.pt`), `fire_3cls_v9_manual` (`152` Train = `121` dương / `31` âm + `13` Val), `10` epoch (`steps=200`, `batch=4`, `lr0=0,0005`, `compile=off`). `best.pt` chọn ở **epoch 4** (`thr_ckpt=0,05`, `val F2=0,9844`, `macro=0,956`, `fitness=0,9669`; `last.pt` epoch 10 EMA: `thr=0,10`, `val F2=0,9820`, `macro=0,950`).
+- **Xác minh khối mới `v64` học thực sự:** `E185 best`: `gap_ray_proj ||w||=5,423`, `edge_v64_mlp.1 ||w||=8,548`, `edge_v64_mlp.3 ||w||=0,231 (max 0,0927)`; `E185 last`: `gap_ray_proj ||w||=5,382`, `edge_v64_mlp.1 ||w||=8,719`, `edge_v64_mlp.3 ||w||=0,337 (max 0,1090)`.
+- **Tốc độ thật trên A100 80GB:** sau bản vá `v0.64.1` (cắt `603×` tia thừa + `auto grad_ckpt=light`), tốc độ giảm mạnh từ `19,2 s/it` (`v0.64.0`) → **`3,8–4,0 s/it` (`752–807 s/ep = 12,5–13,3 phút/ep`, VRAM `56–62 / 79,3 GB`)** — nhanh hơn `E184` (`v63`, `15,1 phút/ep` trên cùng A100) **`~13–17 %`** dù có thêm `v64` (`bf16` fwd+bwd đo `2,64 s/it`, `compile=off` chưa bật, cộng `269 s` build cache feature lần đầu trên CPU host Colab).
+
+| Thước đo (`fire_3cls_v9_manual`, hậu kỳ gọn `F347 @0,50`) | `E184 best` (`v63-line`) | `E185 best` (`v64 ep 4`) | `E185 last` (`v64 ep 10`) | So với kỳ vọng §4 |
+|---|---:|---:|---:|---|
+| **RAW Val-13 `same_obj` Edge `Prec / Rec` (`@0,50`)** | `0,9059 / 0,9513` (`146` FP) | **`0,9501 / 0,9474` (`70` FP, `−52,1 %`)** | `0,9470 / 0,9619` (`75` FP) | **Đạt ngưỡng `Prec ≥ 0,950` & `Rec ≥ 0,945`** |
+| **RAW Val-13 khe dài `(5..42] pt` FP / `gpu_dash_42pt` FP** | `84` (`14` mid + `70` long) / `38` | **`14` (`5` mid + `9` long, `−83,3 %`) / `2` (`−94,7 %`)** | `28` / `9` | **Vượt kỳ vọng (`≤ 18`)** |
+| **RAW Val-13 `diff_cls` FP (`g5=20`) — dự đoán khác lớp thật sự** | `49` | `45` (`43` do Stage 1/2 đoán cùng lớp, **chỉ `2` khi đoán khác lớp!**) | `36` | `cls_edge4` hoạt động đúng; `43/45` là nút thắt phân lớp `main/branch` |
+| **RAW Val-13 `branch` item (`881` GT, `@0,50`): `exact / merged / split`** | `622 (70,6 %) / 90 / 65` | **`656 (74,5 %) / 42 (−53,3 %) / 73`** | **`672 (76,3 %) / 49 / 68`** | Giảm mạnh (`lan_l30m`: `14→2`, `0875_p003`: `16→3`), chưa `≤ 30` vì `14/42` ở `doc000163` |
+| **Trainer Val-13 RAW Object F2 (`strokes / mx`, `@thr`)** | `0,781 / —` (`P 0,658 R 0,819`) | **`0,842 / 0,843` (`P 0,748 R 0,870`, `+6,1 pp`)** | `0,829 / 0,833` | **Tăng mạnh `+6,1 pp`** |
+| **ALL-134 RAW `branch` item (`14.709` GT, `TTA ×1 @0,50`)** | `11.542 (78,5 %) / 1.038 mg` (`Edge P 0,9916`) | **`12.314 (83,7 %, +5,2 pp) / 587 mg (−43,4 %)` (`Edge P 0,9941`)** | — | **Cải thiện diện rộng toàn bộ Train + Val (`+772` item đúng)** |
+| **OOD `Crow.pdf` RAW item (`@0,50`, 0 hậu kỳ, LIVE)** | Dính `8 / 5 / 4` căn hộ (`max span ~195 pt`) | **`79` item, `0` cụm `≥ 3` căn hộ** (`1` cặp `141,2 pt` qua 1 cạnh `p=0,532`, kế tiếp `101,6 pt`) | `79` item (`2 > 110 pt`: `188,6 / 151,8 pt`) | **ĐẠT hoàn toàn mục tiêu tách cụm căn hộ RAW!** |
+| **RAW Val-13 `TTA ×8 @0,20`: Pipe (`P/R`) / `main` / `branch` / `macro`** | `0,9843 (0,955/0,992) / 0,9309 / 0,9653 / 0,9481` | **`0,9814 (0,976/0,983) / 0,9387 / 0,9678 / 0,9533`** | `0,9807 / 0,9296 / 0,9699 / 0,9497` | **Vượt `E184` cả `P (+2,1 pp)`, `main`, `branch`, `macro`** |
+| **RAW Val-13 `TTA ×8 @0,50`: Pipe (`P/R`) / `main` / `branch` / `macro`** | `0,9786 (0,973/0,980) / 0,9195 / 0,9654 / 0,9424` | `0,9712 (0,985/0,968) / 0,9240 / 0,9629 / 0,9435` | `0,9730 (0,984/0,970) / 0,9145 / 0,9675 / 0,9410` | Lệch ngưỡng về phía bảo thủ (`P +1,2 pp`, `R −1,2 pp`) |
+| **POST `F347` Val-13 `TTA ×8 @0,50`** (Line / P / R / `main` / `branch` / `worst`) | `0,9754 / 0,969 / 0,977 / 0,8502 / 0,9678 / 0,8355` | `0,9667 / 0,987 / 0,962 / 0,8558 / 0,9659 / 0,7013` | `0,9658 / 0,975 / 0,964 / 0,8317 / 0,9688 / 0,7245` | **Chưa đạt ngưỡng `≥ 0,973`** (`doc000162 br=0,496`, `0875_p003 m=0,000`; ở `@0,20`: `0,9740`, `P 0,976`) |
+| **POST `F347` Train-121 `TTA ×1 @0,50`** (Line / `main` / `branch` / `worst`) | `0,9890 / 0,9578 / 0,9855 / 0,9180` | `0,9878 / 0,9564 / 0,9867 / 0,9346` | — | **Đạt sát (`worst +1,66 pp`, `branch +0,12 pp`)** |
+| **POST `F347` ALL-134 `TTA ×1 @0,50`** (Line / `main` / `branch` / `Fit`) | `0,9880 / 0,9508 / 0,9843 / 0,9452` | **`0,9865 / 0,9525 / 0,9858 / 0,9410`** | — | **Đạt `≥ 0,985` (`main +0,17 pp`, `branch +0,15 pp`)** |
+| **`Neg-31` + 2 OOD âm (`05.C7`, `HVAC-305`) `@0,50`** | **`33/33` (`0,0 pt`)** | `32/33` (**`2/2` OOD sạch `0,0 pt`**, `30/31` Neg sạch; rò `1` trang `neg_phoenix_legend_p001`: `126,0 pt` raw / `224,5 pt` post) | — | **Vi phạm tiêu chí `Neg-31 = 0 pt`** |
+| **OOD `GRP-B7 [12]/[13]` (nét đứt `31,8 pt`) `@0,50`** | `5.685 / 6.512 pt` main | **`6.952 / 6.515 pt` main (`73 / 61` đoạn nét đứt nối liền đúng 1 item!)**, `POST 6.950 / 6.512 pt` | `6.952 / 6.473 pt` main | **VƯỢT KỲ VỌNG — bảo toàn 100 % nét đứt dài!** |
+| **OOD `Tháp A - Test 2` & `TOWER Z35.1 [39]` `@0,50`** | `99,3% / 100%, 0 FP` · `leader p=0,270` | **`F-Pipe 99,3 % (99,7 % main), F-Branch 100,0 %, 0,0 pt FP nền` · `leader #28589 p=0,006`** | `leader p=0,006` | **Đạt tuyệt đối (`leader` giảm từ `0,270 → 0,006`)** |
+
+- **Kết luận thẳng thắn đối với giả thuyết `H202` (đã quét trọn dải ngưỡng `0,10 → 0,50` trên `165/165` trang + `7` OOD LIVE):**
+  1. **Kiến trúc `OpenStroke64-Line` đã được CHỨNG MINH thành công ở đúng cơ chế cốt lõi (gom item RAW + bảo toàn nét đứt dài):** giảm `−83,3 %` khe dài FP (`−94,7 %` trên `gpu_dash_42pt`), nâng RAW Object F2 `+6,1 pp` (`0,781 → 0,842`), nâng ALL-134 RAW exact item `+5,2 pp` (`+772` item đúng, giảm `−43,4 %` merged), tách sạch `Crow.pdf` RAW không cần hậu kỳ, trong khi nối liền mạch `73 / 61` nét đứt `31,8 pt` trên `GRP-B7 [12]/[13]`. **Mở khóa hoàn toàn cho `E186-line` PLUMBING trên `datasets/plumbing_v7` (`733` trang), warm-start thẳng từ `E185 best.pt`.**
+  2. **Ngưỡng tối ưu cho `E185 best_deploy.pt` là `@0,20` (thay vì khóa cứng `@0,50` như `E184`):** vì `E185 best` đã triệt tiêu sạch mũi tên chỉ dẫn `#28589` trên `TOWER Z35.1` (`p = 0,270 → 0,0124`), `Tháp A` đạt `0,0 pt bg_FP` từ `@0,20`, và `05.C7`/`HVAC-305` đạt `max_p = 0,009` (`0,0 pt` từ `@0,10`). Tại **`@0,20`**, `E185 best` đạt **Val-13 `TTA ×8` POST `0,9740` (`P 0,976` [+0,7 pp > `E184 @0,50`], `main 0,8632` [+1,30 pp], `br 0,9706` [+0,28 pp], `RAW ITEM 76,2 % / 44 mg`)**, **`ALL-134` POST `0,9875` (`main 0,9545` [+0,37 pp], `br 0,9859` [+0,16 pp], `Fit 0,9455`, `ITEM 83,8 %`)**, và **vượt `E184` trên cả `7/7` bản vẽ OOD** (`Crow.pdf` hồi `+191 pt` main lên `1.775 pt` với `83` item tách sạch, `TOWER` `main 1.820 pt`, `GRP-B7 [12]` `main 6.950 pt` [+1.265 pt]). Điểm trừ nhỏ duy nhất còn lại là `1/31` trang âm quy hoạch ngoài trời (`neg_phoenix_legend_p001`) rò `462 pt` raw ở `@0,20` (trong khi `E185 last` sạch `0,0 pt` ở trang này nhưng yếu hơn `best` trên Val `main 0,8380` và OOD `Crow` dính lại `188,6 pt`). **Khuyến nghị dùng `E185 best_deploy.pt` tại ngưỡng `@0,20` cho cả FIRE (khi chỉnh ngưỡng khởi động từ `0,50 → 0,20`) lẫn warm-start `E186` PLUMBING.**
+  3. **Về số epoch (`10` vs `15`):** không phải do train thiếu epoch — vì warm-start từ `E184` trên cùng 152 trang, Val đạt đỉnh sớm ở ep 4–6 (`fitness 0,9669` ep 4, `F2@0,5 0,9759 / obj_mx 0,8417` ep 6) và bắt đầu overfit nhẹ ở ep 7–10 (`last` yếu hơn `best`). Nguyên nhân dịch ngưỡng là `lr0=0,0005` hơi lớn khi fine-tune trên cùng dataset; nếu train lại FIRE sau này dùng `lr0=0,00015–0,0002`.
+
+### 6.2 `E186b-line` (`e186b_os64_line_plumbing_v8_manual3`, PLUMBING nhị phân, `v0.64.3`, `10` epoch trên A100-SXM4-80GB, `2,57 h`, `compile=off`, `scores=true`)
+
+- **Thiết lập thực chạy:** `openstroke64-line` nhị phân (`17.614.255` tham số), warm-start từ `E185 best.pt` (FIRE 3 lớp), `datasets/plumbing_v8_manual` (`692` Train = `634` dương / `58` âm + `39` Val = `33` dương / `6` âm), `10` epoch (`steps=200`, `batch=4`, `lr0=0,0005`, `auto grad_ckpt=light`, `compile=off`, `scores=true`). Tốc độ **`3,2–3,5 s/it` (`10,6–11,6 phút/ep`, VRAM `58,6–66,3 GB`)**, tự chấm trọn bộ `731/731` trang → `all_scores.npz`.
+- **`best.pt` dừng sớm ở Epoch 2 (`400` bước)** (`thr=0,20`, Val-39 `TTA ×8`: Stroke F2 **`0,777`**, `decode_lines` F2 **`0,797`** — **kỷ lục PLUMBING mới**, vượt `E158` `0,751`, `E160` 25 ep `0,774` và `E186` `v7` `0,656`), **nhưng `last.pt` (Ep 10) mới phản ánh đúng năng lực học sau 2.000 bước trên các nhánh bình thường**:
+
+| Thước đo (`plumbing_v8_manual`) | `E186b best` (Ep 2, `TTA ×8`) | `E186b last` (Ep 10, `TTA ×8`) | `ALL-731 best` (`TTA ×1`) | Nhận xét pháp y |
+|---|---:|---:|---:|---|
+| **Val-39 Stroke F2 (`@0,20` / `@0,50`)** | **`0,777` (`P 0,710 R 0,795`)** / `0,725` | `0,714` / `0,672` | Val-33: `0,755` / `0,728` | Kỷ lục PLUMBING mới (`+12,1 pp` vs `v7`), chưa đạt ngưỡng product `≥ 0,85` |
+| **Val-39 `decode_lines` F2 (`@0,20`, `0` layer)** | **`0,797` (`P 0,736 R 0,814`)** | — | — | `27/33` trang dương đạt `0,78–0,98` |
+| **Train-634 / ALL-667 Stroke F2 (`@0,20` / `@0,35` / `@0,50`)** | — | — | **`0,893 / 0,900 / 0,894`** (ALL: `0,888 / 0,895 / 0,888`) | Chưa overfit mạnh, vẫn bị kẹt sớm ở Ep 2 |
+| **Val `val_lan_tc0` (`9` trang) — có / bỏ `p111` (chẩn đoán)** | `0,682` / `0,837` (`@0,20`) | **`0,724` / `0,889` (`+5,2 pp`!)** | — | **`lan_sheraton_dn_p111` (`12.617 pt`) bị `PageGate` dập về `0,000`!** |
+| **Val `val_lan_tc2` (`6` trang băng nét đặc, `39 %` chiều dài Val)** | **`0,771`** (`@0,50`: `0,618`) | **`0,551` (`−22,0 pp`!)** (`@0,50`: `0,427`) | — | **Sập nặng sau Ep 2** do Train chỉ có `1/692` trang băng `tc=2` dài → ép `best.pt` kẹt ở Ep 2! |
+| **Val `val_sql` (`18` trang SQLite, `@0,20` / `@0,50`)** | `0,859` / `0,894` (`pr`: `0,895`) | **`0,869` / `0,899`** (`doc000259_p0001`: `0,657 → 0,910`!) | — | Ep 10 xóa sạch khung gạch chéo đỏ FP trên `doc000259_p0001` (`+25,3 pp`) |
+| **Trang âm `ValNeg-6` / `TrnNeg-58` (`@0,50`)** | **`ValNeg-6: 0 pt` (`6/6` sạch tuyệt đối!)** | **`ValNeg-6: 0 pt`** | **`ValNeg-6: 0 pt`** / `TrnNeg-58: 156.066 pt` (`32/58`) | `ValNeg` sạch `100 %` (`0 pt` mọi ngưỡng `0,10..0,50`); `TrnNeg` còn rò ở Ep 2 vì mới thấy `~2,5` cửa sổ/PDF âm |
+| **RAW `OBJECTS strokes` (`@0,20`, tất cả `1.109` GT / `≥ 200 pt`: `132` GT = `90,3 %` len)** | `0,168` (`239/2.679/1.109`) / **`0,499`** (`69/163/132`) | `0,147` / `0,345` (tụt do `tc2` sập) | Train-634: `0,239` (`@0,50`: `0,258`) | `82 %` GT object (`909/1.109`) là mẩu vụn `< 50 pt` (`398` mẩu `< 5 pt`, `0,4 %` len) + `2.208` chấm FP `< 50 pt` ở `@0,20` |
+| **Oracle gom nhóm (`GT_p + model_e`, `link ≥ 0,5` / `≥ 0,3` / trần đồ thị `eij`)** | `0,642` (`R 0,885`) / `0,726` / **`0,926` (`R 0,994`)** | **`0,763` (`R 0,910`, `+12,1 pp`!) / `0,772`** / **`0,926`** | Train `gt_mod / gt_all`: `0,347 / 0,593` (`R 0,959`) | **Đầu `obj_v64` học rất tốt** (`chicland_p006`: `4/4` chuẩn `100 %`, `e_same 99 %`, `e_diff 0 %`!) — nút thắt nằm ở nhận nét (`p111`, `tc2`, Ep 2) & rác chấm vụn `< 50 pt`, không phải đầu cạnh! |
+
+- **Kết luận thẳng thắn `E186b` (chưa sẵn sàng làm product, cần bản vá mục tiêu trước `E186c`):**
+  1. Dữ liệu `plumbing_v8_manual` đã giải quyết dứt điểm 2 lỗi cũ (`ValNeg-6` xuống `0 pt` tuyệt đối, Val Stroke F2 lập kỷ lục mới `0,777`, `decode_lines 0,797`), và đầu cạnh `obj_v64` chứng minh đạt **`0,763–0,772` (`R 0,910`)** trên nét chuẩn (trần đồ thị `0,926`).
+  2. Còn **3 nút thắt định lượng rõ ràng** (đều đã kiểm chứng bằng ảnh và số): (A) **`ribbon_aug` đa đoạn `tc=2`** để cứu `val_lan_tc2` (`−22 pp`) và mở khóa cho model học qua Ep 2 lên Ep 10–15 (`tc0` excl. `p111` đã `0,889`, `obj_v64` lên `+12,1 pp`, `TrnNeg` giảm sâu); (B) **khắc phục `PageGate` dập nhầm trang mặt bằng thoáng `lan_sheraton_dn_p111`** (`12.617 pt`, làm mất riêng `−4,2 pp` Val F2 và `−15,5 pp` `val_lan_tc0`); (C) **dọn định nghĩa `oinst` / chấm object không bị `82 %` mẩu vụn `< 50 pt` (`1,9 pt` tick) kéo tụt** & giảm FP chấm vụn bằng việc hội tụ đủ epoch ở ngưỡng cao hơn (`@0,35–0,50`). Chưa chấm LIVE OOD PLUMBING.
+  3. **Bản vá `v0.64.4` + split cân bằng `plumbing_v8_balanced` cho `E186c` (`F354`, 0 thay đổi kiến trúc / 0 thay đổi tham số `17,62M` / `17,61M`):**
+     - Nâng `ribbonize_window` (`openstroke/data.py`) ghép chuỗi tối đa `2–10` đoạn thẳng chạm nhau cùng `(sid, label, oinst, ocls)` thành băng đặc đa đoạn `type_fs` (`12–60` đoạn, `200–2.800 pt`) kèm remap cạnh `pos` (bảo toàn 100 % ranh giới `main/branch` & `oinst` cho FIRE 3 lớp).
+     - Bật `sparse_bg=0,18` mặc định cho `openstroke64-line` (chỉ áp dụng trên cửa sổ dương, đồng bộ cập nhật `page_ctx[0..1]` và `style_*_share` để `PageGate` thấy mặt bằng thoáng thật sự mà không đụng trang âm).
+     - Thêm dòng báo cáo `strokes50` (`min_len=50 pt`) song song với `strokes` toàn bộ khi dataset có `≥ 25 %` object `< 50 pt`.
+     - Tạo split cân bằng theo dự án `plumbing_v8_balanced` (`673` Train [`619` dương gồm `shilla_dn` `tc=2` + `tay_do`, `54` âm gồm `21` HVAC] / `58` Val [`48` dương gồm `18` `val_viewer`, `15` `val_sql`, `11` `val_lan_tc0`, `4` `whitex` `val_lan_tc2`; `10` âm gồm `6` `val_neg_sch` + `4` `val_neg_hvac`], `0` thay đổi nhãn `.npz`, `0` rò dự án/SHA). **Lệnh `E186c` (Colab A100, giữ nguyên zip `plumbing_v8_manual` đã có trên Drive, chạy `apply_balanced_split.py` theo notebook Colab để tạo `plumbing_v8_balanced`):**
+       ```bash
+       !openstroke train \
+         data=/content/plumbing_v8/plumbing_v8_balanced \
+         model=openstroke64-line \
+         weights=/content/drive/MyDrive/Train/OpenStroke64_FIRE/e185_os64_line_fire3_v9/fold0/best.pt \
+         epochs=15 \
+         batch=4 \
+         compile=auto \
+         cache=/content/plumbing_v8/cache \
+         scores=true \
+         project=/content/drive/MyDrive/Train/OpenStroke64_PLUMBING \
+         name=e186c_os64_line_plumbing_v8_balanced
+       ```
 
 ## 7. Phụ lục: kiến trúc theo lớp
 

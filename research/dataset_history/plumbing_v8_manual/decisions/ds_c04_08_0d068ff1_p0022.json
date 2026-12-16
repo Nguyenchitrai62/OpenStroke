@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_08_0d068ff1_p0022",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_08_0d068ff1_p0022",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean (zoom-confirmed): Water Supply & Drainage Level 9 (Spirit of Saigon TSS-P-10114-POD-0); all CW/STRM/VENT pipes cleanly labeled y=1, while orange is shaft X-openings, concrete columns (KT-Betong), and filled riser dots.",
+  "edits": []
+}

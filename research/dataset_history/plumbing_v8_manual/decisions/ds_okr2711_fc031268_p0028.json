@@ -1,0 +1,9 @@
+{
+  "stem": "ds_okr2711_fc031268_p0028",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_okr2711_fc031268_p0028",
+  "status": "dropped",
+  "visual_notes": "Zoom-verified Basement B2 floor slab plan (P-02-101) has concrete drainage trenches (RANH B300) half-labeled RED / half CYAN plus entire water-tank & pump-room pipe manifold (P-PIPE 3373pt + CNL 2760pt + P - Ong cap nuoc lanh 2076pt) unlabeled y=0.",
+  "edits": []
+}

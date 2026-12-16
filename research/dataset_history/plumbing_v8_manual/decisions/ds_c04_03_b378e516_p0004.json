@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_03_b378e516_p0004",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_03_b378e516_p0004",
+  "status": "verified_clean",
+  "visual_notes": "Basement 2 water supply layout cleanly labeled RED; zoomed tank/pump area confirmed orange lines are ramp and domestic water tank borders, cyan boxes are pressure tank skid frames.",
+  "edits": []
+}

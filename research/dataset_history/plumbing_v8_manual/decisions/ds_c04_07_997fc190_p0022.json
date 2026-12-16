@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_07_997fc190_p0022",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_07_997fc190_p0022",
+  "status": "verified_clean",
+  "visual_notes": "Clean 2D Level 13 Tower B1 drainage plan: all drainage pipes labeled red; orange = floor drain/riser symbols cleanly excluded.",
+  "edits": []
+}

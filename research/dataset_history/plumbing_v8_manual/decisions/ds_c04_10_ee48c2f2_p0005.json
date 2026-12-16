@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_10_ee48c2f2_p0005",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_10_ee48c2f2_p0005",
+  "status": "dropped",
+  "visual_notes": "Dropped: wastewater treatment plant plan (Ham 1 & 2) missing major pipe runs (cast-iron ONG GANG-D200 pipes on Ham 2, D20 supply pipe and treatment room manifold on Ham 1; 013. Duong bun 2040pt & 001. Waste 1462pt unlabeled).",
+  "edits": []
+}

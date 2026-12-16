@@ -1,0 +1,9 @@
+{
+  "stem": "ds_qc_051_100_0a326ebe_p0010",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_qc_051_100_0a326ebe_p0010",
+  "status": "verified_clean",
+  "visual_notes": "2D PH1-2 drainage plan fully labeled RED (zoom-verified CYAN strokes in middle WC are vertical text callout underlines); 3D schematic and legend CYAN cleanly excluded.",
+  "edits": []
+}

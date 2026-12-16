@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_201_250_0725907b_p0012",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_201_250_0725907b_p0012",
+  "status": "verified_clean",
+  "visual_notes": "2D supply plan (CH2-05A) cleanly RED; water heaters ORANGE and bottom 3D schematic + legend CYAN cleanly excluded.",
+  "edits": []
+}

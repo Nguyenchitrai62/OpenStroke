@@ -1,0 +1,9 @@
+{
+  "stem": "ds_bs_201_250_0d7afcdc_p0018",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_bs_201_250_0d7afcdc_p0018",
+  "status": "verified_clean",
+  "visual_notes": "Van Lang Sky Lake L31 KS-DUP-1-A water supply detail (4462pt); top 2D floor plan 100% cleanly labeled, bottom 3D isometric schematic cleanly excluded in cyan.",
+  "edits": []
+}

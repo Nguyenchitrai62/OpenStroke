@@ -1,0 +1,9 @@
+{
+  "stem": "ds_qc_051_100_0a326ebe_p0018",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_qc_051_100_0a326ebe_p0018",
+  "status": "verified_clean",
+  "visual_notes": "2D C04 A3-1 supply & drainage plans fully labeled RED; 3D schematics CYAN and fixture/riser symbols ORANGE cleanly excluded.",
+  "edits": []
+}

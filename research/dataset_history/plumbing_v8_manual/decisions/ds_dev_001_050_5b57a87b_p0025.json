@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_001_050_5b57a87b_p0025",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_001_050_5b57a87b_p0025",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean: CH-12A, CH-15A, CH-15, CH-16 typical apartment water supply plans (3329pt); all 4 apartment pipe networks cleanly labeled; orange walls/keyplan and cyan WH icons cleanly excluded.",
+  "edits": []
+}

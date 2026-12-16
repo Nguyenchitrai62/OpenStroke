@@ -1,0 +1,41 @@
+{
+  "stem": "lan_whitex_factory_149929c7_p006",
+  "split": "val",
+  "base_dataset": "v7",
+  "base_stem": "lan_whitex_factory_149929c7_p006",
+  "status": "edited",
+  "visual_notes": "Restored missed water supply pipe elbow & stub to far-left sink in WC NU (ids 174, 164) and 21 short straight WC/sink/urinal branch stubs in pipe-w.supply (leaving all SHX text D34mm/D27mm PVC and valve/riser symbols y=0).",
+  "edits": [
+    {
+      "action": "set_label",
+      "to": 1,
+      "shapes": [
+        156,
+        158,
+        159,
+        160,
+        161,
+        162,
+        164,
+        172,
+        174,
+        315,
+        316,
+        317,
+        318,
+        319,
+        320,
+        321,
+        393,
+        394,
+        395,
+        396,
+        397,
+        399,
+        400,
+        415
+      ],
+      "reason": "Missed sink elbow (174, 164) and WC/sink/urinal pipe branch stubs in pipe-w.supply"
+    }
+  ]
+}

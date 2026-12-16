@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_051_100_39da3fe6_p0012",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_051_100_39da3fe6_p0012",
+  "status": "verified_clean",
+  "visual_notes": "Apartment CH2-03 drainage plan (Coninco); all 2D drainage/rainwater pipes cleanly RED, callout leader lines ORANGE, 3D schematic and legend cleanly excluded.",
+  "edits": []
+}

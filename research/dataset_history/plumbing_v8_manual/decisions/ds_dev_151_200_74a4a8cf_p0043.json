@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_151_200_74a4a8cf_p0043",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_151_200_74a4a8cf_p0043",
+  "status": "verified_clean",
+  "visual_notes": "2D supply and drainage plans (CH A5) cleanly RED; fixtures ORANGE and bottom 3D schematics CYAN cleanly excluded.",
+  "edits": []
+}

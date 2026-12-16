@@ -79,10 +79,44 @@ def gt_objects(page) -> tuple[np.ndarray, int]:
     return g, int(len(np.unique(g[g >= 0])))
 
 
+def _filter_min_len(lab: np.ndarray, length: np.ndarray, min_len: float) -> np.ndarray:
+    """Drop connected components / GT objects whose total stroke length is below ``min_len`` pt."""
+    if min_len <= 0.0:
+        return lab
+    m = lab >= 0
+    if not m.any():
+        return lab
+    _, inv = np.unique(lab[m], return_inverse=True)
+    sums = np.bincount(inv, weights=np.asarray(length, float)[m])
+    bad = sums < float(min_len)
+    if not bad.any():
+        return lab
+    out = lab.copy()
+    idx = np.flatnonzero(m)
+    out[idx[bad[inv]]] = -1
+    return out
+
+
+def has_micro_objects(pages, min_len: float = 50.0, frac: float = 0.25) -> bool:
+    """True when at least ``frac`` of GT objects across ``pages`` are micro-stubs shorter than ``min_len`` pt."""
+    tot = micro = 0
+    for p in pages:
+        g, n_g = gt_objects(p)
+        if g is None or n_g == 0:
+            continue
+        m = g >= 0
+        _, inv = np.unique(g[m], return_inverse=True)
+        sums = np.bincount(inv, weights=np.asarray(p.length, float)[m])
+        tot += len(sums)
+        micro += int((sums < float(min_len)).sum())
+    return tot > 0 and (micro / tot) >= float(frac)
+
+
 def stroke_counts(page, prob: np.ndarray, thr: float, edges: tuple | None, link: float = LINK,
-                  signed: bool = False) -> np.ndarray | None:
+                  signed: bool = False, min_len: float = 0.0) -> np.ndarray | None:
     """Strokes protocol for one page; ``edges`` = (E, 2) page positions and their same-object logits (predict_page edge_out).
-    With ``signed=True`` uses the H142 signed mutex graph partition (openstroke.stroke_groups.stroke_instances) instead of CC."""
+    With ``signed=True`` uses the H142 signed mutex graph partition (openstroke.stroke_groups.stroke_instances) instead of CC.
+    With ``min_len > 0`` filters both GT and predicted objects below ``min_len`` pt (F353 diagnostic for micro-stub datasets)."""
     g, _ = gt_objects(page)
     if g is None:
         return None
@@ -94,12 +128,18 @@ def stroke_counts(page, prob: np.ndarray, thr: float, edges: tuple | None, link:
             from .stroke_groups import stroke_instances
 
             pred = stroke_instances(prob, thr, e, z)
+            if min_len > 0.0:
+                g = _filter_min_len(g, page.length, min_len)
+                pred = _filter_min_len(pred, page.length, min_len)
             return match(pred, None, g, None, page.length)
         keep = (1.0 / (1.0 + np.exp(-np.asarray(z, float))) >= link) & pick[e[:, 0]] & pick[e[:, 1]]
         lab = _components(n, e[keep])
     else:   # no link head: each picked stroke is its own object
         lab = np.arange(n)
     pred = np.where(pick, lab, -1)
+    if min_len > 0.0:
+        g = _filter_min_len(g, page.length, min_len)
+        pred = _filter_min_len(pred, page.length, min_len)
     return match(pred, None, g, None, page.length)
 
 

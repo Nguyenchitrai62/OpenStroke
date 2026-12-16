@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_08_0d068ff1_p0046",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_08_0d068ff1_p0046",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean: RWDP Layout Plan Level 5 Tower A (SIF14); all 0-JRP-RWDP rainwater pipes cleanly labeled y=1; orange perimeter is landscape balcony gutter/trench (SCI-DRAINAGE).",
+  "edits": []
+}

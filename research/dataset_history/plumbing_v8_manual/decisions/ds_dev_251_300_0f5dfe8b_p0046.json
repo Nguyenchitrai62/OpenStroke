@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_251_300_0f5dfe8b_p0046",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_251_300_0f5dfe8b_p0046",
+  "status": "verified_clean",
+  "visual_notes": "Apt PH5-04 drainage plan 100% RED; cyan apartment boundary, keyplan, and riser boxes cleanly excluded.",
+  "edits": []
+}

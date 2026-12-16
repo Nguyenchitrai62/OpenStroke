@@ -1,0 +1,9 @@
+{
+  "stem": "ds_qc_051_100_0a326ebe_p0019",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_qc_051_100_0a326ebe_p0019",
+  "status": "verified_clean",
+  "visual_notes": "2D A11,B10 water supply plan fully labeled RED; 3D schematic CYAN and water heater symbols ORANGE cleanly excluded.",
+  "edits": []
+}

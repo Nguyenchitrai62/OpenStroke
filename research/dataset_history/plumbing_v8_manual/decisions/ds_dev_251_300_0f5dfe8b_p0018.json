@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_251_300_0f5dfe8b_p0018",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_251_300_0f5dfe8b_p0018",
+  "status": "verified_clean",
+  "visual_notes": "C-03 A2-2 supply & drainage plans 100% RED; cyan boxed text labels, orange water heaters/drains, and 3D schematics cleanly excluded.",
+  "edits": []
+}

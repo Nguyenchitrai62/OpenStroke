@@ -1,0 +1,9 @@
+{
+  "stem": "ds_qc_051_100_0a326ebe_p0014",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_qc_051_100_0a326ebe_p0014",
+  "status": "verified_clean",
+  "visual_notes": "2D CH2-DL01 Level 2 water supply plan fully labeled RED; 3D schematic/legend CYAN and furniture/leaders ORANGE cleanly excluded.",
+  "edits": []
+}

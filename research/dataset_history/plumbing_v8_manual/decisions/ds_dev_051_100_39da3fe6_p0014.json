@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_051_100_39da3fe6_p0014",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_051_100_39da3fe6_p0014",
+  "status": "verified_clean",
+  "visual_notes": "Apartment CH2-DL01 T2 drainage plan (Coninco); all 2D bathroom drainage pipes cleanly RED, furniture/leaders ORANGE, 3D schematic cleanly excluded.",
+  "edits": []
+}

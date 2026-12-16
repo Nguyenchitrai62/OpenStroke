@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_201_250_0725907b_p0028",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_201_250_0725907b_p0028",
+  "status": "verified_clean",
+  "visual_notes": "2D supply and drainage plans (C3-01) cleanly RED; keyplan and viewport frames cleanly excluded (CYAN).",
+  "edits": []
+}

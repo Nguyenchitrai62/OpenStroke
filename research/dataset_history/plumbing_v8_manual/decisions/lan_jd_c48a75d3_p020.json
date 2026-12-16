@@ -1,0 +1,9 @@
+{
+  "stem": "lan_jd_c48a75d3_p020",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "lan_jd_c48a75d3_p020",
+  "status": "dropped",
+  "visual_notes": "Dropped: Outdoor site drainage infrastructure masterplan (Mặt bằng thoát nước tổng thể, D300/D600 civil storm sewers, not 2D indoor floor-plan plumbing) and partially labeled (TNM_Cong D300 483pt fg vs 3279pt bg).",
+  "edits": []
+}

@@ -1,0 +1,9 @@
+{
+  "stem": "doc000261_p0003_gt157",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "doc000261_p0003_gt157",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean: Typical Apartment K2-SV 01 water supply plan; all CW/HW indoor supply pipes cleanly labeled y=1, walls/title block and riser symbols cleanly y=0.",
+  "edits": []
+}

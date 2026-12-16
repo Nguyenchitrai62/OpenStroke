@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_06_4c8e133a_p0049",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_06_4c8e133a_p0049",
+  "status": "verified_clean",
+  "visual_notes": "Clean 2D Level 6 K1 water supply plan (diff twin vs v6 lan_van_lang_vt_b0c55bb8_p009): v7 labels 100% of CW + HW + HWR (0pt missed), whereas v6 missed P - Ong hoi nuoc nong (603pt); orange = 1-thaythuong arch lines & shafts cleanly excluded.",
+  "edits": []
+}

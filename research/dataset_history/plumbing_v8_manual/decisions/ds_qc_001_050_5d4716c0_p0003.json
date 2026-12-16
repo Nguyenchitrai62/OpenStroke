@@ -1,0 +1,9 @@
+{
+  "stem": "ds_qc_001_050_5d4716c0_p0003",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_qc_001_050_5d4716c0_p0003",
+  "status": "dropped",
+  "visual_notes": "Multiple PB-S (S100) toilet soil pipes missed inconsistently across the 7 apartment drainage sub-plans while PB-S/PB-W/PB-V layers are heavily mixed with callout leaders, SHX text, and viewport frames (>50k pt bg_inPlan); dropped for Train quality over complex multi-box surgery.",
+  "edits": []
+}

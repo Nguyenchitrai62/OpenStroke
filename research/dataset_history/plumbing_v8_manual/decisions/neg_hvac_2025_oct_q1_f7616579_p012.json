@@ -1,0 +1,9 @@
+{
+  "stem": "neg_hvac_2025_oct_q1_f7616579_p012",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "neg_hvac_2025_oct_q1_f7616579_p012",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean negative: Mechanical Services HVAC Basement 2 layout (ducts FAD/SAD, flex ducts, AHU/PAU chilled water lines), 0 domestic plumbing pipes.",
+  "edits": []
+}

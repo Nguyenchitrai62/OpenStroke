@@ -1,0 +1,9 @@
+{
+  "stem": "lan_hh12_8c1a297c_p061",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "lan_hh12_8c1a297c_p061",
+  "status": "dropped",
+  "visual_notes": "Dropped (zoom-confirmed): Jade Square HH3 typical floor heavily cluttered with ~1320+ vertical riser circle symbols and FD DN50 drain dots labeled y=1 across 8 layers alongside corridor CW pipes.",
+  "edits": []
+}

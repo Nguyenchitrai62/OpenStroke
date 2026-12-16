@@ -1,0 +1,9 @@
+{
+  "stem": "ds_bs_201_250_0d7afcdc_p0020",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_bs_201_250_0d7afcdc_p0020",
+  "status": "verified_clean",
+  "visual_notes": "PTA 9062 L13-17 hotel drainage plan (2460pt); crisp complete hotel bathroom drainage runs, zero orange, tiny cyan riser bubbles only.",
+  "edits": []
+}

@@ -1,0 +1,9 @@
+{
+  "stem": "ds_bs_351_400_203cdd06_p0028",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_bs_351_400_203cdd06_p0028",
+  "status": "verified_clean",
+  "visual_notes": "Van Lang Sky Lake L11 Block K1 Plumbing: all corridor pipes bold red; orange lines are architectural walls/border/keyplan cleanly excluded.",
+  "edits": []
+}

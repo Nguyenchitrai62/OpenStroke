@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_06_4c8e133a_p0027",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_06_4c8e133a_p0027",
+  "status": "verified_clean",
+  "visual_notes": "Clean 2D Level 3 Tower A+B plumbing plan: all supply/drainage pipes labeled red; orange = shaft/riser symbols and cyan = title frame cleanly excluded.",
+  "edits": []
+}

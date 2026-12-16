@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_03_b378e516_p0010",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_03_b378e516_p0010",
+  "status": "verified_clean",
+  "visual_notes": "Diff twin vs v6 lan_new_oriental_a4c30ebd_p006 (ratio 1.123): zoomed top confirmed v7 cleanly includes N-4CAP LANH cold water pipe (D32, 208pt) and all 5 parallel vertical D200 drain pipes whereas v6 missed both N-4CAP LANH and the 5th drain pipe.",
+  "edits": []
+}

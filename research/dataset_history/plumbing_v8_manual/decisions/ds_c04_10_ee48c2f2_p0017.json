@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_10_ee48c2f2_p0017",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_10_ee48c2f2_p0017",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean (v7 preferred over v6 twin lan_ct04_hy_10b861af_p017): C4Z1 27th Fl collecting vent layout; all dashed vent pipes (PB-V, 2992pt) cleanly labeled while riser callout leader lines (PB-W/PB-S/PB-V leaders, erroneously labeled ~7000pt in v6) are cleanly excluded.",
+  "edits": []
+}

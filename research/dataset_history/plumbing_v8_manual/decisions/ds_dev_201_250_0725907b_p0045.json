@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_201_250_0725907b_p0045",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_201_250_0725907b_p0045",
+  "status": "verified_clean",
+  "visual_notes": "2D drainage plans (PH6-03 Level 1 & Level 2) cleanly RED; keyplan, stair arrow, and viewport borders cleanly excluded (CYAN).",
+  "edits": []
+}

@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_10_ee48c2f2_p0032",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_10_ee48c2f2_p0032",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean: Hotel Level 16 sanitary layout plan (6158pt); all bathroom bay sanitary drainage networks cleanly labeled; tiny cyan shaft/riser icons cleanly excluded.",
+  "edits": []
+}

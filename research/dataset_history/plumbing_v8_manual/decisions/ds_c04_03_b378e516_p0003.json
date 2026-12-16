@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_03_b378e516_p0003",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_03_b378e516_p0003",
+  "status": "verified_clean",
+  "visual_notes": "Diff twin vs v6 lan_ct04_hy_10b861af_p007 (ratio 0.459): zoomed bottom confirmed v7 cleanly labels wastewater pipes and excludes septic tank walls, callout leaders, and top detail frame (PB-CW), whereas v6 erroneously labeled all of those as pipes.",
+  "edits": []
+}

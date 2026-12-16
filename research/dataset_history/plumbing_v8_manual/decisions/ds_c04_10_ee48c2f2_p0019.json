@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_10_ee48c2f2_p0019",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_10_ee48c2f2_p0019",
+  "status": "dropped",
+  "visual_notes": "Dropped: 3rd Fl wastewater layout where v7 misses multiple interior waste/soil pipe runs (right wing x=1660..1760 y=870..970 and mid-corridor branches), while v6 twin (lan_ct04_hy_10b861af_p025) is heavily polluted with dozens of vertical riser callout leader lines labeled as pipe.",
+  "edits": []
+}

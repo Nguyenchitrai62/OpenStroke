@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_03_b378e516_p0022",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_03_b378e516_p0022",
+  "status": "verified_clean",
+  "visual_notes": "Level 31 water supply and drainage plan cleanly labeled RED; zoomed center confirmed all horizontal CW/SP/WP/VP/RWO-D runs are continuous RED and cyan blobs are vertical riser circles.",
+  "edits": []
+}

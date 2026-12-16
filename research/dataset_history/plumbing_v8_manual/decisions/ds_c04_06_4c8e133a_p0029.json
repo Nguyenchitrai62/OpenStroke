@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_06_4c8e133a_p0029",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_06_4c8e133a_p0029",
+  "status": "verified_clean",
+  "visual_notes": "Clean 2D Level 1 drainage plan (zoom-verified): all 3 horizontal pipe runs labeled red; orange = CTN callout leader lines/shaft box and cyan = tiny riser circles cleanly excluded.",
+  "edits": []
+}

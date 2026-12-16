@@ -1,0 +1,9 @@
+{
+  "stem": "ds_bs_301_350_d0d38c54_p0001",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_bs_301_350_d0d38c54_p0001",
+  "status": "verified_clean",
+  "visual_notes": "Hampton Resort L1 Kitchen Water Supply: all CW/HW/HWR pipes bold red; verified via cyan-on-top that cyan dots are inline linetype letters cleanly excluded; orange tank is equipment.",
+  "edits": []
+}

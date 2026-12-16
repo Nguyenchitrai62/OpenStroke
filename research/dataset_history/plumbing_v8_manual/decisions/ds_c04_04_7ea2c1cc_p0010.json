@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_04_7ea2c1cc_p0010",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_04_7ea2c1cc_p0010",
+  "status": "verified_clean",
+  "visual_notes": "1st floor stormwater plan: zoomed confirmed all round stormwater pipes (DN100-600) RED; orange is rectangular box ditches (D300xH/D400xH, CPE-PLB-PIPE-DITCH) and manholes.",
+  "edits": []
+}

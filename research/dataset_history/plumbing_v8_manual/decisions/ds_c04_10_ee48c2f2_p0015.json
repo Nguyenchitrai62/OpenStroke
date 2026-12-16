@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_10_ee48c2f2_p0015",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_10_ee48c2f2_p0015",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean: Tower Z34 Level 25-33 sanitary layout plan (8049pt); all apartment bathroom/kitchen drainage pipes cleanly labeled; orange straight riser callout leaders to margin labels and shaft boxes cleanly excluded.",
+  "edits": []
+}

@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_09_4e61c1c4_p0049",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_09_4e61c1c4_p0049",
+  "status": "dropped",
+  "visual_notes": "Dropped (zoom-confirmed): Level 2 Podium Water Supply & Drainage (Van Lang Sky Lake P-02-107) has partially labeled drainage layers — P - Ong thoat nuoc mua misses D300-1%-10.3M pipe (2,695pt unlabeled in-plan mixed with trenches), P - Ong thoat nuoc xi tieu and rua are mostly unlabeled, plus stray y=1 strokes on empty layer shared with structural grids.",
+  "edits": []
+}

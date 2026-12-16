@@ -1,0 +1,9 @@
+{
+  "stem": "lan_lumiere_evergreen_20cd4868_p005",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "lan_lumiere_evergreen_20cd4868_p005",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean: Sanitary Layout Plan Basement Sheet 3; all 0-JRP-WASTE/WP/CW pipes cleanly labeled y=1 and sump pit boxes/concrete walls properly y=0.",
+  "edits": []
+}

@@ -1,0 +1,9 @@
+{
+  "stem": "ds_bs_351_400_203cdd06_p0019",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_bs_351_400_203cdd06_p0019",
+  "status": "verified_clean",
+  "visual_notes": "PTA 9062 L04 Apt Drainage: all drainage pipes bold red; zero missed pipes or clutter.",
+  "edits": []
+}

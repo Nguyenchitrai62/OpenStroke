@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_03_b378e516_p0026",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_03_b378e516_p0026",
+  "status": "verified_clean",
+  "visual_notes": "Level 4 multi-system drainage collecting plan (6 pipe layers, 84.6k pt) cleanly labeled RED; zoomed bottom confirmed orange strokes are open rainwater concrete trenches (RANH THOAT NUOC MUA) and leader lines.",
+  "edits": []
+}

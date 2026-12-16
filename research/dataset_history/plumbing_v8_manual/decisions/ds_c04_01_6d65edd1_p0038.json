@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_01_6d65edd1_p0038",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_01_6d65edd1_p0038",
+  "status": "verified_clean",
+  "visual_notes": "Lumi C3-CH01 L1 Plumbing: all 2D floor plan pipes bold red; orange lines are walls and bottom-right cyan vertical pipe is in a vertical section detail cleanly excluded.",
+  "edits": []
+}

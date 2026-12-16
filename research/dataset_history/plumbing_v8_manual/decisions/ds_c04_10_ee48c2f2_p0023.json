@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_10_ee48c2f2_p0023",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_10_ee48c2f2_p0023",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean: Level 46 stack vent layout (2308pt); full corridor collecting vent manifold cleanly labeled; orange shaft boxes/note frame and cyan titleblock signatures cleanly excluded.",
+  "edits": []
+}

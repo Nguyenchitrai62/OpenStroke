@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_01_6d65edd1_p0047",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_01_6d65edd1_p0047",
+  "status": "verified_clean",
+  "visual_notes": "Tower B L24-33 Sanitary: verified via cyan-on-top that all sanitary/vent pipes are bold red; cyan dots are riser/fitting symbols and top orange bars are exterior curb/balcony features cleanly excluded.",
+  "edits": []
+}

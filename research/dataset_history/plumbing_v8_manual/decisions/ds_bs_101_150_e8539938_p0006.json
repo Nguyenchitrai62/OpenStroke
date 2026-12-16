@@ -1,0 +1,9 @@
+{
+  "stem": "ds_bs_101_150_e8539938_p0006",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_bs_101_150_e8539938_p0006",
+  "status": "verified_clean",
+  "visual_notes": "Spirit of Saigon L11 drainage layout (7297pt); all 4 drain/storm/vent layers complete, orange=KT-Betong concrete columns cleanly excluded.",
+  "edits": []
+}

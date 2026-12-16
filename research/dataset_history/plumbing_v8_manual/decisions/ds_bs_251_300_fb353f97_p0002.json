@@ -1,0 +1,9 @@
+{
+  "stem": "ds_bs_251_300_fb353f97_p0002",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_bs_251_300_fb353f97_p0002",
+  "status": "verified_clean",
+  "visual_notes": "PTA 9062 L7 specialty kitchen drainage/vent (verified at 1800px zoom); all KP and VP pipes complete, cyan verified as rectangular stainless floor-trough drain grates (FT) and drain symbols.",
+  "edits": []
+}

@@ -1,0 +1,17 @@
+{
+  "stem": "ds_qc_051_100_0a326ebe_p0004",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_qc_051_100_0a326ebe_p0004",
+  "status": "edited",
+  "visual_notes": "All 3 studio 2D drainage plans clean in bathroom/kitchen but missed the balcony WM (ME-P-SA-DRAIN-GREY [2]) and FD rainwater (ME-P-SA-STORM [2]) branch pipes; 3D schematics and shaft boxes cleanly excluded.",
+  "edits": [
+    {
+      "action": "set_layer_label",
+      "layers": ["ME-P-SA-DRAIN-GREY [2]", "ME-P-SA-STORM [2]"],
+      "box": [200, 500, 1850, 700],
+      "to": 1,
+      "note": "Add missed balcony WM and FD rainwater branch pipes in all 3 studio plans"
+    }
+  ]
+}

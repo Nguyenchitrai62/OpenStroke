@@ -1,0 +1,9 @@
+{
+  "stem": "doc000259_p0001_gt155",
+  "split": "val",
+  "base_dataset": "v7",
+  "base_stem": "doc000259_p0001_gt155",
+  "status": "verified_clean",
+  "visual_notes": "Visually inspected all three 2D hotel room drainage detail plans (Deluxe, Premium, Superior Suite 2); all 2D drainage/vent/storm pipes cleanly labeled y=1, reference X-box correctly y=0.",
+  "edits": []
+}

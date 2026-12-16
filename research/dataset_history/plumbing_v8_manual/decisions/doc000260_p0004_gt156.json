@@ -1,0 +1,9 @@
+{
+  "stem": "doc000260_p0004_gt156",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "doc000260_p0004_gt156",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean (zoom-confirmed): Apartment B5 Water Supply & Drainage Plans; all 2D supply and drainage pipe segments cleanly labeled y=1, inline linetype letters/water heaters/fixtures/3D isometrics cleanly y=0.",
+  "edits": []
+}

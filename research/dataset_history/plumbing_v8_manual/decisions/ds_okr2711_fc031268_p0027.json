@@ -1,0 +1,9 @@
+{
+  "stem": "ds_okr2711_fc031268_p0027",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_okr2711_fc031268_p0027",
+  "status": "dropped",
+  "visual_notes": "Zoom-verified Basement B1 floor slab plan (P-02-103) labels concrete floor drainage trenches (RANH B200/B300) inconsistently (half RED, half unlabeled CYAN along same trenches, 3421pt bg_inPlan in P - Ong thoat nuoc mua); trenches mixed as pipes + partial labeling.",
+  "edits": []
+}

@@ -1,0 +1,24 @@
+{
+  "stem": "ds_qc_051_100_0a326ebe_p0015",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_qc_051_100_0a326ebe_p0015",
+  "status": "edited",
+  "visual_notes": "Public WC supply & drainage plans clean except two short missed soil-pipe continuations (ống thoát xí [3]) at top-right toilet branch and bottom-left exit pipe; 3D schematics cleanly excluded.",
+  "edits": [
+    {
+      "action": "set_layer_label",
+      "layers": ["ống thoát xí [3]"],
+      "box": [1705, 300, 1905, 355],
+      "to": 1,
+      "note": "Add missed top-right horizontal/diagonal TX soil pipe branch"
+    },
+    {
+      "action": "set_layer_label",
+      "layers": ["ống thoát xí [3]"],
+      "box": [1170, 630, 1200, 715],
+      "to": 1,
+      "note": "Add missed bottom-left vertical TX soil pipe tail segment"
+    }
+  ]
+}

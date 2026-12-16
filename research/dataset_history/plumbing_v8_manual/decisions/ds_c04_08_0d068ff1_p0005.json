@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_08_0d068ff1_p0005",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_08_0d068ff1_p0005",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean: Ceiling Basement 1 Plumbing Plan (Marvella PL4-03-002); all 3 plumbing pipe layers 100% labeled y=1 (0pt bg); orange is structural concrete walls (KT-Net be tong).",
+  "edits": []
+}

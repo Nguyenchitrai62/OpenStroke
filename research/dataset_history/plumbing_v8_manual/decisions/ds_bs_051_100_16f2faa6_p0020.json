@@ -1,0 +1,9 @@
+{
+  "stem": "ds_bs_051_100_16f2faa6_p0020",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_bs_051_100_16f2faa6_p0020",
+  "status": "verified_clean",
+  "visual_notes": "Marriott Hotel L7 water supply + 2D hot water plant room (18903pt); all 2D pipes spotless with 3D plant room view cleanly excluded.",
+  "edits": []
+}

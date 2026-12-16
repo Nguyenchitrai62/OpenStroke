@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_07_997fc190_p0017",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_07_997fc190_p0017",
+  "status": "verified_clean",
+  "visual_notes": "Clean 2D Level 2 Tower U38 rainwater drainage plan: all RWDP pipes labeled red; orange = rainwater hopper/floor-drain symbols cleanly excluded.",
+  "edits": []
+}

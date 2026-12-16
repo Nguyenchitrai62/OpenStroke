@@ -1,0 +1,9 @@
+{
+  "stem": "lan_ct04_hy_10b861af_p003",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "lan_ct04_hy_10b861af_p003",
+  "status": "dropped",
+  "visual_notes": "Dropped (zoom-confirmed): Water Supply Layout Basement 1-7 + Public Toilet Detail heavily polluted with breakline viewport frame, grid lines, title underline, and callout leaders labeled y=1 on pipe layers PB-CW.",
+  "edits": []
+}

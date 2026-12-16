@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_04_7ea2c1cc_p0003",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_04_7ea2c1cc_p0003",
+  "status": "verified_clean",
+  "visual_notes": "Basement B2 Zone B plumbing plan: complete pipe network in RED; cyan is sheet frame, orange is sump/pit hatches.",
+  "edits": []
+}

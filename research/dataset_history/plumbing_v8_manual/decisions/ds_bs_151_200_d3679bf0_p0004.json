@@ -1,0 +1,9 @@
+{
+  "stem": "ds_bs_151_200_d3679bf0_p0004",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_bs_151_200_d3679bf0_p0004",
+  "status": "verified_clean",
+  "visual_notes": "Spirit of Saigon L33 drainage layout (3073pt); complete drainage runs, orange=concrete columns/note box, cyan=riser bubbles cleanly excluded.",
+  "edits": []
+}

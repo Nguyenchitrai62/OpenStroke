@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_08_0d068ff1_p0029",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_08_0d068ff1_p0029",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean (zoom-confirmed): Vent Pipe Plan Level 16 (Golden Palace HH1-2); all 2D vent pipes cleanly labeled y=1, orange is straight callout leaders (CTN) and border, and unlabeled drainage layers contain only shaft riser dots.",
+  "edits": []
+}

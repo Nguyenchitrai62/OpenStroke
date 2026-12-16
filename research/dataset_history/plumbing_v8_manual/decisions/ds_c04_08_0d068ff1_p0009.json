@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_08_0d068ff1_p0009",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_08_0d068ff1_p0009",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean (zoom-confirmed): Cold & Hot Water Supply Basement 2 Apt Plan (9062_M-PSB2-303.1); all main and pump room piping cleanly labeled y=1, while orange is car parking xref/equipment and cyan is valves/gauges.",
+  "edits": []
+}

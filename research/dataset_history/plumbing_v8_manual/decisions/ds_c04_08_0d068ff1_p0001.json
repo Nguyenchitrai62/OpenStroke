@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_08_0d068ff1_p0001",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_08_0d068ff1_p0001",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean (zoom-confirmed): Stormwater Basement 1 (B3-CT06); all dashed PB-ST stormwater pipes cleanly labeled y=1, while cyan strokes are SHX pipe text/callout leaders and orange strokes are pump pit/manhole/elevation annotations.",
+  "edits": []
+}

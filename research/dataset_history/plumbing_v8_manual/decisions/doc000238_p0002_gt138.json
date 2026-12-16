@@ -1,0 +1,9 @@
+{
+  "stem": "doc000238_p0002_gt138",
+  "split": "val",
+  "base_dataset": "v7",
+  "base_stem": "doc000238_p0002_gt138",
+  "status": "verified_clean",
+  "visual_notes": "Visually inspected full sheet and zoomed Fan Room / callout boxes; all 2D ceiling Level 18 drainage pipes (SWP, STORM, VP, KITCHEN, WWP) are cleanly labeled y=1, orange boxed text callouts and vertical floor drains are correctly y=0.",
+  "edits": []
+}

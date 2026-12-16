@@ -1,0 +1,15 @@
+{
+  "stem": "neg_hvac_e13_vw_761df3463b48_p0001",
+  "split": "train",
+  "base_dataset": "e13_v10",
+  "base_stem": "vw_761df3463b48_p0001",
+  "source": "extra_neg_hvac_pure",
+  "kind": "neg_hvac_pure",
+  "status": "verified_clean",
+  "edits": [
+    {
+      "action": "clear_page"
+    }
+  ],
+  "visual_notes": "Visually verified 100%-pure air-duct HVAC floor plan from e13_v10_verified (01_MVAC_B10_MatBang__pages_001-004.pdf; 0 plumbing/drain/water/chilled/refrigerant layers, 0 Val-39 project overlap)."
+}

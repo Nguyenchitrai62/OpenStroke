@@ -1,0 +1,9 @@
+{
+  "stem": "lan_van_lang_vt_b2a3421d_p057",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "lan_van_lang_vt_b2a3421d_p057",
+  "status": "dropped",
+  "visual_notes": "Dropped: 300m3/day wastewater treatment plant process piping diagram, heavily half-labeled (10527pt ONG NUOC and multiple labeled waste/vent/air pipes unlabeled).",
+  "edits": []
+}

@@ -1,0 +1,16 @@
+{
+  "stem": "ds_qc_001_050_5d4716c0_p0013",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_qc_001_050_5d4716c0_p0013",
+  "status": "edited",
+  "visual_notes": "2D drainage plan clean except missed vertical D90TR waste pipe branch (7 tc=0 shapes of ống thoát rửa [2]) in bottom-right WC; 3D schematic and ORANGE callout leaders cleanly excluded.",
+  "edits": [
+    {
+      "action": "set_label",
+      "shapes": [8292, 8314, 8654, 8655, 8656, 8657, 8658],
+      "to": 1,
+      "note": "Add missed vertical D90TR waste pipe branch in bottom-right WC"
+    }
+  ]
+}

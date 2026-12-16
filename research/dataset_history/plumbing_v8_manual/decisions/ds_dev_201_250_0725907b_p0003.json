@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_201_250_0725907b_p0003",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_201_250_0725907b_p0003",
+  "status": "verified_clean",
+  "visual_notes": "6 apartment supply plans (CH LOAI 1..6) cleanly RED; viewport frames, text labels, and callout leaders cleanly excluded (CYAN).",
+  "edits": []
+}

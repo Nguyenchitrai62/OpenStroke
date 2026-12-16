@@ -1,0 +1,9 @@
+{
+  "stem": "doc000271_p0001_gt168",
+  "split": "val",
+  "base_dataset": "v7",
+  "base_stem": "doc000271_p0001_gt168",
+  "status": "verified_clean",
+  "visual_notes": "Visually inspected full sheet and zoomed 2D apartment Type C1M drainage plan; all 2D WWP/VP/SWP/ST pipes cleanly labeled y=1; cyan vertical riser shaft circles, floor drains, and bottom schematic correctly y=0.",
+  "edits": []
+}

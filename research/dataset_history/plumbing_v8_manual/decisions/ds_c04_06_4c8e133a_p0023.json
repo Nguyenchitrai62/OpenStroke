@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_06_4c8e133a_p0023",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_06_4c8e133a_p0023",
+  "status": "verified_clean",
+  "visual_notes": "Clean 2D Level 30 office water supply plan: all pipes labeled red; orange = callout leader arrows to equipment notes and shaft box cleanly excluded.",
+  "edits": []
+}

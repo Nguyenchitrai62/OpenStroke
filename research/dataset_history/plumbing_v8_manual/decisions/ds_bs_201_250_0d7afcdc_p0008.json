@@ -1,0 +1,9 @@
+{
+  "stem": "ds_bs_201_250_0d7afcdc_p0008",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_bs_201_250_0d7afcdc_p0008",
+  "status": "verified_clean",
+  "visual_notes": "Hotel & Office L39 water supply plan (7883pt); complete guestroom/corridor pipes, orange=border/valves cleanly excluded.",
+  "edits": []
+}

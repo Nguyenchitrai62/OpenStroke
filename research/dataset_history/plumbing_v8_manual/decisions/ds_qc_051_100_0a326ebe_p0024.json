@@ -1,0 +1,9 @@
+{
+  "stem": "ds_qc_051_100_0a326ebe_p0024",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_qc_051_100_0a326ebe_p0024",
+  "status": "verified_clean",
+  "visual_notes": "2D DUP2AG-03 Level 1 & Level 2 water supply plans fully labeled RED; 3D schematics, frames, and keyplan cleanly excluded in CYAN.",
+  "edits": []
+}

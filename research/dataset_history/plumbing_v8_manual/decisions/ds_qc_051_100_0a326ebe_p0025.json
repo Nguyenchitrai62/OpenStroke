@@ -1,0 +1,9 @@
+{
+  "stem": "ds_qc_051_100_0a326ebe_p0025",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_qc_051_100_0a326ebe_p0025",
+  "status": "verified_clean",
+  "visual_notes": "2D PH2A-04 penthouse drainage layout plan fully labeled RED; viewport frame, keyplan, and riser icons cleanly excluded in CYAN.",
+  "edits": []
+}

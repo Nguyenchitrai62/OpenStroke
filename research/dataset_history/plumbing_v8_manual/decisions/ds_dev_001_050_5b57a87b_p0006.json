@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_001_050_5b57a87b_p0006",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_001_050_5b57a87b_p0006",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean: Apartment CH 01 supply & drainage detail (3002pt); top 2D floor plans completely labeled; bottom 3D isometric schematics and cyan layer-0 walls cleanly excluded.",
+  "edits": []
+}

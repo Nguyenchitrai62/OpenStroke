@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_06_4c8e133a_p0037",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_06_4c8e133a_p0037",
+  "status": "verified_clean",
+  "visual_notes": "Clean 2D Level 26 HH3 vent collection plan (diff twin vs v6 lan_hh12_8c1a297c_p065 zoom-verified): v7 cleanly labels all dashed vent pipes without riser circles, whereas v6 missed part of D110-L=5.9M and over-labeled riser dots.",
+  "edits": []
+}

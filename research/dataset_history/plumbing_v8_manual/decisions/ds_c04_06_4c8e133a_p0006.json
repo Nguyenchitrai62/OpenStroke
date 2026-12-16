@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_06_4c8e133a_p0006",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_06_4c8e133a_p0006",
+  "status": "verified_clean",
+  "visual_notes": "Clean 2D Basement B3 ceiling plumbing plan (zoom-verified): all TM/CW/TR/TX/TB pipe runs labeled red; cyan = BOP/FD callout arrows and tiny riser dots cleanly excluded.",
+  "edits": []
+}

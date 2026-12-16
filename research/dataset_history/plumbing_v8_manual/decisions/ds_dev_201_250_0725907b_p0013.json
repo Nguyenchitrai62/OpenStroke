@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_201_250_0725907b_p0013",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_201_250_0725907b_p0013",
+  "status": "verified_clean",
+  "visual_notes": "2D supply plan (CH2-DL01 T1) cleanly RED; furniture/walls ORANGE and bottom 3D schematic + legend CYAN cleanly excluded.",
+  "edits": []
+}

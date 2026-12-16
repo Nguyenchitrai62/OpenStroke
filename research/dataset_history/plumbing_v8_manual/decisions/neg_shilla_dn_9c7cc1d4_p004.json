@@ -1,0 +1,9 @@
+{
+  "stem": "neg_shilla_dn_9c7cc1d4_p004",
+  "split": "val",
+  "base_dataset": "v7",
+  "base_stem": "neg_shilla_dn_9c7cc1d4_p004",
+  "status": "verified_clean",
+  "visual_notes": "Visually verified pure water supply riser schematic (WATER SUPPLY SCHEMATIC FOR A TYPICAL BRANCH OF TYPICAL HOTEL FLOORS); 0 real 2D floor-plan plumbing pipes, correctly y=0.",
+  "edits": []
+}

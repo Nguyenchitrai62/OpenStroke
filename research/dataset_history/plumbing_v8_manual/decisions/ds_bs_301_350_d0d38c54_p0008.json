@@ -1,0 +1,9 @@
+{
+  "stem": "ds_bs_301_350_d0d38c54_p0008",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_bs_301_350_d0d38c54_p0008",
+  "status": "verified_clean",
+  "visual_notes": "Spirit of Saigon L5 Enlarge Water Supply & Drainage: verified via zoom + bbox check that all corridor pipes are bold red; cyan shapes are dot-dash dots and 3-6pt hatched riser circles; restrooms refer to another sheet; orange shapes are concrete/shaft X-boxes.",
+  "edits": []
+}

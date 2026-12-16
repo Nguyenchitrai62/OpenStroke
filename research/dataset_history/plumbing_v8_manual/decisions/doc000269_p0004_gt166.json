@@ -1,0 +1,9 @@
+{
+  "stem": "doc000269_p0004_gt166",
+  "split": "val",
+  "base_dataset": "v7",
+  "base_stem": "doc000269_p0004_gt166",
+  "status": "verified_clean",
+  "visual_notes": "Visually inspected Kitchen Areas Level 2 & Level 3 water supply plans; all 2D CWP/HWP/HWRP pipes cleanly labeled y=1; keyplan hatch highlights correctly y=0.",
+  "edits": []
+}

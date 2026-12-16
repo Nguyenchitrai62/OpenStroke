@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_10_ee48c2f2_p0009",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_10_ee48c2f2_p0009",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean (v7 preferred over v6 twin lan_hilton_hp_101f7c8f_p003): Basement 4 hotel cold/hot water supply; all PWG & IR pipes cleanly labeled (5875pt vs incomplete 2822pt in v6); parking stalls/ramps (orange) and washdown taps (cyan) cleanly excluded.",
+  "edits": []
+}

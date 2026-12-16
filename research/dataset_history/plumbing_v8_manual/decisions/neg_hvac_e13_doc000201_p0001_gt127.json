@@ -1,0 +1,15 @@
+{
+  "stem": "neg_hvac_e13_doc000201_p0001_gt127",
+  "split": "train",
+  "base_dataset": "e13_v10",
+  "base_stem": "doc000201_p0001_gt127",
+  "source": "extra_neg_hvac_pure",
+  "kind": "neg_hvac_pure",
+  "status": "verified_clean",
+  "edits": [
+    {
+      "action": "clear_page"
+    }
+  ],
+  "visual_notes": "Visually verified 100%-pure air-duct HVAC floor plan from e13_v10_verified (TB1.pdf; 0 plumbing/drain/water/chilled/refrigerant layers, 0 Val-39 project overlap)."
+}

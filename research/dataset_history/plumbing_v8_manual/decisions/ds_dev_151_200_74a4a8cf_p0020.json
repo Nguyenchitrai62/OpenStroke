@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_151_200_74a4a8cf_p0020",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_151_200_74a4a8cf_p0020",
+  "status": "verified_clean",
+  "visual_notes": "2D supply plans (DUP1-13 Level 1 & Level 2) cleanly RED; keyplan and bottom 3D schematics cleanly excluded (CYAN).",
+  "edits": []
+}

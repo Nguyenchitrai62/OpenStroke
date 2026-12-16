@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_151_200_74a4a8cf_p0033",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_151_200_74a4a8cf_p0033",
+  "status": "verified_clean",
+  "visual_notes": "2D supply and drainage plans (K2-DUP3 T25) cleanly RED; walls/titleblock ORANGE and bottom 3D schematics CYAN cleanly excluded.",
+  "edits": []
+}

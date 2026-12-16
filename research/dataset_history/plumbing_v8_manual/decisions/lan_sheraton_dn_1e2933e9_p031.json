@@ -1,0 +1,9 @@
+{
+  "stem": "lan_sheraton_dn_1e2933e9_p031",
+  "split": "val",
+  "base_dataset": "v7",
+  "base_stem": "lan_sheraton_dn_1e2933e9_p031",
+  "status": "verified_clean",
+  "visual_notes": "Visually inspected full sheet and zoomed Back of House Sheet 4 water supply plan; all CW/HW/HWR pipes cleanly labeled y=1; cyan TDV text/breaklines and orange sanitary fixtures/sump pits correctly y=0.",
+  "edits": []
+}

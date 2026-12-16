@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_051_100_39da3fe6_p0011",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_051_100_39da3fe6_p0011",
+  "status": "verified_clean",
+  "visual_notes": "Penthouse PH1-1 drainage plan (Coninco); all 2D drainage pipes cleanly RED, 3D schematics and legend cleanly CYAN/ORANGE.",
+  "edits": []
+}

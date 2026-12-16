@@ -1,0 +1,9 @@
+{
+  "stem": "neg_time_square_4fa556b3_p012",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "neg_time_square_4fa556b3_p012",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean negative: Typical Details sheet (Các chi tiết điển hình), plumbing fixture and sleeve cross-section details only with 0 2D floor-plan pipes.",
+  "edits": []
+}

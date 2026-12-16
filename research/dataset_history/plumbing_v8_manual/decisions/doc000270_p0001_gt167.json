@@ -1,0 +1,9 @@
+{
+  "stem": "doc000270_p0001_gt167",
+  "split": "val",
+  "base_dataset": "v7",
+  "base_stem": "doc000270_p0001_gt167",
+  "status": "verified_clean",
+  "visual_notes": "Visually inspected Public Toilet Level 1 & Level 2 drainage detail plans; all 2D SWP/VP pipes cleanly labeled y=1; zero non-pipe clutter or missed 2D pipes.",
+  "edits": []
+}

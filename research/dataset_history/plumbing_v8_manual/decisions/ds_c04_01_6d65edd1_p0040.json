@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_01_6d65edd1_p0040",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_01_6d65edd1_p0040",
+  "status": "verified_clean",
+  "visual_notes": "F4-CH02 U39.1 L2 Sanitary: verified via cyan-on-top that all dense sanitary/vent pipes are bold red; cyan dots are riser/fitting symbols and orange bars are concrete walls (KT-Betong) cleanly excluded.",
+  "edits": []
+}

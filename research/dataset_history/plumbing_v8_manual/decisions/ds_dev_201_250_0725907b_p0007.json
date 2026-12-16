@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_201_250_0725907b_p0007",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_201_250_0725907b_p0007",
+  "status": "verified_clean",
+  "visual_notes": "4 supply and drainage plans (AP-03, AP-04) cleanly RED; fixtures ORANGE and verified unlabeled shaft riser dots cleanly excluded.",
+  "edits": []
+}

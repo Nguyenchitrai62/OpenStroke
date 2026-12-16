@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_01_6d65edd1_p0003",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_01_6d65edd1_p0003",
+  "status": "verified_clean",
+  "visual_notes": "HH-01 Basement 4 Water Supply Sheet 2: all dashed water pipes bold red; orange curve is 12% car ramp/keyplan and cyan dots are hose bibs cleanly excluded.",
+  "edits": []
+}

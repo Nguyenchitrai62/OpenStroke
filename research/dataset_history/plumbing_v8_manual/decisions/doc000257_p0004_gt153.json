@@ -1,0 +1,9 @@
+{
+  "stem": "doc000257_p0004_gt153",
+  "split": "val",
+  "base_dataset": "v7",
+  "base_stem": "doc000257_p0004_gt153",
+  "status": "verified_clean",
+  "visual_notes": "Visually inspected full sheet and zoomed 2D apartment Type D3 floor plan; all 2D CWP pipes cleanly labeled y=1; breaklines, end-cap leader, and bottom schematic correctly y=0.",
+  "edits": []
+}

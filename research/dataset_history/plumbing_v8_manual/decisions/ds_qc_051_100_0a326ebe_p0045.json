@@ -1,0 +1,9 @@
+{
+  "stem": "ds_qc_051_100_0a326ebe_p0045",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_qc_051_100_0a326ebe_p0045",
+  "status": "verified_clean",
+  "visual_notes": "All 4 apartment (CH-05A, CH-06, CH-08, CH-08A) water supply plans fully labeled RED; structural shear walls and keyplan ORANGE cleanly excluded.",
+  "edits": []
+}

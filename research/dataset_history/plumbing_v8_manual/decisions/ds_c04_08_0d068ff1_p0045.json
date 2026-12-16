@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_08_0d068ff1_p0045",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_08_0d068ff1_p0045",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean (zoom-confirmed): Sanitary Layout Plan Level 9-12,14-18,20-23 Tower B (SIF14); all WP/SP/VP pipes cleanly labeled y=1; small orange/cyan marks are vertical riser diamonds, floor traps, and top parapet gutter.",
+  "edits": []
+}

@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_08_0d068ff1_p0044",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_08_0d068ff1_p0044",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean (verified vs v6 twin lan_sv114_0a74a53e_p043): Water Supply Level 24-25,27-33 Tower B (SIF14); v7 completely labels both 0-JRP-CW and 99.4% of 0-JRP-HW (vs v6 missing ~39% of HW pipes).",
+  "edits": []
+}

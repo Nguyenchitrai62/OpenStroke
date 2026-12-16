@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_02_751fcf64_p0004",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_02_751fcf64_p0004",
+  "status": "verified_clean",
+  "visual_notes": "Basement 4 CW pipe network cleanly labeled RED; orange line is 14.3% ramp outline.",
+  "edits": []
+}

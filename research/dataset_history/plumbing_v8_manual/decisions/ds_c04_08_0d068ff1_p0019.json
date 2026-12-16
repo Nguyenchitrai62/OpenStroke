@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_08_0d068ff1_p0019",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_08_0d068ff1_p0019",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean (zoom-confirmed vs v6 twin lan_ct04_hy_10b861af_p027): Wastewater Level 25 (CT04-C4Z2); v7 cleanly labels all PB-W/V/S pipes and properly excludes ~7k pt of riser callout leaders that v6 wrongly labeled y=1.",
+  "edits": []
+}

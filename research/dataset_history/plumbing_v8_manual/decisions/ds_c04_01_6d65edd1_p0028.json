@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_01_6d65edd1_p0028",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_01_6d65edd1_p0028",
+  "status": "verified_clean",
+  "visual_notes": "Coninco HH1-2 L1 Water Supply: verified via zoom that all cold water pipes are bold red; all 5 orange L-lines on CTN are text callout leaders and left cyan line is grid dimension bracket cleanly excluded.",
+  "edits": []
+}

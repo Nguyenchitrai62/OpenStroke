@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_02_751fcf64_p0005",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_02_751fcf64_p0005",
+  "status": "verified_clean",
+  "visual_notes": "Basement 1 dense water supply and drainage pipe network cleanly labeled RED; orange shapes are floor drains and shaft X-boxes.",
+  "edits": []
+}

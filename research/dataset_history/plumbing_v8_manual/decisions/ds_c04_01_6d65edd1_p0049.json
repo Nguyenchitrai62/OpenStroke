@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_01_6d65edd1_p0049",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_01_6d65edd1_p0049",
+  "status": "verified_clean",
+  "visual_notes": "Van Lang Sky Lake L6 Block K1 Irrigation: verified via zoom that red lines are clean irrigation supply pipes (P - Ong nuoc tuoi) and continuous drip-irrigation loops (P- TUOI NHO GIOT) with TC text cleanly excluded; orange lines are architectural walls (1-thaythuong).",
+  "edits": []
+}

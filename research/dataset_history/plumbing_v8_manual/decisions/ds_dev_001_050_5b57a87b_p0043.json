@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_001_050_5b57a87b_p0043",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_001_050_5b57a87b_p0043",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean: Apartment CH2-03 water supply detail (1447pt); top-left 2D supply plan completely labeled; bottom-left 3D schematic and top-right legend cleanly excluded.",
+  "edits": []
+}

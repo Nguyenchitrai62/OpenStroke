@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_10_ee48c2f2_p0050",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_10_ee48c2f2_p0050",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean: Van Lang Block K1 Level 15-27 water supply & drainage plan (5492pt); all corridor water supply mains cleanly labeled; orange architectural walls and titleblock cleanly excluded.",
+  "edits": []
+}

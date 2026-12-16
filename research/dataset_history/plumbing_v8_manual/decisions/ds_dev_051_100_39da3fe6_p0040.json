@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_051_100_39da3fe6_p0040",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_051_100_39da3fe6_p0040",
+  "status": "verified_clean",
+  "visual_notes": "Marvella Hotel S1-Suite Type 1 supply+drainage plans; kept v7 over v6 twin doc000269_p0002_gt166 because v6 included 125pt P - Thiet bi filled fixture clutter while v7 cleanly labels all 2D pipes and excludes 3D schematics.",
+  "edits": []
+}

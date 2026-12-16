@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_06_4c8e133a_p0031",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_06_4c8e133a_p0031",
+  "status": "verified_clean",
+  "visual_notes": "Clean 2D Level 4 sanitary plan: all sanitary pipes cleanly labeled red with zero cyan/orange pipe misses or clutter.",
+  "edits": []
+}

@@ -1,0 +1,9 @@
+{
+  "stem": "ds_bs_151_200_d3679bf0_p0012",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_bs_151_200_d3679bf0_p0012",
+  "status": "verified_clean",
+  "visual_notes": "LUMI L28 ceiling vent pipe plan Z29 (verified via mode=group at 1800px zoom); single-layer PDF where all dashed D140-D160 vent collector pipes are cleanly labeled with zero clutter.",
+  "edits": []
+}

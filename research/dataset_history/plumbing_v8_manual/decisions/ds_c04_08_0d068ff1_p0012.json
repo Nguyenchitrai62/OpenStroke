@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_08_0d068ff1_p0012",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_08_0d068ff1_p0012",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean: Water Supply Level 20 (B3-CT03 T30MP-WS-204); all corridor and apartment CW pipes cleanly labeled y=1; cyan is SHX text/meter tags and title block text.",
+  "edits": []
+}

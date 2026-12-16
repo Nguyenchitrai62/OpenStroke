@@ -1,0 +1,9 @@
+{
+  "stem": "ds_qc_051_100_0a326ebe_p0016",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_qc_051_100_0a326ebe_p0016",
+  "status": "verified_clean",
+  "visual_notes": "2D CH03 supply & drainage plans fully labeled RED; 3D schematics, shaft icons, and balcony railing X-boxes cleanly excluded in CYAN.",
+  "edits": []
+}

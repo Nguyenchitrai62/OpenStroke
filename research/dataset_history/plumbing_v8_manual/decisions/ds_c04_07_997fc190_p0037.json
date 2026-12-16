@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_07_997fc190_p0037",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_07_997fc190_p0037",
+  "status": "verified_clean",
+  "visual_notes": "Clean 2D Level 20 Tower L39M.1 water supply plan (diff twin vs v6 doc000239_p0002_gt139): v7 is strictly more complete (8157pt vs v6 7142pt, which missed two CW branches); orange = concrete shear walls cleanly excluded.",
+  "edits": []
+}

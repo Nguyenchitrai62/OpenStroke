@@ -1,0 +1,9 @@
+{
+  "stem": "ds_okr2711_fc031268_p0003",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_okr2711_fc031268_p0003",
+  "status": "verified_clean",
+  "visual_notes": "L2 water supply plan (00-N-4-NUOC LANH, bg_tot=0) 100% RED; orange CTN callout leader lines cleanly excluded.",
+  "edits": []
+}

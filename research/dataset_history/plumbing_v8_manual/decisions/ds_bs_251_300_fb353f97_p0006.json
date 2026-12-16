@@ -1,0 +1,9 @@
+{
+  "stem": "ds_bs_251_300_fb353f97_p0006",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_bs_251_300_fb353f97_p0006",
+  "status": "verified_clean",
+  "visual_notes": "Level 1 Zone 4 drainage layout (12547pt); complete spotless labeling with zero cyan and zero orange.",
+  "edits": []
+}

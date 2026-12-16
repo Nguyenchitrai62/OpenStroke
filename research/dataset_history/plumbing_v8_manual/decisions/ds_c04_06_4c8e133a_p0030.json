@@ -1,0 +1,17 @@
+{
+  "stem": "ds_c04_06_4c8e133a_p0030",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_06_4c8e133a_p0030",
+  "status": "edited",
+  "visual_notes": "Level 17-24 hotel water supply plan missed entire Hot Water Return layer 0-JRP-HWR [25] (52sh, 2413.5pt) running parallel to CW/HW along corridor and into all bathrooms; added via set_layer_label. Bottom callout arrow and cyan box remain cleanly excluded.",
+  "edits": [
+    {
+      "action": "set_layer_label",
+      "layers": [
+        "0-JRP-HWR [25]"
+      ],
+      "to": 1
+    }
+  ]
+}

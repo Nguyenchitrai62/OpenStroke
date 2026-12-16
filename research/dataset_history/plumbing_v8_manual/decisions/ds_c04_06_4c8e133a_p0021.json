@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_06_4c8e133a_p0021",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_06_4c8e133a_p0021",
+  "status": "verified_clean",
+  "visual_notes": "Clean 2D Level 22/24 wastewater plan: all wastewater/vent pipes labeled red; cyan = straight callout leader lines to riser labels cleanly excluded.",
+  "edits": []
+}

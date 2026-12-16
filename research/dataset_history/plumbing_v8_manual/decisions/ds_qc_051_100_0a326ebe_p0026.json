@@ -1,0 +1,9 @@
+{
+  "stem": "ds_qc_051_100_0a326ebe_p0026",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_qc_051_100_0a326ebe_p0026",
+  "status": "verified_clean",
+  "visual_notes": "2D A1-09 supply & drainage plans (including balcony drain) fully labeled RED; 3D schematics, frames, and keyplan cleanly excluded in CYAN.",
+  "edits": []
+}

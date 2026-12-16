@@ -1,0 +1,16 @@
+{
+  "stem": "ds_bs_151_200_d3679bf0_p0018",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_bs_151_200_d3679bf0_p0018",
+  "status": "edited",
+  "visual_notes": "TASECO Land L1 Tower A plumbing plan; entire exterior perimeter site stormwater pipe ring (RP-D250/300/350, GM2..GM14, 5592pt) on Repair - Pen 0.84pt was left unlabeled while interior RP-D160/D200/D300 pipes on same layer were labeled. Recovered cleanly via single boxed layer edit.",
+  "edits": [
+    {
+      "action": "set_layer_label",
+      "layers": ["Repair — Pen 0.84pt RGB(0,0,0) [xref 1541]"],
+      "box": [190, 150, 1980, 1560],
+      "to": 1
+    }
+  ]
+}

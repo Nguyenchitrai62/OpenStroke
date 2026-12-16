@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_06_4c8e133a_p0020",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_06_4c8e133a_p0020",
+  "status": "verified_clean",
+  "visual_notes": "Clean 2D Level 3-20 water supply plan: all pipes across angled tower labeled red; cyan = center water-meter callout leaders/notes cleanly excluded.",
+  "edits": []
+}

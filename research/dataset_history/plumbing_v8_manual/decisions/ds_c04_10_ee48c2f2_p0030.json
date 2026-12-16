@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_10_ee48c2f2_p0030",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_10_ee48c2f2_p0030",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean: Level 35 vent layout plan (3287pt); all 2D floor-plan vent pipes cleanly labeled; orange border frame, titleblock, and straight callout leader lines to riser boxes cleanly excluded.",
+  "edits": []
+}

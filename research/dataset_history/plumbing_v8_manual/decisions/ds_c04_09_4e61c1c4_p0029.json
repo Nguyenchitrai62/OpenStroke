@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_09_4e61c1c4_p0029",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_09_4e61c1c4_p0029",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean (zoom+layer confirmed): Transfer Floor Drainage Level 24 (HH1-1 CONINCO); all thick-polyline drainage pipes cleanly labeled y=1; orange is rainwater trenches and CTN callout leaders; unlabeled vent/kitchen layers verified to be tiny shaft riser dots only.",
+  "edits": []
+}

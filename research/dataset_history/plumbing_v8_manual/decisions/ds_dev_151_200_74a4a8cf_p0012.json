@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_151_200_74a4a8cf_p0012",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_151_200_74a4a8cf_p0012",
+  "status": "verified_clean",
+  "visual_notes": "Public WC supply and drainage 2D plans (T4 KHU 2) cleanly RED; verified unlabeled Hydraulic-Thoat Xi is only toilet outlet dots; 3D schematics cleanly excluded.",
+  "edits": []
+}

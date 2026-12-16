@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_101_150_4d0a0282_p0026",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_101_150_4d0a0282_p0026",
+  "status": "verified_clean",
+  "visual_notes": "Tower L39.1 CH-09..CH-12 4 apartment water supply plans; all 2D supply pipes cleanly RED, walls/keyplan ORANGE, WH boxes CYAN.",
+  "edits": []
+}

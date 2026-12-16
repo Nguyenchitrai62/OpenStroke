@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_10_ee48c2f2_p0013",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_10_ee48c2f2_p0013",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean: Level 30 water supply plan (PB-CW & PB-HW, 18964pt); all apartment & corridor supply pipes cleanly labeled; cyan strokes confirmed via zoom to be SHX pipe text labels, callout leaders, and valve symbols cleanly excluded.",
+  "edits": []
+}

@@ -1,0 +1,9 @@
+{
+  "stem": "ds_qc_001_050_5d4716c0_p0034",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_qc_001_050_5d4716c0_p0034",
+  "status": "verified_clean",
+  "visual_notes": "2D A2 supply/drainage main plans (1:50) and enlarged details (1:25) fully labeled RED; 3D schematics cleanly excluded in CYAN.",
+  "edits": []
+}

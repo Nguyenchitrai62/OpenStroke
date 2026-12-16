@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_08_0d068ff1_p0034",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_08_0d068ff1_p0034",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean (verified vs v6 twin lan_hesco_9b751f9c_p006): Ceiling Rainwater Collector Plan Level 6 (HESCO C-N-02-005-2); v7 completely labels both parallel collector pipe runs (19.3k pt vs v6 9.0k pt) with zero clutter.",
+  "edits": []
+}

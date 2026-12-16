@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_001_050_5b57a87b_p0036",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_001_050_5b57a87b_p0036",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean: Apartment K2-SV 08 Level 4 supply & drainage detail (2900pt); 2D supply and drainage plans completely labeled; 3D schematics and orange walls/titleblock cleanly excluded.",
+  "edits": []
+}

@@ -1,0 +1,9 @@
+{
+  "stem": "ds_qc_051_100_0a326ebe_p0048",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_qc_051_100_0a326ebe_p0048",
+  "status": "verified_clean",
+  "visual_notes": "2D K2-2BR supply & drainage plans (including top-left balcony drain) fully labeled RED; 3D schematics CYAN and walls/title ORANGE cleanly excluded.",
+  "edits": []
+}

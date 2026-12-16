@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_151_200_74a4a8cf_p0005",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_151_200_74a4a8cf_p0005",
+  "status": "verified_clean",
+  "visual_notes": "3 apartment drainage layout plans (2PN1, 2PN2, 2PN+1) cleanly RED; fixtures ORANGE and bottom 3D schematics CYAN cleanly excluded.",
+  "edits": []
+}

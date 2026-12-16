@@ -1,0 +1,9 @@
+{
+  "stem": "lan_time_square_4fa556b3_p013",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "lan_time_square_4fa556b3_p013",
+  "status": "dropped",
+  "visual_notes": "Dropped: Outdoor swimming pool/lazy river site piping plan (not indoor floor-plan plumbing) and half-labeled (ICE-DRAIN 1031pt unlabeled cyan + ICE-vacuum/ICE-OVERFLOW unlabeled).",
+  "edits": []
+}

@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_09_4e61c1c4_p0037",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_09_4e61c1c4_p0037",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean: Water Supply Level 2-5 Tower U39.1 (0874-CW-U39.1-303); all 2D CW pipes cleanly labeled y=1; orange is structural concrete walls (KT-Betong).",
+  "edits": []
+}

@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_01_6d65edd1_p0050",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_01_6d65edd1_p0050",
+  "status": "verified_clean",
+  "visual_notes": "Van Lang Sky Lake L21 Collect Vent: all vent pipes bold red; tiny cyan SHX text labels and orange architectural walls cleanly excluded.",
+  "edits": []
+}

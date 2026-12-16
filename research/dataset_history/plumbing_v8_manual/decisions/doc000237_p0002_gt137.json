@@ -1,0 +1,9 @@
+{
+  "stem": "doc000237_p0002_gt137",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "doc000237_p0002_gt137",
+  "status": "verified_clean",
+  "visual_notes": "Verified clean (zoom-confirmed): Sanitary Layout Plan Level 4M Tower A; all 2D drainage/vent pipes cleanly labeled y=1, while cyan dots are vertical riser circles and orange area is non-pipe tank hatch (properly y=0).",
+  "edits": []
+}

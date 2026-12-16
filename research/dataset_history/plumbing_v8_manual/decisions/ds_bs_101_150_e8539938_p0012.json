@@ -1,0 +1,9 @@
+{
+  "stem": "ds_bs_101_150_e8539938_p0012",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_bs_101_150_e8539938_p0012",
+  "status": "verified_clean",
+  "visual_notes": "PTA 9062 L1 drainage plan (16811pt); all MEP RWP/S&WP/KP/VP pipes complete, cyan verified as architectural concrete gutters and landscape drains done by others.",
+  "edits": []
+}

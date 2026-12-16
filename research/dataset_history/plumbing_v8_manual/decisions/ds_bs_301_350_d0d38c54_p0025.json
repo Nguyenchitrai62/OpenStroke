@@ -1,0 +1,9 @@
+{
+  "stem": "ds_bs_301_350_d0d38c54_p0025",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_bs_301_350_d0d38c54_p0025",
+  "status": "verified_clean",
+  "visual_notes": "PTA 9062 L11-12 Hotel Drainage: verified via zoom that cyan circles are vertical riser stack symbols (RWDP/VS); all horizontal drainage pipes bold red.",
+  "edits": []
+}

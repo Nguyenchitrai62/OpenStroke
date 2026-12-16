@@ -1,0 +1,9 @@
+{
+  "stem": "ds_bs_201_250_0d7afcdc_p0010",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_bs_201_250_0d7afcdc_p0010",
+  "status": "verified_clean",
+  "visual_notes": "LUMI L2 L30 plumbing plan (verified at 1800px zoom); all horizontal corridor/branch water pipes cleanly labeled, cyan is solely vertical riser shaft circles.",
+  "edits": []
+}

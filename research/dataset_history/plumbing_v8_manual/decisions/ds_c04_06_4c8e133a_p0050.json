@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_06_4c8e133a_p0050",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_06_4c8e133a_p0050",
+  "status": "verified_clean",
+  "visual_notes": "Clean 2D Level 6 K1 drainage plan: all 5 drainage/vent pipe layers labeled red; orange = 1-thaythuong arch lines & terrace trenches cleanly excluded.",
+  "edits": []
+}

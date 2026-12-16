@@ -1,0 +1,9 @@
+{
+  "stem": "doc000261_p0002_gt157",
+  "split": "val",
+  "base_dataset": "v7",
+  "base_stem": "doc000261_p0002_gt157",
+  "status": "verified_clean",
+  "visual_notes": "Visually inspected apartment Type E2 water supply plan; all 2D CWP pipes cleanly labeled y=1; bottom schematic diagram correctly y=0.",
+  "edits": []
+}

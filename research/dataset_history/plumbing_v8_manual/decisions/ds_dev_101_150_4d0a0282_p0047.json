@@ -1,0 +1,9 @@
+{
+  "stem": "ds_dev_101_150_4d0a0282_p0047",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_dev_101_150_4d0a0282_p0047",
+  "status": "verified_clean",
+  "visual_notes": "Inno C3-CH01 Penthouse PH8-01 drainage plan; all 2D drainage and balcony pipes cleanly RED, keyplan/border/callouts cleanly CYAN.",
+  "edits": []
+}

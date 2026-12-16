@@ -1,0 +1,9 @@
+{
+  "stem": "ds_c04_06_4c8e133a_p0024",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_06_4c8e133a_p0024",
+  "status": "verified_clean",
+  "visual_notes": "Clean 2D Level 5 podium plumbing plan (diff twin vs v6 lan_one_central_hcm_19673281_p013 zoom-verified): v7 has cleaner continuous pipe groups (11 vs 90 fragmented in v6) without shaft riser dots; orange = shaft X boxes & floor drains cleanly excluded.",
+  "edits": []
+}

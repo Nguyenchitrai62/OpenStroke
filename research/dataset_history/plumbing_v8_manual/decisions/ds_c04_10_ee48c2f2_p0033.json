@@ -1,0 +1,23 @@
+{
+  "stem": "ds_c04_10_ee48c2f2_p0033",
+  "split": "train",
+  "base_dataset": "v7",
+  "base_stem": "ds_c04_10_ee48c2f2_p0033",
+  "status": "edited",
+  "keep_raw_oinst": true,
+  "visual_notes": "Level 3 RWDP layout plan: added 3 missed diagonal DN100 rainwater pipe shapes on 0-JRP-RWDP [15] (434pt total); concrete roof drainage gutters (RANH CAN THU NUOC) remain cleanly excluded.",
+  "edits": [
+    {
+      "action": "set_label",
+      "to": 1,
+      "group_id": "new",
+      "shapes": [64329, 65430]
+    },
+    {
+      "action": "set_label",
+      "to": 1,
+      "group_id": "new",
+      "shapes": [65434]
+    }
+  ]
+}
