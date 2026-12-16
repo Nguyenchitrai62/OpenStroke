@@ -541,7 +541,9 @@ def test_precompute_sdpa_splits_and_cpu_ep_sampler_parity():
     vc = ms.reshape(B * nP, P).sum(dim=-1)
     full, empty = vc == P, vc == 0
     partial = ~(full | empty)
-    info = (full, partial, empty, bool(full.any()), bool(partial.any()), bool(empty.any()))
+    # precompute_sdpa_splits hands integer row indices (nonzero), not bool masks (f7d137c, compile-safe index_select)
+    info = (full.nonzero().squeeze(-1), partial.nonzero().squeeze(-1), empty.nonzero().squeeze(-1),
+            bool(full.any()), bool(partial.any()), bool(empty.any()))
     o_split = _sdpa_patched(q, k, v, ms, False, B, nP, H, P, patch_info=info)
     o_ref = _sdpa_patched(q, k, v, ms, False, B, nP, H, P, patch_info=None)
     # Only compare non-padded valid queries + empty patch canonical v[:, :, 0:1] rule
