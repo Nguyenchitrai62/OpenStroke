@@ -22,15 +22,14 @@
 | Rò rỉ `document_sha256` / `project` / trùng `(n_shapes, true_len)` | `0 / 0 / 0` | **`0 / 0 / 0`** |
 | `openstroke.folds.resolve()` | `731` trang, `0` cảnh báo | **`731` trang (`673` Train / `58` Val), `0` cảnh báo** |
 
-## Tái tạo trên máy khác hoặc Colab (không cần upload lại `1,09 GB` zip!)
+## Đóng gói sẵn & tái tạo
 
-Giữ nguyên file `openstroke_plumbing_v8_manual_data.zip` đã có trên Drive, giải nén rồi chạy đúng 1 lệnh `0,2 s`:
-
-```bash
-python research/dataset_history/plumbing_v8_balanced/apply_balanced_split.py \
-  /content/plumbing_v8/plumbing_v8_manual \
-  /content/plumbing_v8/plumbing_v8_balanced
-```
+- **Gói zip hoàn chỉnh dùng luôn (giải nén là train, không cần chạy script xử lý trên Colab):** `datasets/openstroke_plumbing_v8_balanced_data.zip` (`1.464` file = `731 .npz` + `731 gt/*.json` + `manifest.json` + `folds.json`, giải nén ra `plumbing_v8_balanced/`).
+- **Tái tạo từ bản gốc `plumbing_v8_manual` khi cần:**
+  ```bash
+  py -3.12 research/dataset_history/plumbing_v8_balanced/apply_balanced_split.py \
+    datasets/plumbing_v8_manual datasets/plumbing_v8_balanced
+  ```
 
 ## Tệp lưu vết trong thư mục này
 - `apply_balanced_split.py`: script tái tạo `datasets/plumbing_v8_balanced` bằng hardlink/symlink từ `plumbing_v8_manual` (`0` thay đổi bản gốc).
