@@ -424,6 +424,9 @@ def add_args(ap) -> None:
     a("--patience", type=int, default=30)
     a("--val-every", type=int, default=1)
     a("--tta", default="true", help="final validation of best.pt with the 8 flips / quarter turns")
+    a("--scores", default="false",
+      help="true: after each fold, score its best.pt on every GT page of the dataset (split=all, TTA x1) -> <fold>/all_scores.npz, "
+           "the same file `openstroke scores` writes (that command stays for re-scoring other checkpoints)")
     a("--amp", default="true")
     a("--compile", default="off",
       help="optional torch.compile for CNN/embed frontend on CUDA sm_70+: 'off' (default: instant start for 15-20ep fine-tunes), 'auto' (benchmark vs eager with auto-fallback), or 'default'")
@@ -587,6 +590,30 @@ def argparse_suppress():
     import argparse
 
     return argparse.SUPPRESS
+
+
+def score_fold(args, fold_dir: Path, data: Path, cache: Path, say) -> Path | None:
+    """``scores=true``: ``openstroke scores`` on the fold's best.pt right after training (every GT page, split=all, TTA x1, the run's
+    own data and feature cache) -> ``<fold>/all_scores.npz``. A failure only warns: best.pt is saved, and the printed command resumes
+    from the per-page parts already written."""
+    best = Path(fold_dir) / "best.pt"
+    out = Path(fold_dir) / "all_scores.npz"
+    rerun = f"openstroke scores model={best} data={data} split=all tta=1 out={out}"
+    if not best.exists():
+        say(f"WARNING: scores=true but {best} is missing; nothing scored")
+        return None
+    try:
+        import torch
+
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+        from .score_all import score_all
+
+        say(f"scores  {best.name} on every GT page (split=all, TTA x1) -> {out}")
+        return score_all(best, data, out, cache=cache, tta=1, device=getattr(args, "device", "auto"), split="all", log=say)
+    except Exception as exc:  # noqa: BLE001 - training already succeeded; scoring can be rerun on its own
+        say(f"WARNING: scores=true failed ({type(exc).__name__}: {exc}); rerun with: {rerun}")
+        return None
 
 
 def _steps_arg(v):
@@ -1362,6 +1389,8 @@ def main_train(args) -> int:
             if (args.model != "openstroke35" and not args.continuation and not os37_run and not args.hard_pairs) or previous.get("epochs_trained", 0) >= args.epochs:
                 results[f] = previous
                 say(f"fold {f + 1}: done earlier, skipped")
+                if _bool(getattr(args, "scores", False)) and not (fo / "all_scores.npz").exists():
+                    score_fold(args, fo, data, cache, say)
                 continue
         val = [pages[s] for s, ff, _ in entries if ff == f]
         train = [pages[s] for s, ff, _ in entries if ff != f]
@@ -1372,6 +1401,8 @@ def main_train(args) -> int:
                 raise
             init_ck = None
         results[f] = trainer.run_fold(f, len(fold_ids), train, val, fo, init=init_ck)
+        if _bool(getattr(args, "scores", False)):
+            score_fold(args, fo, data, cache, say)
     if child is not None:
         say(f"fold {child + 1} done ({(time.time() - t0) / 3600:.2f} h)")
         logf.close()

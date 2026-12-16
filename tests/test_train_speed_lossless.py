@@ -208,3 +208,35 @@ def test_train_cli_steps_auto_end_to_end(tmp_path, monkeypatch, capsys):
     ck = torch.load(run / "fold0" / "last.pt", map_location="cpu", weights_only=False)
     assert isinstance(ck["args"]["steps"], int) and ck["args"]["steps"] >= 1
     assert not list((run / "fold0").glob("*.tmp"))
+    assert not (run / "fold0" / "all_scores.npz").exists()       # scores is opt-in
+
+
+def test_train_cli_scores_true_writes_the_same_file_as_openstroke_scores(tmp_path, monkeypatch):
+    """scores=true: after the fold, all_scores.npz next to best.pt, identical to a separate `openstroke scores` run."""
+    torch.set_num_threads(1)
+    from test_model import _synthetic
+
+    import numpy as np
+    import json
+    from openstroke.cli import main
+    from openstroke.folds import propose
+    from openstroke.score_all import read_meta
+
+    data, manifest = _synthetic(tmp_path)
+    (data / "folds.json").write_text(json.dumps(propose(manifest, k=2)))
+    assert main(["train", f"data={data}", "fold=0", "steps=2", "batch=2", "window=128", "val_batch=2", "workers=0",
+                 "device=cpu", "tta=false", f"project={tmp_path / 'runs'}", "model=openstroke2", "dims=16,32",
+                 "enc_depths=1,1", "dec_depths=1", "patch=32", "epochs=1", "scores=true", "name=sc"]) == 0
+    fold = tmp_path / "runs" / "sc" / "fold0"
+    got = fold / "all_scores.npz"
+    assert got.exists()
+    ref = tmp_path / "ref_scores.npz"
+    assert main(["scores", f"--model={fold / 'best.pt'}", f"--data={data}", "--split=all", "--tta=1",
+                 f"--out={ref}", "--device=cpu", f"--cache={data.parent / 'cache'}"]) == 0
+    with np.load(got) as a, np.load(ref) as b:
+        keys = [k for k in a.files if k != "__meta"]
+        assert keys and sorted(keys) == sorted(k for k in b.files if k != "__meta")
+        for k in keys:
+            assert np.array_equal(a[k], b[k]), k
+        ma, mb = read_meta(a), read_meta(b)
+        assert ma["tta"] == mb["tta"] == 1 and ma["pages"] == mb["pages"]

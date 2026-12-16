@@ -112,9 +112,12 @@ Chấm trọn bộ `ALL-165` (`Train + Val`) sau khi train xong:
   batch=4 \
   compile=auto \
   cache=/content/plumbing_clean/cache \
+  scores=true \
   project=/content/drive/MyDrive/Train/OpenStroke64_PLUMBING \
   name=e186_os64_line_plumbing
 ```
+
+Từ `v0.64.3`, `scores=true` chấm `best.pt` trên toàn bộ trang (`split=all`, `TTA ×1`) ngay sau khi train và ghi `fold0/all_scores.npz` — không cần cell `openstroke scores` riêng như ở `E185` (lệnh riêng chỉ còn dùng để chấm lại checkpoint khác).
 
 Từ `v0.64.2` mặc định `steps=auto` (F350): trên `plumbing_v7` mỗi epoch ≈ `290` bước (một lượt phủ `694` trang Train) thay cho `200`, nên `epochs=15` ≈ `4.350` bước (≈ `4,6 h` A100 ở `3,85 s/bước`). Muốn cùng lượng học với lệnh cũ (`15 × 200 = 3.000` bước) thì dùng `epochs=10`; muốn giữ y hệt lịch cũ thì thêm `steps=200`.
 

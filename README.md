@@ -200,6 +200,7 @@ openstroke scores model=runs/line_v63/fold0/best.pt data=datasets/line_data spli
 - `weights=<file.pt>` (hoặc `model=<file.pt>`): warm-start / fine-tune; khi nạp từ `last.pt` tự ưu tiên trọng số EMA (`ck["ema"]["module"]`). Các nhánh mới của `v61/v62/v63` khởi tạo bằng `0` đảm bảo khớp bước 0 (`max|diff| < 1e-5`).
 - Khung train kiểu YOLO: EMA, warmup + cosine LR, AMP, resume, patience, `results.csv` / `results.png`, tự tạo `best_deploy.pt` / `last_deploy.pt` (EMA, fp16, ~35 MB) và in bảng tốc độ deploy với `compile` tắt/bật ở cuối log.
 - `steps=auto` (mặc định): một epoch = một lượt phủ hết các trang Train (số cửa sổ cần để phủ mọi trang ÷ batch, giới hạn `50–2000`), nên dataset lớn tự train lâu hơn với cùng số epoch; warmup, `patience`, EMA và lịch LR co giãn theo. Cách chọn trang và cửa sổ không đổi. Ghi `steps=<số>` (ví dụ `steps=200`) để cố định như cũ; khi warm-start, `steps` không thừa hưởng từ checkpoint.
+- `scores=true` (mặc định tắt): train xong mỗi fold tự chấm `best.pt` trên toàn bộ trang của dataset (`split=all`, `TTA ×1`, dùng lại `data` và `cache` của lệnh train) → `<fold>/all_scores.npz`, giống hệt file của lệnh `openstroke scores`. Lệnh `openstroke scores` vẫn giữ để chấm lại checkpoint khác.
 - Checkpoint (`last.pt`, `best.pt`, `epochs/*`) được chụp sang CPU rồi ghi ở luồng nền, GPU không phải chờ ổ đĩa / Drive; đặt `OPENSTROKE_ASYNC_SAVE=0` để ghi đồng bộ như cũ.
 - Hồ sơ hiệu năng GPU tùy chọn khi tối ưu train: đặt `OPENSTROKE_PROFILE_STEPS=N` để đo thời gian từng bước và top phép toán GPU nặng nhất (mặc định tắt).
 

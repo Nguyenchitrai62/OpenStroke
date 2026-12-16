@@ -49,10 +49,11 @@ Khởi tạo, số epoch, dữ liệu, split, protocol chấm. Ghi đủ cả ra
 ## 5. Lệnh
 
 ```bash
-openstroke train data=<dataset> model=<checkpoint hoặc openstroke<N>> <chỉ các cờ thí nghiệm> epochs=<..> name=<run>
+openstroke train data=<dataset> model=<checkpoint hoặc openstroke<N>> <chỉ các cờ thí nghiệm> epochs=<..> scores=true name=<run>
 ```
 
 Lệnh chỉ gồm `data model epochs project name` và đúng cờ thí nghiệm. Ghi điều cần thấy trong log để biết lệnh chạy đúng.
+Luôn thêm `scores=true` để chấm `best.pt` trên toàn bộ trang (`split=all`, `TTA ×1` → `<fold>/all_scores.npz`) ngay trong lệnh train; **không** viết cell `openstroke scores` riêng (lệnh đó chỉ để chấm lại một checkpoint khác).
 
 ## 6. Kết quả thật
 
