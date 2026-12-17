@@ -1,0 +1,83 @@
+{
+  "name": "plumbing_v9_notext",
+  "sampling": null,
+  "select": null,
+  "report_cohorts": {
+    "val_lan_tc0": [
+      "lan_chicland_dn_75fbdb57_p003",
+      "lan_chicland_dn_75fbdb57_p006",
+      "lan_chicland_dn_eae2bfad_p015",
+      "lan_parkcity_hn_68acbb4c_p007",
+      "lan_s4_tower_66ebf47b_p030",
+      "lan_s4_tower_66ebf47b_p040",
+      "lan_s4_tower_66ebf47b_p050",
+      "lan_sheraton_dn_1e2933e9_p031",
+      "lan_sheraton_dn_1e2933e9_p071",
+      "lan_sheraton_dn_1e2933e9_p111",
+      "lan_sheraton_dn_1e2933e9_p141"
+    ],
+    "val_lan_tc2": [
+      "lan_whitex_factory_149929c7_p002",
+      "lan_whitex_factory_149929c7_p006",
+      "lan_whitex_factory_149929c7_p007",
+      "lan_whitex_factory_149929c7_p008"
+    ],
+    "val_sql": [
+      "doc000238_p0002_gt138",
+      "doc000250_p0002_gt150",
+      "doc000257_p0003_gt153",
+      "doc000257_p0004_gt153",
+      "doc000259_p0001_gt155",
+      "doc000259_p0002_gt155",
+      "doc000259_p0003_gt155",
+      "doc000261_p0001_gt157",
+      "doc000261_p0002_gt157",
+      "doc000267_p0004_gt164",
+      "doc000268_p0001_gt165",
+      "doc000269_p0003_gt166",
+      "doc000269_p0004_gt166",
+      "doc000270_p0001_gt167",
+      "doc000271_p0001_gt168"
+    ],
+    "val_viewer": [
+      "ds_bs_051_100_16f2faa6_p0002",
+      "ds_bs_051_100_16f2faa6_p0004",
+      "ds_bs_051_100_16f2faa6_p0006",
+      "ds_bs_051_100_16f2faa6_p0009",
+      "ds_bs_051_100_16f2faa6_p0011",
+      "ds_bs_051_100_16f2faa6_p0012",
+      "ds_bs_051_100_16f2faa6_p0013",
+      "ds_bs_051_100_16f2faa6_p0014",
+      "ds_bs_051_100_16f2faa6_p0015",
+      "ds_bs_051_100_16f2faa6_p0020",
+      "ds_bs_051_100_16f2faa6_p0021",
+      "ds_bs_251_300_fb353f97_p0001",
+      "ds_bs_251_300_fb353f97_p0002",
+      "ds_bs_251_300_fb353f97_p0005",
+      "ds_bs_251_300_fb353f97_p0006",
+      "ds_bs_251_300_fb353f97_p0007",
+      "ds_bs_251_300_fb353f97_p0008",
+      "ds_bs_251_300_fb353f97_p0027",
+      "ds_bs_251_300_fb353f97_p0028"
+    ],
+    "val_neg_sch": [
+      "neg_f9_neg_jrp_0845_21e819d7_p001",
+      "neg_f9_neg_jrp_0845_ffcb5050_p001",
+      "neg_schem_whitex_factory_8e600049_p003",
+      "neg_schem_whitex_factory_8e600049_p007",
+      "neg_schem_whitex_factory_8e600049_p013",
+      "neg_whitex_factory_8e600049_p001"
+    ],
+    "val_neg_hvac": [
+      "neg_hvac_e13_doc000201_p0001_gt127",
+      "neg_hvac_e13_doc000214_p0004_gt130",
+      "neg_hvac_e13_doc000214_p0007_gt130",
+      "neg_hvac_e13_vw_d71a65facbdc_p0001"
+    ]
+  },
+  "train_diag_stems": [
+    "lan_shilla_dn_9c7cc1d4_p013",
+    "ds_bs_301_350_d0d38c54_p0001",
+    "doc000261_p0003_gt157"
+  ]
+}

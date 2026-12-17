@@ -1,8 +1,8 @@
 # AGENTS.md: OpenStroke - model phân loại nét vector cho mạng ống MEP
 
-## 0. Quy tắc ưu tiên mới nhất — user 2026-11-11 .. 2026-12-09
+## 0. Quy tắc ưu tiên mới nhất — user 2026-11-11 .. 2026-12-17
 
-### Quy tắc cố định bắt buộc (user chốt 2026-12-07 .. 2026-12-09 — không được bỏ qua)
+### Quy tắc cố định bắt buộc (user chốt 2026-12-07 .. 2026-12-17 — không được bỏ qua)
 
 1. **Quy tắc báo cáo độ chính xác & viết README tổng quát (2026-12-07 — tuyệt đối không lặp lại lỗi cũ):**
    - Độ chính xác nét (raw model) chấm trên tập **Val** và **Test (OOD)**; **độ chính xác đối tượng cuối sau hậu kỳ BẮT BUỘC đánh giá và báo đủ trên toàn bộ Train + Val + Test (OOD)** (không bao giờ chỉ đưa kết quả trên 13 trang Val như đánh giá tổng quát; phần nào chưa chạy chấm LIVE trên GPU cho toàn bộ tập Train phải ghi trung thực là chưa chạy, không mập mờ).
@@ -21,6 +21,10 @@
      4. Ghi 1 mục ngắn trong `research/LEDGER.md` trỏ về `research/dataset_history/<phiên_bản>/` để mọi phiên agent sau đều thấy ngay và dùng đúng bản chuẩn mới nhất.
 
 5. **Nhãn chỉ đến từ dataset, framework chỉ được tăng cường (user chốt 2026-12-11 — bắt buộc, F334):** mọi nhãn model học (nét, lớp, object `oinst`) phải có sẵn trong dataset; code train không được tự gom nhóm hay tự sinh nhãn theo luật. Muốn object theo định nghĩa nào thì sinh `oinst` lúc build dataset (từ GT, từ luật hình học viết riêng, hoặc gán tay) và lưu vết theo quy tắc 4. Ngoại lệ duy nhất (user chốt): trang không có `oinst` thì mặc định toàn bộ nét ống của trang là một object, để bài toán chỉ cần bóc nét dùng ngay kiến trúc object; trainer in cảnh báo khi dataset trộn trang có và không có `oinst`.
+
+6. **Tuyệt đối không gán nhãn chữ vector & ưu tiên nguồn gom nhóm `Line` kết hợp `Line vector` (user chốt 2026-12-17 — bắt buộc, F357):**
+   - **Không gán nhãn `y = 1` cho bất kỳ chữ vector nào** (cả chữ inline trong kiểu nét `CW/HW/HWR/HWS/PWG/PWT/TR/TX/TB/TM/MG/KI/H/M` lẫn chữ chú thích/chỉ dẫn `DN..`, ký tự đơn lẻ hay chân chữ chạm ống) trên mọi bộ môn; gán nhãn chữ vector gây nhiễu dữ liệu khiến model khó học và vỡ `oinst`. Phân loại/gán tên loại ống làm ở hậu kỳ: model bắt sạch nét ống, bộ bắt text lấy chữ, hậu kỳ đối chiếu ống cắt qua text để gán tên loại ống.
+   - **Khi lấy dữ liệu từ web gán nhãn (Data Studio):** tận dụng trực tiếp nhãn đối tượng `Line` (đã có sẵn gom nhóm thủ công từng item, dù lưu dưới tên lớp `line1..line8`) để ánh xạ `oinst` lên các nét vector sạch từ `Line vector` (bảo toàn ranh giới 2D của `Line vector` không kéo sơ đồ 3D vào `y = 1`, đồng thời dùng `stroke_networks` tách theo `line1..line10` làm fallback cho nhánh/trang `Line` chưa phủ), rồi kiểm toán trực quan toàn diện trước khi chốt dataset.
 
 ### Các quy tắc nền trước đó (user 2026-11-11 .. 2026-12-01)
 

@@ -1,0 +1,510 @@
+[
+  {
+    "stem": "ds_c04_05_0bf4b59f_p0005",
+    "pass2_verdict": "APPROVE",
+    "pass2b_verified": false,
+    "final_action": "REMOVE",
+    "final_removed_n": 189,
+    "note": "All red shapes across Crops #1-#4 are inline pipe vector text letters/parts (TX, TB, TM, R, B, X, T, M). Zero pipes or fittings touched."
+  },
+  {
+    "stem": "lan_jd_c48a75d3_p030",
+    "pass2_verdict": "APPROVE",
+    "pass2b_verified": false,
+    "final_action": "REMOVE",
+    "final_removed_n": 93,
+    "note": "All red shapes across Crops #1-#4 are inline 'KI' vector text letters (horizontal, vertical, diagonal). Flow chevrons and pipes kept intact."
+  },
+  {
+    "stem": "ds_dev_051_100_39da3fe6_p0019",
+    "pass2_verdict": "APPROVE",
+    "pass2b_verified": false,
+    "final_action": "REMOVE",
+    "final_removed_n": 45,
+    "note": "All red shapes across Crops #1-#4 are inline vector text letters (H, S, SW, A, M, C, W). Zero pipes or fittings touched."
+  },
+  {
+    "stem": "ds_dev_101_150_4d0a0282_p0016",
+    "pass2_verdict": "APPROVE",
+    "pass2b_verified": false,
+    "final_action": "REMOVE",
+    "final_removed_n": 35,
+    "note": "All red shapes across Crops #1-#4 are inline vector text letters/parts (H, S, A, SW, M, C; the two red T-like marks on the left edge of Crop #3 were verified at 6x zoom and in NPZ as the 2 remaining strokes of 3-stroke 'H' letters whose left bar is already gray/y=0). Zero pipes or fittings touched."
+  },
+  {
+    "stem": "ds_okr2711_fc031268_p0005",
+    "pass2_verdict": "APPROVE",
+    "pass2b_verified": false,
+    "final_action": "REMOVE",
+    "final_removed_n": 31,
+    "note": "All red shapes across Crops #1-#4 are inline vector text letters/parts (G, T, TR, TM). Zero pipes or fittings touched."
+  },
+  {
+    "stem": "ds_dev_001_050_5b57a87b_p0046",
+    "pass2_verdict": "APPROVE",
+    "pass2b_verified": false,
+    "final_action": "REMOVE",
+    "final_removed_n": 30,
+    "note": "All red shapes across Crops #1-#4 are inline vector text letters (HW, CW, H, AS/SW, W, M, and diagonal inline letter H/N in Crop #4 verified at 3x zoom). Zero pipes or fittings touched."
+  },
+  {
+    "stem": "ds_dev_151_200_74a4a8cf_p0044",
+    "pass2_verdict": "APPROVE",
+    "pass2b_verified": false,
+    "final_action": "REMOVE",
+    "final_removed_n": 30,
+    "note": "All red shapes across Crops #1-#4 are inline vector text letters/parts (HW, CW, H, M, AS; the red T-like mark at bottom-left of Crop #3 verified at 6x zoom as the 2 remaining strokes of 'H' with its left bar already gray). Zero pipes or fittings touched."
+  },
+  {
+    "stem": "ds_dev_101_150_4d0a0282_p0014",
+    "pass2_verdict": "APPROVE",
+    "pass2b_verified": true,
+    "final_action": "REMOVE",
+    "final_removed_n": 33,
+    "note": "All red shapes across Crops #1-#4 are inline vector text letters (H, A/AS, C, W; verified Crop #2 at 3x zoom). Zero pipes or fittings touched. Three bright green upside-down 'M' letters remain on the sloped pipe on the right side of Crop #4.",
+    "pass2b_note": "Visually verified 100% text on pass2b_sheets/ds_dev_101_150_4d0a0282_p0014.jpg (+4 straggler/cured shapes)"
+  },
+  {
+    "stem": "ds_dev_251_300_0f5dfe8b_p0044",
+    "pass2_verdict": "APPROVE",
+    "pass2b_verified": false,
+    "final_action": "REMOVE",
+    "final_removed_n": 28,
+    "note": "All red shapes across Crops #1-#4 are inline vector text letters (HW, CW, S, H, M, W; verified Crop #3 'W' at 3x zoom). Zero pipes or fittings touched."
+  },
+  {
+    "stem": "ds_bs_101_150_e8539938_p0012",
+    "pass2_verdict": "PARTIAL",
+    "pass2b_verified": true,
+    "final_action": "REMOVE",
+    "final_removed_n": 13,
+    "note": "RED mixes real vector text (3x 'K' letters on diagonal pipes in Crop #1 + 2x 'R' letters) with non-text manhole geometry: 14 inner-square L-shaped corner brackets of drainage manhole symbols (MH3 in Crop #2, MH10 in Crop #3, MH11 in Crop #4, L=3.9/7.8pt on xref 1206).",
+    "pass2b_note": "Visually verified 100% text on pass2b_sheets/ds_bs_101_150_e8539938_p0012.jpg (+13 straggler/cured shapes)"
+  },
+  {
+    "stem": "ds_dev_101_150_4d0a0282_p0046",
+    "pass2_verdict": "APPROVE",
+    "pass2b_verified": false,
+    "final_action": "REMOVE",
+    "final_removed_n": 27,
+    "note": "All red shapes across Crops #1-#4 are inline vector text letters (HW, CW, M, W, H, S, A). Zero pipes or fittings touched. Verified at 6x zoom: far-left edge of Crop #2 retains a bright green 'S' on the SW pipe and 2 bright green strokes of 'H' on the H pipe below it."
+  },
+  {
+    "stem": "ds_dev_251_300_0f5dfe8b_p0018",
+    "pass2_verdict": "APPROVE",
+    "pass2b_verified": true,
+    "final_action": "REMOVE",
+    "final_removed_n": 32,
+    "note": "All red shapes across Crops #1-#4 are inline vector text letters (H, CW, C). Zero pipes or fittings touched.",
+    "pass2b_note": "Visually verified 100% text on pass2b_sheets/ds_dev_251_300_0f5dfe8b_p0018.jpg (+5 straggler/cured shapes)"
+  },
+  {
+    "stem": "ds_dev_101_150_4d0a0282_p0013",
+    "pass2_verdict": "APPROVE",
+    "pass2b_verified": false,
+    "final_action": "REMOVE",
+    "final_removed_n": 27,
+    "note": "All red shapes across Crops #1-#4 are inline vector text letters (H, CW, C). Zero pipes or fittings touched; M letters on sloped pipe in Crop #4 are already light gray."
+  },
+  {
+    "stem": "ds_bs_251_300_fb353f97_p0002",
+    "pass2_verdict": "APPROVE",
+    "pass2b_verified": true,
+    "final_action": "REMOVE",
+    "final_removed_n": 31,
+    "note": "All 27 red shapes are strokes of inline 'K' vector text letters (including the T-like diagonal pair in Crop #2, verified in NPZ as 2 legs of 'K' whose spine idx 24195 is already gray). Zero pipes or fittings touched. Several 'K' glyphs still leave 1 bright green stroke behind.",
+    "pass2b_note": "Visually verified 100% text on pass2b_sheets/ds_bs_251_300_fb353f97_p0002.jpg (+4 straggler/cured shapes)"
+  },
+  {
+    "stem": "ds_qc_051_100_0a326ebe_p0019",
+    "pass2_verdict": "APPROVE",
+    "pass2b_verified": false,
+    "final_action": "REMOVE",
+    "final_removed_n": 26,
+    "note": "All red shapes across Crops #1-#4 are inline vector text letters (HW, CW, W, C; verified Crop #3 at 3x zoom). Zero pipes or fittings touched."
+  },
+  {
+    "stem": "ds_bs_351_400_203cdd06_p0001",
+    "pass2_verdict": "APPROVE",
+    "pass2b_verified": false,
+    "final_action": "REMOVE",
+    "final_removed_n": 25,
+    "note": "All red shapes across Crops #1-#4 are inline 'K' vector text letters (verified overlapping rotated 'K's on vertical pipe in Crop #2/#4 at 3x zoom; green vertical pipes run continuously behind them). Zero pipes or fittings touched."
+  },
+  {
+    "stem": "ds_dev_001_050_5b57a87b_p0014",
+    "pass2_verdict": "APPROVE",
+    "pass2b_verified": false,
+    "final_action": "REMOVE",
+    "final_removed_n": 24,
+    "note": "All red shapes across Crops #1-#4 are inline vector text letters (HW, CW, W). Zero pipes or fittings touched."
+  },
+  {
+    "stem": "ds_dev_051_100_39da3fe6_p0045",
+    "pass2_verdict": "APPROVE",
+    "pass2b_verified": false,
+    "final_action": "REMOVE",
+    "final_removed_n": 23,
+    "note": "All red shapes across Crops #1-#4 are inline vector text letters (HW, CW, M, W, S, and diagonal inline letter H/N in Crop #4 verified at 3x zoom). Zero pipes or fittings touched. Far-left edge of bottom H pipe in Crop #2 still has 2 bright green strokes of 'H' (verified at 6x zoom; 'S' above it is gray)."
+  },
+  {
+    "stem": "ds_dev_251_300_0f5dfe8b_p0017",
+    "pass2_verdict": "APPROVE",
+    "pass2b_verified": true,
+    "final_action": "REMOVE",
+    "final_removed_n": 27,
+    "note": "All red shapes across Crops #1-#4 are inline vector text letters (H, SW, S, AS, W). Zero pipes or fittings touched.",
+    "pass2b_note": "Visually verified 100% text on pass2b_sheets/ds_dev_251_300_0f5dfe8b_p0017.jpg (+4 straggler/cured shapes)"
+  },
+  {
+    "stem": "ds_dev_151_200_74a4a8cf_p0043",
+    "pass2_verdict": "APPROVE",
+    "pass2b_verified": false,
+    "final_action": "REMOVE",
+    "final_removed_n": 23,
+    "note": "All red shapes across Crops #1-#4 are inline vector text letters (H, W of SW verified at 3x zoom in Crop #3, CW). Zero pipes or fittings touched."
+  },
+  {
+    "stem": "ds_dev_001_050_5b57a87b_p0045",
+    "pass2_verdict": "APPROVE",
+    "pass2b_verified": false,
+    "final_action": "REMOVE",
+    "final_removed_n": 21,
+    "note": "All red shapes across Crops #1-#4 are inline vector text letters (HW, CW, S, H, W, M, C). Zero pipes or fittings touched."
+  },
+  {
+    "stem": "ds_dev_251_300_0f5dfe8b_p0019",
+    "pass2_verdict": "APPROVE",
+    "pass2b_verified": true,
+    "final_action": "REMOVE",
+    "final_removed_n": 25,
+    "note": "All red shapes across Crops #1-#4 are inline vector text letters (SW, S, AS, H, W). Zero pipes or fittings touched.",
+    "pass2b_note": "Visually verified 100% text on pass2b_sheets/ds_dev_251_300_0f5dfe8b_p0019.jpg (+4 straggler/cured shapes)"
+  },
+  {
+    "stem": "ds_dev_201_250_0725907b_p0018",
+    "pass2_verdict": "APPROVE",
+    "pass2b_verified": true,
+    "final_action": "REMOVE",
+    "final_removed_n": 25,
+    "note": "All red shapes across Crops #1-#4 are inline vector text letters/parts (H, W, C; inverted-T mark in Crop #4 sink verified at 6x zoom and in NPZ as bottom 2 strokes of rotated 'H' in 'HW' whose top bar and 'W' are already gray). Zero pipes or fittings touched. Three bright green 'M' letters remain on the sloped pipe at left of Crop #1.",
+    "pass2b_note": "Visually verified 100% text on pass2b_sheets/ds_dev_201_250_0725907b_p0018.jpg (+4 straggler/cured shapes)"
+  },
+  {
+    "stem": "ds_qc_051_100_0a326ebe_p0043",
+    "pass2_verdict": "APPROVE",
+    "pass2b_verified": false,
+    "final_action": "REMOVE",
+    "final_removed_n": 21,
+    "note": "All red shapes across Crops #1-#4 are inline vector text letters (H, CW). Zero pipes or fittings touched."
+  },
+  {
+    "stem": "ds_c04_05_0bf4b59f_p0036",
+    "pass2_verdict": "APPROVE",
+    "pass2b_verified": true,
+    "final_action": "REMOVE",
+    "final_removed_n": 36,
+    "note": "All 20 red shapes are inline vector text letters ('P' and 'W' of vertical 'PWG', 4 per row x 5 rows, verified at 6x zoom). Zero pipes or fittings touched. Significant bright green text remains: two 'G's per PWG row (10x in Crop #1) and two 'H's of 'HWS' on the vertical pipe in Crop #1.",
+    "pass2b_note": "Visually verified 100% text on pass2b_sheets/ds_c04_05_0bf4b59f_p0036.jpg (+16 straggler/cured shapes)"
+  },
+  {
+    "stem": "ds_c04_06_4c8e133a_p0011",
+    "pass2_verdict": "APPROVE",
+    "pass2b_verified": false,
+    "final_action": "REMOVE",
+    "final_removed_n": 20,
+    "note": "All red shapes across Crops #1-#4 are inline 'HWR' vector text letters/parts (H, WR, W, HWR). Zero pipes or fittings touched."
+  },
+  {
+    "stem": "ds_qc_051_100_0a326ebe_p0017",
+    "pass2_verdict": "APPROVE",
+    "pass2b_verified": true,
+    "final_action": "REMOVE",
+    "final_removed_n": 23,
+    "note": "All red shapes across Crops #1-#4 are inline vector text letters (H, W, C, A). Zero pipes or fittings touched. Three bright green 'M' letters remain on the sloped pipe in Crop #4.",
+    "pass2b_note": "Visually verified 100% text on pass2b_sheets/ds_qc_051_100_0a326ebe_p0017.jpg (+3 straggler/cured shapes)"
+  },
+  {
+    "stem": "ds_dev_101_150_4d0a0282_p0015",
+    "pass2_verdict": "APPROVE",
+    "pass2b_verified": true,
+    "final_action": "REMOVE",
+    "final_removed_n": 24,
+    "note": "All red shapes across Crops #1-#4 are inline vector text letters (C, W, H, A). Zero pipes or fittings touched. Three bright green upside-down 'M' letters remain on the sloped pipe in Crop #4.",
+    "pass2b_note": "Visually verified 100% text on pass2b_sheets/ds_dev_101_150_4d0a0282_p0015.jpg (+4 straggler/cured shapes)"
+  },
+  {
+    "stem": "ds_c04_06_4c8e133a_p0006",
+    "pass2_verdict": "APPROVE",
+    "pass2b_verified": false,
+    "final_action": "REMOVE",
+    "final_removed_n": 19,
+    "note": "All red shapes across Crops #1-#4 are inline vector text letters/parts (R, B, T, X, TR; Crop #3 single red stroke verified at 3x zoom as top crossbar of 'T' in 'TM'). Zero pipes or fittings touched."
+  },
+  {
+    "stem": "ds_dev_051_100_39da3fe6_p0017",
+    "pass2_verdict": "APPROVE",
+    "pass2b_verified": false,
+    "final_action": "REMOVE",
+    "final_removed_n": 16,
+    "note": "All red shapes across Crops #1-#4 are inline vector text letters (H, M, S, C). Zero pipes or fittings touched."
+  },
+  {
+    "stem": "ds_c04_05_0bf4b59f_p0037",
+    "pass2_verdict": "PARTIAL",
+    "pass2b_verified": true,
+    "final_action": "REMOVE",
+    "final_removed_n": 24,
+    "note": "Crop #1 (12 red) is real vector text (H of HWR and H of HWS). Crop #2 (4 red) is non-text false positive: a real pipe riser manifold/tee connection (vertical pipe segment entering the middle riser circle plus two horizontal branch stubs connecting to horizontal green pipes, forming an H-like shape).",
+    "pass2b_note": "Visually verified 100% text on pass2b_sheets/ds_c04_05_0bf4b59f_p0037.jpg (+24 straggler/cured shapes)"
+  },
+  {
+    "stem": "ds_qc_001_050_5d4716c0_p0048",
+    "pass2_verdict": "APPROVE",
+    "pass2b_verified": false,
+    "final_action": "REMOVE",
+    "final_removed_n": 15,
+    "note": "All 15 red shapes are vector text letters (S, W, H, upside-down W/M, CW) across Crops #1-#4; zero pipes or fittings touched."
+  },
+  {
+    "stem": "ds_qc_051_100_0a326ebe_p0044",
+    "pass2_verdict": "APPROVE",
+    "pass2b_verified": false,
+    "final_action": "REMOVE",
+    "final_removed_n": 15,
+    "note": "All 15 red shapes are vector text letters (CW, H, S of SW, rotated W on diagonals, H of HW) across Crops #1-#4; zero pipes or fittings touched."
+  },
+  {
+    "stem": "ds_dev_201_250_0725907b_p0019",
+    "pass2_verdict": "APPROVE",
+    "pass2b_verified": false,
+    "final_action": "REMOVE",
+    "final_removed_n": 15,
+    "note": "All 15 red shapes are vector text letters (H, S of SW, C of CW, rotated W/M) across Crops #1-#4; zero pipes or fittings touched."
+  },
+  {
+    "stem": "ds_dev_151_200_74a4a8cf_p0015",
+    "pass2_verdict": "APPROVE",
+    "pass2b_verified": false,
+    "final_action": "REMOVE",
+    "final_removed_n": 14,
+    "note": "All 14 red shapes are vector text letters (CW, HW, C of CW, W and H at crossing) across Crops #1-#4; zero pipes or fittings touched."
+  },
+  {
+    "stem": "ds_bs_251_300_fb353f97_p0001",
+    "pass2_verdict": "APPROVE",
+    "pass2b_verified": true,
+    "final_action": "REMOVE",
+    "final_removed_n": 27,
+    "note": "All 14 red shapes are H letters or vertical bar strokes of H from HWS across Crops #1-#3; zero pipes or fittings touched.",
+    "pass2b_note": "Visually verified 100% text on pass2b_sheets/ds_bs_251_300_fb353f97_p0001.jpg (+13 straggler/cured shapes)"
+  },
+  {
+    "stem": "ds_qc_051_100_0a326ebe_p0018",
+    "pass2_verdict": "APPROVE",
+    "pass2b_verified": true,
+    "final_action": "REMOVE",
+    "final_removed_n": 17,
+    "note": "All 13 red shapes are vector text letters (H, H/W of HW, W/C of CW) across Crops #1-#4; zero pipes or fittings touched.",
+    "pass2b_note": "Visually verified 100% text on pass2b_sheets/ds_qc_051_100_0a326ebe_p0018.jpg (+4 straggler/cured shapes)"
+  },
+  {
+    "stem": "ds_dev_201_250_0725907b_p0020",
+    "pass2_verdict": "APPROVE",
+    "pass2b_verified": true,
+    "final_action": "REMOVE",
+    "final_removed_n": 18,
+    "note": "All 13 red shapes are vector text letters (SW, S of SW, H, H of HW, C of CW) across Crops #1-#4; zero pipes or fittings touched.",
+    "pass2b_note": "Visually verified 100% text on pass2b_sheets/ds_dev_201_250_0725907b_p0020.jpg (+5 straggler/cured shapes)"
+  },
+  {
+    "stem": "ds_qc_001_050_5d4716c0_p0018",
+    "pass2_verdict": "APPROVE",
+    "pass2b_verified": false,
+    "final_action": "REMOVE",
+    "final_removed_n": 13,
+    "note": "All 13 red shapes are vector text letters (SW, S of SW, H) across Crops #1-#3; zero pipes or fittings touched."
+  },
+  {
+    "stem": "ds_dev_001_050_5b57a87b_p0015",
+    "pass2_verdict": "APPROVE",
+    "pass2b_verified": false,
+    "final_action": "REMOVE",
+    "final_removed_n": 13,
+    "note": "All 13 red shapes are vector text letters (SW, S of SW, H) across Crops #1-#3; zero pipes or fittings touched."
+  },
+  {
+    "stem": "ds_c04_08_0d068ff1_p0009",
+    "pass2_verdict": "APPROVE",
+    "pass2b_verified": true,
+    "final_action": "REMOVE",
+    "final_removed_n": 13,
+    "note": "All 12 red shapes are PWT letters (4 PWT labels across Crops #1-#2); zero pipes or fittings touched.",
+    "pass2b_note": "Visually verified 100% text on pass2b_sheets/ds_c04_08_0d068ff1_p0009.jpg (+1 straggler/cured shapes)"
+  },
+  {
+    "stem": "ds_dev_201_250_0725907b_p0022",
+    "pass2_verdict": "APPROVE",
+    "pass2b_verified": false,
+    "final_action": "REMOVE",
+    "final_removed_n": 11,
+    "note": "All 11 red shapes are vector text letters (CW, HW, C of CW, W at CW/HW junction) across Crops #1-#4; zero pipes or fittings touched."
+  },
+  {
+    "stem": "ds_dev_001_050_5b57a87b_p0013",
+    "pass2_verdict": "APPROVE",
+    "pass2b_verified": true,
+    "final_action": "REMOVE",
+    "final_removed_n": 15,
+    "note": "All 11 red shapes are vector text letters (C of CW, H and W of HW, H) across Crops #1-#4; zero pipes or fittings touched.",
+    "pass2b_note": "Visually verified 100% text on pass2b_sheets/ds_dev_001_050_5b57a87b_p0013.jpg (+4 straggler/cured shapes)"
+  },
+  {
+    "stem": "ds_qc_001_050_5d4716c0_p0017",
+    "pass2_verdict": "APPROVE",
+    "pass2b_verified": false,
+    "final_action": "REMOVE",
+    "final_removed_n": 11,
+    "note": "All 11 red shapes are vector text letters (H, S of SW) across Crops #1-#3; zero pipes or fittings touched."
+  },
+  {
+    "stem": "ds_dev_201_250_0725907b_p0021",
+    "pass2_verdict": "APPROVE",
+    "pass2b_verified": true,
+    "final_action": "REMOVE",
+    "final_removed_n": 13,
+    "note": "All 9 red shapes are vector text letters (C of CW, HW, W of HW, H) across Crops #1-#3; zero pipes or fittings touched.",
+    "pass2b_note": "Visually verified 100% text on pass2b_sheets/ds_dev_201_250_0725907b_p0021.jpg (+4 straggler/cured shapes)"
+  },
+  {
+    "stem": "ds_c04_10_ee48c2f2_p0035",
+    "pass2_verdict": "APPROVE",
+    "pass2b_verified": false,
+    "final_action": "REMOVE",
+    "final_removed_n": 8,
+    "note": "All 8 red shapes are vector text letters (H of HWR in Crops #1-#2, R of HWR in Crop #3); zero pipes or fittings touched."
+  },
+  {
+    "stem": "ds_c04_02_751fcf64_p0033",
+    "pass2_verdict": "APPROVE",
+    "pass2b_verified": false,
+    "final_action": "REMOVE",
+    "final_removed_n": 8,
+    "note": "All 8 red shapes are vector text letters (G of PWG, H of HWS, two R of HWR, S of HWS) in Crop #1; zero pipes or fittings touched."
+  },
+  {
+    "stem": "ds_dev_251_300_0f5dfe8b_p0020",
+    "pass2_verdict": "APPROVE",
+    "pass2b_verified": false,
+    "final_action": "REMOVE",
+    "final_removed_n": 8,
+    "note": "All 8 red shapes are vector text letters (S of SW, H) across Crops #1-#3; zero pipes or fittings touched."
+  },
+  {
+    "stem": "ds_dev_201_250_0725907b_p0023",
+    "pass2_verdict": "REJECT",
+    "pass2b_verified": false,
+    "final_action": "KEEP",
+    "final_removed_n": 0,
+    "note": "ZERO vector text in red. All 7 red shapes (standalone_H) are double-line pipe fittings/tee collars (an H-shaped tee collar on horizontal double-line pipe and an H-shaped collar on vertical dashed double-line pipe above a tee next to a valve)."
+  },
+  {
+    "stem": "ds_dev_251_300_0f5dfe8b_p0021",
+    "pass2_verdict": "REJECT",
+    "pass2b_verified": false,
+    "final_action": "KEEP",
+    "final_removed_n": 0,
+    "note": "ZERO vector text in red. All 6 red shapes (standalone_H) are double-line pipe fittings/couplers (a short branch/tee fitting in Crop #1 and an H-shaped coupler/reducer collar between a tee and a valve in Crop #2)."
+  },
+  {
+    "stem": "ds_bs_301_350_d0d38c54_p0001",
+    "pass2_verdict": "APPROVE",
+    "pass2b_verified": true,
+    "final_action": "REMOVE",
+    "final_removed_n": 132,
+    "note": "All 4 red shapes are H letter strokes from HWR (2 strokes each in Crop #1 and Crop #2); zero pipes or fittings touched.",
+    "pass2b_note": "Visually verified 100% text on pass2b_sheets/ds_bs_301_350_d0d38c54_p0001.jpg (+128 straggler/cured shapes)"
+  },
+  {
+    "stem": "ds_c04_10_ee48c2f2_p0036",
+    "pass2_verdict": "REJECT",
+    "pass2b_verified": false,
+    "final_action": "KEEP",
+    "final_removed_n": 0,
+    "note": "ZERO vector text in red. All 4 red shapes (s1_tmpl) are curved arc segments of two symmetric green pipe-end drain/trap/riser fixture symbols at the ends of RP pipes (Crop #1 and Crop #2)."
+  },
+  {
+    "stem": "ds_c04_04_7ea2c1cc_p0036",
+    "pass2_verdict": "APPROVE",
+    "pass2b_verified": false,
+    "final_action": "REMOVE",
+    "final_removed_n": 3,
+    "note": "All 3 red shapes are vector text letters (P of PWG and R of HWR in Crop #1); zero pipes or fittings touched."
+  },
+  {
+    "stem": "lan_hampton_ht_66d982fa_p007",
+    "pass2_verdict": "APPROVE",
+    "pass2b_verified": true,
+    "final_action": "REMOVE",
+    "final_removed_n": 42,
+    "note": "All 3 red shapes form the letter H of upside-down HWR in Crop #1; zero pipes or fittings touched.",
+    "pass2b_note": "Visually verified 100% text on pass2b_sheets/lan_hampton_ht_66d982fa_p007.jpg (+39 straggler/cured shapes)"
+  },
+  {
+    "stem": "ds_qc_001_050_5d4716c0_p0019",
+    "pass2_verdict": "REJECT",
+    "pass2b_verified": false,
+    "final_action": "KEEP",
+    "final_removed_n": 0,
+    "note": "ZERO vector text in red. All 3 red shapes (standalone_H) are an H-shaped double-line pipe fitting/coupler collar on the vertical pipe immediately above a tee junction in Crop #1."
+  },
+  {
+    "stem": "ds_c04_02_751fcf64_p0034",
+    "pass2_verdict": "APPROVE",
+    "pass2b_verified": false,
+    "final_action": "REMOVE",
+    "final_removed_n": 2,
+    "note": "All 2 red shapes are the letters P and W (PW) on the horizontal pipe in Crop #1; zero pipes or fittings touched."
+  },
+  {
+    "stem": "ds_c04_10_ee48c2f2_p0009",
+    "pass2_verdict": "APPROVE",
+    "pass2b_verified": false,
+    "final_action": "REMOVE",
+    "final_removed_n": 2,
+    "note": "All 2 red shapes are vector text letters (P of PWG in Crop #1, W of PWG in Crop #2); zero pipes or fittings touched."
+  },
+  {
+    "stem": "ds_c04_03_b378e516_p0034",
+    "pass2_verdict": "APPROVE",
+    "pass2b_verified": false,
+    "final_action": "REMOVE",
+    "final_removed_n": 2,
+    "note": "All 2 red shapes are vector text letters (S of HWS in Crop #1, W of HWS in Crop #2); zero pipes or fittings touched."
+  },
+  {
+    "stem": "ds_c04_03_b378e516_p0035",
+    "pass2_verdict": "APPROVE",
+    "pass2b_verified": true,
+    "final_action": "REMOVE",
+    "final_removed_n": 26,
+    "note": "All 2 red shapes are strokes of the letter H from HWR in Crop #1; zero pipes or fittings touched.",
+    "pass2b_note": "Visually verified 100% text on pass2b_sheets/ds_c04_03_b378e516_p0035.jpg (+24 straggler/cured shapes)"
+  },
+  {
+    "stem": "ds_c04_01_6d65edd1_p0036",
+    "pass2_verdict": "APPROVE",
+    "pass2b_verified": false,
+    "final_action": "REMOVE",
+    "final_removed_n": 1,
+    "note": "The single red shape is the letter P of RP in Crop #1; zero pipes or fittings touched."
+  },
+  {
+    "stem": "ds_c04_06_4c8e133a_p0034",
+    "pass2_verdict": "ADDED_IN_PASS2B",
+    "pass2b_verified": true,
+    "final_action": "REMOVE",
+    "final_removed_n": 2,
+    "note": "Visually verified 100% text on pass2b_sheets/ds_c04_06_4c8e133a_p0034.jpg (2 shapes, 15.5pt)"
+  }
+]
