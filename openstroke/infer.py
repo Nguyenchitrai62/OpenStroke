@@ -438,6 +438,7 @@ class OpenStroke:
             or getattr(self.model, "obj_refiner_v62", None) is not None
             or getattr(self.model, "obj_refiner_v63", None) is not None
             or getattr(self.model, "obj_refiner_v64", None) is not None
+            or getattr(self.model, "obj_refiner_v65", None) is not None
             or getattr(self.model, "group_head", None) is not None
             or int(getattr(self.model, "stroke_classes", 1)) > 1
         )
@@ -613,7 +614,7 @@ class OpenStroke:
 
         if self.feature_names is not None and tuple(self.feature_names) != tuple(FEATURE_NAMES):
             raise ValueError("checkpoint was trained on another feature set than this code version")
-        if group_strokes and getattr(self.model, "edge_mlp", None) is None and getattr(self.model, "obj_refiner_v61", None) is None and getattr(self.model, "obj_refiner_v62", None) is None and getattr(self.model, "obj_refiner_v63", None) is None and getattr(self.model, "obj_refiner_v64", None) is None:
+        if group_strokes and getattr(self.model, "edge_mlp", None) is None and getattr(self.model, "obj_refiner_v61", None) is None and getattr(self.model, "obj_refiner_v62", None) is None and getattr(self.model, "obj_refiner_v63", None) is None and getattr(self.model, "obj_refiner_v64", None) is None and getattr(self.model, "obj_refiner_v65", None) is None:
             raise ValueError("group_strokes needs a checkpoint with a same-object edge head")
 
         eff_mode = self._resolve_mode(mode)
@@ -657,7 +658,7 @@ class OpenStroke:
         if len(page):
             on_batch = (lambda done, total: on_stage("model", done, total)) if on_stage else None
             has_cls = getattr(self.model, "obj_mlp", None) is not None
-            has_edge = (getattr(self.model, "edge_mlp", None) is not None or getattr(self.model, "obj_refiner_v61", None) is not None or getattr(self.model, "obj_refiner_v62", None) is not None or getattr(self.model, "obj_refiner_v63", None) is not None or getattr(self.model, "obj_refiner_v64", None) is not None) and (include_edges or include_groups or group_strokes)
+            has_edge = (getattr(self.model, "edge_mlp", None) is not None or getattr(self.model, "obj_refiner_v61", None) is not None or getattr(self.model, "obj_refiner_v62", None) is not None or getattr(self.model, "obj_refiner_v63", None) is not None or getattr(self.model, "obj_refiner_v64", None) is not None or getattr(self.model, "obj_refiner_v65", None) is not None) and (include_edges or include_groups or group_strokes)
             has_group = (getattr(self.model, "group_head", None) is not None) and include_groups
             has_scls = n_scls > 1
             p = None
