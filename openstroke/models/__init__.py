@@ -50,6 +50,7 @@ from .openstroke62_obj import OPENSTROKE62_LINE_ARCH, OPENSTROKE62_POLY_ARCH, OS
 from .openstroke63_obj import OPENSTROKE63_LINE_ARCH, OPENSTROKE63_POLY_ARCH, OS63_OPTIONAL_PREFIXES  # noqa: E402
 from .openstroke64_obj import OPENSTROKE64_LINE_ARCH, OS64_OPTIONAL_PREFIXES  # noqa: E402
 from .openstroke65_obj import OPENSTROKE65_LINE_ARCH, OS65_OPTIONAL_PREFIXES  # noqa: E402
+from .openstroke66_obj import OPENSTROKE66_POLY_ARCH, OS66_OPTIONAL_PREFIXES  # noqa: E402
 
 ARCHS["openstroke48"] = dict(OPENSTROKE48_ARCH)
 ARCHS["openstroke49"] = dict(OPENSTROKE49_ARCH)
@@ -74,6 +75,7 @@ ARCHS["openstroke63-poly"] = dict(OPENSTROKE63_POLY_ARCH)
 ARCHS["openstroke63-line"] = dict(OPENSTROKE63_LINE_ARCH)
 ARCHS["openstroke64-line"] = dict(OPENSTROKE64_LINE_ARCH)
 ARCHS["openstroke65-line"] = dict(OPENSTROKE65_LINE_ARCH)
+ARCHS["openstroke66-poly"] = dict(OPENSTROKE66_POLY_ARCH)
 #: Task-variant aliases (2D polygon/block `-poly` vs 1D pipe/wire `-line`) + backward-compatible legacy v51-v58 names.
 ARCH_ALIASES = {
     **{f"openstroke{n}": f"openstroke{n}-poly" for n in range(51, 59)},
@@ -158,6 +160,24 @@ def build(name: str, n_features: int, **cfg) -> nn.Module:
         _OS63_FLAGS = ("obj_v63",)
         _OS64_FLAGS = ("obj_v64",)
         _OS65_FLAGS = ("obj_v65",)
+        _OS66_FLAGS = ("obj_v66",)
+        if name == "openstroke66-poly" or any(cfg.get(k) for k in _OS66_FLAGS):
+            from .openstroke66_obj import OpenStroke66Poly
+
+            os66_poly_keep = {
+                **keep,
+                **{
+                    k: cfg[k]
+                    for k in (*_OS48_FLAGS, *_OS51_FLAGS, "contact_v52", "contact_links", "aff_bg_pairs", "obj_complete",
+                              *_OS57_FLAGS, *_OS58_FLAGS, *_OS59_POLY_FLAGS, *_OS60_POLY_FLAGS, *_OS66_FLAGS,
+                              "corridor_v66", "drop_cad_packing", "dedup_coincident", "reg_drop_p",
+                              "tpl_drop_p", "edge_dim", "diff_steps", "style_drop_p", "belief_mask_p", "belief_steps")
+                    if k in cfg
+                },
+            }
+            m = OpenStroke66Poly(n_features, **os66_poly_keep)
+            m.config = {"arch": "openstroke66-poly", **m.config}
+            return m
         if name == "openstroke65-line" or any(cfg.get(k) for k in _OS65_FLAGS):
             from .openstroke65_obj import OpenStroke65Line
 
@@ -530,12 +550,12 @@ def from_config(config: dict, weights_follow: bool = False) -> nn.Module:
 _OPTIONAL_HEAD_PREFIXES = ("layer_mlp.", "lh_name", "img.", "mode_embed.", "obj_mlp.", "gat.", "edge_mlp.",
                            "piece.", "continuation.", "group_head.", "topo_mlp.", "head.3.", "mask_token", "recon.",
                            *OS49_OPTIONAL_PREFIXES, *OS51_OPTIONAL_PREFIXES, "draw_ctx.", *OS57_OPTIONAL_PREFIXES,
-                           *OS58_OPTIONAL_PREFIXES, *OS59_POLY_OPTIONAL_PREFIXES, *OS60_POLY_OPTIONAL_PREFIXES, *OS58_LINE_OPTIONAL_PREFIXES, *OS59_LINE_OPTIONAL_PREFIXES, *OS60_LINE_OPTIONAL_PREFIXES, *OS61_OPTIONAL_PREFIXES, *OS62_OPTIONAL_PREFIXES, *OS63_OPTIONAL_PREFIXES, *OS64_OPTIONAL_PREFIXES, *OS65_OPTIONAL_PREFIXES)
+                           *OS58_OPTIONAL_PREFIXES, *OS59_POLY_OPTIONAL_PREFIXES, *OS60_POLY_OPTIONAL_PREFIXES, *OS58_LINE_OPTIONAL_PREFIXES, *OS59_LINE_OPTIONAL_PREFIXES, *OS60_LINE_OPTIONAL_PREFIXES, *OS61_OPTIONAL_PREFIXES, *OS62_OPTIONAL_PREFIXES, *OS63_OPTIONAL_PREFIXES, *OS64_OPTIONAL_PREFIXES, *OS65_OPTIONAL_PREFIXES, *OS66_OPTIONAL_PREFIXES)
 _DROPPABLE_SRC_PREFIXES = ("layer_mlp.", "lh_name", "mode_embed.", "obj_mlp.", "edge_mlp.",
                            "piece.", "continuation.", "group_head.", "mask_token", "recon.",
                            "img.cad_stem.", "topo_mlp.", *OS49_OPTIONAL_PREFIXES, *OS51_OPTIONAL_PREFIXES, "draw_ctx.",
-                           *OS57_OPTIONAL_PREFIXES, *OS58_OPTIONAL_PREFIXES, *OS59_POLY_OPTIONAL_PREFIXES, *OS60_POLY_OPTIONAL_PREFIXES, *OS58_LINE_OPTIONAL_PREFIXES, *OS59_LINE_OPTIONAL_PREFIXES, *OS60_LINE_OPTIONAL_PREFIXES, *OS61_OPTIONAL_PREFIXES, *OS62_OPTIONAL_PREFIXES, *OS63_OPTIONAL_PREFIXES, *OS64_OPTIONAL_PREFIXES, *OS65_OPTIONAL_PREFIXES)
-_RESIZE_HEAD_PREFIXES = ("head.3.", "topo_mlp.", "img.cad_stem.", "style_ctx.", "comp_ctx.", "obj_refiner_v63.obj_cls_head.", "obj_refiner_v64.obj_cls_head.", "obj_refiner_v65.obj_cls_head.")
+                           *OS57_OPTIONAL_PREFIXES, *OS58_OPTIONAL_PREFIXES, *OS59_POLY_OPTIONAL_PREFIXES, *OS60_POLY_OPTIONAL_PREFIXES, *OS58_LINE_OPTIONAL_PREFIXES, *OS59_LINE_OPTIONAL_PREFIXES, *OS60_LINE_OPTIONAL_PREFIXES, *OS61_OPTIONAL_PREFIXES, *OS62_OPTIONAL_PREFIXES, *OS63_OPTIONAL_PREFIXES, *OS64_OPTIONAL_PREFIXES, *OS65_OPTIONAL_PREFIXES, *OS66_OPTIONAL_PREFIXES)
+_RESIZE_HEAD_PREFIXES = ("head.3.", "topo_mlp.", "img.cad_stem.", "style_ctx.", "comp_ctx.", "obj_refiner_v63.obj_cls_head.", "obj_refiner_v64.obj_cls_head.", "obj_refiner_v65.obj_cls_head.", "obj_refiner_v66.obj_cls_head.")
 
 
 def load_weights(model: nn.Module, state: dict, new_heads: bool = False) -> None:
@@ -553,6 +573,23 @@ def load_weights(model: nn.Module, state: dict, new_heads: bool = False) -> None
     if "feat_keep" in own and "feat_keep" not in state:  # checkpoints from before feature_drop: every feature kept
         state = {**state, "feat_keep": own["feat_keep"]}
     if new_heads:
+        # OpenStroke66-Poly (H204 / F361): seamlessly remap obj_refiner_v63.* or obj_refiner_v62.* -> obj_refiner_v66.*
+        # on warm-start from E183 (openstroke63-poly) or E180 (openstroke62-poly) checkpoints!
+        has_own_v66 = any(k.startswith("obj_refiner_v66.") for k in own)
+        has_src_v66 = any(k.startswith("obj_refiner_v66.") for k in state)
+        has_src_v63_66 = any(k.startswith("obj_refiner_v63.") for k in state)
+        has_src_v62_66 = any(k.startswith("obj_refiner_v62.") for k in state)
+        if has_own_v66 and not has_src_v66 and (has_src_v63_66 or has_src_v62_66):
+            src_pref = "obj_refiner_v63." if has_src_v63_66 else "obj_refiner_v62."
+            remapped = {}
+            for k, v in state.items():
+                if k.startswith(src_pref):
+                    nk = "obj_refiner_v66." + k[len(src_pref):]
+                    if nk in own and tuple(v.shape) == tuple(own[nk].shape):
+                        remapped[nk] = v
+                else:
+                    remapped[k] = v
+            state = remapped
         # OpenStroke65 (H203 / F359): seamlessly remap obj_refiner_v64.* (or v63.*) -> obj_refiner_v65.* on warm-start
         # (bit-exact Step-0 parity from E186d PLUMBING / E185 FIRE AND clean cross-discipline weight transfer!)
         has_own_v65 = any(k.startswith("obj_refiner_v65.") for k in own)

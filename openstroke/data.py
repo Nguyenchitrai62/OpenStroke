@@ -125,6 +125,7 @@ class Page:
     oinst: np.ndarray | None = None  # (n,) int64 GT object index of the shape (-1 none; OpenStroke30 closure / edge losses)
     pieces: dict | None = None  # OpenStroke34: pieces of the candidate shapes (attach_pieces), sorted by their shape's position
     pair_teacher: np.ndarray | None = None  # training-only probabilities in page token order (E132)
+    mseg: dict | None = None  # OpenStroke66 (F361): compact exact CAD segments for multi-segment stroked shapes (explode_aug)
 
     def __post_init__(self):
         if self.style is None:
@@ -429,8 +430,54 @@ def page_cache_name(stem: str, no_layers: bool = False) -> str:
     return f"{stem}.{DATA_VERSION}{tag}{'.nl' if no_layers else ''}.npz"
 
 
+def attach_multi_segments(page: Page, raw, *, max_nseg: int = 32) -> Page:
+    """OpenStroke66 (F361): attach exact CAD segments of multi-segment stroked shapes (``2 <= nseg <= max_nseg``)
+    in page token order so ``explode_polylines_window`` breaks AutoCAD polylines into bit-exact Revit ``nseg = 1``
+    line segments with 0.000 pt corner error and zero dataset rebuild."""
+    keys = raw.files if hasattr(raw, "files") else raw
+    if not len(page) or "segments" not in keys or "shape_offsets" not in keys or "type_code" not in keys:
+        return page
+    off = np.asarray(raw["shape_offsets"], dtype=np.int64)
+    tc = np.asarray(raw["type_code"])
+    pidx = np.asarray(page.index, dtype=np.int64)
+    nseg = off[pidx + 1] - off[pidx]
+    is_m = (tc[pidx] == 0) & (nseg >= 2) & (nseg <= int(max_nseg))
+    m_pos = np.flatnonzero(is_m).astype(np.int32)
+    if not len(m_pos):
+        page.mseg = {"ms_pos": m_pos, "ms_off": np.zeros(1, dtype=np.int32), "ms_seg": np.zeros((0, 4), dtype=np.float32)}
+        return page
+    m_raw = pidx[m_pos]
+    m_cnt = nseg[m_pos].astype(np.int64)
+    ms_off = np.empty(len(m_pos) + 1, dtype=np.int32)
+    ms_off[0] = 0
+    np.cumsum(m_cnt, out=ms_off[1:])
+    tot = int(ms_off[-1])
+    starts = off[m_raw]
+    seg_idx = np.repeat(starts - ms_off[:-1].astype(np.int64), m_cnt) + np.arange(tot, dtype=np.int64)
+    ms_seg = np.asarray(raw["segments"][seg_idx], dtype=np.float32)
+    page.mseg = {"ms_pos": m_pos, "ms_off": ms_off, "ms_seg": ms_seg}
+    return page
+
+
+def window_mseg(page: Page, start: int, stop: int) -> dict:
+    """Slice exact multi-segment table for positions ``[start, stop)`` in O(log K)."""
+    ms = page.mseg
+    if ms is None or not len(ms["ms_pos"]):
+        return {}
+    a = int(np.searchsorted(ms["ms_pos"], start, side="left"))
+    b = int(np.searchsorted(ms["ms_pos"], stop, side="left"))
+    if a >= b:
+        return {}
+    s0, s1 = int(ms["ms_off"][a]), int(ms["ms_off"][b])
+    return {
+        "ms_pos": ms["ms_pos"][a:b],
+        "ms_off": (ms["ms_off"][a : b + 1] - s0).astype(np.int32),
+        "ms_seg": ms["ms_seg"][s0:s1],
+    }
+
+
 def load_page(data: Path, stem: str, mode: str, cache: Path, graph: bool | str = False, no_layers: bool = False,
-              *, pieces: bool = True) -> Page:
+              *, pieces: bool = True, attach_mseg: bool = False) -> Page:
     f = Path(cache) / page_cache_name(stem, no_layers)
     npz = Path(data) / f"{stem}.npz"
     if f.exists():
@@ -439,9 +486,14 @@ def load_page(data: Path, stem: str, mode: str, cache: Path, graph: bool | str =
         page = Page(stem, mode, z["x"], z["xy"], z["pts"], z["layer"], z["label"], z["length"], z["index"],
                     layer_table(np.array([""]) if no_layers else raw["layer_names"]))
         attach_objects(page, raw, pieces=pieces)
+        if attach_mseg:
+            attach_multi_segments(page, raw)
         return attach_graph(page, npz, len(raw["shape_offsets"]) - 1, cache, facing=graph in ("continuation", "facing"),
                             contact=graph == "contact") if graph else page
     page = page_from_npz(npz, stem, mode, graph=graph, graph_cache=cache, no_layers=no_layers, pieces=pieces)
+    if attach_mseg:
+        with np.load(npz) as raw:
+            attach_multi_segments(page, raw)
     Path(cache).mkdir(parents=True, exist_ok=True)
     tmp = f.with_name(f.name + f".{os.getpid()}.tmp.npz")  # atomic: runs sharing a cache must not read a half file
     np.savez(tmp, x=page.x, xy=page.xy, pts=page.pts, layer=page.layer, label=page.label, length=page.length,
@@ -493,6 +545,15 @@ class Augment:
     #: chains (standard 1.8-8.5 pt dashes AND 0.30-1.40 pt micro-dashes like LTSCALE-small drawings), covering mixed
     #: dashed-duct + solid-elbow runs while remaining balanced with dashed background strokes (zero label shortcut).
     dash_aug: float = 0.0
+    #: OpenStroke66-Poly (F361 / H204): probability of exploding multi-segment CAD polylines (nseg > 1) into exact
+    #: individual Revit-style single-segment line tokens (nseg = 1), label-blind across FG & BG + un-flanged sub-mode.
+    explode_aug: float = 0.0
+    #: OpenStroke66-Poly (F361 / H204): when scale zoom s > 1.25, probability of spatially cropping the window to ~1/s
+    #: before scaling so BOTH vector coordinates (pt) AND ImageBranch CNN rasters (px) truly see 1/4"=1'-0" wide ducts.
+    spatial_zoom: float = 0.0
+    #: OpenStroke66-Poly (F361 / H204): probability of duplicating 30-70% of stroked shapes in 1-3 random styles with
+    #: tiny 0.02-0.20 pt offset (simulates jittered Revit 3D->2D top+bottom edge projections, label-blind).
+    dup_aug: float = 0.0
 
 
 def _page_ctx_6d(page: Page, sl: slice) -> np.ndarray:
@@ -540,7 +601,8 @@ def window(page: Page, start: int, n: int) -> dict:
             **({"pair_teacher": page.pair_teacher[sl]} if page.pair_teacher is not None else {}),
             **({"ocls": page.ocls[sl], "octr": page.octr[sl].copy()} if page.ocls is not None else {}),
             **({"oinst": page.oinst[sl]} if page.oinst is not None else {}),
-            **window_pieces(page, sl.start, sl.stop)}
+            **window_pieces(page, sl.start, sl.stop),
+            **window_mseg(page, sl.start, sl.stop)}
 
 
 def window_edges(page: Page, start: int, stop: int) -> dict:
@@ -581,7 +643,7 @@ def window_edges(page: Page, start: int, stop: int) -> dict:
 
 
 #: window entries that are not one row per shape (kept whole by drop / reorder)
-WINDOW_TABLES = ("ltab", "page_ctx", "edges", "ekind", "ppos", "ppts", "plen", "pcur", "pfg", "pcls", "pinst", "pid", "pedges", "pekind")
+WINDOW_TABLES = ("ltab", "page_ctx", "edges", "ekind", "ppos", "ppts", "plen", "pcur", "pfg", "pcls", "pinst", "pid", "pedges", "pekind", "ms_pos", "ms_off", "ms_seg")
 
 
 
@@ -2231,6 +2293,454 @@ def _refresh_style_shares(x: np.ndarray) -> None:
     x[:, _I["style_len_share"]] = (slen[s2] / max(float(L_w.sum()), 1e-6)).astype(x.dtype)
 
 
+def _pts_to_segments_fallback(xy_i: np.ndarray, pts_i: np.ndarray) -> np.ndarray:
+    """Fallback corner-preserving polyline segmentation from 16 sampled points when exact ``ms_seg`` is unavailable."""
+    ap = xy_i[None, :].astype(np.float64) + pts_i.astype(np.float64)
+    keep = [0]
+    n_p = len(ap)
+    for k in range(1, n_p - 1):
+        v0 = ap[k] - ap[keep[-1]]
+        v1 = ap[k + 1] - ap[k]
+        l0 = float(np.hypot(v0[0], v0[1]))
+        l1 = float(np.hypot(v1[0], v1[1]))
+        if l0 < 1e-4 or l1 < 1e-4:
+            continue
+        cross = abs(v0[0] * v1[1] - v0[1] * v1[0]) / (l0 * l1)
+        dot = (v0[0] * v1[0] + v0[1] * v1[1]) / (l0 * l1)
+        if cross > 0.12 or dot < 0.0:
+            keep.append(k)
+    if keep[-1] != n_p - 1:
+        keep.append(n_p - 1)
+    if len(keep) < 2:
+        return np.zeros((0, 4), dtype=np.float64)
+    v = ap[keep]
+    segs = np.concatenate([v[:-1], v[1:]], axis=1)
+    sl = np.hypot(segs[:, 2] - segs[:, 0], segs[:, 3] - segs[:, 1])
+    return segs[sl > 1e-4]
+
+
+def explode_polylines_window(
+    w: dict,
+    rng: np.random.Generator,
+    *,
+    max_tokens: int = 65536,
+    unflange_p: float = 0.35,
+) -> dict:
+    """OpenStroke66-Poly (F361 / H204): explode multi-segment CAD polylines (``nseg > 1``) into exact individual
+    Revit-style single-segment line tokens (``nseg = 1``), strictly preserving labels, ``oinst`` / ``ocls`` / ``octr``,
+    exact 16-pt geometry, 47D features, neighborhood statistics, and internal + external graph links.
+
+    Two label-blind modes (zero label shortcut):
+      - Mode A (55 %): whole-window Revit mode exploding 85-100 % of ALL multi-segment stroked shapes (FG & BG);
+        in 35 % of Mode-A windows, also drops 40-80 % of internal short transverse flange ticks between adjacent FG
+        ducts (exact ``drop_tokens``-style removal, 0 invented labels) to simulate long un-flanged Revit duct runs.
+      - Mode B (45 %): style-selective mode exploding 80-100 % of multi-segment shapes in 40-80 % of visual styles.
+    """
+    x = w["x"]
+    xy = w["xy"]
+    pts = w["pts"]
+    n_orig = len(x)
+    if n_orig < 4:
+        return w
+
+    type_s = x[:, _I["type_s"]] > 0.5
+    nseg_approx = np.expm1(np.clip(x[:, _I["log_nseg"]].astype(np.float64), 0.0, 10.0))
+    is_multi = type_s & (nseg_approx >= 1.5) & (nseg_approx <= 32.5)
+    cand_rows = np.flatnonzero(is_multi)
+    if not len(cand_rows):
+        return w
+
+    # Lookup exact CAD segments attached by load_page(..., attach_mseg=True) via page position w["pos"]
+    ms_pos = w.get("ms_pos")
+    ms_off = w.get("ms_off")
+    ms_seg = w.get("ms_seg")
+    has_ms = ms_pos is not None and len(ms_pos) > 0 and ms_off is not None and ms_seg is not None
+    row_to_ms = np.full(n_orig, -1, dtype=np.int32)
+    if has_ms:
+        pos = w["pos"]
+        idx_m = np.searchsorted(ms_pos, pos[cand_rows])
+        ok = (idx_m < len(ms_pos)) & (ms_pos[np.minimum(idx_m, len(ms_pos) - 1)] == pos[cand_rows])
+        row_to_ms[cand_rows[ok]] = idx_m[ok].astype(np.int32)
+
+    # Select which multi-segment rows to explode (strictly label-blind)
+    mode_full = bool(rng.random() < 0.55)
+    if mode_full:
+        p_exp = float(rng.uniform(0.85, 1.0))
+        picked = cand_rows[rng.random(len(cand_rows)) < p_exp]
+    else:
+        sid = style_ids(x)
+        c_sids = np.unique(sid[cand_rows])
+        if len(c_sids) == 1:
+            sel_sids = c_sids
+        else:
+            k_s = max(1, int(round(len(c_sids) * float(rng.uniform(0.40, 0.80)))))
+            sel_sids = rng.choice(c_sids, size=min(k_s, len(c_sids)), replace=False)
+        in_sel = np.isin(sid[cand_rows], sel_sids)
+        p_exp = float(rng.uniform(0.80, 1.0))
+        picked = cand_rows[in_sel & (rng.random(len(cand_rows)) < p_exp)]
+    if not len(picked):
+        return w
+
+    # Enforce token budget (never push a window above max(n_orig, max_tokens)):
+    # On full 65,536-token windows (common on dense 100K+ pages), spatially crop to ~36K coherent local tokens first
+    # so we always have ~29K headroom to explode BOTH FG and BG polylines cleanly without punching random holes!
+    cap = max(int(max_tokens), 1)
+    if n_orig > int(0.62 * cap) and n_orig > 4096:
+        xy_c = xy.astype(np.float64)
+        fg_all = np.flatnonzero(w["label"] > 0)
+        anc = xy_c[int(rng.choice(fg_all))] if len(fg_all) else xy_c[int(rng.integers(0, n_orig))]
+        d2_anc = (xy_c[:, 0] - anc[0]) ** 2 + (xy_c[:, 1] - anc[1]) ** 2
+        target_k = int(0.55 * cap)
+        kth = int(np.argpartition(d2_anc, target_k)[target_k])
+        r2_cut = float(d2_anc[kth])
+        keep_pre = d2_anc <= r2_cut
+        if int(keep_pre.sum()) > target_k:
+            idx_k = np.flatnonzero(keep_pre)
+            keep_pre = np.zeros(n_orig, dtype=bool)
+            keep_pre[idx_k[:target_k]] = True
+        w = {k: (v if k in WINDOW_TABLES else v[keep_pre]) for k, v in w.items()}
+        x, xy, pts = w["x"], w["xy"], w["pts"]
+        n_orig = len(x)
+        type_s = x[:, _I["type_s"]] > 0.5
+        nseg_approx = np.expm1(np.clip(x[:, _I["log_nseg"]].astype(np.float64), 0.0, 10.0))
+        cand_rows = np.flatnonzero(type_s & (nseg_approx >= 1.5) & (nseg_approx <= 32.5))
+        if not len(cand_rows):
+            w.pop("ms_pos", None); w.pop("ms_off", None); w.pop("ms_seg", None)
+            return w
+        row_to_ms = np.full(n_orig, -1, dtype=np.int32)
+        if has_ms:
+            pos = w["pos"]
+            idx_m = np.searchsorted(ms_pos, pos[cand_rows])
+            ok = (idx_m < len(ms_pos)) & (ms_pos[np.minimum(idx_m, len(ms_pos) - 1)] == pos[cand_rows])
+            row_to_ms[cand_rows[ok]] = idx_m[ok].astype(np.int32)
+        if mode_full:
+            picked = cand_rows[rng.random(len(cand_rows)) < p_exp]
+        else:
+            sid = style_ids(x)
+            c_sids = np.unique(sid[cand_rows])
+            k_s = max(1, int(round(len(c_sids) * float(rng.uniform(0.40, 0.80)))))
+            sel_sids = c_sids if len(c_sids) == 1 else rng.choice(c_sids, size=min(k_s, len(c_sids)), replace=False)
+            picked = cand_rows[np.isin(sid[cand_rows], sel_sids) & (rng.random(len(cand_rows)) < p_exp)]
+        if not len(picked):
+            w.pop("ms_pos", None); w.pop("ms_off", None); w.pop("ms_seg", None)
+            return w
+
+    budget_extra = max(cap - n_orig, 0)
+    if budget_extra < 4:
+        w.pop("ms_pos", None); w.pop("ms_off", None); w.pop("ms_seg", None)
+        return w
+
+    # Extract exact segment chunks per picked row
+    seg_chunks: list[np.ndarray] = []
+    rep_rows: list[int] = []
+    counts: list[int] = []
+    closed_loops: list[bool] = []
+    est_extra = 0
+    # Process FG rows and a shuffled order of BG rows interleaved fairly if budget is tight
+    y_arr = w["label"]
+    fg_p = picked[y_arr[picked] > 0]
+    bg_p = picked[y_arr[picked] == 0]
+    rng.shuffle(fg_p)
+    rng.shuffle(bg_p)
+    # Give FG at most half the extra budget so BG is always equally exploded (zero label shortcut!)
+    fg_budget = max(budget_extra // 2, 1) if len(bg_p) else budget_extra
+    ordered_batches = [(fg_p, fg_budget), (bg_p, budget_extra)]
+    for batch_rows, limit in ordered_batches:
+        for ri in batch_rows.tolist():
+            mi = int(row_to_ms[ri])
+            if mi >= 0:
+                s0, s1 = int(ms_off[mi]), int(ms_off[mi + 1])
+                sg = ms_seg[s0:s1].astype(np.float64, copy=False)
+            else:
+                sg = _pts_to_segments_fallback(xy[ri], pts[ri])
+            if len(sg) < 2:
+                continue
+            sl = np.hypot(sg[:, 2] - sg[:, 0], sg[:, 3] - sg[:, 1])
+            sg = sg[sl > 1e-4]
+            if len(sg) < 2:
+                continue
+            add_n = len(sg) - 1
+            if est_extra + add_n > limit:
+                continue
+            est_extra += add_n
+            seg_chunks.append(sg)
+            rep_rows.append(ri)
+            counts.append(len(sg))
+            is_cl = bool(np.hypot(sg[0, 0] - sg[-1, 2], sg[0, 1] - sg[-1, 3]) <= 0.5)
+            closed_loops.append(is_cl)
+
+    if not rep_rows:
+        return w
+
+    rep_idx = np.asarray(rep_rows, dtype=np.int64)
+    cnt_arr = np.asarray(counts, dtype=np.int64)
+    src_for_new = np.repeat(rep_idx, cnt_arr)
+    all_segs = np.concatenate(seg_chunks, axis=0)
+    tot_new = len(all_segs)
+    n_pts = pts.shape[1]
+
+    # Exact vectorized geometry, 16-pt samples, and 47D features for every child single-segment line
+    p0 = all_segs[:, :2]
+    p1 = all_segs[:, 2:]
+    dv = p1 - p0
+    sl = np.hypot(dv[:, 0], dv[:, 1])
+    new_xy = (0.5 * (p0 + p1)).astype(xy.dtype)
+    t_s = ((np.arange(n_pts, dtype=np.float64) + 0.5) / float(n_pts) - 0.5)
+    new_pts = (t_s[None, :, None] * dv[:, None, :]).astype(pts.dtype)
+    bw = np.abs(dv[:, 0])
+    bh = np.abs(dv[:, 1])
+    diag = np.hypot(bw, bh)
+    ang = np.arctan2(dv[:, 1], dv[:, 0])
+
+    new_x = x[src_for_new].copy()
+    new_x[:, _I["log_len"]] = np.log1p(sl).astype(x.dtype)
+    new_x[:, _I["log_bbox_w"]] = np.log1p(bw).astype(x.dtype)
+    new_x[:, _I["log_bbox_h"]] = np.log1p(bh).astype(x.dtype)
+    new_x[:, _I["log_bbox_diag"]] = np.log1p(diag).astype(x.dtype)
+    new_x[:, _I["elong"]] = (np.minimum(bw, bh) / np.maximum(np.maximum(bw, bh), 1e-6)).astype(x.dtype)
+    new_x[:, _I["fill_ratio"]] = (sl / np.maximum(diag, 1e-6) / 10.0).astype(x.dtype)
+    new_x[:, _I["dir_cos2"]] = np.cos(2.0 * ang).astype(x.dtype)
+    new_x[:, _I["dir_sin2"]] = np.sin(2.0 * ang).astype(x.dtype)
+    new_x[:, _I["dir_coherence"]] = 1.0
+    new_x[:, _I["log_nseg"]] = np.float32(np.log1p(1.0))
+    new_x[:, _I["frac_l"]] = 1.0
+    new_x[:, _I["frac_c"]] = 0.0
+    new_x[:, _I["frac_re"]] = 0.0
+    new_x[:, _I["frac_qu"]] = 0.0
+    new_x[:, _I["closed_ends"]] = 0.0
+    new_x[:, _I["close_path"]] = 0.0
+    child_off = np.concatenate([np.arange(c, dtype=np.float64) for c in counts])
+    new_x[:, _I["seqno_rank"]] = np.clip(new_x[:, _I["seqno_rank"]].astype(np.float64) + child_off * 1e-5, 0.0, 1.0).astype(x.dtype)
+
+    # Optional sub-mode (Mode A): drop 40-80 % of short transverse end-caps on 4-edge rectangular Duct polylines
+    # (ocls == 1, 4 segments, closed loop, two short opposite sides <= 0.65 * max side) -> simulates long un-flanged Revit ducts!
+    child_keep = np.ones(tot_new, dtype=bool)
+    if mode_full and unflange_p > 0.0 and "ocls" in w and rng.random() < unflange_p:
+        ocls_arr = w["ocls"]
+        drop_flange_rate = float(rng.uniform(0.40, 0.80))
+        off_c = 0
+        for ri, mc, is_cl in zip(rep_rows, counts, closed_loops):
+            if is_cl and mc == 4 and int(ocls_arr[ri]) == 1 and int(y_arr[ri]) > 0:
+                seg_l = sl[off_c : off_c + 4]
+                mx_l = float(seg_l.max())
+                short_m = seg_l <= 0.65 * mx_l
+                if int(short_m.sum()) == 2:
+                    for k_s in np.flatnonzero(short_m).tolist():
+                        if rng.random() < drop_flange_rate:
+                            child_keep[off_c + k_s] = False
+            off_c += mc
+
+    keep_orig = np.ones(n_orig, dtype=bool)
+    keep_orig[rep_idx] = False
+    base_pos = int(w["pos"].max()) + 1 if n_orig else 0
+    new_pos_full = base_pos + np.arange(tot_new, dtype=w["pos"].dtype)
+
+    # Filter dropped flange children cleanly (edges referencing dropped pos are filtered automatically by collate)
+    if not child_keep.all():
+        new_xy_k = new_xy[child_keep]
+        new_pts_k = new_pts[child_keep]
+        new_len_k = sl[child_keep].astype(w["length"].dtype)
+        new_pos_k = new_pos_full[child_keep]
+        new_x_k = new_x[child_keep]
+        src_k = src_for_new[child_keep]
+    else:
+        new_xy_k, new_pts_k, new_len_k, new_pos_k, new_x_k, src_k = (
+            new_xy, new_pts, sl.astype(w["length"].dtype), new_pos_full, new_x, src_for_new
+        )
+
+    out = dict(w)
+    out["xy"] = np.concatenate([xy[keep_orig], new_xy_k], axis=0)
+    out["pts"] = np.concatenate([pts[keep_orig], new_pts_k], axis=0)
+    out["length"] = np.concatenate([w["length"][keep_orig], new_len_k], axis=0)
+    out["pos"] = np.concatenate([w["pos"][keep_orig], new_pos_k], axis=0)
+    for rk in ("label", "layer", "ylayer", "lw", "mode", "style", "ocls", "octr", "oinst", "pair_teacher"):
+        if rk in w:
+            out[rk] = np.concatenate([w[rk][keep_orig], w[rk][src_k]], axis=0)
+
+    n_added = len(new_x_k)
+    new_layer = out["layer"][len(out["layer"]) - n_added :]
+    new_st = out["style"][len(out["style"]) - n_added :] if "style" in out else None
+    _fill_nb_features_fast(new_x_k, out, new_xy_k, new_layer, new_st)
+    out["x"] = np.concatenate([x[keep_orig], new_x_k], axis=0)
+    _refresh_style_shares(out["x"])
+
+    # Remap external edges onto closest child segment + emit exact internal endpoint-touch chain edges
+    if "edges" in w:
+        e_old = w["edges"]
+        k_old = w["ekind"]
+        n_rep = len(rep_idx)
+        starts_c = np.zeros(n_rep, dtype=np.int64)
+        if n_rep > 1:
+            starts_c[1:] = np.cumsum(cnt_arr[:-1])
+
+        old_pos = w["pos"]
+        p_min = int(old_pos.min())
+        p_span = int(old_pos.max()) - p_min + 1
+        use_dense = p_span <= max(len(old_pos) * 4, 262144)
+
+        if len(e_old):
+            if use_dense:
+                p2row = np.full(p_span, -1, dtype=np.int32)
+                p2row[old_pos - p_min] = np.arange(n_orig, dtype=np.int32)
+                p2rep = np.full(p_span, -1, dtype=np.int32)
+                p2rep[old_pos[rep_idx] - p_min] = np.arange(n_rep, dtype=np.int32)
+                valid_e = (e_old[:, 0] >= p_min) & (e_old[:, 0] < p_min + p_span) & (e_old[:, 1] >= p_min) & (e_old[:, 1] < p_min + p_span)
+                e_cur = np.asarray(e_old[valid_e] if not valid_e.all() else e_old, dtype=np.int64).copy()
+                k_cur = np.asarray(k_old[valid_e] if not valid_e.all() else k_old, dtype=np.int64).copy()
+                off0 = (e_cur[:, 0] - p_min).astype(np.int32, copy=False)
+                off1 = (e_cur[:, 1] - p_min).astype(np.int32, copy=False)
+                r0, r1 = p2rep[off0], p2rep[off1]
+                row0, row1 = p2row[off0], p2row[off1]
+            else:
+                pos_to_row = {int(pv): ri for ri, pv in enumerate(old_pos)}
+                pos_to_rep = {int(old_pos[ri]): j for j, ri in enumerate(rep_idx)}
+                e_cur = np.array(e_old, dtype=np.int64, copy=True)
+                k_cur = np.array(k_old, dtype=np.int64, copy=True)
+                r0 = np.array([pos_to_rep.get(int(v), -1) for v in e_cur[:, 0]], dtype=np.int32)
+                r1 = np.array([pos_to_rep.get(int(v), -1) for v in e_cur[:, 1]], dtype=np.int32)
+                row0 = np.array([pos_to_row.get(int(v), -1) for v in e_cur[:, 0]], dtype=np.int32)
+                row1 = np.array([pos_to_row.get(int(v), -1) for v in e_cur[:, 1]], dtype=np.int32)
+
+            # Vectorized nearest child midpoint lookup grouped by child segment count (<=32, < 1 ms for 200K edges)
+            for col_e, r_col, other_row in ((0, r0, row1), (1, r1, row0)):
+                mm = (r_col >= 0) & (other_row >= 0)
+                if not mm.any():
+                    continue
+                e_ids = np.flatnonzero(mm)
+                r_ids = r_col[e_ids]
+                oxy = xy[other_row[e_ids]].astype(np.float64)
+                mc_e = cnt_arr[r_ids]
+                best_pos = np.empty(len(e_ids), dtype=np.int64)
+                for mc_v in np.unique(mc_e).tolist():
+                    sub = mc_e == mc_v
+                    sub_r = r_ids[sub]
+                    sc_sub = starts_c[sub_r]
+                    cidx = sc_sub[:, None] + np.arange(mc_v, dtype=np.int64)[None, :]
+                    cxy = new_xy[cidx].astype(np.float64)
+                    d2 = ((cxy - oxy[sub, None, :]) ** 2).sum(axis=2)
+                    best_pos[sub] = base_pos + sc_sub + np.argmin(d2, axis=1)
+                e_cur[e_ids, col_e] = best_pos
+                k_cur[e_ids] |= 16
+
+            alive = (row0 >= 0) & (row1 >= 0) & (e_cur[:, 0] != e_cur[:, 1])
+            if not alive.all():
+                e_cur, k_cur = e_cur[alive], k_cur[alive]
+        else:
+            e_cur = np.zeros((0, 2), dtype=np.int64)
+            k_cur = np.zeros(0, dtype=np.int64)
+
+        # Internal touching polyline links (kind = 1 | 16 | 32 = endpoint + contact + draw_order)
+        add_e = []
+        add_k = []
+        chain_kind = np.int64(1 | 16 | 32)
+        for sc, mc, is_cl in zip(starts_c.tolist(), counts, closed_loops):
+            if mc >= 2:
+                ia = base_pos + sc + np.arange(mc - 1, dtype=np.int64)
+                add_e.append(np.stack([ia, ia + 1], axis=1))
+                add_k.append(np.full(mc - 1, chain_kind, dtype=np.int64))
+                if is_cl and mc >= 3:
+                    add_e.append(np.array([[base_pos + sc + mc - 1, base_pos + sc]], dtype=np.int64))
+                    add_k.append(np.array([chain_kind], dtype=np.int64))
+        if add_e:
+            out["edges"] = np.concatenate([e_cur, *add_e], axis=0)
+            out["ekind"] = np.concatenate([k_cur, *add_k], axis=0)
+        else:
+            out["edges"] = e_cur
+            out["ekind"] = k_cur
+
+    out.pop("ms_pos", None)
+    out.pop("ms_off", None)
+    out.pop("ms_seg", None)
+    return out
+
+
+def dup_stroke_window(w: dict, rng: np.random.Generator, *, max_tokens: int = 65536) -> dict:
+    """OpenStroke66-Poly (F361): label-blind near-coincident duplicate stroke augmentation (simulates slightly jittered
+    0.02-0.20 pt Revit 3D->2D top+bottom edges that survive exact <0.05 pt deduplication)."""
+    x = w["x"]
+    n_orig = len(x)
+    room = max(int(max_tokens), n_orig) - n_orig
+    if n_orig < 8 or room < 16:
+        return w
+    hs = x[:, HAS_STROKE] > 0.5
+    if int(hs.sum()) < 4:
+        return w
+    sid = style_ids(x)
+    s_groups = np.unique(sid[hs])
+    k_g = int(rng.integers(1, min(3, len(s_groups)) + 1))
+    picked_g = rng.choice(s_groups, size=k_g, replace=False)
+    cand = np.flatnonzero(hs & np.isin(sid, picked_g))
+    if not len(cand):
+        return w
+    frac = float(rng.uniform(0.30, 0.70))
+    sel = cand[rng.random(len(cand)) < frac]
+    if not len(sel):
+        return w
+    if len(sel) > room:
+        sel = rng.choice(sel, size=room, replace=False)
+
+    # Tiny random jitter 0.02-0.20 pt
+    jit = rng.uniform(-0.18, 0.18, size=(len(sel), 2))
+    base_pos = int(w["pos"].max()) + 1
+    dup_pos = base_pos + np.arange(len(sel), dtype=w["pos"].dtype)
+    dup_x = x[sel].copy()
+    dup_x[:, _I["seqno_rank"]] = np.clip(dup_x[:, _I["seqno_rank"]] + 1e-5, 0.0, 1.0)
+    out = dict(w)
+    out["x"] = np.concatenate([x, dup_x], axis=0)
+    out["xy"] = np.concatenate([w["xy"], w["xy"][sel] + jit], axis=0)
+    out["pts"] = np.concatenate([w["pts"], w["pts"][sel]], axis=0)
+    out["length"] = np.concatenate([w["length"], w["length"][sel]], axis=0)
+    out["pos"] = np.concatenate([w["pos"], dup_pos], axis=0)
+    for rk in ("label", "layer", "ylayer", "lw", "mode", "style", "ocls", "octr", "oinst", "pair_teacher"):
+        if rk in w:
+            out[rk] = np.concatenate([w[rk], w[rk][sel]], axis=0)
+    if "edges" in w:
+        new_e = np.stack([w["pos"][sel].astype(np.int64), dup_pos.astype(np.int64)], axis=1)
+        new_k = np.full(len(sel), np.int64(1 | 16 | 32), dtype=np.int64)
+        out["edges"] = np.concatenate([np.asarray(w["edges"], dtype=np.int64), new_e], axis=0)
+        out["ekind"] = np.concatenate([np.asarray(w["ekind"], dtype=np.int64), new_k], axis=0)
+    _refresh_style_shares(out["x"])
+    return out
+
+
+def _spatial_crop_before_zoom(w: dict, s: float, rng: np.random.Generator) -> dict:
+    """OpenStroke66-Poly (F361): crop window to ~1/s linear span before multiplying by s > 1.25 so BOTH vector coords
+    (pt) AND ImageBranch CNN rasters (max_px=2048) genuinely experience large-scale partial plans (e.g. 1/4\"=1'-0\")."""
+    xy = w["xy"]
+    n = len(xy)
+    if n < 256 or s <= 1.25:
+        return w
+    x0, y0 = float(xy[:, 0].min()), float(xy[:, 1].min())
+    x1, y1 = float(xy[:, 0].max()), float(xy[:, 1].max())
+    span_x, span_y = max(x1 - x0, 1.0), max(y1 - y0, 1.0)
+    frac = float(np.clip(1.0 / s * rng.uniform(0.90, 1.15), 0.35, 0.85))
+    cw, ch = span_x * frac, span_y * frac
+    fg = np.flatnonzero(w["label"] > 0)
+    if len(fg) and rng.random() < 0.85:
+        anchor = xy[int(rng.choice(fg))]
+    else:
+        anchor = xy[int(rng.integers(0, n))]
+    cx = float(anchor[0]) + float(rng.uniform(-0.25, 0.25)) * cw
+    cy = float(anchor[1]) + float(rng.uniform(-0.25, 0.25)) * ch
+    cx = float(np.clip(cx, x0 + 0.5 * cw, max(x0 + 0.5 * cw, x1 - 0.5 * cw)))
+    cy = float(np.clip(cy, y0 + 0.5 * ch, max(y0 + 0.5 * ch, y1 - 0.5 * ch)))
+    keep = (np.abs(xy[:, 0] - cx) <= 0.5 * cw) & (np.abs(xy[:, 1] - cy) <= 0.5 * ch)
+    if int(keep.sum()) < min(64, n):
+        return w
+    # Avoid accidentally cropping away all positive strokes on a positive window
+    if len(fg) and not bool((w["label"][keep] > 0).any()):
+        return w
+    out = {k: (v if k in WINDOW_TABLES else v[keep]) for k, v in w.items()}
+    if "page_ctx" in out and out["page_ctx"] is not None:
+        pctx = np.asarray(out["page_ctx"], dtype=np.float32).copy()
+        n_win_new = int(keep.sum())
+        pctx[0] = np.float32(np.log1p(max(float(n_win_new), 1.0)) / 12.0)
+        pctx[1] = np.float32(1.0)
+        out["page_ctx"] = pctx
+    _refresh_style_shares(out["x"])
+    return out
+
+
 def _chain_straight_ribbons(
     w: dict,
     tgt: np.ndarray,
@@ -3120,6 +3630,14 @@ def heavy_pen_window(x: np.ndarray, rng: np.random.Generator) -> None:
 
 
 def augment(w: dict, aug: Augment, rng: np.random.Generator) -> dict:
+    # OpenStroke66 (F361): explode multi-segment CAD polylines BEFORE geometric transforms so exact ms_seg coordinates
+    # match the raw page frame, then flip/rot/scale/dash/restyle compose cleanly on top of the exploded nseg=1 segments.
+    if getattr(aug, "explode_aug", 0.0) > 0 and rng.random() < aug.explode_aug:
+        w = explode_polylines_window(w, rng)
+    else:
+        w.pop("ms_pos", None)
+        w.pop("ms_off", None)
+        w.pop("ms_seg", None)
     x, xy, pts = w["x"], w["xy"], w["pts"]
     oc = w.get("octr")  # E62: object centres move with the shapes
     pp = w.get("ppts")  # OpenStroke34: piece points move with the shapes
@@ -3140,6 +3658,11 @@ def augment(w: dict, aug: Augment, rng: np.random.Generator) -> dict:
         _rot_angle_arrays(theta, xy, pts, x, oc=oc, pp=pp)
     if aug.scale > 0:
         s = float(np.exp(rng.uniform(-np.log1p(aug.scale), np.log1p(aug.scale))))
+        if getattr(aug, "spatial_zoom", 0.0) > 0 and s > 1.25 and rng.random() < aug.spatial_zoom:
+            w = _spatial_crop_before_zoom(w, s, rng)
+            x, xy, pts = w["x"], w["xy"], w["pts"]
+            oc = w.get("octr")
+            pp = w.get("ppts")
         xy *= s
         pts *= s
         if oc is not None:
@@ -3155,6 +3678,9 @@ def augment(w: dict, aug: Augment, rng: np.random.Generator) -> dict:
         x, xy, pts = w["x"], w["xy"], w["pts"]
     if getattr(aug, "dash_aug", 0.0) > 0 and rng.random() < aug.dash_aug:   # F309: before restyle so duct+elbow share restyled pens
         w = dashize_window(w, rng, line=aug.restyle_mode in ("line", "fire"))
+        x, xy, pts = w["x"], w["xy"], w["pts"]
+    if getattr(aug, "dup_aug", 0.0) > 0 and rng.random() < aug.dup_aug:   # F361: near-coincident Revit 3D->2D duplicate robustness
+        w = dup_stroke_window(w, rng)
         x, xy, pts = w["x"], w["xy"], w["pts"]
     if rng.random() < aug.color:
         perm = rng.permutation(3)

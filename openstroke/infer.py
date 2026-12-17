@@ -439,6 +439,7 @@ class OpenStroke:
             or getattr(self.model, "obj_refiner_v63", None) is not None
             or getattr(self.model, "obj_refiner_v64", None) is not None
             or getattr(self.model, "obj_refiner_v65", None) is not None
+            or getattr(self.model, "obj_refiner_v66", None) is not None
             or getattr(self.model, "group_head", None) is not None
             or int(getattr(self.model, "stroke_classes", 1)) > 1
         )
@@ -614,7 +615,7 @@ class OpenStroke:
 
         if self.feature_names is not None and tuple(self.feature_names) != tuple(FEATURE_NAMES):
             raise ValueError("checkpoint was trained on another feature set than this code version")
-        if group_strokes and getattr(self.model, "edge_mlp", None) is None and getattr(self.model, "obj_refiner_v61", None) is None and getattr(self.model, "obj_refiner_v62", None) is None and getattr(self.model, "obj_refiner_v63", None) is None and getattr(self.model, "obj_refiner_v64", None) is None and getattr(self.model, "obj_refiner_v65", None) is None:
+        if group_strokes and getattr(self.model, "edge_mlp", None) is None and getattr(self.model, "obj_refiner_v61", None) is None and getattr(self.model, "obj_refiner_v62", None) is None and getattr(self.model, "obj_refiner_v63", None) is None and getattr(self.model, "obj_refiner_v64", None) is None and getattr(self.model, "obj_refiner_v65", None) is None and getattr(self.model, "obj_refiner_v66", None) is None:
             raise ValueError("group_strokes needs a checkpoint with a same-object edge head")
 
         eff_mode = self._resolve_mode(mode)
@@ -625,6 +626,19 @@ class OpenStroke:
         if on_stage:
             on_stage("features", 0, 0)
         arrays, info = payload_arrays(payload, mode=eff_mode, canonicalize=canonicalize)
+        n_shapes = info["shapes"]
+        dedup_keep = dedup_map = None
+        arrays_in = arrays
+        if bool(self.config.get("dedup_coincident", False)) and n_shapes > 1:
+            from .geometry import coincident_duplicate_map, slice_e0_arrays
+
+            keep_idx, orig_to_compact = coincident_duplicate_map(arrays)
+            if len(keep_idx) < n_shapes:
+                arrays_in = slice_e0_arrays(arrays, keep_idx)
+                dedup_keep = keep_idx
+                dedup_map = orig_to_compact
+        n_eff = len(dedup_keep) if dedup_keep is not None else n_shapes
+
         graph: bool | str = (
             bool(self.config.get("relations", 0))
             or "graph" in (self.config.get("mixers") or [])
@@ -641,12 +655,11 @@ class OpenStroke:
         from .ribbon import enabled as _ribbon_enabled
 
         with _ribbon_enabled(bool(getattr(self, "ribbon_canon", True))):
-            page = page_from_arrays(arrays, "page", mode=eff_mode, graph=graph, no_layers=bool(self.config.get("no_layers")))
+            page = page_from_arrays(arrays_in, "page", mode=eff_mode, graph=graph, no_layers=bool(self.config.get("no_layers")))
         t1 = time.perf_counter()
 
-        n_shapes = info["shapes"]
-        prob = np.zeros(n_shapes, np.float32)
-        valid = np.zeros(n_shapes, bool)
+        prob = np.zeros(n_eff, np.float32)
+        valid = np.zeros(n_eff, bool)
         if len(page):
             valid[page.index] = True
 
@@ -658,14 +671,14 @@ class OpenStroke:
         if len(page):
             on_batch = (lambda done, total: on_stage("model", done, total)) if on_stage else None
             has_cls = getattr(self.model, "obj_mlp", None) is not None
-            has_edge = (getattr(self.model, "edge_mlp", None) is not None or getattr(self.model, "obj_refiner_v61", None) is not None or getattr(self.model, "obj_refiner_v62", None) is not None or getattr(self.model, "obj_refiner_v63", None) is not None or getattr(self.model, "obj_refiner_v64", None) is not None or getattr(self.model, "obj_refiner_v65", None) is not None) and (include_edges or include_groups or group_strokes)
+            has_edge = (getattr(self.model, "edge_mlp", None) is not None or getattr(self.model, "obj_refiner_v61", None) is not None or getattr(self.model, "obj_refiner_v62", None) is not None or getattr(self.model, "obj_refiner_v63", None) is not None or getattr(self.model, "obj_refiner_v64", None) is not None or getattr(self.model, "obj_refiner_v65", None) is not None or getattr(self.model, "obj_refiner_v66", None) is not None) and (include_edges or include_groups or group_strokes)
             has_group = (getattr(self.model, "group_head", None) is not None) and include_groups
             has_scls = n_scls > 1
             p = None
             if self.pool is not None and not (has_cls or has_edge or has_group or has_scls):
                 with tempfile.TemporaryDirectory() as td:
                     npz = Path(td) / "page.npz"
-                    np.savez(npz, **arrays)
+                    np.savez(npz, **arrays_in)
                     p = self.pool.predict(page, npz, eff_mode, graph, self.window, eff_tta, on_batch)
                 if p is None and self.pool:
                     self.pool_error = self.pool.error
@@ -695,7 +708,7 @@ class OpenStroke:
             from .metrics import resolve_class_names
 
             class_names = resolve_class_names(n_scls, self.config.get("class_names"))
-            cls_prob = np.zeros((n_shapes, n_scls), np.float32)
+            cls_prob = np.zeros((n_eff, n_scls), np.float32)
             cls_prob[:, 0] = 1.0
             if c_out and len(page):
                 cls_prob[page.index] = c_out[0]
@@ -704,14 +717,16 @@ class OpenStroke:
         if pc_out:
             from .objects import N_CLASSES
 
-            oprob = np.zeros((n_shapes, N_CLASSES), np.float32)
+            oprob = np.zeros((n_eff, N_CLASSES), np.float32)
             c = min(int(pc_out[0].shape[1]), N_CLASSES)
             oprob[page.index, :c] = pc_out[0][:, :c]
 
         edges = None
+        e_logits_out = None
         if e_out and (include_edges or group_strokes):
             ep_idx = page.index[e_out[0][0]] if len(e_out[0][0]) else np.zeros((0, 2), np.int64)
-            ep_pr = (1.0 / (1.0 + np.exp(-np.clip(e_out[0][1].astype(np.float64), -20.0, 20.0)))).astype(np.float32)
+            e_logits_out = e_out[0][1].astype(np.float32, copy=False)
+            ep_pr = (1.0 / (1.0 + np.exp(-np.clip(e_logits_out.astype(np.float64), -20.0, 20.0)))).astype(np.float32)
             edges = (ep_idx, ep_pr)
 
         groups = None
@@ -724,12 +739,13 @@ class OpenStroke:
             e_pairs, e_logits = e_out[0] if e_out else (np.zeros((0, 2), np.int64), np.zeros(0, np.float32))
             e_pairs, e_logits = supplement_fg_edges(
                 self.model, g_out[0][0], page, p_page, self.threshold, e_pairs, e_logits,
-                info.get("segments"), n_shapes, self.device,
+                info.get("segments"), n_eff, self.device,
             )
             if include_edges and len(e_pairs):
+                e_logits_out = e_logits.astype(np.float32, copy=False)
                 edges = (
                     page.index[e_pairs],
-                    (1.0 / (1.0 + np.exp(-np.clip(e_logits.astype(np.float64), -20.0, 20.0)))).astype(np.float32),
+                    (1.0 / (1.0 + np.exp(-np.clip(e_logits_out.astype(np.float64), -20.0, 20.0)))).astype(np.float32),
                 )
             inst_p = (
                 stroke_instances(p_page, self.threshold, e_pairs, e_logits)
@@ -739,9 +755,9 @@ class OpenStroke:
             cids, cprobs = self.model.group_head.classify_page_clusters(
                 g_out[0][0], page, p_page, self.threshold, (e_pairs, e_logits) if len(e_pairs) else None, inst_p, self.device
             )
-            full_inst = np.full(n_shapes, -1, np.int64)
+            full_inst = np.full(n_eff, -1, np.int64)
             full_inst[page.index] = inst_p
-            scls = np.zeros((n_shapes, g_out[0][1].shape[1]), np.float32)
+            scls = np.zeros((n_eff, g_out[0][1].shape[1]), np.float32)
             scls[page.index] = g_out[0][1]
             groups = {
                 "instance_id": full_inst,
@@ -750,6 +766,31 @@ class OpenStroke:
                 "stroke_cls": scls,
                 "names": OBJ8_CLASSES,
             }
+
+        # OpenStroke66-Poly (F361): scatter deduplicated compact predictions losslessly back to full len(canon_shapes)
+        if dedup_keep is not None and dedup_map is not None:
+            prob = prob[dedup_map]
+            valid = valid[dedup_map]
+            if cls_prob is not None:
+                cls_prob = cls_prob[dedup_map]
+            if oprob is not None:
+                oprob = oprob[dedup_map]
+            if groups is not None:
+                groups["instance_id"] = groups["instance_id"][dedup_map]
+                groups["stroke_cls"] = groups["stroke_cls"][dedup_map]
+            if edges is not None:
+                ep_orig = dedup_keep[edges[0]] if len(edges[0]) else np.zeros((0, 2), np.int64)
+                ep_pr = edges[1]
+                orig_ar = np.arange(n_shapes, dtype=np.int64)
+                rep_orig = dedup_keep[dedup_map]
+                dup_i = np.flatnonzero(rep_orig != orig_ar)
+                if len(dup_i):
+                    twin_e = np.stack([rep_orig[dup_i], dup_i], axis=1)
+                    ep_orig = np.concatenate([ep_orig, twin_e], axis=0) if len(ep_orig) else twin_e
+                    ep_pr = np.concatenate([ep_pr, np.ones(len(dup_i), np.float32)], axis=0)
+                    if e_logits_out is not None:
+                        e_logits_out = np.concatenate([e_logits_out, np.full(len(dup_i), 12.0, np.float32)], axis=0)
+                edges = (ep_orig, ep_pr)
 
         if self.config.get("region_head"):
             from .piece_candidates import predict_regions
@@ -760,7 +801,7 @@ class OpenStroke:
         if group_strokes:
             from .stroke_groups import stroke_instances
 
-            pairs, logits = (edges[0], e_out[0][1]) if e_out else (np.empty((0, 2), np.int64), np.empty(0))
+            pairs, logits = (edges[0], e_logits_out) if (edges is not None and e_logits_out is not None) else (np.empty((0, 2), np.int64), np.empty(0))
             extra["instance_id"] = stroke_instances(prob, self.threshold, pairs, logits)
         t3 = time.perf_counter()
 

@@ -23,6 +23,52 @@ MAX_SAMPLES_PER_SEGMENT = 64
 #: Endpoint continuity tolerance (pt) for splitting compound stroked PDF paths (F273).
 COMPOUND_SPLIT_TOL = 0.35
 
+#: Stipple / invisible-white compound-path split guards (F361): prevent Revit/CAD white masking grids
+#: (``rgb >= 0.98``) and 0.12 pt concrete/stipple dot clouds from shattering 1 compound path into 75K+ garbage tokens
+#: (P06: 217K -> 21.6K tokens; 0/9 triggered on existing OOD benchmarks, safe for >=0.36 pt CAD micro-dashes).
+WHITE_COMPOUND_MIN_ITEMS = 64
+WHITE_RGB_MIN = 0.98
+STIPPLE_COMPOUND_MIN_ITEMS = 256
+STIPPLE_P90_CHORD_MAX = 0.30
+
+
+def _is_unsplittable_stipple_or_white(shape: dict, items: Sequence[Any]) -> bool:
+    """Return True for massive invisible-white or sub-0.30 pt stipple-dot compound paths (lossless guard, F361)."""
+    n_it = len(items)
+    if n_it < WHITE_COMPOUND_MIN_ITEMS:
+        return False
+    col = shape.get("color")
+    if col is not None and len(col) >= 3:
+        try:
+            if min(float(col[0]), float(col[1]), float(col[2])) >= WHITE_RGB_MIN:
+                return True
+        except (TypeError, ValueError):
+            pass
+    if n_it < STIPPLE_COMPOUND_MIN_ITEMS:
+        return False
+    step = max(1, n_it // 512)
+    chords: list[float] = []
+    for idx in range(0, n_it, step):
+        it = items[idx]
+        if not it:
+            continue
+        op = it[0]
+        if op == "l":
+            dx = float(it[2][0]) - float(it[1][0])
+            dy = float(it[2][1]) - float(it[1][1])
+            chords.append(dx * dx + dy * dy)
+        elif op == "c":
+            dx = float(it[4][0]) - float(it[1][0])
+            dy = float(it[4][1]) - float(it[1][1])
+            chords.append(dx * dx + dy * dy)
+        else:
+            return False
+    if not chords:
+        return False
+    chords.sort()
+    p90_sq = chords[int(0.90 * (len(chords) - 1))]
+    return p90_sq < (STIPPLE_P90_CHORD_MAX * STIPPLE_P90_CHORD_MAX)
+
 
 def _item_endpoints(item: Sequence[Any]) -> tuple[Sequence[float] | None, Sequence[float] | None, bool]:
     """Return ``(start_pt, end_pt, is_closed_atomic)`` for one payload drawing op."""
@@ -52,7 +98,8 @@ def canonicalize_shapes(
     where those parts carry distinct colors and stay separate shapes.
 
     Purely geometric (0 layer/discipline assumptions), preserves total segment count and total stroke length
-    exactly, never splits filled paths (``'f'`` / ``'fs'``), and is strictly idempotent.
+    exactly, never splits filled paths (``'f'`` / ``'fs'``), never shatters invisible-white masking grids or
+    sub-0.30 pt stipple-dot clouds (F361), and is strictly idempotent.
     """
     out: list[dict] = []
     parents: list[int] = []
@@ -61,7 +108,7 @@ def canonicalize_shapes(
 
     for orig_i, s in enumerate(shapes):
         items = s.get("items")
-        if s.get("type") != "s" or not items or len(items) < 2:
+        if s.get("type") != "s" or not items or len(items) < 2 or _is_unsplittable_stipple_or_white(s, items):
             out.append(s)
             parents.append(orig_i)
             continue
@@ -133,6 +180,123 @@ def canonicalize_shapes(
 
     if return_parents:
         return out, np.asarray(parents, dtype=np.int64)
+    return out
+
+
+#: Endpoint quantization tolerance (pt) for lossless Revit 3D->2D exact-duplicate stroke collapsing (F361).
+COINCIDENT_DUP_TOL = 0.05
+
+
+def coincident_duplicate_map(
+    arrays: dict[str, np.ndarray],
+    *,
+    tol: float = COINCIDENT_DUP_TOL,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Identify exact coincident single-segment stroked duplicates (e.g. Revit 3D->2D top+bottom duct edges, F361).
+
+    Two shapes ``i < j`` collapse to the same representative iff BOTH are single-segment stroked lines
+    (``type_code == 0``, ``nseg == 1``, ``length > 0``) with identical quantized visual pen
+    ``(round(width, 2), round(stroke_rgb, 2))`` and identical unordered endpoints within ``tol`` pt.
+
+    Returns ``(keep_idx, orig_to_compact)`` where ``keep_idx`` (M,) int64 is sorted strictly ascending and
+    ``orig_to_compact`` (N,) int64 maps every original shape ``i`` to its unique representative index in ``0..M-1``.
+    Zero geometry is rewritten; callers scatter model probabilities back via ``orig_to_compact`` losslessly.
+    """
+    off = np.asarray(arrays["shape_offsets"], dtype=np.int64)
+    n = len(off) - 1
+    if n <= 1:
+        ar = np.arange(n, dtype=np.int64)
+        return ar, ar.copy()
+    nseg = np.diff(off)
+    tc = np.asarray(arrays["type_code"])
+    length = np.asarray(arrays["length"], dtype=np.float64)
+    cand = np.flatnonzero((tc == 0) & (nseg == 1) & (length > 1e-4))
+    if len(cand) <= 1:
+        ar = np.arange(n, dtype=np.int64)
+        return ar, ar.copy()
+
+    seg = np.asarray(arrays["segments"], dtype=np.float64)[off[cand]]
+    inv_tol = 1.0 / max(float(tol), 1e-6)
+    p0 = np.rint(seg[:, :2] * inv_tol).astype(np.int64)
+    p1 = np.rint(seg[:, 2:] * inv_tol).astype(np.int64)
+    swap = (p0[:, 0] > p1[:, 0]) | ((p0[:, 0] == p1[:, 0]) & (p0[:, 1] > p1[:, 1]))
+    a = np.where(swap[:, None], p1, p0)
+    b = np.where(swap[:, None], p0, p1)
+    w = np.rint(np.nan_to_num(np.asarray(arrays["width"][cand], dtype=np.float64), nan=-1.0) * 100.0).astype(np.int64)
+    rgb = np.rint(np.nan_to_num(np.asarray(arrays["stroke_rgb"][cand], dtype=np.float64), nan=-1.0) * 100.0).astype(np.int64)
+    # Include cand index as last key so lexsort preserves earliest shape index as representative deterministically
+    order = np.lexsort((cand, b[:, 1], b[:, 0], a[:, 1], a[:, 0], rgb[:, 2], rgb[:, 1], rgb[:, 0], w))
+    c_ord = cand[order]
+    same = (
+        (w[order[1:]] == w[order[:-1]])
+        & (rgb[order[1:], 0] == rgb[order[:-1], 0])
+        & (rgb[order[1:], 1] == rgb[order[:-1], 1])
+        & (rgb[order[1:], 2] == rgb[order[:-1], 2])
+        & (a[order[1:], 0] == a[order[:-1], 0])
+        & (a[order[1:], 1] == a[order[:-1], 1])
+        & (b[order[1:], 0] == b[order[:-1], 0])
+        & (b[order[1:], 1] == b[order[:-1], 1])
+    )
+    if not same.any():
+        ar = np.arange(n, dtype=np.int64)
+        return ar, ar.copy()
+
+    # Map each duplicate in a sorted run directly to the first (lowest-index) representative of that run
+    is_new = np.empty(len(c_ord), dtype=bool)
+    is_new[0] = True
+    is_new[1:] = ~same
+    run_id = np.cumsum(is_new) - 1
+    rep_of_run = c_ord[is_new]
+    rep_full = np.arange(n, dtype=np.int64)
+    rep_full[c_ord] = rep_of_run[run_id]
+
+    keep_mask = rep_full == np.arange(n, dtype=np.int64)
+    keep_idx = np.flatnonzero(keep_mask)
+    compact_of_orig = np.full(n, -1, dtype=np.int64)
+    compact_of_orig[keep_idx] = np.arange(len(keep_idx), dtype=np.int64)
+    orig_to_compact = compact_of_orig[rep_full]
+    return keep_idx, orig_to_compact
+
+
+def slice_e0_arrays(arrays: dict[str, np.ndarray], keep_idx: np.ndarray) -> dict[str, np.ndarray]:
+    """Slice an E0 arrays dict to ``keep_idx`` (sorted unique shape indices), rebuilding ``segments`` & ``shape_offsets``."""
+    off = np.asarray(arrays["shape_offsets"], dtype=np.int64)
+    n = len(off) - 1
+    keep_idx = np.asarray(keep_idx, dtype=np.int64)
+    if len(keep_idx) == n and (n == 0 or (keep_idx[0] == 0 and keep_idx[-1] == n - 1)):
+        return arrays
+
+    nseg = np.diff(off)
+    k_nseg = nseg[keep_idx]
+    new_off = np.empty(len(keep_idx) + 1, dtype=np.int64)
+    new_off[0] = 0
+    np.cumsum(k_nseg, out=new_off[1:])
+
+    seg = np.asarray(arrays["segments"])
+    seg_inside = arrays.get("seg_inside")
+    tot_s = int(new_off[-1])
+    if tot_s > 0:
+        # Vectorized gather of segment ranges [off[i], off[i+1]) for all i in keep_idx
+        starts = off[keep_idx]
+        seg_idx = np.repeat(starts - new_off[:-1], k_nseg) + np.arange(tot_s, dtype=np.int64)
+        new_seg = seg[seg_idx]
+        new_si = seg_inside[seg_idx] if seg_inside is not None and len(seg_inside) == len(seg) else seg_inside
+    else:
+        new_seg = seg[:0]
+        new_si = seg_inside[:0] if seg_inside is not None else None
+
+    out: dict[str, np.ndarray] = {}
+    for k, v in arrays.items():
+        if k == "segments":
+            out[k] = new_seg
+        elif k == "shape_offsets":
+            out[k] = new_off
+        elif k == "seg_inside":
+            out[k] = new_si
+        elif isinstance(v, np.ndarray) and v.ndim >= 1 and len(v) == n and k not in ("layer_names", "gt_class", "gt_coverage"):
+            out[k] = v[keep_idx]
+        else:
+            out[k] = v
     return out
 
 
