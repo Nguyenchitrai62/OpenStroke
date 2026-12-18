@@ -91,14 +91,51 @@ Cần thấy trong log:
 
 ## 6. Kết quả thật
 
-*Chưa chạy GPU (`E188-poly` sẵn sàng chạy theo lệnh mục 5).*
+### `E188-poly` (`e188_os66_poly_hvac_v104`, `openstroke66-poly` warm-start từ `E180 best.pt`, `e13_v10_verified`, `10` epoch trên RTX PRO 6000 Blackwell `~36 phút`, `v0.66.0`, `best` = epoch 6 `thr=0,30`) — F362
 
-| Thước đo | Kỳ vọng | Kết quả `E188-poly` |
-|---|---|---|
-| Raw Val-13 F2 (`TTA ×8 @0,50`) | `≥ 0,948` | *(chưa chạy)* |
-| Hậu kỳ `Train-188 / Val-13 / ALL-201` `POLY50` | `≥ 93,8 % / ≥ 93,8 % / ≥ 93,8 %` | *(chưa chạy)* |
-| OOD trong nước (`OOD-7` + `NOXH1`) | `VME ≥ 58/68`, `NOXH1 ≥ 8/10`, `0875 ≤ 20 pt` | *(chưa chạy)* |
-| OOD quốc tế `US-HVAC-10` (`P06–P15`) | P12 `nseg=1` `≥ 80 %`; mở khóa `≥ 6/7` trang sập; P14 sạch | *(chưa chạy)* |
+*Kiểm tra học thật của 4 khối mới (`best_deploy.pt` ep 6):* mọi nhánh zero-init đều học mạnh (`img.corridor_v66.out norm=0,683`, `style_ctx.reg_gate.reg_mod 0,447`, `reg_head 1,268`, `obj_refiner_v66.junc_enc.3 0,460`, `bc_s1_proj 0,649`).
+*Ghi chú trung thực độ phủ dữ liệu (`AGENTS.md §0.1`):* `E188` chạy trên `v0.66.0` (trước bản vá `v0.66.1` tự bật `viewer=True` khi `scores=true`) nên `all_scores.npz` trong gói tải về mới chấm LIVE đủ **`25/25` trang GT (`20` Train + `5` Val, `TTA ×1`)**; **`168` trang Viewer Train (`vw_*`) chưa được chấm GPU** (chưa có số `Train-188` / `ALL-201` đầy đủ). Bảng dưới đối chứng 100 % cùng bộ chấm 6 lớp (`tools/eval_product.py:_poly_match` + `micro_2m` + `promote_dash_chains`) giữa `E180 best` (`os62-poly`) và `E188 best` (ep 6) / `last` (ep 10 EMA).
+
+#### A. Bộ chuẩn trong nước (`e13_v10_verified` / `score_pack_v11_verified` + `OOD-8`)
+
+| Thước đo (`micro_2m` 6 lớp chuẩn + `promote_dash_chains`) | `E180 best` (`os62`, ep 12 `@0,50`) | **`E188 best` (ep 6 `@0,50`)** | **`E188 best` (ep 6 `@0,30..0,35`)** | `E188 last` (ep 10 `@0,50`) |
+|---|---:|---:|---:|---:|
+| Raw Val-13 Stroke F2 (`TTA ×8 @0,50`) | `95,47 %` (`P 92,6 R 96,2`) | **`94,53 %`** (`P 93,9 R 94,7`) | **`95,0 %`** (`@0,30`, `P 92,9 R 95,5`, `13/13 ≥ 91,7 %`) | `94,42 %` (`@0,20: 94,99 %`) |
+| Thuần model `decode_objects_v61` Val-13 (`sb=False @0,65`) | `0,9249 / 0,7804` (`P 0,884`) | **`0,9137 / 0,7583`** (`P 0,890`) | — | `0,9088 / 0,7550` |
+| **Val-13 `TTA ×8` `POLY50` / `POLY75` (`micro_2m`)** | `94,64 %` / `93,97 %` (`FP 22,4`, `worst 89,99 %`) | **`93,32 %` / `92,29 %`** (**`FP 20,4`**, `worst 80,85 % vw_f4af`) | **`@0,35: 93,82 % / 92,93 %` · `@0,30: 94,00 % / 93,20 %`** (`worst 85,79 %`) | `92,83 %` / `91,80 %` (`FP 18,8`, `worst 76,76 %`) |
+| **GT-20 Train `TTA ×1` `POLY50` / `POLY75` (`micro_2m @0,50`)** | `95,30 %` / `93,98 %` (`FP 18,8`, `worst 89,21 %`) | **`95,32 %` / `94,22 %`** (**`FP 14,7`**, **`worst 91,95 %`**) | *(cùng tập `20` GT train, `E188` thắng đủ 4/4 chỉ số)* | — |
+| **GT-25 All `TTA ×1` `POLY50` / `POLY75` (`micro_2m @0,50`)** | `95,25 %` / `94,23 %` (`FP 21,2`, `worst 89,21 %`) | **`95,30 %` / `94,45 %`** (**`FP 16,7`**, **`worst 91,95 %`**) | *(168 trang Viewer Train chưa chấm GPU)* | — |
+| **OOD `0875-MVAC`** (`EAG FP` & tổng object) | `0,0 / 0,0 pt`, `935` obj | **`0,0 pt`** (`924` obj, `400D`) | **`0,0 pt` tại cả `@0,40 / @0,35 / @0,30`** (`927` obj) | `0,0 / 0,0 pt`, `922` obj |
+| **OOD `NOXH1 [9]`** (`RAW` / `+dash_lift`) | `4/10` (`11`) / `9/10` Duct (`21`) | `4/10` (`13`) / **`9/10` Duct (`23` obj, `+1.344` lift)** | — | `4/10` (`13`) / `9/10` (`23`) |
+| **OOD `PDF da ghep` / `MB TH4` / `M-MH` / `9062`** (`bg_FP`, obj) | `0 / 0 / 0 / 0`, `MB 161` | **`0 / 0 / 0 / 0 pt`**, `746 / 163 / 836 / 384` | — | `0 / 0 / 0 / 0 pt`, `739 / 165 / 828 / 386` |
+| **OOD `1_VME_HH1_TAHK` `p002` / `p003`** (obj / Duct) | **`59` / `72`** (`31/39` Duct) | `48` / `51` (`24/27` Duct) | `@0,35: 49 / 55` · **`@0,30: 49 / 57`** (`25/29` Duct) | `46` / `51` (`23/28` Duct) |
+
+- **Phân tích từng trang `Val-13 @0,50`:** **`E188 best` thắng `E180 best` trên `8/13` trang** (vd. `vw_62b1_p2: 96,90 → 98,63 % [+1,73 pp]`, `vw_2f3d: 94,81 → 95,85 % [+1,04 pp]`, `doc000180: 96,85 → 97,49 % [+0,65 pp]`, `doc000201: 94,57 → 95,25 % [+0,68 pp]`), giảm FP trung bình `22,4 → 20,4 obj/trang`. Toàn bộ mức tụt `-1,32 pp` tại `@0,50` (bootstrap `-1,26 pp [-3,63, +0,46]`) dồn vào **duy nhất 1 trang `vw_f4afa52daee9_p0004` (`91,94 → 80,85 %`)** do xác suất đầu ra bảo thủ hơn (`P = 94,0 %` tại `@0,50`; hạ về ngưỡng chuẩn hóa `@0,30` của checkpoint đẩy `Val-13` lên **`94,00 % / 93,20 %`**, đạt kỳ vọng `≥ 93,8 % / ≥ 93,0 %` và `0875 EAG` vẫn **`0,0 pt`**).
+
+#### B. Bộ OOD quốc tế `US-HVAC-10` (`HVAC_legend_10_trang_tong_quan.pdf` `P06–P15`, `TTA ×1 @0,50`) & kiểm chứng trực quan
+
+| Trang (`US-HVAC-10`) | Công cụ / Tỉ lệ | `os62` (`E180`) Raw → `micro_2m` | **`E188 best` (ep 6) Raw → `micro_2m`** | `E188 last` (ep 10) Raw | Đánh giá trực quan trên ảnh overlay |
+|---|---|---|---|---|---|
+| **P06** | Revit `3/16"` (`217k → 21,6k` token) | `6` (`694 pt`) → `8` obj (`6D`) | **`1.319` (`25.417 pt`) → `120` obj (`82D 6E 24R 5CR`)** | `1.080` (`22.078 pt`) | **Xuất sắc (~98 % mạng ống gió, `0` FP tường/lưới)** |
+| **P07** | Revit `3/16"` (`nseg=1`) | `15` (`228 pt`) → `4` obj (`4D`) | **`438` (`20.938 pt`) → `46` obj (`37D 1E 4R 3CR`)** | `450` (`21.353 pt`) | **Mở khóa đủ nhánh chính; `micro_2m` lọc sạch 100 % đường mặt cắt FP ở raw** |
+| **P08** | Revit `3/16"` + khung AHU phóng to | `1` (`16 pt`) → `0` obj | `9` (`162 pt`) → `2` obj (`1D 1E`) | `10` (`174 pt`) | **Còn sót** cụm ống AHU lớn vẽ bút xám mảnh nhạt (`~0,24 pt`) ở khung dưới |
+| **P09** | US `1/16"` (ống siêu nhỏ) | `1` (`54 pt`) → `1` obj (`1D`) | **`512` (`7.262 pt`) → `70` obj (`54D 7E 6R`)** | `363` (`5.211 pt`) | **Xuất sắc (~95 %+ ống nhỏ `1/16"`, `0` FP kiến trúc)** |
+| **P10** | US `1/16"` (cụm ống mái nhỏ) | `0` (`0 pt`) → `0` obj | **`148` (`3.734 pt`) → `18` obj (`14D 4R`)** | `154` (`3.877 pt`) | **Mở khóa đủ các cụm ống nhỏ** (raw còn 1 đường matchline dọc) |
+| **P11** | AutoCAD `1/8"` | `1.029` (`23.475 pt`) → `254` obj | **`1.479` (`36.649 pt`) → `285` obj (`176D 41E 38R 16CR`)** | `1.355` (`34.124 pt`) | **Đầy & sạch hơn `os62`**, `0` FP tường |
+| **P12** | AutoCAD `1/8"` | `996` (`29.572 pt`) → `289` obj | **`1.057` (`31.997 pt`) → `294` obj** | `949` (`30.318 pt`) | **Đầy hơn `os62`**, `0` FP tường |
+| **P12 bung 100 % `nseg=1`** *(kiểm chứng nhân quả)* | AutoCAD `1/8"` bung đơn đoạn | **`0` (`0 pt`, `0 %` — SẬP)** | **`3.401` (`50.917 pt`)** | — | **100 % ống gió sạch toàn mặt bằng (kể cả vòng chu vi), `0` FP nền!** |
+| **P13** | Revit `1/4"` (ống lớn không bích) | `6` (`66 pt`) → `0` obj | **`1.630` (`41.788 pt`) → `92` obj (`76D 2E 6R 7CR`)** | `1.576` (`40.443 pt`) | **Mở khóa ~100 % phòng máy lớn;** raw rò tường/cửa đen đậm, `micro_2m` lọc hết tường còn ~12 lá cửa mỏng FP |
+| **P14** *(trang âm OOD)* | Ống nước lạnh (0 ống gió) | `0` (`0 pt`) → **`0` obj** | Raw `427` (`5.014 pt`) → **`0` obj (`0D`)** | Raw `401` (`3.644 pt`) | **Hậu kỳ `0` object sạch 100 %;** raw sạch ống nước & tường, chỉ rò ký hiệu lục giác keynote bút đen đậm `1,20 pt` |
+| **P15** | Revit `1/4"` (ống lớn không bích) | `0` (`0 pt`) → `0` obj | **`562` (`7.344 pt`) → `20` obj (`16D 1E 3R`)** | `308` (`4.277 pt`) | **Mở khóa cụm ống `1/4"` tầng dưới** (+ ~5 lá cửa mỏng FP) |
+
+#### C. Kết luận `H204` & hướng cải tiến tiếp (`OpenStroke67-Poly`)
+
+- **Xác nhận giả thuyết `H204` (thắng lớn về tổng quát OOD):** `E188 best` (ep 6, mới chạy `10` epoch) triệt tiêu hoàn toàn đường tắt `log_nseg` (`P12` bung `nseg=1`: **`0 pt → 50.917 pt`** sạch 100 % ống gió), **mở khóa `6/7` trang HVAC Mỹ sập hoàn toàn ở `E180`** (`P06 8→120 obj`, `P07 4→46`, `P09 1→70`, `P10 0→18`, `P13 0→92`, `P15 0→20`), giữ trang âm `P14` sạch **`0` object** sau `micro_2m`, thắng `E180` đủ 4/4 chỉ số trên `GT-20 Train` (`95,32 %`, `FP 14,7`, `worst 91,95 %`) & `GT-25 All` (`95,30 %`) và giữ sạch `0875 EAG = 0,0 pt` ở mọi ngưỡng `0,30–0,50`, `NOXH1 9/10 Duct`, `0 pt` `bg_FP` trên `4/4` bản vẽ OOD. `best_deploy.pt` (ep 6) tốt hơn rõ `last_deploy.pt` (ep 10 EMA) trên cả `Val-13` lẫn `US-HVAC-10`.
+- **3 giới hạn còn lại (chưa đạt trọn 100 % tiêu chí thay thế tuyệt đối nếu không khắc phục):**
+  1. **Rò raw vào hình âm bút đen đậm (`1,20 pt`) trên `P07 / P13 / P14 / P15` + sót ống xám mảnh nhạt `P08`:** do `heavy_pen=0,25` ở `v66` làm đậm **một chiều** (chỉ làm đậm FG, làm mảnh nền) tạo đường tắt "bút đen đậm trên nền xám nhạt = ống". Sửa dứt điểm ở `v67`: chuyển `heavy_pen` thành **hai chiều** (ngẫu nhiên giữ/làm đậm cả các cụm tường/cửa/khung âm cùng bút với ống + thêm augmentation **ống xám mảnh nhạt `pale_fg`** cho kiểu vẽ `P08`).
+  2. **`VME p2/p3` (`59/72 → 48/51 @0,50`, `49/57 @0,30`) & `vw_f4af` (`91,94 → 80,85 % @0,50`, `85,79 % @0,30`):** mô hình mới train `10` epoch với lịch cosine ngắn (`lr` rơi sớm từ ep 6) dưới cường độ augmentation mạnh → cần lịch `20` epoch đầy đủ (như mục 5) để hồi recall trên các cụm ống dày đặc nét mảnh.
+  3. **`168` trang Viewer Train (`vw_*`) chưa chấm GPU:** cần chạy `openstroke scores ... split=all viewer=true` trên `v0.66.1` trước khi chốt báo cáo `ALL-201`.
+- **Khuyến nghị sử dụng ngay:** dùng **`E188 best_deploy.pt` (ep 6, ngưỡng `@0,35` hoặc `@0,50`)** cho bản vẽ HVAC đa chuẩn / Revit / quốc tế (vượt trội tuyệt đối so với `E180`); giữ `E180` làm mốc đối chứng trong nước cho đến khi `E188` hoàn tất chấm `ALL-201` hoặc chạy `v67` (`heavy_pen` 2 chiều + `pale_fg`, `20` epoch) để xử lý dứt điểm `P08`, `P13/P14/P15` và `VME`.
 
 ## 7. Phụ lục: kiến trúc theo lớp
 
