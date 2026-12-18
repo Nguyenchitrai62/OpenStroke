@@ -25,9 +25,12 @@ def _pass(m, pages, sync) -> tuple[list[float], list[np.ndarray]]:
         or getattr(m.model, "obj_refiner_v64", None) is not None
         or getattr(m.model, "obj_refiner_v65", None) is not None
         or getattr(m.model, "obj_refiner_v66", None) is not None
+        or getattr(m.model, "obj_refiner_v67", None) is not None
     )
     has_group = getattr(m.model, "group_head", None) is not None
-    has_cls = getattr(m.model, "obj_mlp", None) is not None
+    has_cls = getattr(m.model, "obj_mlp", None) is not None or (
+        getattr(m.model, "obj_refiner_v67", None) is not None and int(getattr(m.model, "obj_classes", 0)) >= 2
+    )
     has_scls = int(getattr(m.model, "stroke_classes", 1)) > 1
     ms, probs = [], []
     for page in pages:

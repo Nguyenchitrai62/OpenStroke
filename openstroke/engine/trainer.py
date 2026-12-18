@@ -40,7 +40,7 @@ def param_groups(model, weight_decay, slow_image=True):
             continue
         nd = p.ndim < 2 or "norm" in n or n.endswith(".bias")
         slow = slow_image and n.startswith("img.") and not n.startswith(("img.proj", "img.stroke_context.", "img.cad_stem.", "img.cad_hi.", "img.corridor_v66."))
-        fast = n.startswith(("img.proj_true_ep_", "img.cad_hi.", "img.proj_hi_", "img.corridor_v66.", "l1_ep_blk.", "l1_aff.", "belief_refiner.", "draw_ctx.", "tpl_ctx.", "tpl_dash_proj.", "tpl_trunk_gate.", "obj_refiner_v61.", "obj_refiner_v62.", "obj_refiner_v63.", "obj_refiner_v64.", "obj_refiner_v65.", "obj_refiner_v66.", "style_ctx.reg_gate.")) or ".geo_l1_" in n   # OpenStroke51-66-Poly / OpenStroke58-65-Line
+        fast = n.startswith(("img.proj_true_ep_", "img.cad_hi.", "img.proj_hi_", "img.corridor_v66.", "l1_ep_blk.", "l1_aff.", "belief_refiner.", "draw_ctx.", "tpl_ctx.", "tpl_dash_proj.", "tpl_trunk_gate.", "obj_refiner_v61.", "obj_refiner_v62.", "obj_refiner_v63.", "obj_refiner_v64.", "obj_refiner_v65.", "obj_refiner_v66.", "obj_refiner_v67.", "style_ctx.reg_gate.")) or ".geo_l1_" in n   # OpenStroke51-67-Poly / OpenStroke58-65-Line
         lr_scale = 0.1 if slow else (2.0 if fast else 1.0)
         groups.setdefault((nd, lr_scale), []).append(p)
     return [{"params": ps, "weight_decay": 0.0 if nd else weight_decay, "lr_scale": lr_scale}
@@ -178,6 +178,9 @@ def _check_finite(model, raw_z) -> None:
     o = getattr(model, "last_obj", None)
     if o is not None:
         outs.append(o)
+    oc = getattr(model, "last_obj_cls", None)
+    if oc is not None:
+        outs.append(oc)
     if not all(bool(torch.isfinite(t).all()) for t in outs if torch.is_tensor(t) and t.is_floating_point()):
         raise NonFiniteOutput("fp16 forward produced inf / NaN")
 
@@ -228,9 +231,13 @@ def score_items(model, page: Page, items: list, window_size: int, device, amp_dt
             tok = torch.gather(lp, 1, b["layer"].clamp(max=lp.shape[1] - 1)).cpu().numpy()[m]
         cls = None
         if use_obj:   # the class head ran in the same forward pass: read it here instead of a second pass (speed)
-            from ..objects import N_CLASSES, OFFSET_SCALE
-            o = model.last_obj.float()
-            cls = torch.cat([torch.softmax(o[..., :N_CLASSES], -1), o[..., N_CLASSES:] * OFFSET_SCALE], -1).cpu().numpy()[m]   # probs + offset (pt)
+            o_v67 = getattr(model, "last_obj_cls", None)
+            if o_v67 is not None:
+                cls = torch.softmax(o_v67.float(), dim=-1).cpu().numpy()[m]   # OpenStroke67: dynamic (M, K_obj) probs
+            elif getattr(model, "last_obj", None) is not None:
+                from ..objects import N_CLASSES, OFFSET_SCALE
+                o = model.last_obj.float()
+                cls = torch.cat([torch.softmax(o[..., :N_CLASSES], -1), o[..., N_CLASSES:] * OFFSET_SCALE], -1).cpu().numpy()[m]   # probs + offset (pt)
         if group_acc is not None and getattr(model, "group_head", None) is not None and getattr(model, "last_h", None) is not None:
             hf = model.last_h.float()
             scls = torch.softmax(model.group_head.forward_strokes(hf), -1).half().cpu().numpy()
@@ -444,7 +451,10 @@ def _predict_page(model, page: Page, window_size: int, device, batch: int = 4, t
     count = np.zeros(len(page), np.float64)
     ltotal = np.zeros(len(page), np.float64)
     use_layer = layer_out is not None and getattr(model, "layer_mlp", None) is not None
-    use_obj = obj_out is not None and getattr(model, "obj_mlp", None) is not None
+    use_obj = obj_out is not None and (
+        getattr(model, "obj_mlp", None) is not None
+        or (getattr(model, "obj_refiner_v67", None) is not None and int(getattr(model, "obj_classes", 0)) >= 2)
+    )
     use_group = group_out is not None and getattr(model, "group_head", None) is not None
     use_cls = cls_out is not None and int(getattr(model, "stroke_classes", 1)) > 1
     ctotal = None
@@ -452,7 +462,7 @@ def _predict_page(model, page: Page, window_size: int, device, batch: int = 4, t
     htotal = None
     stotal = None
     items = [(s, k) for s in eval_windows(page, window_size) for k in range(tta)]
-    edge_acc = [] if edge_out is not None and (getattr(model, "edge_mlp", None) is not None or getattr(model, "obj_refiner_v61", None) is not None or getattr(model, "obj_refiner_v62", None) is not None or getattr(model, "obj_refiner_v63", None) is not None or getattr(model, "obj_refiner_v64", None) is not None or getattr(model, "obj_refiner_v65", None) is not None or getattr(model, "obj_refiner_v66", None) is not None) else None
+    edge_acc = [] if edge_out is not None and (getattr(model, "edge_mlp", None) is not None or getattr(model, "obj_refiner_v61", None) is not None or getattr(model, "obj_refiner_v62", None) is not None or getattr(model, "obj_refiner_v63", None) is not None or getattr(model, "obj_refiner_v64", None) is not None or getattr(model, "obj_refiner_v65", None) is not None or getattr(model, "obj_refiner_v66", None) is not None or getattr(model, "obj_refiner_v67", None) is not None) else None
     piece_acc = [] if piece_out is not None and getattr(model, "piece", None) is not None and page.pieces is not None else None
     model.eval()
     n_page = len(page)
@@ -761,7 +771,7 @@ def _train_metrics(bst: dict | None, *, at05: dict | None = None, fitness: float
             m["multiclass"] = mc
     if isinstance(objects, dict):
         objs = {}
-        for suite in ("strokes", "mx", "6cls", "lines", "pieces"):
+        for suite in ("strokes", "mx", "6cls", "cls", "lines", "pieces"):
             grps = (objects.get(suite) or {}).get("groups")
             if isinstance(grps, dict) and grps:
                 objs[suite] = {
@@ -837,7 +847,11 @@ def compute_object_fitness(bst: dict, rec: dict) -> float:
         mx = float(rec["obj_mx_all"])
 
     c6 = None
-    if "obj_6cls_GT" in rec and "obj_6cls_Viewer" in rec:
+    if "obj_cls_GT" in rec and "obj_cls_Viewer" in rec:
+        c6 = 0.5 * (float(rec["obj_cls_GT"]) + float(rec["obj_cls_Viewer"]))
+    elif "obj_cls_all" in rec:
+        c6 = float(rec["obj_cls_all"])
+    elif "obj_6cls_GT" in rec and "obj_6cls_Viewer" in rec:
         c6 = 0.5 * (float(rec["obj_6cls_GT"]) + float(rec["obj_6cls_Viewer"]))
     elif "obj_6cls_all" in rec:
         c6 = float(rec["obj_6cls_all"])
@@ -1240,10 +1254,10 @@ class Trainer:
                          "exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete",
                          "grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57",
                          "bal_grad_v58", "split_chan_v58", "tpl_belief_v58", "poly_v59", "poly_v60",
-                         "line_refiner_v58", "hier_line_loss", "line_v59", "line_v60", "obj_v61", "obj_v62", "obj_v63", "obj_v64", "obj_v65", "obj_v66", "corridor_v66", "drop_cad_packing", "dedup_coincident"):
+                         "line_refiner_v58", "hier_line_loss", "line_v59", "line_v60", "obj_v61", "obj_v62", "obj_v63", "obj_v64", "obj_v65", "obj_v66", "obj_v67", "corridor_v66", "drop_cad_packing", "dedup_coincident", "facing_links"):
                 if getattr(c, ok48, False) and not cfg.get(ok48):
                     extra[ok48] = True
-            if any(getattr(c, k51, False) for k51 in ("exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete", "grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57", "bal_grad_v58", "split_chan_v58", "tpl_belief_v58", "poly_v59", "poly_v60", "line_refiner_v58", "hier_line_loss", "line_v59", "line_v60", "obj_v61", "obj_v62", "obj_v63", "obj_v64", "obj_v65", "obj_v66")):
+            if any(getattr(c, k51, False) for k51 in ("exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete", "grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57", "bal_grad_v58", "split_chan_v58", "tpl_belief_v58", "poly_v59", "poly_v60", "line_refiner_v58", "hier_line_loss", "line_v59", "line_v60", "obj_v61", "obj_v62", "obj_v63", "obj_v64", "obj_v65", "obj_v66", "obj_v67")):
                 for k49 in ("poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate"):
                     if cfg.get(k49) and not getattr(c, k49, False):
                         extra[k49] = False
@@ -1255,9 +1269,22 @@ class Trainer:
                 extra["belief_mask_p"] = float(getattr(c, "belief_mask_p"))
             if getattr(c, "tpl_drop_p", None) is not None and float(getattr(c, "tpl_drop_p")) != float(cfg.get("tpl_drop_p", 0.25)):
                 extra["tpl_drop_p"] = float(getattr(c, "tpl_drop_p"))
-            for hk in ("edge_head", "edge_pairs", "group_head", "obj_head", "piece_head", "region_head", "obj_complete", "obj_v61", "obj_v62", "obj_v63", "obj_v64", "obj_v65"):
+            for hk in ("edge_head", "edge_pairs", "group_head", "obj_head", "piece_head", "region_head", "obj_complete", "obj_v61", "obj_v62", "obj_v63", "obj_v64", "obj_v65", "obj_v66"):
                 if cfg.get(hk) and not getattr(c, hk, False):
                     extra[hk] = False
+            if getattr(c, "obj_v67", False):
+                extra["arch"] = "openstroke67-poly"
+                if "facing_links" in cfg and bool(getattr(c, "facing_links", True)) != bool(cfg.get("facing_links")):
+                    extra["facing_links"] = bool(getattr(c, "facing_links", True))
+                oc_req = max(int(getattr(c, "obj_classes", 0) or 0), 0)
+                if oc_req != int(cfg.get("obj_classes", 0) or 0):
+                    extra["obj_classes"] = oc_req
+                    ck["model"] = {k: v for k, v in ck["model"].items() if not k.startswith("obj_refiner_v67.obj_cls_head_v67.")}
+                ocn_req = getattr(c, "obj_class_names", None)
+                if oc_req >= 2 and ocn_req and list(ocn_req) != list(cfg.get("obj_class_names") or []):
+                    extra["obj_class_names"] = list(ocn_req)
+                elif oc_req < 2 and cfg.get("obj_class_names"):
+                    extra["obj_class_names"] = None
             sc_req = max(int(getattr(c, "stroke_classes", 1) or 1), 1)
             if sc_req != int(cfg.get("stroke_classes", 1) or 1):
                 extra["stroke_classes"] = sc_req
@@ -1365,9 +1392,13 @@ class Trainer:
                       obj_v64=bool(getattr(c, "obj_v64", False)),
                       obj_v65=bool(getattr(c, "obj_v65", False)),
                       obj_v66=bool(getattr(c, "obj_v66", False)),
+                      obj_v67=bool(getattr(c, "obj_v67", False)),
                       corridor_v66=bool(getattr(c, "corridor_v66", False)),
                       drop_cad_packing=bool(getattr(c, "drop_cad_packing", False)),
                       dedup_coincident=bool(getattr(c, "dedup_coincident", False)),
+                      facing_links=bool(getattr(c, "facing_links", False)),
+                      obj_classes=max(int(getattr(c, "obj_classes", 0) or 0), 0),
+                      obj_class_names=getattr(c, "obj_class_names", None),
                       page_gate_drop_p=float(getattr(c, "page_gate_drop_p", 0.0) if getattr(c, "page_gate_drop_p", None) is not None else 0.0),
                       tpl_drop_p=float(getattr(c, "tpl_drop_p", 0.25) if getattr(c, "tpl_drop_p", None) is not None else 0.25),
                       style_drop_p=float(getattr(c, "style_drop_p", 0.30) if getattr(c, "style_drop_p", None) is not None else 0.30),
@@ -1516,10 +1547,11 @@ class Trainer:
                       explode_aug=float(getattr(c, "explode_aug", 0.0) or 0.0),
                       spatial_zoom=float(getattr(c, "spatial_zoom", 0.0) or 0.0),
                       dup_aug=float(getattr(c, "dup_aug", 0.0) or 0.0),
-                      heavy_pen=float(getattr(c, "heavy_pen", 0.0) or 0.0))
+                      heavy_pen=float(getattr(c, "heavy_pen", 0.0) or 0.0),
+                      pale_fg=float(getattr(c, "pale_fg", 0.0) or 0.0))
         gpu_batch = (use_gpu_batch(c, device) and getattr(model, "piece", None) is None
                      and aug.sparse_bg <= 0 and aug.neg_boxes <= 0 and aug.neg_parking <= 0 and aug.neg_dims <= 0 and aug.rot_free <= 0
-                     and aug.ribbon_aug <= 0 and aug.dash_aug <= 0 and aug.explode_aug <= 0 and aug.spatial_zoom <= 0 and aug.dup_aug <= 0 and aug.heavy_pen <= 0)   # pieces / sparse_bg / neg_boxes / neg_dims / rot_free / dash_aug / explode_aug / spatial_zoom / dup_aug run in numpy (data.augment)
+                     and aug.ribbon_aug <= 0 and aug.dash_aug <= 0 and aug.explode_aug <= 0 and aug.spatial_zoom <= 0 and aug.dup_aug <= 0 and aug.heavy_pen <= 0 and aug.pale_fg <= 0)   # pieces / sparse_bg / neg_boxes / neg_dims / rot_free / dash_aug / explode_aug / spatial_zoom / dup_aug / pale_fg run in numpy (data.augment)
         co = float(getattr(c, "coincide", 0) or 0)
         clean_iso = bool(getattr(c, "viewer_clean_iso", False))
         for p in train_pages:  # E36 coincide + OpenStroke42 Viewer V1 isolated-object hygiene (train pages only; val untouched)
@@ -1631,6 +1663,7 @@ class Trainer:
         use_obj_v64 = bool(mae_ratio <= 0 and getattr(model, "obj_v64", False) and getattr(model, "obj_refiner_v64", None) is not None)
         use_obj_v65 = bool(mae_ratio <= 0 and getattr(model, "obj_v65", False) and getattr(model, "obj_refiner_v65", None) is not None)
         use_obj_v66 = bool(mae_ratio <= 0 and getattr(model, "obj_v66", False) and getattr(model, "obj_refiner_v66", None) is not None)
+        use_obj_v67 = bool(mae_ratio <= 0 and getattr(model, "obj_v67", False) and getattr(model, "obj_refiner_v67", None) is not None)
         if use_hier_line:
             if use_line_v59:
                 from ..models.openstroke59_line import hierarchical_line_loss_v59 as hierarchical_line_loss
@@ -1730,6 +1763,18 @@ class Trainer:
             obj_v66_w = OBJ_V66_LOSS_W
             reg_v65_w = REG_V66_LOSS_W
             cols = cols + ["obj66", "reg"]
+        obj_v67_w = 0.0
+        if use_obj_v67:
+            from ..models.openstroke67_obj import (
+                OBJ_V67_LOSS_W,
+                REG_V67_LOSS_W,
+                object_centric_loss_v67,
+                spatial_region_gate_loss_v65,
+            )
+
+            obj_v67_w = OBJ_V67_LOSS_W
+            reg_v65_w = REG_V67_LOSS_W
+            cols = cols + ["obj67", "reg"]
         oc_final_w = oc_s1_w = 0.0
         oc_tau = 0.5
         s1_cal_w = 0.0
@@ -1801,7 +1846,7 @@ class Trainer:
             for row in by_page if len(by_page) <= 12 else []:   # every page is in before_finetune.json
                 self.say(f"  {row['stem']} F2 {row['f2']:.3f} P {row['precision']:.3f} R {row['recall']:.3f}")
             # A fine-tune that never improves over its input should keep the input.
-            if not any(getattr(model, key, None) is not None for key in ("obj_mlp", "edge_mlp", "piece", "layer_mlp", "group_head", "obj_refiner_v61", "obj_refiner_v62", "obj_refiner_v63", "obj_refiner_v64", "obj_refiner_v65", "obj_refiner_v66")):
+            if not any(getattr(model, key, None) is not None for key in ("obj_mlp", "edge_mlp", "piece", "layer_mlp", "group_head", "obj_refiner_v61", "obj_refiner_v62", "obj_refiner_v63", "obj_refiner_v64", "obj_refiner_v65", "obj_refiner_v66", "obj_refiner_v67")):
                 best = initial.get("macro_f2", initial["f2"])
                 torch.save({"model": ema.module.state_dict(), "config": ema.module.config, "epoch": -1,
                             "threshold": initial["threshold"], "val_f2": initial["f2"], "fitness": best,
@@ -2021,6 +2066,10 @@ class Trainer:
                         lo66 = object_centric_loss_v66(model.obj_refiner_v66, model.last_obj_v66, b)
                         total = total + obj_v66_w * lo66
                         parts = {**parts, "obj66": lo66}
+                    if obj_v67_w > 0 and getattr(model, "last_obj_v67", None) is not None:
+                        lo67 = object_centric_loss_v67(model.obj_refiner_v67, model.last_obj_v67, b)
+                        total = total + obj_v67_w * lo67
+                        parts = {**parts, "obj67": lo67}
                     if reg_v65_w > 0 and getattr(model, "last_reg_state", None) is not None:
                         lreg = spatial_region_gate_loss_v65(model.last_reg_state, b)
                         total = total + reg_v65_w * lreg
@@ -2191,11 +2240,12 @@ class Trainer:
                 tv = time.time()
                 ema.repair(model, self.log)
                 oval = [] if getattr(ema.module, "obj_mlp", None) is not None and all(q.ocls is not None for q in val_pages) else None
-                ev = [] if (getattr(ema.module, "edge_mlp", None) is not None or getattr(ema.module, "obj_refiner_v61", None) is not None or getattr(ema.module, "obj_refiner_v62", None) is not None or getattr(ema.module, "obj_refiner_v63", None) is not None or getattr(ema.module, "obj_refiner_v64", None) is not None or getattr(ema.module, "obj_refiner_v65", None) is not None or getattr(ema.module, "obj_refiner_v66", None) is not None) else None
+                oval_v67 = [] if (getattr(ema.module, "obj_refiner_v67", None) is not None and int(getattr(ema.module, "obj_classes", 0)) >= 2) else None
+                ev = [] if (getattr(ema.module, "edge_mlp", None) is not None or getattr(ema.module, "obj_refiner_v61", None) is not None or getattr(ema.module, "obj_refiner_v62", None) is not None or getattr(ema.module, "obj_refiner_v63", None) is not None or getattr(ema.module, "obj_refiner_v64", None) is not None or getattr(ema.module, "obj_refiner_v65", None) is not None or getattr(ema.module, "obj_refiner_v66", None) is not None or getattr(ema.module, "obj_refiner_v67", None) is not None) else None
                 pv = [] if getattr(ema.module, "piece", None) is not None else None
                 gv = [] if getattr(ema.module, "group_head", None) is not None else None
                 cv = [] if int(getattr(ema.module, "stroke_classes", 1)) > 1 else None
-                vscores, bst, at05 = evaluate(ema.module, val_pages, c, device, amp_dtype, obj_out=oval, edge_out=ev, piece_out=pv, group_out=gv, cls_out=cv)
+                vscores, bst, at05 = evaluate(ema.module, val_pages, c, device, amp_dtype, obj_out=oval if oval is not None else oval_v67, edge_out=ev, piece_out=pv, group_out=gv, cls_out=cv)
                 p_v, r_v = float(bst["precision"]), float(bst["recall"])
                 f1_v = (2.0 * p_v * r_v / (p_v + r_v)) if (p_v + r_v) > 0.0 else float(bst["f2"])
                 rec.update({"P": round(p_v, 4), "R": round(r_v, 4), "F1": round(f1_v, 4), "F2": round(bst["f2"], 4),
@@ -2233,11 +2283,14 @@ class Trainer:
                     rec.update(macro_f2=fitness, worst_f2=bst["worst_f2"])
                     self.say(f"GT validation mean PDF F2 {fitness:.3f}, worst PDF {bst['worst_f2']:.3f}")
                 if not getattr(c, "gt_only", False) or ev is not None or pv is not None or gv is not None:
-                    self.epoch_objects(val_pages, vscores, bst["threshold"], ev, pv, rec, gscores=gv, gmodel=ema.module, device=device)
+                    self.epoch_objects(val_pages, vscores, bst["threshold"], ev, pv, rec, gscores=gv, gmodel=ema.module, device=device,
+                                       oscores_v67=oval_v67, obj_class_names=ema.module.config.get("obj_class_names"))
                 if str(getattr(c, "select_by", "stroke")) == "object":
                     fitness = compute_object_fitness(bst, rec)
                     rec["fitness"] = round(float(fitness), 4)
-                    if gv is not None:
+                    if oval_v67 is not None:
+                        print(f"     fitness  {fitness:.4f} (0.25*F1 {f1_v:.4f} + 0.15*F2 {bst['f2']:.4f} + 0.25*mx + 0.35*cls)", flush=True)
+                    elif gv is not None:
                         print(f"     fitness  {fitness:.4f} (0.25*F1 {f1_v:.4f} + 0.15*F2 {bst['f2']:.4f} + 0.25*mx + 0.35*6cls)", flush=True)
                     else:
                         print(f"     fitness  {fitness:.4f} (0.35*F1 {f1_v:.4f} + 0.25*F2 {bst['f2']:.4f} + 0.40*mx, class-agnostic)", flush=True)
@@ -2393,9 +2446,10 @@ class Trainer:
 
         fuse_image_branch(m, channels_last=True)
         tta = 8 if c.tta else 1
+        has_v67_cls = getattr(m, "obj_refiner_v67", None) is not None and int(getattr(m, "obj_classes", 0)) >= 2
         lscores = [] if getattr(m, "layer_mlp", None) is not None else None
-        oscores = [] if getattr(m, "obj_mlp", None) is not None else None
-        escores = [] if (getattr(m, "edge_mlp", None) is not None or getattr(m, "obj_refiner_v61", None) is not None or getattr(m, "obj_refiner_v62", None) is not None or getattr(m, "obj_refiner_v63", None) is not None or getattr(m, "obj_refiner_v64", None) is not None or getattr(m, "obj_refiner_v65", None) is not None or getattr(m, "obj_refiner_v66", None) is not None) else None
+        oscores = [] if (getattr(m, "obj_mlp", None) is not None or has_v67_cls) else None
+        escores = [] if (getattr(m, "edge_mlp", None) is not None or getattr(m, "obj_refiner_v61", None) is not None or getattr(m, "obj_refiner_v62", None) is not None or getattr(m, "obj_refiner_v63", None) is not None or getattr(m, "obj_refiner_v64", None) is not None or getattr(m, "obj_refiner_v65", None) is not None or getattr(m, "obj_refiner_v66", None) is not None or getattr(m, "obj_refiner_v67", None) is not None) else None
         pscores = [] if getattr(m, "piece", None) is not None else None
         gscores = [] if getattr(m, "group_head", None) is not None else None
         cscores = [] if int(getattr(m, "stroke_classes", 1)) > 1 else None
@@ -2429,11 +2483,17 @@ class Trainer:
             mrows.append([fg_lbl, f"{mc_all['pipe']['recall']:.3f}", f"{mc_all['pipe']['precision']:.3f}", f"{mc_all['pipe']['f2']:.3f}"])
             mrows.append(["macro_fg", "", "", f"{mc_all['macro_fg_f2']:.3f}"])
             self.say(table(mrows, ["class", "R", "P", "F2"]))
-        if oscores is not None:  # E62 / OpenStroke29: per-shape class probabilities, from the same TTA pass as the stroke scores
-            from ..objects import N_CLASSES
-            for p, pc in zip(val_pages, oscores):
-                objs[f"{p.stem}__oprob"] = pc[:, :N_CLASSES].astype(np.float16)
-                objs[f"{p.stem}__ooff"] = pc[:, N_CLASSES:].astype(np.float32)
+        if oscores is not None:  # E62 / OpenStroke29 / OpenStroke67: per-shape class probabilities, from the same TTA pass
+            if has_v67_cls:
+                for p, pc in zip(val_pages, oscores):
+                    objs[f"{p.stem}__oprob"] = pc.astype(np.float16)
+                if m.config.get("obj_class_names"):
+                    objs["__obj_class_names"] = np.array(json.dumps(list(m.config["obj_class_names"])))
+            else:
+                from ..objects import N_CLASSES
+                for p, pc in zip(val_pages, oscores):
+                    objs[f"{p.stem}__oprob"] = pc[:, :N_CLASSES].astype(np.float16)
+                    objs[f"{p.stem}__ooff"] = pc[:, N_CLASSES:].astype(np.float32)
         if escores:   # OpenStroke30 / F169: same-object logit of every linked stroke pair, as payload shape ids
             for p, (e, z) in zip(val_pages, escores):
                 objs[f"{p.stem}__eij"] = p.index[e].astype(np.int32)
@@ -2469,7 +2529,9 @@ class Trainer:
             self.say(f"GT validation mean PDF F2 {bst['macro_f2']:.3f}, worst PDF {bst['worst_f2']:.3f}")
         obj = {}
         if not getattr(c, "gt_only", False) or escores is not None or pscores is not None or gscores is not None:
-            obj = self.object_report(val_pages, scores, thr, escores, pscores, gdecoded=gdecoded)
+            obj = self.object_report(val_pages, scores, thr, escores, pscores, gdecoded=gdecoded,
+                                     oscores_v67=oscores if has_v67_cls else None,
+                                     obj_class_names=m.config.get("obj_class_names"))
         if getattr(getattr(m, "piece", None), "region", None) is not None:
             from ..region_data import report_regions
             obj["regions"] = report_regions(val_pages, pscores, self.say, "best val", details=True)
@@ -2503,13 +2565,20 @@ class Trainer:
                 load_weights(ml, ema_sd)
                 ml.to(device).eval().requires_grad_(False)
                 fuse_image_branch(ml, channels_last=True)
-                l_es = [] if (getattr(ml, "edge_mlp", None) is not None or getattr(ml, "obj_refiner_v61", None) is not None or getattr(ml, "obj_refiner_v62", None) is not None or getattr(ml, "obj_refiner_v63", None) is not None or getattr(ml, "obj_refiner_v64", None) is not None or getattr(ml, "obj_refiner_v65", None) is not None or getattr(ml, "obj_refiner_v66", None) is not None) else None
+                l_has_v67_cls = getattr(ml, "obj_refiner_v67", None) is not None and int(getattr(ml, "obj_classes", 0)) >= 2
+                l_os = [] if l_has_v67_cls else None
+                l_es = [] if (getattr(ml, "edge_mlp", None) is not None or getattr(ml, "obj_refiner_v61", None) is not None or getattr(ml, "obj_refiner_v62", None) is not None or getattr(ml, "obj_refiner_v63", None) is not None or getattr(ml, "obj_refiner_v64", None) is not None or getattr(ml, "obj_refiner_v65", None) is not None or getattr(ml, "obj_refiner_v66", None) is not None or getattr(ml, "obj_refiner_v67", None) is not None) else None
                 l_gs = [] if getattr(ml, "group_head", None) is not None else None
                 l_cs = [] if int(getattr(ml, "stroke_classes", 1)) > 1 else None
                 l_scores, l_bst, l_at05 = evaluate(ml, val_pages, c, device, amp_dtype, tta=tta,
-                                                   edge_out=l_es, group_out=l_gs, cls_out=l_cs)
+                                                   obj_out=l_os, edge_out=l_es, group_out=l_gs, cls_out=l_cs)
                 l_thr = float(l_bst["threshold"])
                 l_objs = {}
+                if l_os:
+                    for p, pc in zip(val_pages, l_os):
+                        l_objs[f"{p.stem}__oprob"] = pc.astype(np.float16)
+                    if ml.config.get("obj_class_names"):
+                        l_objs["__obj_class_names"] = np.array(json.dumps(list(ml.config["obj_class_names"])))
                 if l_cs:
                     for p, cp in zip(val_pages, l_cs):
                         l_objs[f"{p.stem}__cls_prob"] = cp.astype(np.float16)
@@ -2634,8 +2703,8 @@ class Trainer:
         return out
 
     def epoch_objects(self, val_pages, scores, thr, escores, pscores, rec: dict,
-                      gscores=None, gmodel=None, device=None):
-        """One line per epoch: object F2 (GT / Viewer) of strokes (CC), H142 mutex (mx), OpenStroke41 6-class (6cls), and pieces."""
+                      gscores=None, gmodel=None, device=None, oscores_v67=None, obj_class_names=None):
+        """One line per epoch: object F2 (GT / Viewer) of strokes (CC), H142 mutex (mx), OpenStroke67 dynamic multi-class (cls), OpenStroke41 6-class (6cls), and pieces."""
         from .. import object_eval as oe
 
         suites = []
@@ -2655,6 +2724,12 @@ class Trainer:
             suites.append(
                 ("mx", {p.stem: oe.stroke_counts(p, s, thr, escores[i], signed=True)
                         for i, (p, s) in enumerate(zip(val_pages, scores))})
+            )
+        if oscores_v67:
+            suites.append(
+                ("cls", {p.stem: oe.object_counts_multiclass(
+                    p, scores[i], thr, escores[i] if escores else None, oscores_v67[i], class_names=obj_class_names, signed=True
+                ) for i, p in enumerate(val_pages)})
             )
         self._last_gdec = None
         if gscores is not None and gmodel is not None and getattr(gmodel, "group_head", None) is not None:
@@ -2684,13 +2759,14 @@ class Trainer:
         if parts:
             print("     objects  " + " | ".join(parts), flush=True)
 
-    def object_report(self, val_pages, scores, thr, escores, pscores, gdecoded=None) -> dict:
+    def object_report(self, val_pages, scores, thr, escores, pscores, gdecoded=None, oscores_v67=None, obj_class_names=None) -> dict:
         """Object F2 from the model alone (openstroke.object_eval), printed in the log so no file has to leave Colab (user 2026-11-19)."""
         from .. import object_eval as oe
 
-        res, by_stroke, by_stroke50, by_mx, by_6cls, by_piece, by_lines = {}, {}, {}, {}, {}, {}, {}
+        res, by_stroke, by_stroke50, by_mx, by_6cls, by_cls, by_piece, by_lines = {}, {}, {}, {}, {}, {}, {}, {}
         show_ge50 = oe.has_micro_objects(val_pages, min_len=50.0)
         cls_gt, cls_vw = {}, {}
+        v67_cls_gt, v67_cls_vw = {}, {}
         npz_by_stem: dict[str, Path] = {}
         data_dir = Path(self.cfg.data) if getattr(self.cfg, "data", None) else None
         if data_dir is not None and any(getattr(p, "mode", "hvac") in ("fire", "plumbing") for p in val_pages):
@@ -2719,6 +2795,14 @@ class Trainer:
                 c6 = oe.group_counts_6class(p, scores[i], thr, *gdecoded[i], by_class=bc)
                 if c6 is not None:
                     by_6cls[p.stem] = c6
+            if oscores_v67 is not None:
+                bc67 = v67_cls_vw if oe.group_of(p.stem) == "Viewer" else v67_cls_gt
+                c67 = oe.object_counts_multiclass(
+                    p, scores[i], thr, escores[i] if escores else None, oscores_v67[i],
+                    class_names=obj_class_names, by_class=bc67, signed=True,
+                )
+                if c67 is not None:
+                    by_cls[p.stem] = c67
             if getattr(p, "mode", "hvac") in ("fire", "plumbing"):
                 npzp = npz_by_stem.get(p.stem) or (data_dir / f"{p.stem}.npz" if data_dir is not None else None)
                 if npzp is not None:
@@ -2735,6 +2819,7 @@ class Trainer:
                 ("strokes50", by_stroke50, f"real objects >= 50 pt (strokes p >= {thr:.2f}, links >= {oe.LINK}, excluding <50pt micro-stubs)"),
                 ("mx", by_mx, f"strokes p >= {thr:.2f} grouped by H142 signed mutex partition, matched without class"),
                 ("6cls", by_6cls, f"OpenStroke41 end-to-end 6-class objects (H142 mutex + GroupClsHead, FP rejected), matched WITH class"),
+                ("cls", by_cls, f"OpenStroke67 dynamic multi-class objects (H142 mutex + obj_cls_head_v67, other rejected), matched WITH class"),
                 ("pieces", by_piece, f"pieces p >= {oe.PIECE_THR} joined by links >= {oe.LINK} within one predicted class, matched with class "
                                      "on GT pages")):
             if not per_page:
@@ -2764,6 +2849,22 @@ class Trainer:
                     }
                     crows.append([cname, f"{rc:.3f}", f"{pr:.3f}", f"{f:.3f}", int(cnt[0]), int(cnt[1]), int(cnt[2])])
                 self.say(f"\nOpenStroke41 6-class breakdown ({gname}, model only):")
+                self.say(table(crows, ["class", "R", "P", "F2", "match", "pred", "gt"]))
+        if by_cls:
+            res["cls"]["per_class"] = {}
+            for gname, bc in (("GT", v67_cls_gt), ("Viewer", v67_cls_vw)):
+                if not bc:
+                    continue
+                crows = []
+                res["cls"]["per_class"][gname] = {}
+                for cname, cnt in bc.items():
+                    f, pr, rc = oe.f2(cnt)
+                    res["cls"]["per_class"][gname][cname] = {
+                        "f2": round(f, 4), "precision": round(pr, 4), "recall": round(rc, 4),
+                        "matched": int(cnt[0]), "predicted": int(cnt[1]), "gt": int(cnt[2]),
+                    }
+                    crows.append([cname, f"{rc:.3f}", f"{pr:.3f}", f"{f:.3f}", int(cnt[0]), int(cnt[1]), int(cnt[2])])
+                self.say(f"\nOpenStroke67 dynamic multi-class breakdown ({gname}, model only):")
                 self.say(table(crows, ["class", "R", "P", "F2", "match", "pred", "gt"]))
         if by_lines:
             s = oe.summarize_lines(by_lines, cohort_groups(val_pages))

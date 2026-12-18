@@ -1,0 +1,59 @@
+{
+  "version": "e13_v12_obj7_verified",
+  "parent": "datasets/e13_v10_verified",
+  "gt_source": "datasets/score_pack_v11_verified/gt",
+  "pages_total": 201,
+  "pages_changed": 198,
+  "shapes_total": 26832775,
+  "shapes_ocls_changed": 28535,
+  "objects_verified": 80340,
+  "verify_mismatches": 0,
+  "folds_warnings": [],
+  "live_load_page_checked": [
+    "doc000180_p0001_gt114",
+    "doc000187_p0001_gt117",
+    "vw_06605a55a6fc_p0002",
+    "vw_816f47c192a7_p0002",
+    "vw_fd26ed90b9b8_p0002"
+  ],
+  "obj_class_names": [
+    "other",
+    "Duct",
+    "Elbow",
+    "Elbow vuông",
+    "Concentric Reducer",
+    "Eccentric Reducer",
+    "Chân rẽ",
+    "Tee"
+  ],
+  "counts_after": {
+    "train": {
+      "Duct": 36872,
+      "Elbow": 10691,
+      "Elbow vuông": 510,
+      "Concentric Reducer": 11228,
+      "Eccentric Reducer": 2316,
+      "Chân rẽ": 15087,
+      "Tee": 400
+    },
+    "val": {
+      "Duct": 1510,
+      "Elbow": 407,
+      "Elbow vuông": 34,
+      "Concentric Reducer": 370,
+      "Eccentric Reducer": 88,
+      "Chân rẽ": 773,
+      "Tee": 54
+    }
+  },
+  "remap_transitions": {
+    "7->6 (Chân rẽ)": 9876,
+    "8->6 (Chân rẽ vuông tròn)": 5984,
+    "6->4 (Concentric Reducer vuông tròn)": 5060,
+    "9->7 (Tee)": 454,
+    "6->5 (Eccentric Reducer vuông tròn)": 56
+  },
+  "zip_path": "datasets\\openstroke_hvac_v12_obj7_verified_data.zip",
+  "zip_files": 405,
+  "zip_mb": 698.9
+}

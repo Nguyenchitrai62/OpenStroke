@@ -68,6 +68,8 @@ def score_all(model: Path, data: Path, out: Path | None = None, folds: Path | No
     val_fold = sorted(val_folds)[0] if len(val_folds) == 1 else None
     arrays, meta = {}, {"model": str(model), "data": str(data), "folds": folds.name, "val_fold": val_fold,
                         "threshold": ck.get("threshold"), "tta": tta, "window": window, "pages": {}}
+    if ck["config"].get("obj_class_names"):
+        meta["obj_class_names"] = list(ck["config"]["obj_class_names"])
     entries = sorted((e for e in entries if viewer or not e[0].startswith("vw_")), key=lambda e: e[0].startswith("vw_"))
     if split != "all":   # only the run's val pages (or only its train pages)
         entries = [e for e in entries if (e[1] in val_folds) == (split == "val")]
@@ -87,14 +89,17 @@ def score_all(model: Path, data: Path, out: Path | None = None, folds: Path | No
             or getattr(m, "obj_refiner_v64", None) is not None
             or getattr(m, "obj_refiner_v65", None) is not None
             or getattr(m, "obj_refiner_v66", None) is not None
+            or getattr(m, "obj_refiner_v67", None) is not None
         )
+        use_obj_v67 = getattr(m, "obj_refiner_v67", None) is not None and int(getattr(m, "obj_classes", 0)) >= 2
         use_cls = int(getattr(m, "stroke_classes", 1)) > 1
         if f.exists():
             with np.load(f) as z:
                 cls_ok = (not use_cls) or ("cls_prob" in z.files)
                 edge_ok = (not use_edge) or ("eij" in z.files and "elog" in z.files)
                 grp_ok = (not use_group) or ("ginst" in z.files and "gcids" in z.files and "gcprobs" in z.files)
-                if (z["score"].dtype == stroke_dtype and int(z["tta"]) == tta and cls_ok and edge_ok and grp_ok
+                oprob_ok = (not use_obj_v67) or ("oprob" in z.files)
+                if (z["score"].dtype == stroke_dtype and int(z["tta"]) == tta and cls_ok and edge_ok and grp_ok and oprob_ok
                         and ("graph" not in z.files and graph != "continuation"
                              or "graph" in z.files and str(z["graph"]) == str(graph))):
                     arrays[stem], arrays[f"{stem}__index"] = z["score"], z["index"]
@@ -105,7 +110,7 @@ def score_all(model: Path, data: Path, out: Path | None = None, folds: Path | No
                     continue
         p = load_page(data, stem, mode, cache, graph=graph, no_layers=no_layers, pieces=getattr(m, "piece", None) is not None)
         t1 = time.time()
-        pc_out = [] if getattr(m, "obj_mlp", None) is not None else None
+        pc_out = [] if (getattr(m, "obj_mlp", None) is not None or use_obj_v67) else None
         e_out = [] if use_edge else None
         g_out = [] if use_group else None
         c_out = [] if use_cls else None
@@ -115,12 +120,15 @@ def score_all(model: Path, data: Path, out: Path | None = None, folds: Path | No
         arrays[stem] = sc.astype(stroke_dtype)
         arrays[f"{stem}__index"] = p.index
         extra = {}
-        if pc_out:   # OpenStroke29: per-stroke class probabilities, same pass and views as the stroke scores
-            from .objects import N_CLASSES
-            c = min(int(pc_out[0].shape[1]), N_CLASSES)
-            op = np.zeros((len(pc_out[0]), N_CLASSES), np.float16)
-            op[:, :c] = pc_out[0][:, :c].astype(np.float16)
-            arrays[f"{stem}__oprob"] = extra["oprob"] = op
+        if pc_out:   # OpenStroke29 / OpenStroke67: per-stroke class probabilities, same pass and views as the stroke scores
+            if use_obj_v67:
+                arrays[f"{stem}__oprob"] = extra["oprob"] = pc_out[0].astype(np.float16)
+            else:
+                from .objects import N_CLASSES
+                c = min(int(pc_out[0].shape[1]), N_CLASSES)
+                op = np.zeros((len(pc_out[0]), N_CLASSES), np.float16)
+                op[:, :c] = pc_out[0][:, :c].astype(np.float16)
+                arrays[f"{stem}__oprob"] = extra["oprob"] = op
         if e_out:   # OpenStroke30 / F169: same-object logit per linked stroke pair (payload shape ids)
             arrays[f"{stem}__eij"] = extra["eij"] = p.index[e_out[0][0]].astype(np.int32)
             arrays[f"{stem}__elog"] = extra["elog"] = e_out[0][1].astype(np.float16)

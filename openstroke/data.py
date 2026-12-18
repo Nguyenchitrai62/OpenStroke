@@ -562,6 +562,9 @@ class Augment:
     #: OpenStroke66-Poly (F361 / H204): probability of duplicating 30-70% of stroked shapes in 1-3 random styles with
     #: tiny 0.02-0.20 pt offset (simulates jittered Revit 3D->2D top+bottom edge projections, label-blind).
     dup_aug: float = 0.0
+    #: OpenStroke67-Poly (F363 / H205): probability of label-blind pale thin gray rendering (0.16-0.38 pt, gray 0.45-0.78)
+    #: + enables bidirectional dark-heavy-BG `heavy_pen` & stronger multi-class `unflange_p=0.50` in `explode_aug`.
+    pale_fg: float = 0.0
 
 
 def _page_ctx_6d(page: Page, sl: slice) -> np.ndarray:
@@ -2327,6 +2330,67 @@ def _pts_to_segments_fallback(xy_i: np.ndarray, pts_i: np.ndarray) -> np.ndarray
     return segs[sl > 1e-4]
 
 
+def _unflange_nseg1_objects(w: dict, rng: np.random.Generator, drop_rate: float) -> dict:
+    """OpenStroke67-Poly (F363): drop short straight end-cap flanges on already-`nseg=1` 4-stroke foreground objects
+    (Ducts, Reducers, Chân rẽ, and 2-arc+2-cap curved Elbows) so GPU facing-parallel & concentric-arc links train
+    on un-flanged ducts across ALL training pages, even pages whose CAD already stored `nseg=1` lines."""
+    if "oinst" not in w or "ocls" not in w or "label" not in w or len(w["x"]) < 4:
+        return w
+    oi = w["oinst"]
+    oc = w["ocls"]
+    y = w["label"]
+    fg = (y > 0) & (oi >= 0) & (oc >= 1)
+    if int(fg.sum()) < 4:
+        return w
+    x = w["x"]
+    L = w["length"].astype(np.float64)
+    fc = x[:, _I["frac_c"]] > 0.25
+    fg_idx = np.flatnonzero(fg)
+    oi_fg = oi[fg_idx]
+    u_o, inv_o, cnt_o = np.unique(oi_fg, return_inverse=True, return_counts=True)
+    four_o = np.flatnonzero(cnt_o == 4)
+    if not len(four_o):
+        return w
+    # Group 4-stroke object rows via sort on inv_o (vectorized O(N log N))
+    order = np.argsort(inv_o, kind="mergesort")
+    sorted_idx = fg_idx[order]
+    sorted_inv = inv_o[order]
+    starts = np.searchsorted(sorted_inv, four_o, side="left")
+    keep = np.ones(len(x), dtype=bool)
+    dropped_any = False
+    for st in starts.tolist():
+        rows = sorted_idx[st : st + 4]
+        is_c = fc[rows]
+        if int(is_c.sum()) == 2:
+            # 2 concentric curved arcs + 2 straight end caps -> drop straight end caps
+            cands = rows[~is_c]
+        else:
+            rl = L[rows]
+            mx_l = float(rl.max())
+            short_m = (rl <= 0.72 * mx_l) & (~is_c)
+            if int(short_m.sum()) != 2:
+                continue
+            cands = rows[short_m]
+        for r_drop in cands.tolist():
+            if rng.random() < drop_rate:
+                keep[r_drop] = False
+                dropped_any = True
+    if not dropped_any or int(keep.sum()) < 2:
+        return w
+    n_orig = len(x)
+    out = dict(w)
+    for k, v in w.items():
+        if isinstance(v, np.ndarray) and len(v) == n_orig and k not in ("edges", "ekind", "ltab", "page_ctx", "ms_pos", "ms_off", "ms_seg"):
+            out[k] = v[keep]
+    if "edges" in w and len(w["edges"]):
+        alive_pos = out["pos"]
+        e_cur = w["edges"]
+        m_e = np.isin(e_cur[:, 0], alive_pos) & np.isin(e_cur[:, 1], alive_pos)
+        out["edges"] = e_cur[m_e]
+        out["ekind"] = w["ekind"][m_e]
+    return out
+
+
 def explode_polylines_window(
     w: dict,
     rng: np.random.Generator,
@@ -2356,6 +2420,8 @@ def explode_polylines_window(
     is_multi = type_s & (nseg_approx >= 1.5) & (nseg_approx <= 32.5)
     cand_rows = np.flatnonzero(is_multi)
     if not len(cand_rows):
+        if unflange_p >= 0.45 and rng.random() < unflange_p:
+            return _unflange_nseg1_objects(w, rng, float(rng.uniform(0.50, 0.90)))
         return w
 
     # Lookup exact CAD segments attached by load_page(..., attach_mseg=True) via page position w["pos"]
@@ -2520,18 +2586,20 @@ def explode_polylines_window(
     child_off = np.concatenate([np.arange(c, dtype=np.float64) for c in counts])
     new_x[:, _I["seqno_rank"]] = np.clip(new_x[:, _I["seqno_rank"]].astype(np.float64) + child_off * 1e-5, 0.0, 1.0).astype(x.dtype)
 
-    # Optional sub-mode (Mode A): drop 40-80 % of short transverse end-caps on 4-edge rectangular Duct polylines
-    # (ocls == 1, 4 segments, closed loop, two short opposite sides <= 0.65 * max side) -> simulates long un-flanged Revit ducts!
+    # Optional sub-mode (Mode A): drop 40-90 % of short transverse end-caps on 4-edge closed foreground polylines
+    # (Ducts, Reducers, Chân rẽ: 4 segments, closed loop, two short opposite sides) -> simulates un-flanged Revit runs!
     child_keep = np.ones(tot_new, dtype=bool)
     if mode_full and unflange_p > 0.0 and "ocls" in w and rng.random() < unflange_p:
         ocls_arr = w["ocls"]
-        drop_flange_rate = float(rng.uniform(0.40, 0.80))
+        drop_flange_rate = float(rng.uniform(0.50, 0.90)) if unflange_p >= 0.45 else float(rng.uniform(0.40, 0.80))
+        all_fg_cls = unflange_p >= 0.45
         off_c = 0
         for ri, mc, is_cl in zip(rep_rows, counts, closed_loops):
-            if is_cl and mc == 4 and int(ocls_arr[ri]) == 1 and int(y_arr[ri]) > 0:
+            cls_ok = (int(ocls_arr[ri]) >= 1) if all_fg_cls else (int(ocls_arr[ri]) == 1)
+            if is_cl and mc == 4 and cls_ok and int(y_arr[ri]) > 0:
                 seg_l = sl[off_c : off_c + 4]
                 mx_l = float(seg_l.max())
-                short_m = seg_l <= 0.65 * mx_l
+                short_m = seg_l <= (0.72 if all_fg_cls else 0.65) * mx_l
                 if int(short_m.sum()) == 2:
                     for k_s in np.flatnonzero(short_m).tolist():
                         if rng.random() < drop_flange_rate:
@@ -2659,6 +2727,8 @@ def explode_polylines_window(
     out.pop("ms_pos", None)
     out.pop("ms_off", None)
     out.pop("ms_seg", None)
+    if unflange_p >= 0.45 and mode_full and rng.random() < unflange_p:
+        out = _unflange_nseg1_objects(out, rng, float(rng.uniform(0.50, 0.90)))
     return out
 
 
@@ -3610,10 +3680,17 @@ def dashize_window(
     return out
 
 
-def heavy_pen_window(x: np.ndarray, rng: np.random.Generator) -> None:
-    """F279 (label-blind, in place): 1-2 random stroke styles become the heaviest pen of the window (1.15-2.5x the current
-    maximum width). ``restyle_robust`` keeps duct >= background width order in 2D region mode, so a model trained only on it
-    learns 'thickest closed outline = duct' and fails on drawings with heavy background pens (parking stripes, walls)."""
+def heavy_pen_window(
+    x: np.ndarray,
+    rng: np.random.Generator,
+    *,
+    label: np.ndarray | None = None,
+    bidir: bool = False,
+) -> None:
+    """F279 / F363 (in place): 1-3 random stroke styles become the heaviest pen of the window (1.15-2.5x the current
+    maximum width). With ``bidir=True`` (OpenStroke67-Poly), 65% of calls specifically boost background-dominant styles
+    to BOTH heavy width (`1.0-2.2 pt`) AND pure dark black (`RGB <= 0.12`), directly breaking the thick-black-pen
+    shortcut observed on US renovation walls, door swings, section cuts, and keynote hexagons (`P07/P13/P14/P15`)."""
     hs = x[:, HAS_STROKE] > 0.5
     if int(hs.sum()) < 4:
         return
@@ -3624,10 +3701,32 @@ def heavy_pen_window(x: np.ndarray, rng: np.random.Generator) -> None:
         return
     w_max = float(np.expm1(np.clip(x[idx, LOG_WIDTH].astype(np.float64), 0.0, 10.0)).max()) / 10.0
     w_max = max(w_max, 0.25)
-    k = int(rng.integers(1, min(2, len(groups)) + 1))
-    for g in rng.choice(groups, size=k, replace=False):
-        new_w = w_max * float(rng.uniform(1.15, 2.5))
-        x[idx[sid == g], LOG_WIDTH] = np.float32(np.log1p(10.0 * new_w))
+
+    dark_bg_mode = bool(bidir and label is not None and rng.random() < 0.65)
+    chosen_pool = groups
+    if dark_bg_mode:
+        y_hs = label[idx] > 0
+        bg_groups = []
+        for g in groups:
+            mg = sid == g
+            if int(mg.sum()) >= 3 and float(y_hs[mg].mean()) < 0.20:
+                bg_groups.append(g)
+        if bg_groups:
+            chosen_pool = np.asarray(bg_groups, dtype=groups.dtype)
+
+    k_max = 3 if bidir else 2
+    k = int(rng.integers(1, min(k_max, len(chosen_pool)) + 1))
+    for g in rng.choice(chosen_pool, size=k, replace=False):
+        sel = idx[sid == g]
+        if bidir:
+            new_w = max(w_max * float(rng.uniform(1.20, 2.4)), float(rng.uniform(0.95, 2.10)))
+            x[sel, LOG_WIDTH] = np.float32(np.log1p(10.0 * new_w))
+            if dark_bg_mode or rng.random() < 0.60:
+                gray_v = float(rng.uniform(0.0, 0.12))
+                x[sel, _STROKE_SL] = np.float32(gray_v)
+        else:
+            new_w = w_max * float(rng.uniform(1.15, 2.5))
+            x[sel, LOG_WIDTH] = np.float32(np.log1p(10.0 * new_w))
     s2 = style_ids(x)
     ns = int(s2.max()) + 1
     L_w = np.expm1(np.clip(x[:, _I["log_len"]].astype(np.float64), 0.0, 12.0))
@@ -3637,11 +3736,38 @@ def heavy_pen_window(x: np.ndarray, rng: np.random.Generator) -> None:
     x[:, _I["style_len_share"]] = (slen[s2] / max(float(L_w.sum()), 1e-6)).astype(x.dtype)
 
 
+def pale_fg_window(x: np.ndarray, rng: np.random.Generator) -> None:
+    """OpenStroke67-Poly (F363, label-blind, in place): render ALL visible stroked paths in thin (`0.16-0.38 pt`)
+    low-contrast pale/mid-gray (`RGB 0.45-0.78`), reproducing enlarged Revit roof/demolition plans (`P08`, `P15`)
+    where ducts are drawn in pale thin gray indistinguishable in pen weight/darkness from the architectural underlay."""
+    hs = x[:, HAS_STROKE] > 0.5
+    if int(hs.sum()) < 4:
+        return
+    idx = np.flatnonzero(hs)
+    vis = idx[lightness(x[idx, _STROKE_SL]) < 0.92]
+    if not len(vis):
+        return
+    base_w = float(rng.uniform(0.16, 0.38))
+    base_g = float(rng.uniform(0.45, 0.78))
+    if rng.random() < 0.50:
+        x[vis, LOG_WIDTH] = np.float32(np.log1p(10.0 * base_w))
+        x[vis, _STROKE_SL] = np.float32(base_g)
+    else:
+        sid = style_ids(x[vis])
+        ng = int(sid.max()) + 1
+        gw = rng.uniform(0.16, 0.38, size=ng).astype(np.float32)
+        gg = rng.uniform(0.45, 0.78, size=ng).astype(np.float32)
+        x[vis, LOG_WIDTH] = np.log1p(10.0 * gw[sid]).astype(x.dtype)
+        x[vis, _STROKE_SL] = gg[sid, None].astype(x.dtype)
+    _refresh_style_shares(x)
+
+
 def augment(w: dict, aug: Augment, rng: np.random.Generator) -> dict:
-    # OpenStroke66 (F361): explode multi-segment CAD polylines BEFORE geometric transforms so exact ms_seg coordinates
+    # OpenStroke66/67 (F361 / F363): explode multi-segment CAD polylines BEFORE geometric transforms so exact ms_seg coordinates
     # match the raw page frame, then flip/rot/scale/dash/restyle compose cleanly on top of the exploded nseg=1 segments.
     if getattr(aug, "explode_aug", 0.0) > 0 and rng.random() < aug.explode_aug:
-        w = explode_polylines_window(w, rng)
+        uf_p = 0.50 if getattr(aug, "pale_fg", 0.0) > 0 else 0.35
+        w = explode_polylines_window(w, rng, unflange_p=uf_p)
     else:
         w.pop("ms_pos", None)
         w.pop("ms_off", None)
@@ -3703,8 +3829,10 @@ def augment(w: dict, aug: Augment, rng: np.random.Generator) -> dict:
             restyle_order(x, rng)
         else:
             restyle(x, rng)
-    if aug.heavy_pen > 0 and rng.random() < aug.heavy_pen:   # F279: after restyle (which keeps duct >= background width order)
-        heavy_pen_window(x, rng)
+    if getattr(aug, "pale_fg", 0.0) > 0 and rng.random() < aug.pale_fg:
+        pale_fg_window(x, rng)
+    elif aug.heavy_pen > 0 and rng.random() < aug.heavy_pen:   # F279/F363: after restyle (2-way dark BG when pale_fg > 0)
+        heavy_pen_window(x, rng, label=w.get("label"), bidir=getattr(aug, "pale_fg", 0.0) > 0)
     if aug.restyle_mode in ("robust", "line", "fire"):
         # Universal 100% draw-order invariance across BOTH 2D region & 1D line CAD primitives
         # (breaks `seqno_rank > 0.7 => foreground` shortcut regardless of CAD/PDF exporter order)

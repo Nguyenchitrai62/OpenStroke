@@ -255,6 +255,118 @@ def group_counts_6class(
     return np.array([len(used_g), len(pids), len(gids)], float)
 
 
+def object_counts_multiclass(
+    page,
+    prob: np.ndarray,
+    thr: float,
+    edges: tuple | None,
+    oprob: np.ndarray,
+    class_names: list[str] | tuple[str, ...] | None = None,
+    by_class: dict[str, np.ndarray] | None = None,
+    signed: bool = True,
+    link: float = LINK,
+) -> np.ndarray | None:
+    """OpenStroke67-Poly dynamic K-class end-to-end object matching (IoU >= 0.5 AND pred_cls == gt_cls, 0 hardcoded classes).
+
+    - Clusters foreground strokes (`prob >= thr`) using H142 signed mutex partition (`signed=True`) or CC (`>= link`).
+    - Votes each predicted cluster's class by length-weighted sum of `oprob` (`(N, K_obj)`, `0 = other`); drops clusters
+      whose winning class is `0` (`other`, built-in object-level FP rejection).
+    - Matches against GT objects (`label > 0 & oinst >= 0 & ocls > 0`) requiring BOTH `IoU >= MATCH_IOU` and exact
+      integer class equality `pred_cls == gt_cls` (works for ANY dataset and ANY `K_obj >= 2`).
+    """
+    oinst = getattr(page, "oinst", None)
+    ocls = getattr(page, "ocls", None)
+    if oinst is None or ocls is None or oprob is None or np.asarray(oprob).ndim != 2 or oprob.shape[1] < 2:
+        return None
+
+    op = np.asarray(oprob, dtype=np.float64)
+    k_obj = int(op.shape[1])
+    L = np.asarray(page.length, dtype=np.float64)
+    oc = np.asarray(ocls, dtype=np.int64)
+
+    # GT objects: positive strokes with valid oinst and 1 <= ocls < k_obj
+    gt_ok = (page.label > 0) & (oinst >= 0) & (oc > 0) & (oc < k_obj)
+    gt = np.where(gt_ok, oinst, -1)
+    gids = np.unique(gt[gt >= 0])
+    gt_cls_of: dict[int, int] = {}
+    for gi in gids:
+        m = gt == gi
+        gt_cls_of[int(gi)] = int(np.bincount(oc[m], weights=L[m], minlength=k_obj).argmax())
+
+    # Predicted clusters from stroke prob + edges
+    n = len(prob)
+    pick = np.asarray(prob) >= float(thr)
+    if edges is not None and len(edges[0]):
+        e, z = edges
+        if signed:
+            from .stroke_groups import stroke_instances
+
+            raw_lab = stroke_instances(prob, thr, e, z)
+        else:
+            keep = (1.0 / (1.0 + np.exp(-np.clip(np.asarray(z, float), -20.0, 20.0))) >= link) & pick[e[:, 0]] & pick[e[:, 1]]
+            raw_lab = np.where(pick, _components(n, e[keep]), -1)
+    else:
+        raw_lab = np.where(pick, np.arange(n, dtype=np.int64), -1)
+
+    pred = np.full(n, -1, dtype=np.int64)
+    pred_cls_of: dict[int, int] = {}
+    valid_c = raw_lab >= 0
+    if valid_c.any():
+        u_c, inv_c = np.unique(raw_lab[valid_c], return_inverse=True)
+        w_c = np.maximum(L[valid_c], 1e-6)
+        votes = np.zeros((len(u_c), k_obj), dtype=np.float64)
+        for ck in range(k_obj):
+            votes[:, ck] = np.bincount(inv_c, weights=op[valid_c, ck] * w_c, minlength=len(u_c))
+        win = votes.argmax(axis=1)
+        keep_cid = {int(cid): int(ck) for cid, ck in zip(u_c, win) if int(ck) > 0}
+        if keep_cid:
+            idx_v = np.flatnonzero(valid_c)
+            for pos_i, cid in zip(idx_v, raw_lab[valid_c]):
+                ck = keep_cid.get(int(cid))
+                if ck is not None:
+                    pred[pos_i] = int(cid)
+            pred_cls_of = keep_cid
+
+    pids = np.unique(pred[pred >= 0])
+    lp = {int(i): float(L[pred == i].sum()) for i in pids}
+    lg = {int(i): float(L[gt == i].sum()) for i in gids}
+
+    both = (pred >= 0) & (gt >= 0)
+    cand = []
+    if both.any():
+        base = int(gt.max()) + 1
+        u, inv = np.unique(pred[both].astype(np.int64) * base + gt[both], return_inverse=True)
+        inter = np.bincount(inv, weights=L[both])
+        for k, a in zip(u, inter):
+            p_i, g_i = int(k // base), int(k % base)
+            if pred_cls_of[p_i] != gt_cls_of[g_i]:
+                continue
+            iou = a / max(lp[p_i] + lg[g_i] - a, 1e-9)
+            if iou >= MATCH_IOU:
+                cand.append((iou, p_i, g_i))
+
+    used_p, used_g = set(), set()
+    tp_cls: dict[int, int] = {}
+    for _, p_i, g_i in sorted(cand, reverse=True):
+        if p_i in used_p or g_i in used_g:
+            continue
+        used_p.add(p_i)
+        used_g.add(g_i)
+        c = gt_cls_of[g_i]
+        tp_cls[c] = tp_cls.get(c, 0) + 1
+
+    if by_class is not None:
+        names = list(class_names) if (class_names and len(class_names) >= k_obj) else [f"class_{k}" for k in range(k_obj)]
+        for k in range(1, k_obj):
+            cname = str(names[k])
+            pr_k = sum(1 for v in pred_cls_of.values() if v == k)
+            gt_k = sum(1 for v in gt_cls_of.values() if v == k)
+            tp_k = tp_cls.get(k, 0)
+            by_class[cname] = by_class.get(cname, np.zeros(3, float)) + np.array([tp_k, pr_k, gt_k], float)
+
+    return np.array([len(used_g), len(pids), len(gids)], float)
+
+
 def piece_counts(page, q: dict, link: float = LINK, thr: float = PIECE_THR, gt_fg: bool = False, gt_link: bool = False,
                  gt_cls: bool = False, same_cls: bool = True, signed_links: bool = False,
                  by_class: dict | None = None) -> np.ndarray | None:
