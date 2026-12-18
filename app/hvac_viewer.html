@@ -3,76 +3,90 @@
 <title>OpenStroke Viewer</title>
 <style>
 :root{
-  --bg:#f1f5f9;--panel:#ffffff;--card:#f8fafc;--line:#e2e8f0;--line2:#cbd5e1;
-  --text:#0f172a;--muted:#64748b;--accent:#2563eb;--accent-soft:#eff6ff;
+  --bg:#0b1120;--panel:#111827;--card:#172033;--card-hi:#1e293b;--line:#243247;--line2:#334155;
+  --text:#e2e8f0;--muted:#94a3b8;--accent:#3b82f6;--accent-h:#60a5fa;--accent-soft:rgba(59,130,246,.16);
+  --model:#a78bfa;--model-soft:rgba(139,92,246,.16);--logic:#38bdf8;--logic-soft:rgba(14,165,233,.16);
+  --ok:#4ade80;--ok-soft:rgba(34,197,94,.14);--err:#f87171;--sel:#ff3b6b;--rest:#475569;
+  --canvas-bg:#070b14;--glass:rgba(17,24,39,.92);--glass-bd:rgba(71,85,105,.55);
+  --shadow:0 8px 24px rgba(0,0,0,.45);
+}
+html.light{
+  --bg:#f1f5f9;--panel:#ffffff;--card:#f8fafc;--card-hi:#f1f5f9;--line:#e2e8f0;--line2:#cbd5e1;
+  --text:#0f172a;--muted:#64748b;--accent:#2563eb;--accent-h:#1d4ed8;--accent-soft:#eff6ff;
   --model:#7c3aed;--model-soft:#f5f3ff;--logic:#0284c7;--logic-soft:#f0f9ff;
   --ok:#15803d;--ok-soft:#f0fdf4;--err:#dc2626;--sel:#e0103a;--rest:#aab2bb;
+  --canvas-bg:#e2e8f0;--glass:rgba(255,255,255,.95);--glass-bd:#cbd5e1;
   --shadow:0 4px 16px rgba(15,23,42,.08);
 }
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;font:13px/1.45 "Inter",system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--text);background:var(--bg);overflow:hidden;-webkit-font-smoothing:antialiased}
+html,body{margin:0;height:100%;font:13px/1.45 "Inter",system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--text);background:var(--bg);overflow:hidden;-webkit-font-smoothing:antialiased;color-scheme:dark}
+html.light,html.light body{color-scheme:light}
 #app{display:flex;height:100vh}
-#side{width:356px;flex:none;background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;transition:width .18s ease,border-width .18s ease}
+#side{width:362px;flex:none;background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;transition:width .18s ease,border-width .18s ease}
 #side.collapsed{width:0;border-right-width:0}
-#side::-webkit-scrollbar{width:6px}#side::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:3px}
-.side-head{padding:11px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;background:linear-gradient(180deg,#ffffff 0%,#f8fafc 100%);position:sticky;top:0;z-index:4}
+#side::-webkit-scrollbar{width:6px}#side::-webkit-scrollbar-thumb{background:var(--line2);border-radius:3px}
+.side-head{padding:11px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--panel);position:sticky;top:0;z-index:4}
 .brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;letter-spacing:-.01em;color:var(--text)}
-.brand-ic{width:24px;height:24px;border-radius:7px;background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:800;box-shadow:0 2px 6px rgba(37,99,235,.28)}
+.brand-ic{width:24px;height:24px;border-radius:7px;background:linear-gradient(135deg,#3b82f6,#8b5cf6);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:800;box-shadow:0 2px 8px rgba(59,130,246,.35)}
+.head-r{display:flex;align-items:center;gap:6px}
 .sec{padding:12px 14px;border-bottom:1px solid var(--line)}
 .sec-h{display:flex;align-items:center;justify-content:space-between;margin:0 0 8px}
 .sec h3{margin:0;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:700}
 .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .muted{color:var(--muted)}.small{font-size:12px}.xs{font-size:11px}.err{color:var(--err);white-space:pre-wrap}
-button{font:inherit;border:1px solid var(--line2);background:#fff;color:var(--text);border-radius:7px;padding:5px 10px;cursor:pointer;font-weight:500;transition:all .12s}
-button:hover:not(:disabled){border-color:var(--accent);color:var(--accent);background:#f8fafc}
-button:disabled{opacity:.46;cursor:default}
-button.pri{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 1px 3px rgba(37,99,235,.25)}
-button.pri:hover:not(:disabled){background:#1d4ed8;border-color:#1d4ed8;color:#fff}
+button{font:inherit;border:1px solid var(--line2);background:var(--card);color:var(--text);border-radius:7px;padding:5px 10px;cursor:pointer;font-weight:500;transition:all .12s}
+button:hover:not(:disabled){border-color:var(--accent);color:var(--accent-h);background:var(--card-hi)}
+button:disabled{opacity:.42;cursor:default}
+button.pri{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 1px 4px rgba(59,130,246,.3)}
+button.pri:hover:not(:disabled){background:#2563eb;border-color:#2563eb;color:#fff}
 button.ic{padding:4px 8px;min-width:30px;display:inline-flex;align-items:center;justify-content:center}
-input[type=number]{font:inherit;padding:3px 6px;border:1px solid var(--line2);border-radius:6px;width:62px;text-align:right;font-variant-numeric:tabular-nums;background:#fff}
-input[type=number]:focus{outline:2px solid rgba(37,99,235,.2);border-color:var(--accent)}
+input[type=number]{font:inherit;padding:3px 6px;border:1px solid var(--line2);border-radius:6px;width:62px;text-align:right;font-variant-numeric:tabular-nums;background:var(--card);color:var(--text)}
+input[type=number]:focus{outline:2px solid rgba(59,130,246,.28);border-color:var(--accent)}
 input[type=range]{width:100%;margin:7px 0 2px;accent-color:var(--accent)}
 label.opt{display:flex;gap:8px;align-items:center;padding:4px 0;cursor:pointer;font-size:12.5px}
 label.opt input{accent-color:var(--accent);width:14px;height:14px;margin:0}
 
 /* Model preload status card */
 .badge-box{border-radius:10px;padding:9px 11px;border:1px solid var(--line);background:var(--card);margin-bottom:8px}
-.badge-box.ready{background:linear-gradient(135deg,#eff6ff 0%,#f5f3ff 100%);border-color:#bfdbfe;color:#1e3a8a}
+.badge-box.ready{background:linear-gradient(135deg,rgba(59,130,246,.16) 0%,rgba(139,92,246,.16) 100%);border-color:rgba(96,165,250,.38);color:var(--text)}
 .badge-title{font-weight:700;font-size:12px;letter-spacing:.02em;display:flex;align-items:center;gap:7px}
 .badge-dot{width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
-.badge-box.ready .badge-dot{background:#16a34a;box-shadow:0 0 0 3px rgba(22,163,74,.18)}
-.badge-sub{font-size:11.5px;margin-top:3px;color:#475569}
+.badge-box.ready .badge-dot{background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.22)}
+.badge-sub{font-size:11.5px;margin-top:3px;color:var(--muted)}
 .aux-pills{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
-.aux-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:600;border:1px solid var(--line);background:#fff;color:var(--muted)}
-.aux-pill.ok{background:var(--ok-soft);border-color:#bbf7d0;color:var(--ok)}
-.aux-pill.micro{background:var(--model-soft);border-color:#ddd6fe;color:var(--model)}
+.aux-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--muted)}
+.aux-pill.ok{background:var(--ok-soft);border-color:rgba(74,222,128,.32);color:var(--ok)}
+.aux-pill.micro{background:var(--model-soft);border-color:rgba(167,139,250,.35);color:var(--model)}
+.aux-pill.e2e{background:var(--logic-soft);border-color:rgba(56,189,248,.38);color:var(--logic)}
 .aux-pill i{width:6px;height:6px;border-radius:50%;background:currentColor;display:inline-block}
 details.tech{margin-top:6px;font-size:11.5px}
 details.tech summary{cursor:pointer;color:var(--muted);font-weight:500;user-select:none;padding:2px 0}
-details.tech summary:hover{color:var(--accent)}
+details.tech summary:hover{color:var(--accent-h)}
 details.tech .kv{margin-top:6px;padding:7px 9px;background:var(--card);border:1px solid var(--line);border-radius:8px}
 
 /* Segmented controls */
 .views{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;background:var(--bg);padding:3px;border-radius:9px;border:1px solid var(--line)}
 .views label{border:1px solid transparent;border-radius:6px;padding:5px 4px;cursor:pointer;display:flex;justify-content:center;align-items:center;font-weight:600;font-size:11.5px;color:var(--muted);transition:all .12s;text-align:center}
-.views label:has(input:checked){background:#fff;border-color:var(--line);color:var(--accent);box-shadow:0 1px 2px rgba(15,23,42,.08)}
+.views label:has(input:checked){background:var(--card-hi);border-color:var(--line2);color:var(--accent-h);box-shadow:0 1px 3px rgba(0,0,0,.22)}
 .views input{display:none}
 .post-opts{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:9px;background:var(--bg);padding:3px;border-radius:9px;border:1px solid var(--line)}
 .post-opts label{border:1px solid transparent;border-radius:6px;padding:5px 2px;cursor:pointer;display:flex;justify-content:center;align-items:center;font-weight:600;font-size:11.5px;color:var(--muted);transition:all .12s}
-.post-opts label:has(input:checked){background:#fff;border-color:var(--line);color:var(--accent);box-shadow:0 1px 2px rgba(15,23,42,.08)}
+.post-opts label:has(input:checked){background:var(--card-hi);border-color:var(--line2);color:var(--accent-h);box-shadow:0 1px 3px rgba(0,0,0,.22)}
 .post-opts input{display:none}
 
 /* HVAC Engine Switcher cards */
 .eng-box{display:flex;flex-direction:column;gap:5px;margin-bottom:9px}
-.eng-card{display:flex;align-items:flex-start;gap:8px;padding:7px 9px;border:1px solid var(--line);border-radius:8px;cursor:pointer;background:#fff;transition:all .12s}
-.eng-card:hover{border-color:#93c5fd;background:#f8fafc}
-.eng-card:has(input:checked){border-color:var(--model);background:var(--model-soft);box-shadow:0 0 0 1px rgba(124,58,237,.15)}
+.eng-card{display:flex;align-items:flex-start;gap:8px;padding:7px 9px;border:1px solid var(--line);border-radius:8px;cursor:pointer;background:var(--card);transition:all .12s}
+.eng-card:hover{border-color:var(--accent);background:var(--card-hi)}
+.eng-card:has(input:checked){border-color:var(--model);background:var(--model-soft);box-shadow:0 0 0 1px rgba(167,139,250,.22)}
+.eng-card[hidden]{display:none!important}
 .eng-card input{margin:3px 0 0;accent-color:var(--model)}
 .eng-card .et{font-weight:700;font-size:12px;color:var(--text);display:flex;align-items:center;gap:5px;flex-wrap:wrap}
 .eng-card .ed{font-size:11px;color:var(--muted);margin-top:1px;line-height:1.35}
-.eng-tag{font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;background:var(--model);color:#fff}
-.eng-tag.alt{background:#0284c7}
-.eng-tag.old{background:#64748b}
+.eng-tag{font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;background:#7c3aed;color:#fff}
+.eng-tag.e2e{background:#0284c7}
+.eng-tag.alt{background:#0891b2}
+.eng-tag.old{background:#475569}
 
 /* Counts, filters & timing breakdown */
 .kv{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-variant-numeric:tabular-nums}
@@ -83,94 +97,102 @@ details.tech .kv{margin-top:6px;padding:7px 9px;background:var(--card);border:1p
 .cls-name{display:flex;align-items:center;gap:6px;font-size:12px}
 .cls-sw{width:10px;height:10px;border-radius:3px;flex:none}
 .cls-filters{display:flex;flex-direction:column;gap:4px;margin-top:9px}
-.cls-chip{display:flex;align-items:center;gap:7px;padding:5px 8px;border:1px solid var(--line);border-radius:7px;cursor:pointer;font-size:12px;user-select:none;background:#fff;transition:all .12s}
-.cls-chip:hover{border-color:var(--accent);background:#f8fafc}
+.cls-chip{display:flex;align-items:center;gap:7px;padding:5px 8px;border:1px solid var(--line);border-radius:7px;cursor:pointer;font-size:12px;user-select:none;background:var(--card);transition:all .12s}
+.cls-chip:hover{border-color:var(--accent);background:var(--card-hi)}
 .cls-chip.off{opacity:.42;background:var(--bg);text-decoration:line-through}
 .cls-chip .meta{margin-left:auto;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .cls-bar{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--muted);margin-top:2px}
-.cls-bar a{color:var(--accent);cursor:pointer;text-decoration:none;font-weight:600}
+.cls-bar a{color:var(--accent-h);cursor:pointer;text-decoration:none;font-weight:600}
 .cls-bar a:hover{text-decoration:underline}
-.res-head{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 9px;background:var(--accent-soft);border:1px solid #bfdbfe;border-radius:8px}
-.res-head b{font-size:14px;color:#1e40af}
-.res-pill{font-size:11px;font-weight:600;color:#1e40af;background:#fff;padding:2px 7px;border-radius:999px;border:1px solid #bfdbfe}
+.res-head{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 9px;background:var(--accent-soft);border:1px solid rgba(59,130,246,.35);border-radius:8px}
+.res-head b{font-size:14px;color:var(--accent-h)}
+.res-pill{font-size:11px;font-weight:600;color:var(--accent-h);background:var(--panel);padding:2px 7px;border-radius:999px;border:1px solid rgba(59,130,246,.35)}
 
 /* Timing Breakdown Card */
-.tcard{margin-top:9px;border:1px solid var(--line);border-radius:9px;background:#fff;overflow:hidden;font-variant-numeric:tabular-nums}
-.tcard-head{padding:7px 9px;background:var(--card);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;font-size:11.5px;font-weight:700;color:var(--text)}
+.tcard{margin-top:9px;border:1px solid var(--line);border-radius:9px;background:var(--card);overflow:hidden;font-variant-numeric:tabular-nums}
+.tcard-head{padding:7px 9px;background:var(--card-hi);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;font-size:11.5px;font-weight:700;color:var(--text)}
 .tcard-kpis{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px 9px 6px}
 .tkpi{border-radius:7px;padding:5px 8px;border:1px solid var(--line)}
-.tkpi.m{background:var(--model-soft);border-color:#ddd6fe}
-.tkpi.l{background:var(--logic-soft);border-color:#bae6fd}
+.tkpi.m{background:var(--model-soft);border-color:rgba(167,139,250,.32)}
+.tkpi.l{background:var(--logic-soft);border-color:rgba(56,189,248,.32)}
 .tkpi .tl{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
 .tkpi.m .tl{color:var(--model)}.tkpi.l .tl{color:var(--logic)}
 .tkpi .tv{font-size:13.5px;font-weight:800;margin-top:1px;color:var(--text)}
 .tkpi .ts{font-size:10.5px;color:var(--muted);font-weight:500}
-.tbar{height:7px;margin:0 9px 7px;border-radius:999px;background:#e2e8f0;overflow:hidden;display:flex}
+.tbar{height:7px;margin:0 9px 7px;border-radius:999px;background:var(--bg);overflow:hidden;display:flex}
 .tbar-m{background:var(--model);height:100%;transition:width .25s}
 .tbar-l{background:var(--logic);height:100%;transition:width .25s}
 .tstages{padding:0 9px 8px;display:flex;flex-direction:column;gap:3px}
-.trow{display:grid;grid-template-columns:44px 1fr auto;gap:5px;align-items:center;font-size:11px;padding:3px 5px;border-radius:5px;background:#f8fafc}
-.trow.is-m{background:#f5f3ff}
+.trow{display:grid;grid-template-columns:44px 1fr auto;gap:5px;align-items:center;font-size:11px;padding:3px 5px;border-radius:5px;background:var(--bg)}
+.trow.is-m{background:var(--model-soft)}
 .tkind{font-size:9.5px;font-weight:800;text-align:center;padding:1px 4px;border-radius:4px;letter-spacing:.03em}
-.tkind.m{background:var(--model);color:#fff}
-.tkind.l{background:#e0f2fe;color:#0369a1}
+.tkind.m{background:#7c3aed;color:#fff}
+.tkind.l{background:var(--logic-soft);color:var(--logic)}
 .tname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}
 .tname small{color:var(--muted);font-weight:400}
 .tval{font-weight:700;color:var(--text);white-space:nowrap}
-.tpage-bar{padding:6px 9px;border-top:1px dashed var(--line);font-size:11px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 8px;background:#fcfdff}
+.tpage-bar{padding:6px 9px;border-top:1px dashed var(--line);font-size:11px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 8px;background:var(--panel)}
 .legend{display:flex;flex-wrap:wrap;gap:5px 10px;margin-top:7px}.legend span{display:inline-flex;align-items:center;gap:5px}.legend i{width:14px;height:4px;border-radius:2px;display:inline-block}
 
 /* Canvas Area & Floating Controls */
-#main{flex:1;position:relative;overflow:hidden;background:#e2e8f0}
+#main{flex:1;position:relative;overflow:hidden;background:var(--canvas-bg)}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #top-left{position:absolute;top:10px;left:10px;display:flex;gap:6px;align-items:center;z-index:5}
-#toggle-side{background:rgba(255,255,255,.95);backdrop-filter:blur(6px);box-shadow:var(--shadow);font-size:12px;padding:5px 9px}
-#float-view{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:none;gap:3px;padding:3px;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border:1px solid var(--line2);border-radius:10px;box-shadow:var(--shadow);z-index:5}
+#toggle-side{background:var(--glass);border-color:var(--glass-bd);backdrop-filter:blur(8px);box-shadow:var(--shadow);font-size:12px;padding:5px 9px}
+#float-view{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:none;gap:3px;padding:3px;background:var(--glass);backdrop-filter:blur(8px);border:1px solid var(--glass-bd);border-radius:10px;box-shadow:var(--shadow);z-index:5}
 #float-view button{border:none;background:transparent;padding:4px 11px;border-radius:7px;font-size:12px;font-weight:600;color:var(--muted)}
-#float-view button.on{background:var(--accent);color:#fff;box-shadow:0 1px 4px rgba(37,99,235,.3)}
+#float-view button:hover{color:var(--text);background:var(--card-hi)}
+#float-view button.on{background:var(--accent);color:#fff;box-shadow:0 1px 4px rgba(59,130,246,.35)}
 #stage-wrap{position:absolute;top:50px;left:50%;transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:4px;z-index:5;max-width:calc(100% - 24px)}
-#stage-bar{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;padding:3px;background:rgba(255,255,255,.95);backdrop-filter:blur(8px);border:1px solid var(--line2);border-radius:10px;box-shadow:var(--shadow)}
+#stage-bar{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;padding:3px;background:var(--glass);backdrop-filter:blur(8px);border:1px solid var(--glass-bd);border-radius:10px;box-shadow:var(--shadow)}
 #stage-bar button{border:none;background:transparent;padding:4px 9px;border-radius:7px;font-size:11.5px;font-weight:600;color:var(--muted);display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
-#stage-bar button:hover{background:#f1f5f9;color:var(--text)}
-#stage-bar button.on{background:#0f172a;color:#fff;box-shadow:0 1px 4px rgba(15,23,42,.28)}
-#stage-bar .sb-cnt{font-size:10px;font-weight:700;padding:1px 5px;border-radius:999px;background:#e2e8f0;color:#334155;font-variant-numeric:tabular-nums}
+#stage-bar button:hover{background:var(--card-hi);color:var(--text)}
+#stage-bar button.on{background:var(--accent);color:#fff;box-shadow:0 1px 4px rgba(59,130,246,.35)}
+#stage-bar .sb-cnt{font-size:10px;font-weight:700;padding:1px 5px;border-radius:999px;background:var(--card-hi);color:var(--muted);font-variant-numeric:tabular-nums}
 #stage-bar button.on .sb-cnt{background:rgba(255,255,255,.22);color:#fff}
-#stage-bar .sb-guard{font-size:10px;font-weight:800;padding:1px 5px;border-radius:999px;background:#cffafe;color:#0e7490}
+#stage-bar .sb-guard{font-size:10px;font-weight:800;padding:1px 5px;border-radius:999px;background:rgba(34,211,238,.18);color:#22d3ee}
 #stage-bar button.on .sb-guard{background:#22d3ee;color:#083344}
-#stage-legend{display:none;flex-wrap:wrap;justify-content:center;gap:6px 12px;padding:3px 10px;background:rgba(15,23,42,.86);backdrop-filter:blur(6px);color:#f8fafc;border-radius:999px;font-size:11px;font-weight:500;pointer-events:none;box-shadow:var(--shadow)}
+#stage-legend{display:none;flex-wrap:wrap;justify-content:center;gap:6px 12px;padding:3px 10px;background:rgba(15,23,42,.92);backdrop-filter:blur(6px);color:#f8fafc;border:1px solid var(--line);border-radius:999px;font-size:11px;font-weight:500;pointer-events:none;box-shadow:var(--shadow)}
 #stage-legend span{display:inline-flex;align-items:center;gap:5px}
 #stage-legend i{width:14px;height:4px;border-radius:2px;display:inline-block}
 #stage-legend i.dash{height:0;border-top:2.5px dashed currentColor;background:transparent!important}
-.pane{position:absolute;top:52px;padding:4px 11px;border-radius:999px;background:rgba(15,23,42,.82);backdrop-filter:blur(4px);color:#fff;font-size:11.5px;font-weight:600;display:none;pointer-events:none;z-index:4}
+.pane{position:absolute;top:52px;padding:4px 11px;border-radius:999px;background:rgba(15,23,42,.88);backdrop-filter:blur(4px);border:1px solid var(--line2);color:#f1f5f9;font-size:11.5px;font-weight:600;display:none;pointer-events:none;z-index:4}
 .pane.shifted{top:96px}
 #tools{position:absolute;top:10px;right:10px;display:flex;gap:4px;align-items:center;z-index:5}
-#tools button,#zoomv{background:rgba(255,255,255,.95);backdrop-filter:blur(6px);box-shadow:var(--shadow)}
-#zoomv{border:1px solid var(--line2);border-radius:7px;padding:5px 8px;min-width:56px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+#tools button,#zoomv{background:var(--glass);border-color:var(--glass-bd);backdrop-filter:blur(8px);box-shadow:var(--shadow)}
+#zoomv{border:1px solid var(--glass-bd);border-radius:7px;padding:5px 8px;min-width:56px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums;color:var(--text)}
 #empty{position:absolute;inset:0;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;color:var(--muted);font-size:15px}
-.empty-card{background:#fff;border:2px dashed #cbd5e1;border-radius:16px;padding:34px 42px;display:flex;flex-direction:column;align-items:center;gap:10px;box-shadow:var(--shadow)}
+.empty-card{background:var(--panel);border:2px dashed var(--line2);border-radius:16px;padding:34px 42px;display:flex;flex-direction:column;align-items:center;gap:10px;box-shadow:var(--shadow)}
 #empty b{font-size:20px;color:var(--text)}
-#drop{position:fixed;inset:0;display:none;align-items:center;justify-content:center;font:700 32px system-ui;color:#fff;background:rgba(37,99,235,.38);backdrop-filter:blur(4px);border:4px dashed #fff;pointer-events:none;z-index:20}
-#prog{position:absolute;right:12px;bottom:38px;width:min(340px,calc(100% - 24px));background:var(--panel);border:1px solid var(--line2);border-radius:12px;padding:11px 13px;font-size:13px;box-shadow:0 10px 28px rgba(15,23,42,.18);display:none;z-index:6}
-#prog h4{margin:0 0 8px;display:flex;justify-content:space-between;gap:8px;font-size:13px}#prog h4 span{font-weight:600;color:var(--accent);font-variant-numeric:tabular-nums}
-.st{display:grid;grid-template-columns:18px 1fr auto;gap:2px 6px;padding:3px 0;font-variant-numeric:tabular-nums}.st.wait{color:var(--muted)}.st.run{color:var(--accent);font-weight:600}.st.fail{color:var(--err)}
+#drop{position:fixed;inset:0;display:none;align-items:center;justify-content:center;font:700 32px system-ui;color:#fff;background:rgba(37,99,235,.42);backdrop-filter:blur(4px);border:4px dashed #93c5fd;pointer-events:none;z-index:20}
+#prog{position:absolute;right:12px;bottom:38px;width:min(340px,calc(100% - 24px));background:var(--panel);border:1px solid var(--line2);border-radius:12px;padding:11px 13px;font-size:13px;box-shadow:var(--shadow);display:none;z-index:6}
+#prog h4{margin:0 0 8px;display:flex;justify-content:space-between;gap:8px;font-size:13px}#prog h4 span{font-weight:600;color:var(--accent-h);font-variant-numeric:tabular-nums}
+.st{display:grid;grid-template-columns:18px 1fr auto;gap:2px 6px;padding:3px 0;font-variant-numeric:tabular-nums}.st.wait{color:var(--muted)}.st.run{color:var(--accent-h);font-weight:600}.st.fail{color:var(--err)}
 .st .d{grid-column:2/4;font-size:11.5px;color:var(--muted);font-weight:400}
-#info{position:absolute;left:12px;bottom:12px;background:rgba(255,255,255,.97);backdrop-filter:blur(8px);border:1px solid var(--line2);border-radius:10px;padding:10px 13px;min-width:255px;display:none;box-shadow:0 6px 20px rgba(15,23,42,.15);z-index:5}
-#hint{position:absolute;right:12px;bottom:10px;font-size:11px;color:var(--muted);background:rgba(255,255,255,.9);border:1px solid var(--line);padding:3px 9px;border-radius:6px;z-index:4}
+#info{position:absolute;left:12px;bottom:12px;background:var(--glass);backdrop-filter:blur(10px);border:1px solid var(--glass-bd);border-radius:10px;padding:10px 13px;min-width:260px;display:none;box-shadow:var(--shadow);z-index:5;color:var(--text)}
+#info code{background:var(--bg);padding:1px 5px;border-radius:4px;font-size:11px;color:var(--logic)}
+#hint{position:absolute;right:12px;bottom:10px;font-size:11px;color:var(--muted);background:var(--glass);border:1px solid var(--line);padding:3px 9px;border-radius:6px;z-index:4}
 #grid{position:absolute;inset:0;display:none;flex-direction:column;background:var(--bg);z-index:7}
 #gridhead{display:flex;gap:10px;align-items:center;padding:11px 16px;background:var(--panel);border-bottom:1px solid var(--line)}#gridhead span{flex:1}
 #pages{flex:1;overflow:auto;padding:14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:12px;align-content:start}
-.pg{display:flex;flex-direction:column;gap:4px;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--panel);cursor:pointer;text-align:left;transition:all .12s}
-.pg:hover{border-color:var(--accent);transform:translateY(-1px);box-shadow:var(--shadow)}.pg .th{height:140px;display:flex;align-items:center;justify-content:center;background:#fff;border-radius:6px;overflow:hidden;color:var(--muted);font-size:11px;border:1px solid var(--line)}.pg img{max-width:100%;max-height:100%}
+.pg{display:flex;flex-direction:column;gap:4px;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--panel);cursor:pointer;text-align:left;transition:all .12s;color:var(--text)}
+.pg:hover{border-color:var(--accent);transform:translateY(-1px);box-shadow:var(--shadow)}.pg .th{height:140px;display:flex;align-items:center;justify-content:center;background:#0f172a;border-radius:6px;overflow:hidden;color:var(--muted);font-size:11px;border:1px solid var(--line)}.pg img{max-width:100%;max-height:100%;filter:invert(.88) hue-rotate(180deg)}
+html.light .pg .th{background:#fff}
+html.light .pg img{filter:none}
 #stage-bar button[hidden] { display: none !important; }
-#vmode-bar{position:absolute;top:48px;left:50%;transform:translateX(-50%);display:none;gap:3px;padding:3px;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border:1px solid var(--line2);border-radius:10px;box-shadow:var(--shadow);z-index:5}
+#vmode-bar{position:absolute;top:48px;left:50%;transform:translateX(-50%);display:none;gap:3px;padding:3px;background:var(--glass);backdrop-filter:blur(8px);border:1px solid var(--glass-bd);border-radius:10px;box-shadow:var(--shadow);z-index:5}
 #vmode-bar button{border:none;background:transparent;padding:3px 10px;border-radius:7px;font-size:11.5px;font-weight:600;color:var(--muted)}
-#vmode-bar button.on{background:#0f172a;color:#fff}
+#vmode-bar button:hover{color:var(--text);background:var(--card-hi)}
+#vmode-bar button.on{background:var(--accent);color:#fff}
 </style></head>
 <body><div id="app">
 <div id="side">
   <div class="side-head">
     <div class="brand"><span class="brand-ic">OS</span><span>OpenStroke Viewer</span></div>
-    <span class="xs muted" id="head-rt">CPU/GPU</span>
+    <div class="head-r">
+      <span class="xs muted" id="head-rt">CPU/GPU</span>
+      <button id="theme-btn" class="ic" title="Đổi giao diện Tối / Sáng (phím T)">☀</button>
+    </div>
   </div>
   <div class="sec">
     <div id="mbadge" class="badge-box"><div class="badge-title"><span class="badge-dot"></span><span>Đang nạp model…</span></div></div>
@@ -192,7 +214,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
       <button id="showgrid" style="margin-left:auto">Danh sách…</button>
     </div>
   </div>
-  <div class="sec">
+  <div class="sec" id="sec-post">
     <div class="sec-h"><h3>Hậu kỳ &amp; Bộ giải mã</h3><span class="muted xs" id="postbusy"></span></div>
     <div class="post-opts" id="postopts">
       <label><input type="radio" name="postsys" value="none" checked><span>Không</span></label>
@@ -203,8 +225,11 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
     <div id="hvac-eng-wrap" hidden>
       <div class="xs muted" style="font-weight:700;margin-bottom:5px;text-transform:uppercase;letter-spacing:.04em">Chọn bộ hậu kỳ HVAC (đổi ngay không chạy lại model nét)</div>
       <div class="eng-box" id="engopts">
+        <label class="eng-card" id="eng-e2e-card" hidden><input type="radio" name="hvaceng" value="e2e_v67">
+          <div><div class="et"><span>End-to-End v67 Thuần hình học</span><span class="eng-tag e2e">0 HGB</span></div><div class="ed">Cụm &amp; 7 lớp trực tiếp từ model + dựng đa giác từng ống (cả không bích) + V-tri + Miệng gió</div></div>
+        </label>
         <label class="eng-card"><input type="radio" name="hvaceng" value="micro_2m" checked>
-          <div><div class="et"><span>Micro-Suite v3.1 CPU</span><span class="eng-tag">Đề xuất</span></div><div class="ed">CAD chuẩn + M3 v3.1 (63f) + M4 NMS + M6 cứu ống hở + M5 sửa nhãn + luật V-tri</div></div>
+          <div><div class="et"><span>Micro-Suite v3.1 CPU</span><span class="eng-tag">HGB</span></div><div class="ed">CAD chuẩn + M3 v3.1 (63f) + M4 NMS + M6 cứu ống hở + M5 sửa nhãn + luật V-tri</div></div>
         </label>
         <label class="eng-card"><input type="radio" name="hvaceng" value="micro_4m">
           <div><div class="et"><span>4 Micro-Model thuần</span><span class="eng-tag alt">M1–M4</span></div><div class="ed">M1 nối đứt + CAD + M2 gộp mặt + M3a + M4 · 0 luật nối đứt</div></div>
@@ -217,17 +242,31 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
     <div id="postrow" class="row" style="margin-bottom:8px"><button id="runlogic" disabled style="width:100%">Chạy lại hậu kỳ</button></div>
     <div id="logicinfo" class="small muted">Chọn hệ hậu kỳ (<b>HVAC</b> / <b>FIRE</b> / <b>PLUMB</b>) để dựng object và xem chi tiết thời gian Model vs Logic.</div>
   </div>
+  <div class="sec" id="sec-v67-raw" hidden>
+    <div class="sec-h"><h3>Object Raw từ Model</h3><span class="eng-tag e2e">0 HẬU KỲ</span></div>
+    <div id="v67info" class="small muted">Thả PDF bản vẽ để xem trực tiếp cụm object &amp; nhãn lớp do model OpenStroke67-Poly trả ra (chưa chạy hậu kỳ).</div>
+  </div>
   <div class="sec" id="sec-thr">
     <div class="sec-h"><h3>Ngưỡng lọc nét</h3><span id="rawcount" class="muted xs"></span></div>
     <div class="row"><span class="small muted">Ngưỡng p ≥</span><input id="thrn" type="number" min="0.01" max="0.99" step="0.01" value="0.50"></div>
     <input id="thr" type="range" min="0.01" max="0.99" step="0.01" value="0.50">
+    <div id="v67-oth-wrap" hidden style="margin-top:9px;padding-top:9px;border-top:1px solid var(--line)">
+      <div class="sec-h" style="margin-bottom:5px"><h3>Ngưỡng loại nền (other)</h3><span id="v67busy" class="xs muted"></span></div>
+      <div class="row"><span class="small muted">Giữ nếu p_other &lt;</span><input id="othn" type="number" min="0.05" max="0.99" step="0.05" value="0.50"></div>
+      <input id="oth" type="range" min="0.05" max="0.99" step="0.05" value="0.50">
+    </div>
   </div>
   <div class="sec">
     <div class="sec-h"><h3>Chế độ xem &amp; lọc lớp</h3><span class="xs muted">Phím 1 · 2 · 3</span></div>
-    <div class="views">
+    <div class="views" id="view-radios">
       <label><input type="radio" name="view" value="raw" checked><span id="lbl-raw">Vector</span></label>
       <label><input type="radio" name="view" value="post"><span id="lbl-post">Hậu kỳ</span></label>
       <label><input type="radio" name="view" value="split"><span>2 bên</span></label>
+    </div>
+    <div class="views" id="v67-modes" hidden>
+      <label><input type="radio" name="v67m" value="obj_cls" checked><span>Theo lớp</span></label>
+      <label><input type="radio" name="v67m" value="obj_id"><span>Từng cụm</span></label>
+      <label><input type="radio" name="v67m" value="stroke"><span>Nét</span></label>
     </div>
     <div class="legend small" id="legend"></div>
     <div class="cls-filters" id="clsfilter" hidden></div>
@@ -235,8 +274,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
   <div class="sec">
     <div class="sec-h"><h3>Lớp hiển thị &amp; xuất</h3></div>
     <label class="opt"><input id="rest" type="checkbox" checked><span>Hiện nét nền (xám)</span></label>
-    <label class="opt"><input id="polys" type="checkbox" checked><span id="lbl-polys">Tô vùng object hậu kỳ</span></label>
-    <label class="opt"><input id="objstr" type="checkbox"><span id="lbl-objstr">Hiện nét gốc gán theo object</span></label>
+    <label class="opt" id="opt-v67-halo" hidden><input id="v67halo" type="checkbox" checked><span>Tô viền sáng quanh object raw</span></label>
+    <label class="opt" id="opt-polys"><input id="polys" type="checkbox" checked><span id="lbl-polys">Tô vùng object hậu kỳ</span></label>
+    <label class="opt" id="opt-objstr"><input id="objstr" type="checkbox"><span id="lbl-objstr">Hiện nét gốc gán theo object</span></label>
     <label class="opt"><input id="raster" type="checkbox"><span>Hiển thị ảnh PDF làm nền</span></label>
     <button id="json" disabled style="margin-top:8px;width:100%">Tải kết quả JSON</button>
   </div>
@@ -249,8 +289,10 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
     <button data-fv="post">2 · Hậu kỳ</button>
     <button data-fv="split">3 · So sánh 2 bên</button>
   </div>
-  <div id="vmode-bar" title="Cách xem nét raw của model">
-    <button data-vm="stroke" class="on">Nét</button>
+  <div id="vmode-bar" title="Cách xem đầu ra raw của model">
+    <button data-vm="obj_cls" id="vm-cls" hidden>1 · Object theo lớp</button>
+    <button data-vm="obj_id" id="vm-id" hidden>2 · Từng cụm (ID)</button>
+    <button data-vm="stroke" id="vm-str" class="on">Nét</button>
     <button data-vm="object" id="vm-obj">Object của model</button>
   </div>
   <div id="stage-wrap">
@@ -270,20 +312,43 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
   <div id="grid"><div id="gridhead"><b>Chọn trang</b><span id="gridinfo" class="muted"></span><button id="gridclose">Đóng</button></div><div id="pages"></div></div>
   <div id="prog"><h4><b id="progt"></b><span id="progs"></span></h4><div id="steps"></div></div>
   <div id="info"></div>
-  <div id="hint">Lăn chuột: zoom · Chuột phải/giữa + kéo: di chuyển · Chuột trái: soi chi tiết · 1/2/3: đổi góc xem · [: ẩn bảng · F: vừa khung · Esc: bỏ chọn</div>
+  <div id="hint">Lăn chuột: zoom · Chuột phải/giữa + kéo: di chuyển · Chuột trái: soi chi tiết · 1/2/3: góc xem · T: tối/sáng · [: ẩn bảng · F: vừa khung · Esc: bỏ chọn</div>
 </div></div>
 <div id="drop">Thả PDF vào đây</div>
 <script>
 const $ = id => document.getElementById(id);
 const cv = $('cv'), ctx = cv.getContext('2d'), main = $('main');
-const SEL = '#e0103a', REST = '#aab2bb', PICK = '#1f6fd6', OBJ_FG = '#475569', OBJ_HI = '#facc15';
-const HVAC_COL = {Duct: '#e6194b', Elbow: '#2e9e44', 'Elbow vuông': '#008080', 'Concentric Reducer': '#4363d8', 'Eccentric Reducer': '#911eb4',
+let darkMode = (localStorage.getItem('os_theme') || 'dark') !== 'light';
+const pageBg = () => darkMode ? '#111827' : '#ffffff';
+const pageBorder = () => darkMode ? '#263449' : '#cbd5e1';
+const restCol = () => darkMode ? '#4b5b73' : '#aab2bb';
+const selCol = () => darkMode ? '#ff3b6b' : '#e0103a';
+const SEL = '#ff3b6b', REST = '#4b5b73', PICK = '#38bdf8', OBJ_FG = '#64748b', OBJ_HI = '#fde047';
+const HVAC_COL_DARK = {Duct: '#fb7185', Elbow: '#4ade80', 'Elbow vuông': '#2dd4bf', 'Concentric Reducer': '#60a5fa', 'Eccentric Reducer': '#c084fc',
+                  'Reducer vuông tròn': '#38bdf8', 'Chân rẽ': '#fb923c', 'Chân rẽ vuông tròn': '#f59e0b', Tee: '#f472b6',
+                  'Miệng gió': '#22d3ee', VCD: '#facc15', MD: '#eab308', MFD: '#fb923c', FD: '#f97316', FSD: '#ea580c',
+                  OBD: '#a3e635', NRD: '#2dd4bf', PRD: '#818cf8', PBD: '#c084fc', VAV: '#f472b6', CSD: '#38bdf8', 'C/W VD': '#84cc16', 'khác': '#94a3b8'};
+const HVAC_COL_LIGHT = {Duct: '#e6194b', Elbow: '#2e9e44', 'Elbow vuông': '#008080', 'Concentric Reducer': '#4363d8', 'Eccentric Reducer': '#911eb4',
                   'Reducer vuông tròn': '#1fa8c9', 'Chân rẽ': '#f58231', 'Chân rẽ vuông tròn': '#9a6324', Tee: '#f032e6',
                   'Miệng gió': '#06b6d4', VCD: '#eab308', MD: '#ca8a04', MFD: '#d97706', FD: '#ea580c', FSD: '#c2410c',
                   OBD: '#84cc16', NRD: '#14b8a6', PRD: '#6366f1', PBD: '#a855f7', VAV: '#ec4899', CSD: '#0ea5e9', 'C/W VD': '#65a30d', 'khác': '#666'};
-const FIT_COL = {Elbow: '#16a34a', Tee: '#9333ea', Cross: '#ea580c'};
-const PALETTE = ['#e11d48', '#2563eb', '#16a34a', '#d97706', '#7c3aed', '#0891b2', '#db2777', '#65a30d', '#ea580c', '#4f46e5', '#0d9488', '#b91c1c'];
+let HVAC_COL = darkMode ? HVAC_COL_DARK : HVAC_COL_LIGHT;
+const FIT_COL = {Elbow: '#4ade80', Tee: '#c084fc', Cross: '#fb923c'};
+const PALETTE = ['#fb7185', '#60a5fa', '#4ade80', '#fbbf24', '#c084fc', '#22d3ee', '#f472b6', '#a3e635', '#fb923c', '#818cf8', '#2dd4bf', '#f87171'];
 const SYS_NAME = {hvac: 'HVAC', fire: 'FIRE', plumbing: 'PLUMBING', none: 'Không'};
+
+function applyTheme(isDark, redraw = true) {
+  darkMode = !!isDark;
+  document.documentElement.classList.toggle('light', !darkMode);
+  HVAC_COL = darkMode ? HVAC_COL_DARK : HVAC_COL_LIGHT;
+  localStorage.setItem('os_theme', darkMode ? 'dark' : 'light');
+  const tb = $('theme-btn');
+  if (tb) { tb.textContent = darkMode ? '☀' : '☾'; tb.title = darkMode ? 'Chuyển sang giao diện Sáng (phím T)' : 'Chuyển sang giao diện Tối (phím T)'; }
+  if (redraw) {
+    snap = null; overview.raw = null; overview.post = null; lastFilterSig = '';
+    if (R) { if (hasV67Raw()) renderV67Summary(); refresh(); schedule(); }
+  }
+}
 
 // Uniform class color by index (verbatim model class names — zero discipline assumptions in raw view)
 function rawClsCol(idx) { return PALETTE[idx % PALETTE.length]; }
@@ -302,15 +367,20 @@ let fgcls = null, cprob = null;
 let SI = null, H = null;
 let L = null, logicVer = 0, postPending = false, objChunks = null, polysByCls = null, clipPolys = null, linesByCls = null, fittingsByCls = null;
 let raster = null, rasterBmp = null, rasterWant = false, rasterVer = 0, sel = -1, selObj = -1, selLine = -1, selStageItem = null;
-let isObjModel = false, isMultiCls = false, modelClasses = null;
+let isObjModel = false, isV67Obj = false, isMultiCls = false, modelClasses = null, modelObjClasses = null;
 const hiddenCls = new Set();
-const S = {thr: 0.50, view: 'raw', rest: true, postSys: 'none', hvacEng: 'micro_2m', microStage: 'final', vmode: 'stroke'};
+const S = {thr: 0.50, otherThr: 0.50, view: 'raw', rest: true, postSys: 'none', hvacEng: 'micro_2m', microStage: 'final', vmode: 'stroke'};
 const STAGE_LABELS = {lift: 'Kéo chuỗi', final: 'Kết quả cuối', m3: 'CAD + M3', m4: 'M4 NMS', m6: 'M6 Hở miệng', m5: 'M5 + V-tri'};
 // 10 well-separated hues (no grey, no amber: amber marks the selected object); the backend colours neighbouring objects differently
-const MOBJ_COLS = ['#e6194b', '#3cb44b', '#4363d8', '#f58231', '#911eb4', '#00b5d8', '#f032e6', '#9a6324', '#469990', '#808000'];
-let mobjChunks = null, mobjCount = 0, liftChunks = null, mobjId = null, mobjCls = null, gStart = null, gIdx = null, mobjSegs = null, selGroup = -1;
-const objMode = () => !!(mobjChunks && S.vmode === 'object');
-const ENG_SHORT = {micro_2m: 'Micro v3.1', micro_4m: '4 Micro-Model', legacy_v21: 'Chuẩn v21'};
+const MOBJ_COLS = ['#fb7185', '#4ade80', '#60a5fa', '#fb923c', '#c084fc', '#22d3ee', '#f472b6', '#f59e0b', '#2dd4bf', '#a3e635'];
+const REJ_KEY = '__rej_other__';
+let mobjChunks = null, mobjClsChunks = null, mobjIdByCls = null, mobjCount = 0, mobjRej = 0, mobjTotal = 0, mobjVer = 0;
+let mobjCounts = null, mobjNames = null, mobjThr = 0.40, mobjOthThr = 0.50, mobjMs = 0;
+let liftChunks = null, mobjId = null, mobjCls = null, mobjBestFg = null, mobjConf = null, mobjPcls = null, mobjOth = null, mobjTop2Cls = null, mobjTop2P = null;
+let gStart = null, gIdx = null, mobjSegs = null, selGroup = -1, rawObjBusy = false;
+const hasV67Raw = () => !!(R && R.mobj_v67 && mobjId);
+const objMode = () => !!(hasV67Raw() ? (S.vmode === 'obj_cls' || S.vmode === 'obj_id') : (mobjChunks && S.vmode === 'object'));
+const ENG_SHORT = {e2e_v67: 'E2E v67 (0 HGB)', micro_2m: 'Micro v3.1', micro_4m: '4 Micro-Model', legacy_v21: 'Chuẩn v21'};
 const view = {s: 1, x: 0, y: 0};
 let minS = 1, settleTimer = null, rafId = null, resizeRaf = null, drag = null, moved = false, isInteracting = false;
 let mainW = 0, mainH = 0, cvLeft = 0, cvTop = 0, dpr = 1;
@@ -340,6 +410,15 @@ function shortCkpt(path) {
   return `${parent} / ${name}`;
 }
 
+function mobjClsKey(clsCode) {
+  if (clsCode <= 0) return REJ_KEY;
+  return (mobjNames && mobjNames[clsCode]) ? mobjNames[clsCode] : `obj_${clsCode}`;
+}
+function mobjClsColor(name, idx = 0) {
+  if (name === REJ_KEY) return darkMode ? '#94a3b8' : '#64748b';
+  return HVAC_COL[name] || PALETTE[Math.max(0, idx) % PALETTE.length];
+}
+
 function syncUI() {
   const nFg = modelClasses ? Math.max(0, modelClasses.length - 1) : 1;
   $('lbl-raw').textContent = isMultiCls ? `Vector (${nFg})` : 'Vector';
@@ -347,42 +426,84 @@ function syncUI() {
   $('lbl-post').textContent = ps === 'none' ? 'Hậu kỳ' : SYS_NAME[ps];
   $('lbl-polys').textContent = (ps === 'fire' || ps === 'plumbing') ? 'Hiện phụ kiện (Elbow / Tee / Cross)' : 'Tô vùng object hậu kỳ';
   $('lbl-objstr').textContent = (ps === 'fire' || ps === 'plumbing') ? 'Hiện nét gốc thuộc tuyến' : 'Hiện nét gốc gán theo object';
-  $('hvac-eng-wrap').hidden = ps !== 'hvac';
+  // OpenStroke67-Poly runs in direct Raw Object mode (no legacy post-processing)
+  $('sec-post').hidden = isV67Obj;
+  $('sec-v67-raw').hidden = !isV67Obj;
+  $('v67-oth-wrap').hidden = !isV67Obj;
+  $('view-radios').hidden = isV67Obj;
+  $('v67-modes').hidden = !isV67Obj;
+  $('opt-v67-halo').hidden = !isV67Obj;
+  $('opt-polys').hidden = isV67Obj;
+  $('opt-objstr').hidden = isV67Obj;
+  $('hvac-eng-wrap').hidden = isV67Obj || ps !== 'hvac';
+  $('eng-e2e-card').hidden = !isV67Obj;
   $('runlogic').disabled = !R || ps === 'none';
-  $('float-view').style.display = R ? 'flex' : 'none';
+  $('float-view').style.display = (R && !isV67Obj) ? 'flex' : 'none';
   document.querySelectorAll('#float-view button').forEach(b => b.classList.toggle('on', b.dataset.fv === S.view));
+  document.querySelectorAll('input[name=v67m]').forEach(el => { el.checked = el.value === S.vmode; });
   syncVmodeBar();
   syncStageBar();
 }
 
 function syncVmodeBar() {
-  const show = !!(R && mobjChunks && (S.view === 'raw' || S.view === 'split'));
   const vb = $('vmode-bar');
-  vb.style.display = show ? 'flex' : 'none';
-  // split view: the post pane's stage bar takes the top centre, so sit at the bottom of the left (vector) pane
-  vb.style.left = split() ? '25%' : '50%';
-  vb.style.top = split() ? 'auto' : '48px';
-  vb.style.bottom = split() ? '44px' : 'auto';
+  if (isV67Obj) {
+    const show = !!(R && hasV67Raw());
+    vb.style.display = show ? 'flex' : 'none';
+    $('vm-cls').hidden = false;
+    $('vm-id').hidden = false;
+    $('vm-str').hidden = false;
+    $('vm-obj').hidden = true;
+    $('vm-cls').textContent = `1 · Object theo lớp (${mobjCount})`;
+    $('vm-id').textContent = '2 · Từng cụm (ID)';
+    $('vm-str').textContent = '3 · Xác suất nét';
+    vb.style.left = '50%';
+    vb.style.top = '10px';
+    vb.style.bottom = 'auto';
+  } else {
+    const show = !!(R && mobjChunks && (S.view === 'raw' || S.view === 'split'));
+    vb.style.display = show ? 'flex' : 'none';
+    $('vm-cls').hidden = true;
+    $('vm-id').hidden = true;
+    $('vm-str').hidden = false;
+    $('vm-obj').hidden = false;
+    $('vm-str').textContent = 'Nét';
+    vb.style.left = split() ? '25%' : '50%';
+    vb.style.top = split() ? 'auto' : '48px';
+    vb.style.bottom = split() ? '44px' : 'auto';
+  }
   document.querySelectorAll('#vmode-bar button').forEach(b => b.classList.toggle('on', b.dataset.vm === S.vmode));
 }
 
 function setVmode(m) {
-  S.vmode = m === 'object' && mobjChunks ? 'object' : 'stroke';
+  if (isV67Obj) {
+    S.vmode = (m === 'obj_cls' || m === 'obj_id' || m === 'stroke') ? m : 'obj_cls';
+  } else {
+    S.vmode = m === 'object' && mobjChunks ? 'object' : 'stroke';
+  }
   selGroup = -1; sel = -1; $('info').style.display = 'none';
-  syncVmodeBar(); schedule();
+  document.querySelectorAll('input[name=v67m]').forEach(el => { el.checked = el.value === S.vmode; });
+  syncVmodeBar(); refresh();
 }
 
-// nearest stroke that belongs to a model object (object mode picks among every grouped stroke, below threshold too)
+// nearest stroke that belongs to a visible model object
 function pickGroupStroke(x, y, tol) {
   if (!mobjSegs) return -1;
+  const v67 = hasV67Raw();
   let best = tol * tol, bs = -1;
   for (let t = 0; t < mobjSegs.length; t++) {
-    const i = mobjSegs[t] << 2, ax = P[i], ay = P[i + 1], bx = P[i + 2], by = P[i + 3];
+    const segIdx = mobjSegs[t];
+    const s = owner[segIdx];
+    if (v67 && mobjId && mobjCls) {
+      const g = mobjId[s];
+      if (g < 0 || hiddenCls.has(mobjClsKey(mobjCls[g]))) continue;
+    }
+    const i = segIdx << 2, ax = P[i], ay = P[i + 1], bx = P[i + 2], by = P[i + 3];
     if ((ax < bx ? ax : bx) - tol > x || (ax > bx ? ax : bx) + tol < x || (ay < by ? ay : by) - tol > y || (ay > by ? ay : by) + tol < y) continue;
     const dx = bx - ax, dy = by - ay, LL = dx * dx + dy * dy;
     const u = LL > 0 ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / LL)) : 0;
     const qx = ax + u * dx - x, qy = ay + u * dy - y, d = qx * qx + qy * qy;
-    if (d < best) { best = d; bs = owner[mobjSegs[t]]; }
+    if (d < best) { best = d; bs = s; }
   }
   return bs;
 }
@@ -399,12 +520,38 @@ function showGroup(g) {
       const nm = `${L.classes[L.clsArr[s2]]} #${L.instArr[s2]}`; post[nm] = (post[nm] || 0) + 1;
     }
   }
+  if (hasV67Raw()) {
+    const clsCode = (mobjCls && g < mobjCls.length) ? mobjCls[g] : 0;
+    const bfgCode = (mobjBestFg && g < mobjBestFg.length) ? mobjBestFg[g] : clsCode;
+    const t2Code = (mobjTop2Cls && g < mobjTop2Cls.length) ? mobjTop2Cls[g] : 0;
+    const pConf = (mobjConf && g < mobjConf.length) ? (mobjConf[g] / 255 * 100) : 0;
+    const pCls = (mobjPcls && g < mobjPcls.length) ? (mobjPcls[g] / 255 * 100) : 0;
+    const pOth = (mobjOth && g < mobjOth.length) ? (mobjOth[g] / 255 * 100) : 0;
+    const pTop2 = (mobjTop2P && g < mobjTop2P.length) ? (mobjTop2P[g] / 255 * 100) : 0;
+    const bfgName = (mobjNames && mobjNames[bfgCode]) ? mobjNames[bfgCode] : `obj_${bfgCode}`;
+    const t2Name = (t2Code > 0 && mobjNames && mobjNames[t2Code]) ? mobjNames[t2Code] : '';
+    const headRow = clsCode > 0
+      ? `<div>Object model</div><div><b style="color:${mobjClsColor(bfgName)}">${esc(bfgName)}</b> #${g}</div>`
+      : `<div>Cụm bị loại</div><div><b style="color:#f59e0b">other (${pOth.toFixed(1)}%)</b> #${g}</div>`;
+    const probParts = [`<b>${esc(bfgName)}</b> ${pCls.toFixed(1)}%`];
+    if (t2Name && pTop2 >= 0.5) probParts.push(`${esc(t2Name)} ${pTop2.toFixed(1)}%`);
+    probParts.push(`other ${pOth.toFixed(1)}%`);
+    $('info').innerHTML = `<div class="kv">${headRow}
+      <div>Độ tin cậy (1−other)</div><div><b>${pConf.toFixed(1)}%</b> <span class="muted">(ngưỡng &gt; ${(100 - mobjOthThr * 100).toFixed(0)}%)</span></div>
+      <div>Phân bố lớp</div><div>${probParts.join(' · ')}</div>
+      <div>Số nét / chiều dài</div><div>${n} nét (${nAbove} ≥ p) · ${totL.toFixed(1)} pt</div>
+      <div>Xác suất nét TB</div><div>${totL > 0 ? (pSum / totL).toFixed(3) : '–'}</div></div>`;
+    $('info').style.display = 'block';
+    return;
+  }
   const postTxt = Object.keys(post).length
     ? Object.entries(post).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => `${esc(k)} (${v})`).join(', ')
     : (L && !isNoneLogic() ? 'không thuộc object hậu kỳ' : '–');
   const clsCode = (mobjCls && g < mobjCls.length) ? mobjCls[g] : 0;
-  const clsName = (clsCode > 0 && R && R.class_names && R.class_names[clsCode]) ? R.class_names[clsCode] : '';
-  const clsRow = clsName ? `<div>Lớp</div><div><b>${esc(clsName)}</b></div>` : '';
+  const namePool = (R && R.mobj_names && R.mobj_names.length) ? R.mobj_names : (R && R.class_names ? R.class_names : null);
+  const clsName = (clsCode > 0 && namePool && namePool[clsCode]) ? namePool[clsCode] : '';
+  const clsCol = clsName ? (HVAC_COL[clsName] || '#60a5fa') : '';
+  const clsRow = clsName ? `<div>Lớp model</div><div><b style="color:${clsCol}">${esc(clsName)}</b></div>` : '';
   $('info').innerHTML = `<div class="kv"><div>Object model</div><div><b>#${g}</b></div>${clsRow}
     <div>Số nét</div><div>${n} (${nAbove} ≥ ngưỡng)</div><div>Tổng chiều dài</div><div>${totL.toFixed(1)} pt</div>
     <div>Xác suất TB</div><div>${totL > 0 ? (pSum / totL).toFixed(3) : '–'}</div><div>Hậu kỳ</div><div>${postTxt}</div></div>`;
@@ -553,12 +700,20 @@ async function pollModel() {
     if (m.loading) { setTimeout(pollModel, 700); return; }
     const i = m.info;
     isObjModel = !!i.is_object_model;
+    isV67Obj = !!i.is_v67_obj;
     modelClasses = Array.isArray(i.class_names) ? i.class_names : null;
+    modelObjClasses = Array.isArray(i.obj_class_names) ? i.obj_class_names : null;
     isMultiCls = !!i.is_multiclass || !!(modelClasses && modelClasses.length > 1);
-    const srvSys = (m.post && m.post.system) || 'none';
-    const srvEng = (m.post && m.post.hvac_engine) || 'micro_2m';
+    const srvSys = isV67Obj ? 'none' : ((m.post && m.post.system) || 'none');
+    const srvEng = (m.post && m.post.hvac_engine) || (isV67Obj ? 'e2e_v67' : 'micro_2m');
     S.postSys = srvSys;
     S.hvacEng = srvEng;
+    if (isV67Obj) {
+      S.view = 'raw';
+      S.vmode = 'obj_cls';
+      S.otherThr = (m.post && m.post.other_thr != null) ? +m.post.other_thr : 0.50;
+      $('oth').value = S.otherThr; $('othn').value = S.otherThr.toFixed(2);
+    }
     const pr = document.querySelector(`input[name=postsys][value=${srvSys}]`);
     if (pr) pr.checked = true;
     const er = document.querySelector(`input[name=hvaceng][value=${srvEng}]`);
@@ -567,24 +722,33 @@ async function pollModel() {
     const badge = $('mbadge');
     badge.className = 'badge-box ready';
     const fgNames = modelClasses ? modelClasses.slice(1) : [];
-    const title = isMultiCls
-      ? `MODEL VECTOR · ${modelClasses ? modelClasses.length : i.stroke_classes} LỚP`
-      : (isObjModel ? 'MODEL VECTOR + OBJECT HEAD' : 'MODEL VECTOR · 2 LỚP');
-    const sub = isMultiCls
-      ? `Class: ${fgNames.join(', ')} (nền: ${modelClasses ? modelClasses[0] : 'other'})`
-      : `Checkpoint: ${shortCkpt(i.checkpoint)}`;
+    const objFgNames = modelObjClasses ? modelObjClasses.slice(1) : [];
+    const title = isV67Obj
+      ? `OPENSTROKE67-POLY · ${objFgNames.length} LỚP OBJECT RAW`
+      : (isMultiCls
+        ? `MODEL VECTOR · ${modelClasses ? modelClasses.length : i.stroke_classes} LỚP`
+        : (isObjModel ? 'MODEL VECTOR + OBJECT HEAD' : 'MODEL VECTOR · 2 LỚP'));
+    const sub = isV67Obj
+      ? `Lớp: ${objFgNames.join(', ')}`
+      : (isMultiCls
+        ? `Class: ${fgNames.join(', ')} (nền: ${modelClasses ? modelClasses[0] : 'other'})`
+        : `Checkpoint: ${shortCkpt(i.checkpoint)}`);
     badge.innerHTML = `<div class="badge-title"><span class="badge-dot"></span><span>${esc(title)}</span></div><div class="badge-sub">${esc(sub)}</div>`;
     if (i.runtime) $('head-rt').textContent = String(i.runtime).toUpperCase();
 
     const aux = i.aux_models || {};
     const pills = [];
-    if (aux.micro_suite && aux.micro_suite.loaded) {
-      pills.push(`<span class="aux-pill micro" title="${esc(aux.micro_suite.path)}"><i></i>Micro v3.1 (M1–M6) · ${aux.micro_suite.size_mb} MB (nạp ${aux.micro_suite.load_ms}ms)</span>`);
+    if (isV67Obj) {
+      pills.push(`<span class="aux-pill e2e"><i></i>Raw Object · ${objFgNames.length} lớp${i.facing_links ? ' + Facing Links' : ''} · 0 hậu kỳ</span>`);
     } else {
-      pills.push(`<span class="aux-pill"><i></i>Micro-Suite chưa có</span>`);
-    }
-    if (aux.faces_v21 && aux.faces_v21.loaded) {
-      pills.push(`<span class="aux-pill ok" title="${esc(aux.faces_v21.path)}"><i></i>Faces v21 · ${aux.faces_v21.size_mb} MB (${aux.faces_v21.load_ms}ms)</span>`);
+      if (aux.micro_suite && aux.micro_suite.loaded) {
+        pills.push(`<span class="aux-pill micro" title="${esc(aux.micro_suite.path)}"><i></i>Micro v3.1 (M1–M6) · ${aux.micro_suite.size_mb} MB (nạp ${aux.micro_suite.load_ms}ms)</span>`);
+      } else {
+        pills.push(`<span class="aux-pill"><i></i>Micro-Suite chưa có</span>`);
+      }
+      if (aux.faces_v21 && aux.faces_v21.loaded) {
+        pills.push(`<span class="aux-pill ok" title="${esc(aux.faces_v21.path)}"><i></i>Faces v21 · ${aux.faces_v21.size_mb} MB (${aux.faces_v21.load_ms}ms)</span>`);
+      }
     }
     $('auxpills').innerHTML = pills.join('');
 
@@ -594,9 +758,12 @@ async function pollModel() {
       ['Checkpoint', `<span title="${esc(i.checkpoint)}">${esc(ck)}</span>`],
       ['Kiến trúc', esc(i.arch)],
       ['Runtime', esc(i.runtime || '–') + (i.warmup_s != null ? ` (warmup ${i.warmup_s}s)` : '')],
-      ['Layer PDF', i.no_layers ? 'Không đọc' : '<b style="color:#dc2626">Có đọc</b>'],
+      ['Layer PDF', i.no_layers ? 'Không đọc' : '<b style="color:#f87171">Có đọc</b>'],
       ['Val F2', valStr],
     ];
+    if (isV67Obj) {
+      infoRows.push(['Lớp Object', `${objFgNames.length} lớp + other (${i.facing_links ? 'Facing Links BẬT' : 'Facing Links TẮT'})`]);
+    }
     if (aux.micro_suite && aux.micro_suite.loaded) {
       infoRows.push(['Micro-Suite', `<span title="${esc(aux.micro_suite.path)}">${esc(aux.micro_suite.name)} (${aux.micro_suite.size_mb} MB)</span>`]);
     }
@@ -676,6 +843,7 @@ async function runPage(p) {
       const lr = await api('/api/logic_result?id=' + job); if (token !== runToken) return;
       postPending = false; delete $('postbusy').dataset.busy;
       R.seconds = lr.seconds; R.total_s = lr.total_s; logicObj = lr.logic;
+      if (hasV67Raw()) renderV67Summary();
       setLogic(lr.logic);
     } else {
       const r = await api('/api/result?id=' + job); if (token !== runToken) return;
@@ -873,6 +1041,124 @@ function buildSegChunkSet(segIdx) {
   return {SP, nCh, chStart, chEnd, chX0, chY0, chX1, chY1, total: m};
 }
 
+function renderV67Summary() {
+  if (!hasV67Raw()) return;
+  const rows = Object.entries(mobjCounts || {}).sort((a, b) => b[1] - a[1]).map(([n, c], idx) => {
+    const col = mobjClsColor(n, idx);
+    return `<div class="cls-row"><span class="cls-name"><i class="cls-sw" style="background:${col}"></i>${esc(n)}</span><b>${c}</b></div>`;
+  }).join('');
+  const rejNote = mobjRej > 0
+    ? `<div class="muted xs" style="margin-top:7px">${mobjRej} cụm bị loại (p_other ≥ ${mobjOthThr.toFixed(2)}) · bật chip <b>Bị loại (other)</b> bên dưới để soi</div>`
+    : '';
+  const t = (R && R.seconds) || {};
+  const pageBar = `<div class="tcard"><div class="tpage-bar"><span>PDF <b>${t.pdf ?? '–'}s</b></span><span>Tiền XL <b>${t.features ?? '–'}s</b></span><span>Model <b>${t.model ?? '–'}s</b></span><span>Gom obj <b>${mobjMs}ms</b></span></div></div>`;
+  $('v67info').innerHTML = `<div class="res-head"><b>${mobjCount} object</b><span class="res-pill">p ≥ ${mobjThr.toFixed(2)} · other &lt; ${mobjOthThr.toFixed(2)}</span></div>`
+    + (rows ? `<div class="cls-grid">${rows}</div>` : '<div class="muted" style="margin-top:6px">Không có object nào đạt ngưỡng.</div>')
+    + rejNote + pageBar;
+}
+
+function applyRawObjects(src, keepHidden = false) {
+  mobjChunks = null; mobjClsChunks = null; mobjIdByCls = null;
+  mobjCount = 0; mobjRej = 0; mobjTotal = 0; mobjCounts = null; mobjNames = null;
+  mobjId = null; mobjCls = null; mobjBestFg = null; mobjConf = null; mobjPcls = null; mobjOth = null; mobjTop2Cls = null; mobjTop2P = null;
+  gStart = null; gIdx = null; mobjSegs = null; selGroup = -1;
+  mobjVer++;
+  if (!src || !src.mobj) return;
+
+  const mi = dec(src.mobj, Int32Array), mc = src.mobj_col ? dec(src.mobj_col, Uint8Array) : null;
+  mobjCls = src.mobj_cls ? dec(src.mobj_cls, Uint8Array) : null;
+  mobjBestFg = src.mobj_bestfg ? dec(src.mobj_bestfg, Uint8Array) : null;
+  mobjConf = src.mobj_conf ? dec(src.mobj_conf, Uint8Array) : null;
+  mobjPcls = src.mobj_pcls ? dec(src.mobj_pcls, Uint8Array) : null;
+  mobjOth = src.mobj_oth ? dec(src.mobj_oth, Uint8Array) : null;
+  mobjTop2Cls = src.mobj_top2_cls ? dec(src.mobj_top2_cls, Uint8Array) : null;
+  mobjTop2P = src.mobj_top2_p ? dec(src.mobj_top2_p, Uint8Array) : null;
+  mobjNames = Array.isArray(src.mobj_names) ? src.mobj_names : null;
+  mobjCounts = src.mobj_counts || null;
+  mobjThr = src.mobj_thr != null ? +src.mobj_thr : S.thr;
+  mobjOthThr = src.mobj_other_thr != null ? +src.mobj_other_thr : S.otherThr;
+  mobjMs = src.mobj_ms != null ? +src.mobj_ms : 0;
+
+  let K = 0;
+  for (let s2 = 0; s2 < R.n; s2++) if (mi[s2] + 1 > K) K = mi[s2] + 1;
+  const cnt = new Int32Array(K + 1);
+  const segAll = [];
+
+  if (src.mobj_v67) {
+    const byCls = {};
+    const byClsId = {};
+    for (let s2 = 0; s2 < R.n; s2++) {
+      const id = mi[s2];
+      if (id < 0) continue;
+      cnt[id + 1]++;
+      const cc = (mobjCls && id < mobjCls.length) ? mobjCls[id] : 1;
+      const key = mobjClsKey(cc);
+      const arr = byCls[key] || (byCls[key] = []);
+      let idBuckets = null;
+      let ci = 0;
+      if (cc > 0) {
+        idBuckets = byClsId[key] || (byClsId[key] = MOBJ_COLS.map(() => []));
+        ci = mc && id < mc.length ? mc[id] % MOBJ_COLS.length : ((id * 2654435761) >>> 0) % MOBJ_COLS.length;
+      }
+      for (let k = off[s2]; k < off[s2 + 1]; k++) {
+        arr.push(k);
+        if (idBuckets) idBuckets[ci].push(k);
+        segAll.push(k);
+      }
+    }
+    mobjClsChunks = {};
+    for (const [k, segs] of Object.entries(byCls)) mobjClsChunks[k] = buildSegChunkSet(segs);
+    mobjIdByCls = {};
+    for (const [k, bks] of Object.entries(byClsId)) {
+      const nonEmpty = [];
+      for (let bi = 0; bi < bks.length; bi++) if (bks[bi].length) nonEmpty.push({ci: bi, cs: buildSegChunkSet(bks[bi])});
+      mobjIdByCls[k] = nonEmpty;
+    }
+    mobjCount = src.mobj_n != null ? +src.mobj_n : K;
+    mobjRej = src.mobj_rej != null ? +src.mobj_rej : 0;
+    mobjTotal = src.mobj_total != null ? +src.mobj_total : K;
+    if (!keepHidden) hiddenCls.add(REJ_KEY);
+  } else {
+    const buckets = MOBJ_COLS.map(() => []);
+    for (let s2 = 0; s2 < R.n; s2++) {
+      const id = mi[s2];
+      if (id < 0) continue;
+      cnt[id + 1]++;
+      const ci = mc && id < mc.length ? mc[id] % MOBJ_COLS.length : ((id * 2654435761) >>> 0) % MOBJ_COLS.length;
+      const bk = buckets[ci];
+      for (let k = off[s2]; k < off[s2 + 1]; k++) { bk.push(k); segAll.push(k); }
+    }
+    mobjChunks = buckets.map(b => buildSegChunkSet(b));
+    mobjCount = src.mobj_n || K;
+    mobjTotal = mobjCount;
+  }
+
+  for (let g = 0; g < K; g++) cnt[g + 1] += cnt[g];
+  gStart = cnt; gIdx = new Int32Array(cnt[K]);
+  const fill = cnt.slice(0, K);
+  for (let s2 = 0; s2 < R.n; s2++) if (mi[s2] >= 0) gIdx[fill[mi[s2]]++] = s2;
+  mobjId = mi; mobjSegs = Int32Array.from(segAll);
+  if (src.mobj_v67) renderV67Summary();
+}
+
+async function refreshRawObjects() {
+  if (!R || !R.mobj_v67 || rawObjBusy) return;
+  rawObjBusy = true;
+  $('v67busy').textContent = 'đang gom lại…';
+  try {
+    const res = await api('/api/raw_objects', {method: 'POST', body: JSON.stringify({job: R.id, thr: S.thr, other_thr: S.otherThr})});
+    Object.assign(R, res);
+    applyRawObjects(res, true);
+    overview.raw = null; snap = null; lastFilterSig = '';
+    syncVmodeBar(); refresh();
+  } catch (e) {
+    $('v67busy').textContent = e.message;
+  } finally {
+    rawObjBusy = false;
+    if ($('v67busy').textContent === 'đang gom lại…') $('v67busy').textContent = '';
+  }
+}
+
 function load(r) {
   if (rasterBmp && rasterBmp.close) { try { rasterBmp.close(); } catch (_) {} }
   R = r; sel = -1; selObj = -1; selLine = -1; selStageItem = null; S.microStage = 'final';
@@ -892,32 +1178,13 @@ function load(r) {
     for (let k = off[s]; k < off[s + 1]; k++) owner[k] = s;
   }
   const ghost = r.ghost ? dec(r.ghost, Uint8Array) : new Uint8Array(r.n);
-  mobjChunks = null; mobjCount = 0; mobjId = null; mobjCls = null; gStart = null; gIdx = null; mobjSegs = null; selGroup = -1;
-  if (r.mobj) {
-    const mi = dec(r.mobj, Int32Array), mc = r.mobj_col ? dec(r.mobj_col, Uint8Array) : null;
-    mobjCls = r.mobj_cls ? dec(r.mobj_cls, Uint8Array) : null;
-    const buckets = MOBJ_COLS.map(() => []), segAll = [];
-    let K = 0;
-    for (let s2 = 0; s2 < r.n; s2++) if (mi[s2] + 1 > K) K = mi[s2] + 1;
-    const cnt = new Int32Array(K + 1);
-    for (let s2 = 0; s2 < r.n; s2++) {
-      const id = mi[s2];
-      if (id < 0) continue;
-      cnt[id + 1]++;
-      const ci = mc && id < mc.length ? mc[id] % MOBJ_COLS.length : ((id * 2654435761) >>> 0) % MOBJ_COLS.length;
-      const bk = buckets[ci];
-      for (let k = off[s2]; k < off[s2 + 1]; k++) { bk.push(k); segAll.push(k); }
-    }
-    for (let g = 0; g < K; g++) cnt[g + 1] += cnt[g];
-    gStart = cnt; gIdx = new Int32Array(cnt[K]);
-    const fill = cnt.slice(0, K);
-    for (let s2 = 0; s2 < r.n; s2++) if (mi[s2] >= 0) gIdx[fill[mi[s2]]++] = s2;
-    mobjId = mi; mobjSegs = Int32Array.from(segAll);
-    mobjChunks = buckets.map(b => buildSegChunkSet(b));
-    mobjCount = r.mobj_n || K;
+  applyRawObjects(r, false);
+  if (r.mobj_v67) {
+    if (S.vmode !== 'obj_cls' && S.vmode !== 'obj_id' && S.vmode !== 'stroke') S.vmode = 'obj_cls';
+  } else {
+    if (!mobjChunks) S.vmode = 'stroke';
+    $('vm-obj').textContent = mobjChunks ? `Object của model · ${mobjCount}` : 'Object của model';
   }
-  if (!mobjChunks) S.vmode = 'stroke';
-  $('vm-obj').textContent = mobjChunks ? `Object của model · ${mobjCount}` : 'Object của model';
   const hasMc = !!(r.fgcls && r.class_names && r.class_names.length >= 2);
   let nFg = 0;
   if (hasMc) {
@@ -1236,7 +1503,8 @@ function modeSceneKey(mode) {
     }
     return `${R.id}|post|${L ? L._ver : 0}|${S.microStage}|${S.rest ? 1 : 0}|${$('polys').checked ? 1 : 0}|${$('objstr').checked ? 1 : 0}|${rOn}|${hiddenKey()}`;
   }
-  return `${R.id}|raw|${cut()}|${S.rest ? 1 : 0}|${rOn}|${hiddenKey()}|${objMode() ? 1 : 0}`;
+  const haloOn = ($('v67halo') && $('v67halo').checked) ? 1 : 0;
+  return `${R.id}|raw|${cut()}|${S.rest ? 1 : 0}|${rOn}|${hiddenKey()}|${S.vmode}|${mobjVer}|${haloOn}|${darkMode ? 1 : 0}`;
 }
 function currentSceneKey(sp) {
   return sp ? `split|${modeSceneKey('raw')}||${modeSceneKey('post')}` : modeSceneKey(S.view);
@@ -1341,7 +1609,7 @@ function drawRestBackground(tctx, vx0, vy0, vx1, vy1, maxBinExcl, hair, alpha) {
   if (!SI || !SI.nCh) return;
   const minSp = SUBPX_BG / view.s;
   const {SP, S_SPAN, S_META, nCh, chStart, chEnd, chX0, chY0, chX1, chY1, chMaxSpan, chMinBgBin} = SI;
-  tctx.strokeStyle = REST; tctx.lineWidth = hair; tctx.globalAlpha = alpha;
+  tctx.strokeStyle = restCol(); tctx.lineWidth = hair; tctx.globalAlpha = alpha;
   tctx.lineCap = 'butt'; tctx.lineJoin = 'miter';
   let pending = 0;
   tctx.beginPath();
@@ -1414,8 +1682,11 @@ function drawRasterTo(tctx, vx0, vy0, vx1, vy1) {
   const sx = (rx0 / R.w) * rw, sy = (ry0 / R.h) * rh;
   const sw = ((rx1 - rx0) / R.w) * rw, sh = ((ry1 - ry0) / R.h) * rh;
   if (sw > 0.5 && sh > 0.5) {
-    tctx.globalAlpha = 0.45;
+    tctx.save();
+    if (darkMode) tctx.filter = 'invert(0.92) hue-rotate(180deg)';
+    tctx.globalAlpha = darkMode ? 0.42 : 0.45;
     tctx.drawImage(src, sx, sy, sw, sh, rx0, ry0, rx1 - rx0, ry1 - ry0);
+    tctx.restore();
   }
 }
 
@@ -1548,7 +1819,8 @@ function drawPaneTo(tctx, x0, w, mode, sx, sy) {
   tctx.setTransform(sx, 0, 0, sy, 0, 0);
   tctx.beginPath(); tctx.rect(x0, 0, w, H); tctx.clip();
   tctx.setTransform(sx * view.s, 0, 0, sy * view.s, sx * (x0 + view.x), sy * view.y);
-  tctx.fillStyle = '#fff'; tctx.fillRect(0, 0, R.w, R.h);
+  tctx.fillStyle = pageBg(); tctx.fillRect(0, 0, R.w, R.h);
+  tctx.strokeStyle = pageBorder(); tctx.lineWidth = 1 / view.s; tctx.strokeRect(0, 0, R.w, R.h);
   drawRasterTo(tctx, vx0, vy0, vx1, vy1);
 
   const c = cut();
@@ -1644,34 +1916,83 @@ function drawPaneTo(tctx, x0, w, mode, sx, sy) {
       }
     }
   } else {
-    // Raw vector view: completely uniform across every model — renders each checkpoint class identically
-    const om = objMode();
-    if (S.rest) drawRestBackground(tctx, vx0, vy0, vx1, vy1, c, hair, 0.6);
-    if (SI && SI.nCh) {
-      const {SP, S_META, nCh, chStart, chEnd, chX0, chY0, chX1, chY1, chMaxBin, chClsMask} = SI;
-      const visFg = [];
-      for (let ci = 0; ci < nCh; ci++) {
-        if (chMaxBin[ci] < c) continue;
-        if (chX1[ci] < vx0 || chX0[ci] > vx1 || chY1[ci] < vy0 || chY0[ci] > vy1) continue;
-        visFg.push(ci);
+    // Raw vector / raw multi-class object view
+    const v67 = hasV67Raw();
+    if (v67 && (S.vmode === 'obj_cls' || S.vmode === 'obj_id')) {
+      if (S.rest) drawRestBackground(tctx, vx0, vy0, vx1, vy1, 100, hair, 0.55);
+      const showHalo = !!($('v67halo') && $('v67halo').checked);
+      const haloW = Math.max(4.6 / view.s, bold * 2.8);
+      const objW = bold * 1.45;
+      // Optional rejected-as-other clusters (toggled via chip "Bị loại (other)")
+      if (!hiddenCls.has(REJ_KEY) && mobjClsChunks && mobjClsChunks[REJ_KEY]) {
+        strokeChunkSet(tctx, mobjClsChunks[REJ_KEY], vx0, vy0, vx1, vy1, darkMode ? '#f59e0b' : '#b45309', bold * 1.15, 0.58);
       }
-      if (visFg.length) {
-        tctx.lineWidth = bold; tctx.globalAlpha = om ? 0.75 : 1; tctx.lineCap = 'round'; tctx.lineJoin = 'round';
-        if (hasMultiRaw()) {
-          const names = R.class_names;
-          for (let clsIdx = names.length - 2; clsIdx >= 0; clsIdx--) {
-            if (hiddenCls.has(names[clsIdx + 1])) continue;
-            const bit = 1 << (clsIdx < 31 ? clsIdx : 31);
-            tctx.strokeStyle = om ? OBJ_FG : rawClsCol(clsIdx);
+      if (S.vmode === 'obj_cls' && mobjClsChunks) {
+        const fgList = (mobjNames || []).slice(1);
+        for (let idx = fgList.length - 1; idx >= 0; idx--) {
+          const n = fgList[idx];
+          const cs = mobjClsChunks[n];
+          if (!cs || hiddenCls.has(n)) continue;
+          const col = mobjClsColor(n, idx);
+          if (showHalo) strokeChunkSet(tctx, cs, vx0, vy0, vx1, vy1, col, haloW, darkMode ? 0.24 : 0.16);
+          strokeChunkSet(tctx, cs, vx0, vy0, vx1, vy1, col, objW, 1);
+        }
+      } else if (S.vmode === 'obj_id' && mobjIdByCls) {
+        for (const [n, buckets] of Object.entries(mobjIdByCls)) {
+          if (hiddenCls.has(n)) continue;
+          for (let bi = 0; bi < buckets.length; bi++) {
+            const {ci, cs} = buckets[bi];
+            const col = MOBJ_COLS[ci];
+            if (showHalo) strokeChunkSet(tctx, cs, vx0, vy0, vx1, vy1, col, haloW, darkMode ? 0.20 : 0.14);
+            strokeChunkSet(tctx, cs, vx0, vy0, vx1, vy1, col, objW, 1);
+          }
+        }
+      }
+    } else {
+      const om = objMode();
+      if (S.rest) drawRestBackground(tctx, vx0, vy0, vx1, vy1, c, hair, 0.6);
+      if (SI && SI.nCh) {
+        const {SP, S_META, nCh, chStart, chEnd, chX0, chY0, chX1, chY1, chMaxBin, chClsMask} = SI;
+        const visFg = [];
+        for (let ci = 0; ci < nCh; ci++) {
+          if (chMaxBin[ci] < c) continue;
+          if (chX1[ci] < vx0 || chX0[ci] > vx1 || chY1[ci] < vy0 || chY0[ci] > vy1) continue;
+          visFg.push(ci);
+        }
+        if (visFg.length) {
+          tctx.lineWidth = bold; tctx.globalAlpha = om ? 0.75 : 1; tctx.lineCap = 'round'; tctx.lineJoin = 'round';
+          if (hasMultiRaw()) {
+            const names = R.class_names;
+            for (let clsIdx = names.length - 2; clsIdx >= 0; clsIdx--) {
+              if (hiddenCls.has(names[clsIdx + 1])) continue;
+              const bit = 1 << (clsIdx < 31 ? clsIdx : 31);
+              tctx.strokeStyle = om ? OBJ_FG : rawClsCol(clsIdx);
+              let pending = 0;
+              tctx.beginPath();
+              for (let vi = 0; vi < visFg.length; vi++) {
+                const ci = visFg[vi];
+                if (!(chClsMask[ci] & bit)) continue;
+                const s0 = chStart[ci], s1 = chEnd[ci];
+                for (let j = s0; j < s1; j++) {
+                  const m = S_META[j];
+                  if ((m & 127) < c || (m >>> 8) !== clsIdx) continue;
+                  const p = j << 2;
+                  tctx.moveTo(SP[p], SP[p + 1]);
+                  tctx.lineTo(SP[p + 2], SP[p + 3]);
+                  if (++pending >= FLUSH_SEGS) { tctx.stroke(); tctx.beginPath(); pending = 0; }
+                }
+              }
+              if (pending > 0) tctx.stroke();
+            }
+          } else if (!hiddenCls.has('foreground')) {
+            tctx.strokeStyle = om ? OBJ_FG : selCol();
             let pending = 0;
             tctx.beginPath();
             for (let vi = 0; vi < visFg.length; vi++) {
               const ci = visFg[vi];
-              if (!(chClsMask[ci] & bit)) continue;
               const s0 = chStart[ci], s1 = chEnd[ci];
               for (let j = s0; j < s1; j++) {
-                const m = S_META[j];
-                if ((m & 127) < c || (m >>> 8) !== clsIdx) continue;
+                if ((S_META[j] & 127) < c) continue;
                 const p = j << 2;
                 tctx.moveTo(SP[p], SP[p + 1]);
                 tctx.lineTo(SP[p + 2], SP[p + 3]);
@@ -1680,27 +2001,11 @@ function drawPaneTo(tctx, x0, w, mode, sx, sy) {
             }
             if (pending > 0) tctx.stroke();
           }
-        } else if (!hiddenCls.has('foreground')) {
-          tctx.strokeStyle = om ? OBJ_FG : SEL;
-          let pending = 0;
-          tctx.beginPath();
-          for (let vi = 0; vi < visFg.length; vi++) {
-            const ci = visFg[vi];
-            const s0 = chStart[ci], s1 = chEnd[ci];
-            for (let j = s0; j < s1; j++) {
-              if ((S_META[j] & 127) < c) continue;
-              const p = j << 2;
-              tctx.moveTo(SP[p], SP[p + 1]);
-              tctx.lineTo(SP[p + 2], SP[p + 3]);
-              if (++pending >= FLUSH_SEGS) { tctx.stroke(); tctx.beginPath(); pending = 0; }
-            }
-          }
-          if (pending > 0) tctx.stroke();
         }
       }
-    }
-    if (om) {
-      for (let bi = 0; bi < mobjChunks.length; bi++) strokeChunkSet(tctx, mobjChunks[bi], vx0, vy0, vx1, vy1, MOBJ_COLS[bi], bold * 1.3, 1);
+      if (om && mobjChunks) {
+        for (let bi = 0; bi < mobjChunks.length; bi++) strokeChunkSet(tctx, mobjChunks[bi], vx0, vy0, vx1, vy1, MOBJ_COLS[bi], bold * 1.3, 1);
+      }
     }
   }
   tctx.restore();
@@ -1752,7 +2057,7 @@ function blitPaneInteractive(liveX0, pw, mode, isRight, sx, sy) {
   ctx.beginPath(); ctx.rect(liveX0, 0, pw, H); ctx.clip();
   // Fill page background & optional full-page overview underlay so panning/zooming out never shows empty white gaps
   ctx.setTransform(sx * view.s, 0, 0, sy * view.s, sx * (liveX0 + view.x), sy * view.y);
-  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, R.w, R.h);
+  ctx.fillStyle = pageBg(); ctx.fillRect(0, 0, R.w, R.h);
   const ov = overview[mode];
   if (ov && ov.key === modeSceneKey(mode)) {
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'low';
@@ -1918,13 +2223,22 @@ function renderClassFilters(rawStats, totFg) {
   const addItem = (key, label, col, meta) => { if (seen.has(key)) return; seen.add(key); items.push({key, label, col, meta}); };
 
   if (S.view === 'raw' || S.view === 'split' || (S.view === 'post' && !hasPostReady())) {
-    if (hasMultiRaw()) {
+    if (hasV67Raw() && S.vmode !== 'stroke') {
+      const fgNames = (mobjNames || []).slice(1);
+      const entries = fgNames.map((name, idx) => ({name, idx, cnt: (mobjCounts && mobjCounts[name]) || 0}))
+        .filter(e => e.cnt > 0)
+        .sort((a, b) => b.cnt - a.cnt);
+      entries.forEach(e => addItem(e.name, e.name, mobjClsColor(e.name, e.idx), `${e.cnt} obj`));
+      if (mobjRej > 0) {
+        addItem(REJ_KEY, 'Bị loại (other)', darkMode ? '#f59e0b' : '#b45309', `${mobjRej} cụm`);
+      }
+    } else if (hasMultiRaw()) {
       R.class_names.slice(1).forEach((name, idx) => {
         const st = (rawStats && rawStats[idx]) || {n: 0, l: 0};
         addItem(name, name, rawClsCol(idx), `${st.n.toLocaleString()} nét · ${Math.round(st.l).toLocaleString()} pt`);
       });
     } else if (R) {
-      addItem('foreground', 'foreground', SEL, `${totFg.n.toLocaleString()} nét · ${Math.round(totFg.l).toLocaleString()} pt`);
+      addItem('foreground', 'foreground', selCol(), `${totFg.n.toLocaleString()} nét · ${Math.round(totFg.l).toLocaleString()} pt`);
     }
   }
   if ((S.view === 'post' || S.view === 'split') && L && !L.error && !isNoneLogic()) {
@@ -1951,7 +2265,8 @@ function renderClassFilters(rawStats, totFg) {
   if (!items.length) { box.innerHTML = ''; lastFilterSig = ''; lastFilterItems = []; return; }
 
   // Fast path: update .meta text & .off classes in place when chip list hasn't changed (e.g. dragging threshold slider)
-  const sig = items.map(it => `${it.key}\0${it.col}`).join('|') + '||' + (hiddenCls.size > 0 ? '1' : '0');
+  const anyFgHidden = items.some(it => it.key !== REJ_KEY && hiddenCls.has(it.key));
+  const sig = items.map(it => `${it.key}\0${it.col}`).join('|') + '||' + (anyFgHidden ? '1' : '0');
   if (sig === lastFilterSig) {
     lastFilterItems = items;
     const nodes = box.querySelectorAll('.cls-chip');
@@ -1972,7 +2287,7 @@ function renderClassFilters(rawStats, totFg) {
     return `<div class="cls-chip${offCls}" data-cls="${esc(it.key)}" title="Click bật/tắt · Double-click lọc 1 class">`
       + `<i class="cls-sw" style="background:${it.col}"></i><span>${esc(it.label)}</span><span class="meta">${esc(it.meta)}</span></div>`;
   }).join('');
-  const reset = hiddenCls.size > 0 ? '<a id="cls-showall">Hiện tất cả</a>' : '';
+  const reset = anyFgHidden ? '<a id="cls-showall">Hiện tất cả</a>' : '';
   box.innerHTML = chips + `<div class="cls-bar"><span>Click ẩn/hiện · Dbl-click lọc 1 class</span>${reset}</div>`;
   box.querySelectorAll('.cls-chip').forEach(el => {
     el.onclick = () => {
@@ -1982,15 +2297,23 @@ function renderClassFilters(rawStats, totFg) {
     };
     el.ondblclick = () => {
       const k = el.dataset.cls;
-      const allKeys = lastFilterItems.map(x => x.key);
-      const onlyThis = allKeys.every(x => x === k ? !hiddenCls.has(x) : hiddenCls.has(x));
-      hiddenCls.clear();
-      if (!onlyThis) allKeys.forEach(x => { if (x !== k) hiddenCls.add(x); });
+      const fgKeys = lastFilterItems.map(x => x.key).filter(x => x !== REJ_KEY);
+      if (k === REJ_KEY) {
+        const onlyRej = !hiddenCls.has(REJ_KEY) && fgKeys.every(x => hiddenCls.has(x));
+        hiddenCls.clear();
+        if (!onlyRej) fgKeys.forEach(x => hiddenCls.add(x));
+        else hiddenCls.add(REJ_KEY);
+      } else {
+        const onlyThis = fgKeys.every(x => x === k ? !hiddenCls.has(x) : hiddenCls.has(x));
+        hiddenCls.clear();
+        if (hasV67Raw()) hiddenCls.add(REJ_KEY);
+        if (!onlyThis) fgKeys.forEach(x => { if (x !== k) hiddenCls.add(x); });
+      }
       refresh();
     };
   });
   const sa = $('cls-showall');
-  if (sa) sa.onclick = () => { hiddenCls.clear(); refresh(); };
+  if (sa) sa.onclick = () => { hiddenCls.clear(); if (hasV67Raw()) hiddenCls.add(REJ_KEY); refresh(); };
 }
 
 function refresh() {
@@ -2006,11 +2329,15 @@ function refresh() {
   }) : null;
   $('rawcount').textContent = `${n.toLocaleString()} nét (${(100 * l / Math.max(H.totLen, 1e-9)).toFixed(1)}%)`;
   renderClassFilters(rawStats, {n, l});
-  $('legend').innerHTML = `<span><i style="background:${REST}"></i>${esc(hasMc ? R.class_names[0] : 'other')}</span>`;
+  $('legend').innerHTML = `<span><i style="background:${restCol()}"></i>${esc(hasMc ? R.class_names[0] : 'other')}</span>`;
   updatePaneLabels();
   schedule();
 }
 function setThr(v) { S.thr = Math.max(0.01, Math.min(0.99, Math.round(+v * 100) / 100)); $('thr').value = S.thr; $('thrn').value = S.thr.toFixed(2); staleNote(); refresh(); }
+function setOtherThr(v) {
+  S.otherThr = Math.max(0.05, Math.min(0.99, Math.round(+v * 100) / 100));
+  $('oth').value = S.otherThr; $('othn').value = S.otherThr.toFixed(2);
+}
 function staleNote() {
   const b = $('postbusy'), btn = $('runlogic'); if (!b || b.dataset.busy) return;
   const engDiff = !!(L && L.system === 'hvac' && S.postSys === 'hvac' && L.engine && L.engine !== S.hvacEng);
@@ -2299,9 +2626,27 @@ function exportJSON() {
     idx.push(s);
     if (hasMc) { const cn = R.class_names[fgcls[s]]; if (byClass[cn]) byClass[cn].push(s); }
   }
-  const out = {file: R.file, page: R.page, shapes: R.n, model_kind: isMultiCls ? 'multiclass' : (isObjModel ? 'object' : 'stroke'),
+  const out = {file: R.file, page: R.page, shapes: R.n, model_kind: isV67Obj ? 'raw_obj_v67' : (isMultiCls ? 'multiclass' : (isObjModel ? 'object' : 'stroke')),
                post_system: S.postSys,
                strokes: hasMc ? {threshold: S.thr, classes: R.class_names, selected: idx, by_class: byClass} : {threshold: S.thr, selected: idx}};
+  if (hasV67Raw()) {
+    const rawObjs = [];
+    for (let g = 0; g < mobjTotal; g++) {
+      const cc = mobjCls[g];
+      if (cc <= 0) continue;
+      const strokes = [];
+      for (let k = gStart[g]; k < gStart[g + 1]; k++) strokes.push(gIdx[k]);
+      rawObjs.push({
+        id: g,
+        class: (mobjNames && mobjNames[cc]) || `obj_${cc}`,
+        confidence: +(mobjConf[g] / 255).toFixed(4),
+        p_cls: +(mobjPcls[g] / 255).toFixed(4),
+        p_other: +(mobjOth[g] / 255).toFixed(4),
+        strokes,
+      });
+    }
+    out.raw_objects = {threshold: mobjThr, other_thr: mobjOthThr, counts: mobjCounts || {}, rejected_other: mobjRej, objects: rawObjs};
+  }
   if (L && !isNoneLogic()) {
     if (isLineLogic()) {
       out.lines = L.lines || [];
@@ -2325,7 +2670,14 @@ addEventListener('dragover', e => { if (hasF(e)) e.preventDefault(); });
 addEventListener('drop', e => { if (!hasF(e)) return; e.preventDefault(); depth = 0; $('drop').style.display = 'none'; openFile(e.dataTransfer.files[0]); });
 $('prev').onclick = () => runPage(+$('page').value - 1); $('next').onclick = () => runPage(+$('page').value + 1); $('page').onchange = () => runPage($('page').value);
 $('showgrid').onclick = showGrid; $('gridclose').onclick = () => $('grid').style.display = 'none';
-$('thr').oninput = () => setThr($('thr').value); $('thrn').onchange = () => setThr($('thrn').value);
+$('thr').oninput = () => setThr($('thr').value);
+$('thr').onchange = () => { setThr($('thr').value); if (hasV67Raw()) refreshRawObjects(); };
+$('thrn').onchange = () => { setThr($('thrn').value); if (hasV67Raw()) refreshRawObjects(); };
+$('oth').oninput = () => setOtherThr($('oth').value);
+$('oth').onchange = () => { setOtherThr($('oth').value); if (hasV67Raw()) refreshRawObjects(); };
+$('othn').onchange = () => { setOtherThr($('othn').value); if (hasV67Raw()) refreshRawObjects(); };
+document.querySelectorAll('input[name=v67m]').forEach(el => el.onchange = () => setVmode(el.value));
+$('v67halo').onchange = schedule;
 document.querySelectorAll('input[name=postsys]').forEach(el => el.onchange = () => {
   S.postSys = el.value;
   hiddenCls.clear();
@@ -2341,6 +2693,7 @@ document.querySelectorAll('input[name=view]').forEach(el => el.onchange = () => 
 document.querySelectorAll('#float-view button').forEach(b => b.onclick = () => setView(b.dataset.fv));
 document.querySelectorAll('#vmode-bar button').forEach(b => b.onclick = () => setVmode(b.dataset.vm));
 document.querySelectorAll('#stage-bar button').forEach(b => b.onclick = () => setMicroStage(b.dataset.ms));
+$('theme-btn').onclick = () => applyTheme(!darkMode, true);
 $('toggle-side').onclick = () => {
   $('side').classList.toggle('collapsed');
   setTimeout(() => { resize(); schedule(); }, 200);
@@ -2393,9 +2746,10 @@ cv.addEventListener('auxclick', e => e.preventDefault());
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return;
   if (e.key === 'f' || e.key === 'F') fit();
-  else if (e.key === '1') setView('raw');
-  else if (e.key === '2') setView('post');
-  else if (e.key === '3') setView('split');
+  else if (e.key === '1') { if (isV67Obj) setVmode('obj_cls'); else setView('raw'); }
+  else if (e.key === '2') { if (isV67Obj) setVmode('obj_id'); else setView('post'); }
+  else if (e.key === '3') { if (isV67Obj) setVmode('stroke'); else setView('split'); }
+  else if (e.key === 't' || e.key === 'T') applyTheme(!darkMode, true);
   else if (e.key === '[') $('toggle-side').click();
   else if (e.key === 'Escape') { sel = -1; selObj = -1; selLine = -1; selStageItem = null; selGroup = -1; $('info').style.display = 'none'; schedule(); }
 });
@@ -2418,5 +2772,5 @@ new ResizeObserver(() => {
     interact();
   });
 }).observe(main);
-resize(); syncUI(); pollModel();
+applyTheme(darkMode, false); resize(); syncUI(); pollModel();
 </script></body></html>

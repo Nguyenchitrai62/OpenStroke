@@ -25,6 +25,7 @@ Converts direct model outputs ``(prob, edges, oprob, obj_class_names)`` straight
 from __future__ import annotations
 
 import math
+import time
 from typing import Any
 
 import numpy as np
@@ -406,6 +407,7 @@ def decode_e2e_polygons(
     curved: np.ndarray | None = None,
     *,
     thr: float = 0.50,
+    other_thr: float = 0.50,
     edges_are_probs: bool = False,
     length: np.ndarray | None = None,
     attrs: dict | None = None,
@@ -417,6 +419,7 @@ def decode_e2e_polygons(
     link: float = 0.50,
     snap_tol: float = 1.0,
     min_area: float = 2.0,
+    timing_out: list[dict[str, Any]] | None = None,
 ) -> tuple[list[dict[str, Any]], np.ndarray, np.ndarray]:
     """End-to-end pure-geometry polygon decoder for OpenStroke67-Poly.
 
@@ -447,10 +450,10 @@ def decode_e2e_polygons(
         return [], np.zeros(0, dtype=np.int8), np.full(0, -1, dtype=np.int32)
 
     # Extract segment -> shape mapping cleanly whether passed PageSegments or raw (N, 2, 2) array
-    has_page_segs = hasattr(segs, "seg") and hasattr(segs, "shape")
+    has_page_segs = hasattr(segs, "seg") and (hasattr(segs, "owner") or hasattr(segs, "shape"))
     if has_page_segs:
-        seg_arr = np.asarray(segs.seg, dtype=np.float64)
-        seg_shape = np.asarray(segs.shape, dtype=np.int64)
+        seg_arr = np.asarray(segs.seg, dtype=np.float64).reshape(-1, 2, 2)
+        seg_shape = np.asarray(segs.owner if hasattr(segs, "owner") else segs.shape, dtype=np.int64)
     else:
         seg_arr = np.asarray(segs, dtype=np.float64).reshape(-1, 2, 2)
         seg_shape = np.arange(len(seg_arr), dtype=np.int64)
@@ -467,7 +470,12 @@ def decode_e2e_polygons(
 
     curved_arr = np.asarray(curved, dtype=bool) if curved is not None else np.zeros(n, dtype=bool)
 
+    def _rec(stage: str, dt: float, detail: str = "") -> None:
+        if timing_out is not None:
+            timing_out.append({"stage": stage, "kind": "logic", "ms": round(dt * 1000.0, 2), "detail": detail})
+
     # 1. Cluster foreground strokes via H142 signed mutex partition (or CC)
+    t_cl = time.perf_counter()
     pick = prob_arr >= float(thr)
     if edges is not None and len(edges[0]):
         ep = np.asarray(edges[0], dtype=np.int64).reshape(-1, 2)
@@ -491,8 +499,10 @@ def decode_e2e_polygons(
             raw_inst = np.where(pick, cc, -1)
     else:
         raw_inst = np.where(pick, np.arange(n, dtype=np.int64), -1)
+    _rec("Gom cụm từ cạnh model (H142 mutex)", time.perf_counter() - t_cl, f"{int((raw_inst >= 0).sum())} nét")
 
     # Pre-index segments per shape for O(M) lookup
+    t_poly = time.perf_counter()
     valid_seg = (seg_shape >= 0) & (seg_shape < n)
     s_order = np.argsort(seg_shape[valid_seg], kind="mergesort")
     v_idx = np.flatnonzero(valid_seg)[s_order]
@@ -513,6 +523,7 @@ def decode_e2e_polygons(
     obj_polys: list[Polygon] = []
     cls_out = np.zeros(n, dtype=np.int8)
     inst_out = np.full(n, -1, dtype=np.int32)
+    n_rej_other = 0
 
     valid_c = raw_inst >= 0
     if valid_c.any():
@@ -525,10 +536,13 @@ def decode_e2e_polygons(
             w_tot = float(w_m.sum())
             if op is not None:
                 vote = (op[members] * w_m[:, None]).sum(axis=0) / max(w_tot, 1e-9)
-                cls_id = int(np.argmax(vote))
-                if cls_id == 0:
-                    continue  # Model-native FP rejection (other)
-                cls_score = float(vote[cls_id])
+                # Hierarchical Bayes decision: reject as `other` only when p_other >= other_thr,
+                # otherwise pick argmax over foreground classes 1..K-1 (prevents 7-way FG split losing to p_other=0.28!)
+                if float(vote[0]) >= float(other_thr):
+                    n_rej_other += 1
+                    continue
+                cls_id = 1 + int(np.argmax(vote[1:]))
+                cls_score = float(1.0 - vote[0])
                 sname = names[cls_id]
             else:
                 cls_id = 1
@@ -561,17 +575,21 @@ def decode_e2e_polygons(
             obj_polys.append(poly)
             cls_out[members] = np.int8(min(cls_id, 127))
             inst_out[members] = np.int32(oid)
+    _rec("Dựng đa giác từng cụm (cả ống không bích)", time.perf_counter() - t_poly, f"{len(objs)} obj (-{n_rej_other} other)")
 
     # 3. Lightweight pure-geometry HVAC suffixes & Miệng gió (zero neural / HGB classifiers)
     if objs and has_page_segs:
         if apply_suffixes:
+            t_suf = time.perf_counter()
             from . import hvac_faces as hf
             from .hvac_micro import _apply_exact_v_triangle_rule
 
-            _apply_exact_v_triangle_rule(objs, segs, pre_polys=obj_polys)
+            n_vt = _apply_exact_v_triangle_rule(objs, segs, pre_polys=obj_polys)
             hf._tag_square_to_round(objs, segs, curved_arr, pre_polys=obj_polys)
+            _rec("Hậu tố hình học (V-tri + Vuông-tròn)", time.perf_counter() - t_suf, f"{n_vt} V-tri")
 
         if include_mieng_gio:
+            t_mg = time.perf_counter()
             from . import hvac_faces as hf
             from .hvac_micro import _apply_sidewall_mieng_gio
 
@@ -581,10 +599,14 @@ def decode_e2e_polygons(
             dampers = hf.detect_inner_mieng_gio(
                 objs, segs, attrs=attrs, size_labels=size_labels, pre_polys=obj_polys,
             )
+            n_mg = sum(1 for o in objs if o.get("shape_name") == "Miệng gió")
             if dampers:
+                n_mg += len(dampers)
                 objs.extend(dampers)
             if sw_mg:
+                n_mg += len(sw_mg)
                 objs.extend(sw_mg)
+            _rec("Phát hiện Miệng gió (hình học)", time.perf_counter() - t_mg, f"{n_mg} MG")
 
     return objs, cls_out, inst_out
 

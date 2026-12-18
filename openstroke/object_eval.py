@@ -265,12 +265,13 @@ def object_counts_multiclass(
     by_class: dict[str, np.ndarray] | None = None,
     signed: bool = True,
     link: float = LINK,
+    other_thr: float = 0.50,
 ) -> np.ndarray | None:
     """OpenStroke67-Poly dynamic K-class end-to-end object matching (IoU >= 0.5 AND pred_cls == gt_cls, 0 hardcoded classes).
 
     - Clusters foreground strokes (`prob >= thr`) using H142 signed mutex partition (`signed=True`) or CC (`>= link`).
-    - Votes each predicted cluster's class by length-weighted sum of `oprob` (`(N, K_obj)`, `0 = other`); drops clusters
-      whose winning class is `0` (`other`, built-in object-level FP rejection).
+    - Votes each predicted cluster's class by length-weighted mean of `oprob` (`(N, K_obj)`, `0 = other`); drops clusters
+      with `p_other >= other_thr` (built-in object-level FP rejection) and picks `1 + argmax(p[1:])` otherwise.
     - Matches against GT objects (`label > 0 & oinst >= 0 & ocls > 0`) requiring BOTH `IoU >= MATCH_IOU` and exact
       integer class equality `pred_cls == gt_cls` (works for ANY dataset and ANY `K_obj >= 2`).
     """
@@ -314,10 +315,12 @@ def object_counts_multiclass(
     if valid_c.any():
         u_c, inv_c = np.unique(raw_lab[valid_c], return_inverse=True)
         w_c = np.maximum(L[valid_c], 1e-6)
+        w_sum = np.maximum(np.bincount(inv_c, weights=w_c, minlength=len(u_c)), 1e-9)
         votes = np.zeros((len(u_c), k_obj), dtype=np.float64)
         for ck in range(k_obj):
-            votes[:, ck] = np.bincount(inv_c, weights=op[valid_c, ck] * w_c, minlength=len(u_c))
-        win = votes.argmax(axis=1)
+            votes[:, ck] = np.bincount(inv_c, weights=op[valid_c, ck] * w_c, minlength=len(u_c)) / w_sum
+        fg_win = 1 + votes[:, 1:].argmax(axis=1)
+        win = np.where(votes[:, 0] >= float(other_thr), 0, fg_win)
         keep_cid = {int(cid): int(ck) for cid, ck in zip(u_c, win) if int(ck) > 0}
         if keep_cid:
             idx_v = np.flatnonzero(valid_c)

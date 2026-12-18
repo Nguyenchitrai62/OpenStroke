@@ -191,14 +191,24 @@ def load_model(path: str, threads: int) -> None:
         else:
             class_names = []
         is_multiclass = stroke_classes > 1 or len(class_names) > 1
-        is_obj = bool(pred.config.get("group_head"))
+        obj_classes = int(pred.config.get("obj_classes", 0) or 0)
+        raw_obj_names = info.get("obj_class_names") or pred.config.get("obj_class_names")
+        obj_class_names = [str(c) for c in raw_obj_names] if raw_obj_names else (
+            (["other"] + [f"obj_{c}" for c in range(1, obj_classes)]) if obj_classes >= 2 else []
+        )
+        is_v67_obj = bool(pred.config.get("obj_v67")) and obj_classes >= 2
+        is_obj = bool(pred.config.get("group_head")) or is_v67_obj
         info["no_layers"] = bool(pred.config.get("no_layers"))
         info["is_object_model"] = is_obj
+        info["is_v67_obj"] = is_v67_obj
+        info["obj_classes"] = obj_classes
+        info["obj_class_names"] = obj_class_names or None
+        info["facing_links"] = bool(pred.config.get("facing_links"))
         info["stroke_classes"] = stroke_classes
         info["class_names"] = class_names or None
         info["is_multiclass"] = is_multiclass
         info["model_kind"] = (
-            "multiclass" if is_multiclass else ("object" if is_obj else "stroke")
+            "multiclass" if is_multiclass else ("e2e_v67" if is_v67_obj else ("object" if is_obj else "stroke"))
         )
         # F346: 3+ class line models (FIRE main/branch) train-sweep F2 threshold down to ~0.20 which admits
         # callout leader arrows & low-conf bg FPs; default the viewer & postproc threshold to the verified 0.50 point.
@@ -206,6 +216,7 @@ def load_model(path: str, threads: int) -> None:
             info["ckpt_threshold"] = round(float(info.get("threshold") or 0.0), 2)
             info["threshold"] = 0.50
         APP.setdefault("post_system", "none")
+        APP.setdefault("other_thr", 0.50)
         APP["warming"] = True
         t0 = time.time()
         rng = np.random.default_rng(0)  # warm-up: the first page through the model pays for allocations / thread pools, not the user's
@@ -217,51 +228,66 @@ def load_model(path: str, threads: int) -> None:
         if pred.device.type == "cuda":   # A1-size page: CUDA context, cuBLAS / cuDNN handles, kernels, allocator (not the user's page)
             pred.warmup()
 
-        # Preload ALL small CPU post-processing models ONCE at startup (zero per-page reload latency)
+        # Preload small CPU post-processing models ONCE at startup for legacy/stroke models;
+        # OpenStroke67-Poly runs in direct raw-object mode (no legacy post-processing needed).
         aux_models: dict = {}
-        tf0 = time.perf_counter()
-        clf_loaded = faces_classifier()
-        tf_ms = round((time.perf_counter() - tf0) * 1000.0, 1)
-        aux_models["faces_v21"] = {
-            "loaded": clf_loaded is not None,
-            "name": FACES_MODEL.name,
-            "path": str(FACES_MODEL),
-            "size_mb": round(FACES_MODEL.stat().st_size / (1024 * 1024), 2) if FACES_MODEL.exists() else 0.0,
-            "load_ms": tf_ms,
-        }
-        tm0 = time.perf_counter()
-        suite_loaded = micro_suite()
-        tm_ms = round((time.perf_counter() - tm0) * 1000.0, 1)
-        if suite_loaded is not None and "m3_pc_v3" in suite_loaded:
-            suite_models = ["M3 v3.1 (3-HGB 63f)", "M4 NMS (2-HGB 34f)", "M6 Hở miệng (2-HGB 26f)", "M5 v3.1 (Graph 32f)"]
-            suite_tag = "M3/M4/M6/M5"
-        elif suite_loaded is not None:
-            suite_models = ["M1 Gap", "M2 Merge", "M3 Dual (3-HGB+Atom)", "M4 v2 NMS (34f)", "M5 Graph Clf (28f)"]
-            suite_tag = "M1..M5"
+        if not is_v67_obj:
+            tf0 = time.perf_counter()
+            clf_loaded = faces_classifier()
+            tf_ms = round((time.perf_counter() - tf0) * 1000.0, 1)
+            aux_models["faces_v21"] = {
+                "loaded": clf_loaded is not None,
+                "name": FACES_MODEL.name,
+                "path": str(FACES_MODEL),
+                "size_mb": round(FACES_MODEL.stat().st_size / (1024 * 1024), 2) if FACES_MODEL.exists() else 0.0,
+                "load_ms": tf_ms,
+            }
+            tm0 = time.perf_counter()
+            suite_loaded = micro_suite()
+            tm_ms = round((time.perf_counter() - tm0) * 1000.0, 1)
+            if suite_loaded is not None and "m3_pc_v3" in suite_loaded:
+                suite_models = ["M3 v3.1 (3-HGB 63f)", "M4 NMS (2-HGB 34f)", "M6 Hở miệng (2-HGB 26f)", "M5 v3.1 (Graph 32f)"]
+                suite_tag = "M3/M4/M6/M5"
+            elif suite_loaded is not None:
+                suite_models = ["M1 Gap", "M2 Merge", "M3 Dual (3-HGB+Atom)", "M4 v2 NMS (34f)", "M5 Graph Clf (28f)"]
+                suite_tag = "M1..M5"
+            else:
+                suite_models = []
+                suite_tag = ""
+            aux_models["micro_suite"] = {
+                "loaded": suite_loaded is not None,
+                "name": MICRO_SUITE_MODEL.name,
+                "version": str(suite_loaded.get("version", "v1")) if suite_loaded is not None else "",
+                "path": str(MICRO_SUITE_MODEL),
+                "size_mb": float(suite_loaded.get("_size_mb", 0.0)) if suite_loaded is not None else 0.0,
+                "load_ms": tm_ms,
+                "models": suite_models,
+            }
+            APP.setdefault("hvac_engine", "micro_2m" if suite_loaded is not None else "legacy_v21")
         else:
-            suite_models = []
+            clf_loaded = suite_loaded = None
+            tf_ms = tm_ms = 0.0
             suite_tag = ""
-        aux_models["micro_suite"] = {
-            "loaded": suite_loaded is not None,
-            "name": MICRO_SUITE_MODEL.name,
-            "version": str(suite_loaded.get("version", "v1")) if suite_loaded is not None else "",
-            "path": str(MICRO_SUITE_MODEL),
-            "size_mb": float(suite_loaded.get("_size_mb", 0.0)) if suite_loaded is not None else 0.0,
-            "load_ms": tm_ms,
-            "models": suite_models,
-        }
-        APP.setdefault("hvac_engine", "micro_2m" if suite_loaded is not None else "legacy_v21")
+            APP.setdefault("hvac_engine", "e2e_v67")
 
         info["runtime"] = pred.runtime
         info["warmup_s"] = round(time.time() - t0, 1)
         info["aux_models"] = aux_models
-        print(
-            f"[Startup] Đã nạp sẵn model 1 lần:\n"
-            f"  • Model nét chính : {Path(path).name} ({pred.runtime}, warmup {info['warmup_s']}s)\n"
-            f"  • Hậu kỳ chuẩn    : {FACES_MODEL.name} ({'OK ' + str(aux_models['faces_v21']['size_mb']) + ' MB, ' + str(tf_ms) + ' ms' if clf_loaded is not None else 'chưa có'})\n"
-            f"  • Bộ Micro-Model  : {MICRO_SUITE_MODEL.name} ({'OK ' + str(aux_models['micro_suite']['size_mb']) + ' MB, ' + str(tm_ms) + ' ms — ' + aux_models['micro_suite']['version'] + ' (' + suite_tag + ')' if suite_loaded is not None else 'chưa có'})",
-            flush=True,
-        )
+        if is_v67_obj:
+            print(
+                f"[Startup] Đã nạp sẵn model OpenStroke67-Poly (Raw Object Viewer):\n"
+                f"  • Model chính : {Path(path).name} ({pred.runtime}, warmup {info['warmup_s']}s)\n"
+                f"  • Đầu ra raw  : {max(0, obj_classes - 1)} lớp object ({', '.join((obj_class_names or [])[1:])}) · không chạy hậu kỳ cũ",
+                flush=True,
+            )
+        else:
+            print(
+                f"[Startup] Đã nạp sẵn model 1 lần:\n"
+                f"  • Model nét chính : {Path(path).name} ({pred.runtime}, warmup {info['warmup_s']}s)\n"
+                f"  • Hậu kỳ chuẩn    : {FACES_MODEL.name} ({'OK ' + str(aux_models['faces_v21']['size_mb']) + ' MB, ' + str(tf_ms) + ' ms' if clf_loaded is not None else 'chưa có'})\n"
+                f"  • Bộ Micro-Model  : {MICRO_SUITE_MODEL.name} ({'OK ' + str(aux_models['micro_suite']['size_mb']) + ' MB, ' + str(tm_ms) + ' ms — ' + aux_models['micro_suite']['version'] + ' (' + suite_tag + ')' if suite_loaded is not None else 'chưa có'})",
+                flush=True,
+            )
         APP.update(pred=pred, info=info, model=path, warming=False)
     except Exception as e:  # shown in the page
         APP["error"] = f"Không nạp được model {path}: {type(e).__name__}: {e}"
@@ -286,11 +312,12 @@ def post_defaults() -> dict:
     thr = APP.get("post_thr")
     if thr is None:
         thr = info.get("threshold")
-    sys_name = APP.get("post_system") or "none"
-    hvac_engine = APP.get("hvac_engine") or ("micro_2m" if MICRO_SUITE_MODEL.exists() else "legacy_v21")
+    sys_name = "none" if info.get("is_v67_obj") else (APP.get("post_system") or "none")
+    hvac_engine = APP.get("hvac_engine") or ("e2e_v67" if info.get("is_v67_obj") else ("micro_2m" if MICRO_SUITE_MODEL.exists() else "legacy_v21"))
     return {
         **POST_DEFAULT,
         "thr": round(float(thr), 2) if thr is not None else POST_DEFAULT["thr"],
+        "other_thr": round(float(APP.get("other_thr", 0.50)), 2),
         "system": sys_name,
         "hvac_engine": hvac_engine,
     }
@@ -304,6 +331,7 @@ _MICRO: dict = {}
 _AUX_LOCK = threading.Lock()
 
 HVAC_ENGINE_LABELS = {
+    "e2e_v67": "End-to-End v67 Thuần hình học (0 HGB · Đa lớp + Hậu tố/MG)",
     "micro_2m": "Micro-Suite v3.1 (M3 + M4 + M5 + M6 Cứu nét hở · Đề xuất)",
     "micro_4m": "4 Micro-Model thuần (M1 + M2 + M3a + M4)",
     "legacy_v21": "Hậu kỳ chuẩn v21 (1 Model + Heuristic)",
@@ -432,6 +460,112 @@ def step(job: dict, key: str, detail: str = "") -> None:
             s["detail"] = detail
 
 
+def _pack_raw_v67_objects(
+    prob: np.ndarray,
+    edges,
+    oprob: np.ndarray,
+    length: np.ndarray,
+    seg,
+    obj_names: list[str],
+    *,
+    thr: float = 0.40,
+    other_thr: float = 0.50,
+) -> dict:
+    """Decode pure neural-model multi-class objects directly from OpenStroke67-Poly outputs (zero post-processing).
+
+    Uses H142 signed mutex partition on the model's learned same-object edges + length-weighted
+    ``oprob`` class voting with hierarchical ``p_other < other_thr`` decision rule. Keeps rejected
+    ``other`` clusters tagged as ``cls == 0`` so the viewer can optionally toggle & inspect them.
+    """
+    from openstroke.obj_groups import color_groups
+    from openstroke.stroke_groups import stroke_instances
+
+    t0 = time.perf_counter()
+    p_arr = np.asarray(prob, dtype=np.float64)
+    n = len(p_arr)
+    op = np.asarray(oprob, dtype=np.float64)
+    k_obj = int(op.shape[1]) if op.ndim == 2 else 2
+    names = [str(x) for x in obj_names] if (obj_names and len(obj_names) >= k_obj) else (["other"] + [f"obj_{k}" for k in range(1, k_obj)])
+    L = np.maximum(np.asarray(length, dtype=np.float64), 1e-6)
+
+    if edges is not None and len(edges[0]):
+        ep = np.asarray(edges[0], dtype=np.int64).reshape(-1, 2)
+        ep_pr = np.clip(np.asarray(edges[1], dtype=np.float64), 1e-6, 1.0 - 1e-6)
+        ez = np.log(ep_pr / (1.0 - ep_pr))
+        raw_inst = stroke_instances(p_arr, float(thr), ep, ez)
+    else:
+        raw_inst = np.where(p_arr >= float(thr), np.arange(n, dtype=np.int64), -1)
+
+    compact = np.full(n, -1, dtype=np.int32)
+    valid = raw_inst >= 0
+    counts: dict[str, int] = {}
+    if valid.any():
+        v_idx = np.flatnonzero(valid)
+        cids, inv = np.unique(raw_inst[valid], return_inverse=True)
+        k_tot = len(cids)
+        compact[v_idx] = inv.astype(np.int32)
+        w_v = L[v_idx]
+        w_sum = np.maximum(np.bincount(inv, weights=w_v, minlength=k_tot), 1e-9)
+        votes = np.zeros((k_tot, k_obj), dtype=np.float64)
+        for ck in range(k_obj):
+            votes[:, ck] = np.bincount(inv, weights=op[v_idx, ck] * w_v, minlength=k_tot) / w_sum
+
+        p_oth = np.clip(votes[:, 0], 0.0, 1.0)
+        fg_votes = votes[:, 1:]
+        fg_ord = np.argsort(-fg_votes, axis=1)
+        best_fg = 1 + fg_ord[:, 0]
+        best_fg_p = np.clip(fg_votes[np.arange(k_tot), fg_ord[:, 0]], 0.0, 1.0)
+        if fg_votes.shape[1] >= 2:
+            top2_fg = 1 + fg_ord[:, 1]
+            top2_fg_p = np.clip(fg_votes[np.arange(k_tot), fg_ord[:, 1]], 0.0, 1.0)
+        else:
+            top2_fg = np.zeros(k_tot, dtype=np.int64)
+            top2_fg_p = np.zeros(k_tot, dtype=np.float64)
+
+        is_rej = p_oth >= float(other_thr)
+        cls_arr = np.where(is_rej, 0, best_fg).astype(np.uint8)
+        n_rej = int(is_rej.sum())
+        n_kept = int(k_tot - n_rej)
+        for ck in range(1, k_obj):
+            cnt_k = int((cls_arr == ck).sum())
+            if cnt_k > 0:
+                counts[names[ck]] = cnt_k
+
+        conf_u8 = np.round(np.clip(1.0 - p_oth, 0.0, 1.0) * 255.0).astype(np.uint8)
+        pcls_u8 = np.round(best_fg_p * 255.0).astype(np.uint8)
+        oth_u8 = np.round(p_oth * 255.0).astype(np.uint8)
+        bfg_u8 = best_fg.astype(np.uint8)
+        t2c_u8 = top2_fg.astype(np.uint8)
+        t2p_u8 = np.round(top2_fg_p * 255.0).astype(np.uint8)
+        col_u8 = color_groups(compact, seg)
+    else:
+        n_kept = n_rej = k_tot = 0
+        cls_arr = np.zeros(0, dtype=np.uint8)
+        conf_u8 = pcls_u8 = oth_u8 = bfg_u8 = t2c_u8 = t2p_u8 = col_u8 = np.zeros(0, dtype=np.uint8)
+
+    dt_ms = round((time.perf_counter() - t0) * 1000.0, 1)
+    return {
+        "mobj_v67": True,
+        "mobj": b64(compact),
+        "mobj_n": n_kept,
+        "mobj_rej": n_rej,
+        "mobj_total": k_tot,
+        "mobj_cls": b64(cls_arr),
+        "mobj_bestfg": b64(bfg_u8),
+        "mobj_conf": b64(conf_u8),
+        "mobj_pcls": b64(pcls_u8),
+        "mobj_oth": b64(oth_u8),
+        "mobj_top2_cls": b64(t2c_u8),
+        "mobj_top2_p": b64(t2p_u8),
+        "mobj_names": names,
+        "mobj_col": b64(col_u8),
+        "mobj_counts": counts,
+        "mobj_thr": round(float(thr), 2),
+        "mobj_other_thr": round(float(other_thr), 2),
+        "mobj_ms": dt_ms,
+    }
+
+
 def _dumps_json(obj) -> bytes:
     # OPT_NON_STR_KEYS: /api/doc keys pages by int (orjson refuses them otherwise: "Dict key must be str")
     return _orjson.dumps(obj, option=_orjson.OPT_NON_STR_KEYS) if _orjson is not None else json.dumps(obj).encode("utf-8")
@@ -520,15 +654,24 @@ def run_page(job: dict, doc: dict) -> None:
             "ghost": b64(ghost_strokes(attrs).astype(np.uint8)),
             "layers": [str(n) for n in attrs["layer_names"]], "seconds": {s["key"]: s["seconds"] for s in job["steps"]},
             "total_s": None, **mc_extra}
-        if view_groups is not None and view_groups.get("source") == "obj_v61":
+        if app_info.get("is_v67_obj") and out.get("oprob") is not None:
+            # OpenStroke67-Poly: decode pure neural-model multi-class objects directly (zero post-processing)
+            mnames = list(app_info.get("obj_class_names") or (view_groups or {}).get("names") or [])
+            raw_res.update(_pack_raw_v67_objects(
+                out["prob"], out.get("edges"), out["oprob"], info["length"].astype(np.float64), seg, mnames,
+                thr=pd["thr"], other_thr=pd.get("other_thr", 0.50),
+            ))
+        elif view_groups is not None and view_groups.get("source") == "obj_v61":
             # F328 / F346: objects decoded strictly from model same_obj links (zero heuristic post-processing)
-            raw_res["mobj"] = b64(np.asarray(view_groups["instance_id"], np.int32))
+            raw_inst = np.asarray(view_groups["instance_id"], np.int32)
+            from openstroke.obj_groups import color_groups
+
+            raw_res["mobj"] = b64(raw_inst)
             raw_res["mobj_n"] = int(len(view_groups["cluster_ids"]))
             if "cluster_cls" in view_groups and len(view_groups["cluster_cls"]):
                 raw_res["mobj_cls"] = b64(np.asarray(view_groups["cluster_cls"], np.uint8))
-            from openstroke.obj_groups import color_groups
             # neighbouring objects never share a colour, so two touching groups cannot be read as one
-            raw_res["mobj_col"] = b64(color_groups(view_groups["instance_id"], seg))
+            raw_res["mobj_col"] = b64(color_groups(raw_inst, seg))
         # Pre-serialize raw JSON BEFORE CPU-bound post-processing so the browser can pull raw strokes in <10ms
         # via a GIL-free socket write without waiting for post-processing to finish.
         job["raw_bytes"] = _dumps_json(raw_res)
@@ -683,17 +826,71 @@ def run_logic(job: dict, thr: float, how: str = "style", refine_shapes: bool = T
     from openstroke.relabel import object_strokes
 
     suite = micro_suite()
-    req_engine = str(hvac_engine or APP.get("hvac_engine") or ("micro_2m" if suite is not None else "legacy_v21")).strip().lower()
-    if req_engine not in ("micro_2m", "micro_4m", "legacy_v21"):
+    app_info = APP.get("info") or {}
+    has_e2e_v67 = bool(app_info.get("is_v67_obj")) and d.get("oprob") is not None
+    default_eng = "e2e_v67" if has_e2e_v67 else ("micro_2m" if suite is not None else "legacy_v21")
+    req_engine = str(hvac_engine or APP.get("hvac_engine") or default_eng).strip().lower()
+    if req_engine not in ("e2e_v67", "micro_2m", "micro_4m", "legacy_v21"):
+        req_engine = default_eng
+    if req_engine == "e2e_v67" and not has_e2e_v67:
         req_engine = "micro_2m" if suite is not None else "legacy_v21"
     if req_engine in ("micro_2m", "micro_4m") and suite is None:
-        req_engine = "legacy_v21"
+        req_engine = "e2e_v67" if has_e2e_v67 else "legacy_v21"
+
+    # OpenStroke67-Poly End-to-End Pure-Geometry Decoder (0 HGB classifiers, dynamic multi-class + suffixes + Miệng gió)
+    if req_engine == "e2e_v67" and how not in ("layers", "real") and not legacy:
+        from openstroke.hvac_e2e_poly import decode_e2e_polygons
+
+        t0 = time.perf_counter()
+        sel = np.flatnonzero(d["prob"] >= thr)
+        ops = np.asarray(d["attrs"]["op_counts"])
+        stages: list[dict] = []
+        obj_names = list(app_info.get("obj_class_names") or (d.get("group_objects") or {}).get("names") or [])
+        objects, cls, inst = decode_e2e_polygons(
+            d["segs"], d["prob"], d.get("edges"), d.get("oprob"), obj_names, ops[:, 1] > 0,
+            thr=thr, other_thr=0.50, edges_are_probs=True, length=d.get("length"), attrs=d["attrs"],
+            include_mieng_gio=True, apply_suffixes=True, signed=True, timing_out=stages,
+        )
+        t_vis = time.perf_counter()
+        sobj = segment_objects(objects, d["segs"], d["prob"] >= thr)
+        ocls_idx = np.asarray([class_of(o.get("shape_name")) or 0 for o in objects] + [0], np.int64)
+        seg_extra = {"sinst": b64(sobj.astype(np.int32)), "scls": b64(np.where(sobj >= 0, ocls_idx[sobj], 0).astype(np.int8))}
+        # Map per-shape cls into HVAC_CLASSES indices so viewer stroke coloring matches polys consistently
+        cls_hvac = np.zeros(len(d["prob"]), dtype=np.int8)
+        for oid_i, o in enumerate(objects):
+            k = class_of(o.get("shape_name")) or 0
+            if k > 0:
+                cls_hvac[inst == oid_i] = np.int8(k)
+        counts, polys = {}, []
+        grown = _grown_many([o.get("vertices") or [] for o in objects])
+        for o, gv in zip(objects, grown):
+            k = class_of(o.get("shape_name"))
+            n = HVAC_CLASSES[k] if k else str(o.get("shape_name") or "khác")
+            counts[n] = counts.get(n, 0) + 1
+            v = o.get("vertices") or []
+            polys.append({"c": HVAC_CLASSES[k] if k else str(o.get("shape_name") or "khác"),
+                          "name": o.get("shape_name"), "score": o.get("score"),
+                          "refined": o.get("refined"),
+                          "v": np.round(np.asarray(v, float), 1).tolist() if len(v) >= 3 else [], "g": gv})
+        stages.append({"stage": "Chuẩn bị hiển thị (segment map + buffer)", "kind": "logic", "ms": round((time.perf_counter() - t_vis) * 1000.0, 2), "detail": f"{len(objects)} obj"})
+        tot_s = time.perf_counter() - t0
+        timing = _build_timing_summary(stages, tot_s)
+        eng_label = HVAC_ENGINE_LABELS["e2e_v67"]
+        _log_post_timing(doc["name"], job["page"], eng_label, thr, f"{len(objects)} object", timing)
+        return {
+            "system": "hvac", "engine": "e2e_v67", "engine_label": eng_label, "thr": thr, "how": "e2e_v67",
+            "refine": False, "faces": False, "legacy": False, "logic_objects": 0,
+            "dropped": 0, "added_faces": len(objects), "fixed": {}, "end2end": True,
+            "selected": int(len(sel)), "objects": len(objects), "texts": 0, "counts": counts,
+            "classes": list(HVAC_CLASSES), "cls": b64(cls_hvac), "inst": b64(inst.astype(np.int32)),
+            "polys": polys, **seg_extra, "micro_stages": None, "seconds": round(tot_s, 2), "timing": timing,
+        }
 
     # F324: micro-dash duct walls the stroke head scores ~0.01 although the model links them to a confident elbow
     # (OpenStroke61 / 62 same_obj edges; measured on E180 os62 only, so gated on its class-agnostic objects)
     g_src = (d.get("group_objects") or {}).get("source")
     lift_extra: dict = {}
-    if g_src == "obj_v61" and d.get("edges") is not None and how not in ("layers", "real") and not legacy:
+    if g_src in ("obj_v61", "obj_v67") and d.get("edges") is not None and how not in ("layers", "real") and not legacy:
         from openstroke.obj_groups import promote_dash_chains
 
         p_up, _lifted = promote_dash_chains(d["prob"], d["edges"], d["segs"], d["length"], d["attrs"], thr=thr, edge_logits=False)
@@ -761,7 +958,7 @@ def run_logic(job: dict, thr: float, how: str = "style", refine_shapes: bool = T
             ocls = np.asarray([class_of(o.get("shape_name")) or 0 for o in objects] + [0], np.int64)
             seg_extra = {"sinst": b64(sobj.astype(np.int32)), "scls": b64(np.where(sobj >= 0, ocls[sobj], 0).astype(np.int8))}
             how_used, e2e = "faces_hybrid", False
-        elif d.get("group_objects") is not None and d["group_objects"].get("source") != "obj_v61":   # class-agnostic objects name nothing
+        elif d.get("group_objects") is not None and d["group_objects"].get("source") not in ("obj_v61", "obj_v67"):   # class-agnostic objects name nothing
             t_g = time.perf_counter()
             objects, cls, inst = hybrid_group_objects(
                 d["segs"], d["prob"], d["length"], d["group_objects"], face_objects=None, thr=thr
@@ -996,6 +1193,25 @@ class Handler(BaseHTTPRequestHandler):
                 doc = DOCS[a["doc"]]
                 job = want(doc, max(1, min(int(a["page"]), doc["pages"])))
                 self.send_json({"job": job["id"]})
+            elif u.path == "/api/raw_objects":
+                a = json.loads(self.body() or b"{}")
+                job = JOBS[a["job"]]
+                d = job["data"]
+                if d.get("oprob") is None:
+                    raise RuntimeError("Model hiện tại không có đầu ra object đa lớp (OpenStroke67-Poly).")
+                thr_val = round(max(0.01, min(0.99, float(a.get("thr", APP.get("post_thr") or 0.40)))), 2)
+                oth_val = round(max(0.05, min(0.99, float(a.get("other_thr", APP.get("other_thr") or 0.50)))), 2)
+                APP["post_thr"] = thr_val
+                APP["other_thr"] = oth_val
+                app_info = APP.get("info") or {}
+                mnames = list(app_info.get("obj_class_names") or (d.get("group_objects") or {}).get("names") or [])
+                packed = _pack_raw_v67_objects(
+                    d["prob"], d.get("edges"), d["oprob"], d["length"], d["segs"], mnames,
+                    thr=thr_val, other_thr=oth_val,
+                )
+                if job.get("result") is not None:
+                    job["result"].update(packed)
+                self.send_json(packed)
             elif u.path == "/api/logic":
                 a = json.loads(self.body() or b"{}")
                 job = JOBS[a["job"]]
