@@ -4,7 +4,7 @@ Deployment (OpenOBB-style interface — load model -> infer vector payload -> ra
 
     from openstroke import OpenStroke
     model = OpenStroke("best.pt")
-    for r in model.predict(payload):          # dict payload, .json / .json.gz path, folder, glob, or list
+    for r in model.predict(payload):          # dict, HicasVecPage, bytes, .hvc1.zst/.json/.json.gz path, folder, glob, or list
         print(r.prob, r.valid, r.edges, r.groups, r.speed)
 
 Input: the drawing commands of one page (JSON payload produced elsewhere, e.g. AI_Takeoff ``split_countfire``);
@@ -19,7 +19,7 @@ __version__ = "0.66.1"   # 0.<latest research architecture>.<patch>, as OpenOBB;
 
 
 def __getattr__(name: str):   # lazy: `python -m openstroke.cli` avoids circular imports and keeps CLI startup instant
-    if name in ("OpenStroke", "Predictor", "load_payload"):
+    if name in ("OpenStroke", "Predictor", "load_payload", "load_source"):
         from . import infer as _infer
 
         return getattr(_infer, name)
@@ -34,4 +34,4 @@ def __getattr__(name: str):   # lazy: `python -m openstroke.cli` avoids circular
     raise AttributeError(f"module 'openstroke' has no attribute {name!r}")
 
 
-__all__ = ["OpenStroke", "Predictor", "Results", "Strokes", "load_payload", "strip_checkpoint", "__version__"]
+__all__ = ["OpenStroke", "Predictor", "Results", "Strokes", "load_payload", "load_source", "strip_checkpoint", "__version__"]

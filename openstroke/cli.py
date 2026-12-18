@@ -117,9 +117,9 @@ def main(argv: list[str] | None = None) -> int:
     from .train import add_args
 
     add_args(tr)
-    pr = sub.add_parser("predict", help="raw vector inference on payload .json/.json.gz files or folders (OpenOBB-style, no mode needed)")
+    pr = sub.add_parser("predict", help="raw vector inference on payload .hvc1.zst/.hvc1.gz/.json/.json.gz files or folders (OpenOBB-style, no mode needed)")
     pr.add_argument("--model", required=True, help="checkpoint .pt (training or stripped deploy checkpoint)")
-    pr.add_argument("--source", required=True, help="payload .json/.json.gz file, folder, or glob")
+    pr.add_argument("--source", required=True, help="payload .hvc1.zst/.hvc1.gz/.json/.json.gz file, folder, or glob")
     pr.add_argument("--tta", type=int, default=1, help="dihedral TTA views (1 = fastest, 8 = val protocol)")
     pr.add_argument("--batch", type=int, default=None, help="windows per GPU batch (default: 4 on CUDA, 1 on CPU)")
     pr.add_argument("--device", default="auto", help="auto | cpu | cuda | 0")
@@ -139,7 +139,7 @@ def main(argv: list[str] | None = None) -> int:
     st.add_argument("--half", default="false", help="store float weights in fp16 (~50% smaller file)")
     pf = sub.add_parser("profile", help="measure preprocess / model inference latency (OpenOBB-style)")
     pf.add_argument("--model", required=True, help="checkpoint .pt")
-    pf.add_argument("--source", default=None, help="optional payload .json/.json.gz file (default: synthetic 50k CAD shapes)")
+    pf.add_argument("--source", default=None, help="optional payload .hvc1.zst/.hvc1.gz/.json/.json.gz file (default: synthetic 50k CAD shapes)")
     pf.add_argument("--shapes", type=int, default=50000, help="synthetic CAD shape count when --source is omitted")
     pf.add_argument("--tta", type=int, default=1)
     pf.add_argument("--batch", type=int, default=None)

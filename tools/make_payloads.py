@@ -21,16 +21,17 @@ import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from openstroke.sources import default_drawings_dir, latest_payload_path  # noqa: E402
+
 BE = Path(r"F:\Source_code\AI_Takeoff\BE")
-_PAYLOAD_RE = re.compile(r"^page-(\d{4})\.v(\d+)\.json\.gz$")
 
 
 def existing(drawings: Path, doc: int, page: int) -> Path | None:
-    folder = drawings / f"document-{doc:06d}"
-    if not folder.is_dir():
-        return None
-    hits = [(int(m.group(2)), f) for f in folder.iterdir() if (m := _PAYLOAD_RE.match(f.name)) and int(m.group(1)) == page]
-    return max(hits)[1] if hits else None
+    return latest_payload_path(drawings, doc, page)
 
 
 def gt_pages(db: Path, modes: set[str]) -> list[tuple[int, int, str, str]]:
@@ -51,38 +52,30 @@ def gt_pages(db: Path, modes: set[str]) -> list[tuple[int, int, str, str]]:
 
 
 def build(pdf: str, page: int) -> dict:
-    import fitz
-    from pdf_etl import run_pipeline
+    from extract_payload import _build_fast
 
-    payload = dict(run_pipeline(pdf_path=pdf, page_input=page))
-    with fitz.open(pdf) as d:
-        pg = d.load_page(page - 1)
-        meta = {"page_number": page, "page_count": d.page_count, "page_width": float(pg.rect.width),
-                "page_height": float(pg.rect.height), "rotation": int(pg.rotation)}
-    payload.setdefault("bbox_all", [0.0, 0.0, meta["page_width"], meta["page_height"]])
+    payload = _build_fast(pdf, page, skip_layers=False)
     dm = dict(payload.get("document_metadata") or {})
-    dm.setdefault("bbox_all", payload["bbox_all"])
-    dm.update(meta)
-    try:
-        from pdf_etl import get_layers
-
-        dm["source_layers"] = list(get_layers(pdf_path=Path(pdf), page_index=page) or [])
-    except Exception:  # no optional content groups
-        dm["source_layers"] = []
-    dm["openstroke_generator"] = "tools/make_payloads.py (pdf_etl.run_pipeline)"
+    dm["openstroke_generator"] = dm.get("openstroke_generator") or "tools/make_payloads.py"
     payload["document_metadata"] = dm
     return payload
 
 
-def job(pdf: str, doc: int, page: int, out: str) -> tuple[int, int, int, float]:
+def job(pdf: str, doc: int, page: int, out: str, fmt: str = "hvc1") -> tuple[int, int, int, float]:
     t0 = time.time()
     p = build(pdf, page)
-    dst = Path(out) / f"document-{doc:06d}" / f"page-{page:04d}.v0.json.gz"
-    dst.parent.mkdir(parents=True, exist_ok=True)
-    tmp = dst.with_suffix(".tmp")
-    with gzip.open(tmp, "wt", encoding="utf-8", compresslevel=1) as fh:
-        json.dump(p, fh, ensure_ascii=False)
-    tmp.replace(dst)
+    if fmt == "hvc1":
+        from extract_payload import _encode_hvc_bytes, _write_atomic
+
+        dst = Path(out) / f"document-{doc:06d}" / f"page-{page:04d}.hvc1.zst"
+        _write_atomic(dst, _encode_hvc_bytes(p, compression="zstd", level=3))
+    else:
+        dst = Path(out) / f"document-{doc:06d}" / f"page-{page:04d}.v0.json.gz"
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        tmp = dst.with_suffix(".tmp")
+        with gzip.open(tmp, "wt", encoding="utf-8", compresslevel=1) as fh:
+            json.dump(p, fh, ensure_ascii=False)
+        tmp.replace(dst)
     return doc, page, len(p.get("shapes") or []), time.time() - t0
 
 
@@ -95,8 +88,10 @@ def main() -> int:
     ap.add_argument("--check", type=int, default=0, help="rebuild N pages AI_Takeoff already has and compare")
     ap.add_argument("--pages-json", type=Path, default=None,
                     help="extra pages without GT: JSON list of {document_id, page_number} (pseudo labels, E8)")
+    ap.add_argument("--format", choices=("hvc1", "json"), default="hvc1",
+                    help="output format: hvc1 (.hvc1.zst, default) or legacy json (.v0.json.gz)")
     a = ap.parse_args()
-    db, drawings, uploads = a.be / "data" / "ai_takeoff.sqlite3", a.be / "data" / "drawings", a.be / "data" / "uploads"
+    db, drawings, uploads = a.be / "data" / "ai_takeoff.sqlite3", default_drawings_dir(a.be), a.be / "data" / "uploads"
     modes = {m.strip() for m in a.modes.split(",") if m.strip()}
     pages = gt_pages(db, modes)
     if a.pages_json:
@@ -109,20 +104,21 @@ def main() -> int:
         pages = sorted({(int(r["document_id"]), int(r["page_number"]), r.get("mode", ""), stored[int(r["document_id"])])
                         for r in want})
     if a.check:
+        from openstroke.sources import load_payload
+
         have = [(d, p, s) for d, p, _, s in pages if existing(drawings, d, p)][: a.check]
         for d, p, s in have:
-            with gzip.open(existing(drawings, d, p), "rt", encoding="utf-8") as fh:
-                ref = json.load(fh)["shapes"]
+            ref = load_payload(existing(drawings, d, p))["shapes"]
             new = json.loads(json.dumps(build(str(uploads / s), p)["shapes"]))
             same = len(ref) == len(new) and all(x == y for x, y in zip(ref, new))
             print(f"check doc {d} page {p}: AI_Takeoff {len(ref)} shapes, rebuilt {len(new)}, identical={same}", flush=True)
         return 0
     todo = [(str(uploads / s), d, p) for d, p, _, s in pages
-            if not existing(drawings, d, p) and not (a.out / f"document-{d:06d}" / f"page-{p:04d}.v0.json.gz").exists()]
-    print(f"{len(pages)} GT pages, {len(todo)} without a payload -> {a.out}", flush=True)
+            if not existing(drawings, d, p) and not existing(a.out, d, p)]
+    print(f"{len(pages)} GT pages, {len(todo)} without a payload -> {a.out} ({a.format})", flush=True)
     t0 = time.time()
     with ProcessPoolExecutor(a.workers) as ex:
-        futs = [ex.submit(job, pdf, d, p, str(a.out)) for pdf, d, p in todo]
+        futs = [ex.submit(job, pdf, d, p, str(a.out), a.format) for pdf, d, p in todo]
         for i, f in enumerate(as_completed(futs), 1):
             try:
                 d, p, n, dt = f.result()

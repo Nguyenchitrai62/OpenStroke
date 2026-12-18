@@ -26,7 +26,7 @@ from typing import Any
 import numpy as np
 
 from .results import Results, Strokes
-from .sources import load_payload  # noqa: F401  (re-exported for callers)
+from .sources import load_payload, load_source  # noqa: F401  (re-exported for callers)
 
 _CPU_RUNTIME_CONFIGURED = False
 
@@ -77,7 +77,7 @@ def _configure_cpu_runtime() -> None:
 #: window used when a checkpoint does not record its training arguments (first v1 trainer)
 DEFAULT_WINDOW = {"openstroke1": 4096, "openstroke2": 65536, "openstroke3": 65536, "openstroke4": 65536}
 GPU_BATCH = 4
-PAYLOAD_EXT = (".json", ".gz")
+PAYLOAD_EXT = (".json", ".gz", ".zst", ".hvc", ".hvc1")
 COMPILE_MODES = ("default", "reduce-overhead", "max-autotune", "max-autotune-no-cudagraphs")
 
 
@@ -106,10 +106,17 @@ def compile_mode(compile=None) -> str | None:
     return "default" if compile else None
 
 
-def validate_payload(payload: Any) -> dict:
-    """Validate an incoming page payload dict (AI_Takeoff ``split_countfire`` format)."""
+def validate_payload(payload: Any) -> Any:
+    """Validate an incoming page payload (legacy ``dict``, columnar ``HicasVecPage``, or raw/compressed bytes)."""
+    from .hicasvec import decode_bytes, is_hicasvec_page
+
+    if is_hicasvec_page(payload):
+        return payload
+    if isinstance(payload, (bytes, bytearray, memoryview)):
+        decoded = decode_bytes(payload, prefer_columnar=True)
+        return decoded if is_hicasvec_page(decoded) else validate_payload(decoded)
     if not isinstance(payload, dict):
-        raise TypeError(f"payload must be a dict with a 'shapes' list, got {type(payload).__name__}")
+        raise TypeError(f"payload must be a dict, HicasVecPage, or encoded bytes, got {type(payload).__name__}")
     shapes = payload.get("shapes")
     if shapes is None:
         raise ValueError("payload is missing required key 'shapes'")
@@ -119,10 +126,12 @@ def validate_payload(payload: Any) -> dict:
 
 
 def _is_payload_file(p: Path) -> bool:
+    from .hicasvec import is_hicasvec_file
+
     name = p.name.lower()
-    if ".view." in name:
+    if ".view." in name or name.endswith(".svg.gz"):
         return False
-    return name.endswith(".json") or name.endswith(".json.gz")
+    return is_hicasvec_file(p) or name.endswith(".json") or name.endswith(".json.gz") or name.endswith(".json.zst")
 
 
 def _payload_files(s: str) -> list[Path]:
@@ -134,38 +143,51 @@ def _payload_files(s: str) -> list[Path]:
     elif not p.exists():
         raise FileNotFoundError(f"{s} does not exist")
     elif not _is_payload_file(p):
-        raise ValueError(f"unsupported payload source {s!r} (expected .json or .json.gz)")
+        raise ValueError(f"unsupported payload source {s!r} (expected .hvc1.zst/.hvc1.gz/.json/.json.gz)")
     else:
         files = [p]
     return files
 
 
 def list_sources(source: Any) -> list[tuple[str, Any]]:
-    """Normalize ``source`` -> list of ``(name, dict | loader)`` (lazy file loading, as OpenOBB).
+    """Normalize ``source`` -> list of ``(name, payload | loader)`` (lazy file loading, as OpenOBB).
 
-    Accepts: a payload dict, a ``.json`` / ``.json.gz`` path, a directory of payload files, a glob pattern,
+    Accepts: a payload ``dict``, a columnar ``HicasVecPage``, raw/compressed ``bytes`` (HVC1 or JSON),
+    a ``.hvc1.zst`` / ``.hvc1.gz`` / ``.json`` / ``.json.gz`` path, a directory, a glob pattern,
     or a list/tuple mixing any of the above.
     """
+    from .hicasvec import is_hicasvec_page
+
     if source is None:
-        raise ValueError("source is required (payload dict, .json/.json.gz path, folder, glob, or list)")
+        raise ValueError("source is required (dict, HicasVecPage, bytes, path, folder, glob, or list)")
+    if is_hicasvec_page(source):
+        return [("payload0.hvc1", source)]
+    if isinstance(source, (bytes, bytearray, memoryview)):
+        decoded = validate_payload(source)
+        name = "payload0.hvc1" if is_hicasvec_page(decoded) else "payload0.json"
+        return [(name, decoded)]
     if isinstance(source, dict):
         return [("payload0.json", validate_payload(source))]
     if isinstance(source, (list, tuple)):
         out: list[tuple[str, Any]] = []
         for i, item in enumerate(source):
             for name, src in list_sources(item):
-                out.append((f"payload{i}.json" if name == "payload0.json" else name, src))
+                if name == "payload0.json":
+                    name = f"payload{i}.json"
+                elif name == "payload0.hvc1":
+                    name = f"payload{i}.hvc1"
+                out.append((name, src))
         return out
     if isinstance(source, (str, Path)):
         files = _payload_files(str(source))
         if not files:
-            raise FileNotFoundError(f"no .json / .json.gz payload files found in {source}")
-        return [(str(f), lambda f=f: validate_payload(load_payload(f))) for f in files]
-    raise TypeError(f"unsupported source type {type(source).__name__}: expected dict, path, folder, glob, or list")
+            raise FileNotFoundError(f"no payload files (.hvc1.zst/.hvc1.gz/.json/.json.gz) found in {source}")
+        return [(str(f), lambda f=f: validate_payload(load_source(f))) for f in files]
+    raise TypeError(f"unsupported source type {type(source).__name__}: expected dict, HicasVecPage, bytes, path, folder, glob, or list")
 
 
 def payload_arrays(
-    payload: dict,
+    payload: Any,
     mode: str | None = None,
     stem: str = "page",
     *,
@@ -173,15 +195,19 @@ def payload_arrays(
 ) -> tuple[dict[str, np.ndarray], dict[str, Any]]:
     """Build the E0 npz arrays of a payload page in memory (every label ``other``, no GT); returns (arrays, page info).
 
+    Accepts a legacy ``dict``, a columnar ``HicasVecPage`` (zero-dict fast path), or raw/compressed ``bytes``.
     ``canonicalize=True`` (F273) splits compound stroked PDF paths (disconnected sub-paths or closed loop + inner
     detail lines merged by monochrome PDF exporters) into canonical geometric sub-shapes, preserving exact
     ``parent_index`` mapping back to the raw payload shapes in ``info``.
     """
     from .build import COORDINATE_FRAME, SCHEMA_VERSION, shape_attributes
     from .geometry import canonicalize_shapes, page_segments
+    from .hicasvec import hvc_to_e0_arrays, is_hicasvec_page
     from .labels import LABEL_SCHEMA
 
-    validate_payload(payload)
+    payload = validate_payload(payload)
+    if is_hicasvec_page(payload):
+        return hvc_to_e0_arrays(payload, mode=mode, stem=stem, canonicalize=canonicalize)
     raw_shapes = payload.get("shapes") or []
     if canonicalize:
         shapes, parent_index = canonicalize_shapes(raw_shapes, return_parents=True)
@@ -896,11 +922,9 @@ class OpenStroke:
                         f"pre {r.speed['preprocess']:.1f}ms, infer {r.speed['inference']:.1f}ms, raw-head {r.speed['postprocess']:.1f}ms"
                     )
                 if save_dir is not None:
-                    stem = Path(path_name).name
-                    if stem.endswith(".json.gz"):
-                        stem = stem[:-8]
-                    elif stem.endswith(".json"):
-                        stem = stem[:-5]
+                    from .hicasvec import strip_payload_suffix
+
+                    stem = strip_payload_suffix(Path(path_name).name)
                     if save:
                         r.save_npz(save_dir / f"{stem}.npz")
                     if save_json:

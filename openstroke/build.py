@@ -19,8 +19,8 @@ from . import __version__
 from .geometry import IDENTITY, PageSegments, calibrate, canonicalize_shapes, page_segments, transform_points
 from .labels import (HVAC_RULE, HVAC_TRUE_RE, LABEL_SCHEMA, refine_hvac, PLUMBING_TRUE_RE, TOL, TRUE_FRACTION, FIRE_TRUE_NAMES, gt_coverage, gt_outline_length,
                      gt_geometry, is_true_object, segment_lines, label_shapes)
-from .sources import (GT_GROUPS, GTPage, file_sha256, group_by_page, latest_payload_path, load_gt_pages,
-                      load_payload, payload_version)
+from .sources import (GT_GROUPS, GTPage, default_drawings_dir, file_sha256, group_by_page, latest_payload_path,
+                      load_gt_pages, load_payload, load_source, payload_version)
 
 SCHEMA_VERSION = "openstroke.e0.v1"
 COORDINATE_FRAME = "display_top_left_pt"
@@ -337,15 +337,24 @@ def build_gt_page(
         rec["status"] = "missing_payload"
         return rec
     rec["payload"] = {"path": str(path), "version": payload_version(path), "sha256": file_sha256(path), "origin": origin}
-    payload = load_payload(path)
-    raw_shapes = payload.get("shapes") or []
-    shapes = canonicalize_shapes(raw_shapes) if canonicalize else raw_shapes
-    meta = payload.get("document_metadata") or {}
+    from .hicasvec import hvc_to_segments_and_attrs, is_hicasvec_page
+
+    payload = load_source(path)
+    if is_hicasvec_page(payload):
+        meta = payload.header.get("document_metadata") or {}
+        segs, attrs, parent_index, _ = hvc_to_segments_and_attrs(payload, canonicalize=canonicalize)
+        n_shapes_out = len(parent_index)
+    else:
+        raw_shapes = payload.get("shapes") or []
+        shapes = canonicalize_shapes(raw_shapes) if canonicalize else raw_shapes
+        meta = payload.get("document_metadata") or {}
+        segs = page_segments(shapes)
+        attrs = None
+        n_shapes_out = len(shapes)
     width = float(meta.get("page_width") or gt_page.page_width or 0)
     height = float(meta.get("page_height") or gt_page.page_height or 0)
     rec["page_size"] = {"payload": [width, height], "gt": [gt_page.page_width, gt_page.page_height],
                         "payload_rotation": meta.get("rotation")}
-    segs = page_segments(shapes)
     # Coordinate check: does the GT land on the payload's own strokes untransformed?
     gt0 = gt_geometry(gt_page.mode, gt_page.objects)
     ink = STRtree(segment_lines(segs.seg))
@@ -362,7 +371,8 @@ def build_gt_page(
         gt_geo = gt0
     rec["gt_transform_applied"] = chosen
     labels = label_shapes(segs, gt_geo)
-    attrs = shape_attributes(shapes, segs)
+    if attrs is None:
+        attrs = shape_attributes(shapes, segs)
     extra = {}
     if gt_page.mode == "hvac":
         labels, diag = refine_hvac(segs, gt_geo, labels, attrs["layer_id"])
@@ -383,7 +393,7 @@ def build_gt_page(
                                                   "mode", "payload", "gt_transform_applied")}
                            | {"schema_version": SCHEMA_VERSION, "label_schema": LABEL_SCHEMA,
                               "coordinate_frame": COORDINATE_FRAME}, ensure_ascii=False)
-    suspicious = np.zeros(len(shapes), dtype=np.uint8)
+    suspicious = np.zeros(n_shapes_out, dtype=np.uint8)
     suspicious[susp] = 1
     np.savez_compressed(
         npz, meta=np.array(meta_json), label=labels.label, true_frac=labels.true_frac, length=labels.length,
@@ -445,7 +455,7 @@ def compare_pair(a: dict, b: dict, out_dir: Path, b_page: GTPage | None = None) 
 def build_all(ai_takeoff_be: Path, out_dir: Path, only: set[str] | None = None, log=print,
               payload_dirs=(Path("datasets/payloads"),)) -> dict[str, Any]:
     db = ai_takeoff_be / "data" / "ai_takeoff.sqlite3"
-    drawings = ai_takeoff_be / "data" / "drawings"
+    drawings = default_drawings_dir(ai_takeoff_be)
     pages = load_gt_pages(db)
     groups = group_by_page(pages)
     records: list[dict] = []
@@ -540,7 +550,7 @@ def build_pseudo(ai_takeoff_be: Path, pages_json: Path, out_dir: Path, log=print
     objects with the same rules and coordinate check as the GT build; manifest with ``pseudo`` records."""
 
     db = ai_takeoff_be / "data" / "ai_takeoff.sqlite3"
-    drawings = ai_takeoff_be / "data" / "drawings"
+    drawings = default_drawings_dir(ai_takeoff_be)
     runs = ai_takeoff_be / "data" / "runs"
     from .sources import connect_ro
 
@@ -621,9 +631,9 @@ def merge_datasets(parts: list[Path], out_dir: Path, log=print) -> dict[str, Any
 
 def _unlabeled_one(src: str, dst: str, mode: str, stem: str) -> int:
     from .infer import payload_npz
-    from .sources import load_payload
+    from .sources import load_source
 
-    return payload_npz(load_payload(src), Path(dst), mode, stem, compress=True)["shapes"]
+    return payload_npz(load_source(src), Path(dst), mode, stem, compress=True)["shapes"]
 
 
 def build_unlabeled(payload_dir: Path, out_dir: Path, mode: str = "fire", log=print, workers: int = 6) -> dict[str, Any]:

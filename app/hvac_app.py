@@ -160,7 +160,11 @@ def tool(script: str, *args, timeout: int = 1800) -> dict:
 def ghost_strokes(attrs) -> np.ndarray:
     """Shapes whose outline is white: invisible on the page (CAD text masks / wipeouts are white filled triangles whose shared edge
     would show as a diagonal if drawn in grey). The view draws them only when the model picks them."""
-    rgb = np.asarray(attrs["stroke_rgb"], float).reshape(len(attrs["width"]), -1)
+    n = len(attrs["width"])
+    rgb = np.asarray(attrs["stroke_rgb"], float)
+    if n == 0 or rgb.size == 0:  # blank page (no vector shapes): reshape(0, -1) is ambiguous in numpy
+        return np.zeros(n, bool)
+    rgb = rgb.reshape(n, -1)
     return np.all(np.nan_to_num(rgb, nan=0.0) >= 0.95, axis=1)
 
 
@@ -372,7 +376,7 @@ LAYER_MEAN = 0.1
 
 
 def new_job(doc: dict, page: int) -> dict:
-    """The job of a page (made once per page; queued, not started: the PDF's queue thread runs the pages one after another)."""
+    """The job of a page (made once per page; queued, not started: the PDF's queue thread runs the queued pages one after another)."""
     with doc["lock"]:
         if page in doc["jobs"]:
             return JOBS[doc["jobs"][page]]
@@ -385,19 +389,24 @@ def new_job(doc: dict, page: int) -> dict:
 
 
 def want(doc: dict, page: int) -> dict:
-    """The user opened this page: it runs next (after the page now in the model)."""
+    """The user opened this page: it runs next (after the page now in the model). Pages only run when opened (user 2026-12-16):
+    a multi-page PDF is not processed page after page on its own."""
     job = new_job(doc, page)
     with doc["lock"]:
         if not job["started"]:
             doc["order"] = [page] + [x for x in doc["order"] if x != page]
+        if not doc.get("runner"):
+            doc["runner"] = True
+            threading.Thread(target=run_queue, args=(doc,), daemon=True).start()
     return job
 
 
 def run_queue(doc: dict) -> None:
-    """Every page of the PDF in turn (page 1 first, a page the user opens jumps the line), then its preview image."""
+    """The pages the user opened, in turn (the last one opened jumps the line), then each one's preview image."""
     while True:
         with doc["lock"]:
             if not doc["order"]:
+                doc["runner"] = False
                 return
             page = doc["order"].pop(0)
         job = new_job(doc, page)
@@ -437,13 +446,26 @@ def run_page(job: dict, doc: dict) -> None:
             time.sleep(0.5)
         for s, (_, name) in zip(job["steps"], _step_names()):
             s["name"] = name
-        pfile = Path(doc["dir"]) / f"page-{job['page']:04d}.json"
+        pdir = Path(doc["dir"])
+        p_hvc_zst = pdir / f"page-{job['page']:04d}.hvc1.zst"
+        p_hvc_gz = pdir / f"page-{job['page']:04d}.hvc1.gz"
+        p_json = pdir / f"page-{job['page']:04d}.json"
+        if p_hvc_zst.exists():
+            pfile = p_hvc_zst
+        elif p_hvc_gz.exists():
+            pfile = p_hvc_gz
+        elif p_json.exists():
+            pfile = p_json
+        else:
+            from openstroke.hicasvec import _zstd as _has_zstd
+
+            pfile = p_hvc_zst if _has_zstd is not None else p_hvc_gz
         step(job, "pdf")
         if not pfile.exists():
             extra_args = ("--no-layers",) if (APP.get("info") or {}).get("no_layers") else ()
             tool("extract_payload.py", "page", doc["pdf"], job["page"], pfile, *extra_args)
-        from openstroke.sources import load_payload
-        payload = load_payload(pfile)
+        from openstroke.sources import load_source
+        payload = load_source(pfile)
         app_info = APP.get("info") or {}
         pred = APP["pred"]
         step(job, "features", "chờ model rảnh" if MODEL_LOCK.locked() else "")
@@ -581,7 +603,7 @@ def run_logic(job: dict, thr: float, how: str = "style", refine_shapes: bool = T
     d = job["data"]
     doc = DOCS[job["doc"]]
     eff_sys = str(system or APP.get("post_system") or "none").strip().lower()
-    if eff_sys == "none":
+    if eff_sys == "none" or len(d["prob"]) == 0:   # blank page: nothing to post-process
         return {
             "kind": "none",
             "system": "none",
@@ -859,8 +881,12 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
-        self.end_headers()
-        self.wfile.write(body)
+        try:
+            self.end_headers()
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionAbortedError, ConnectionResetError):
+            # the browser left (reload, re-drop, tab closed) before the reply: nothing to send, not an error
+            self.close_connection = True
 
     def send_json(self, obj, code=200):
         self.send_raw_json(_dumps_json(obj), code=code)
@@ -898,7 +924,8 @@ class Handler(BaseHTTPRequestHandler):
                 st = {}
                 for page in range(1, doc["pages"] + 1):
                     j = JOBS.get(doc["jobs"].get(page, ""))
-                    st[page] = "done" if j and j["done"] else "error" if j and j["error"] else "run" if j and j["started"] else "wait"
+                    st[page] = ("done" if j and j["done"] else "error" if j and j["error"] else "run" if j and j["started"]
+                                else "queue" if j else "wait")
                 self.send_json({"pages": st})
             elif u.path == "/api/job":
                 job = JOBS[q["id"]]
@@ -953,8 +980,8 @@ class Handler(BaseHTTPRequestHandler):
                 pdf.write_bytes(data)
                 info = tool("extract_payload.py", "info", pdf, timeout=300)
                 doc = DOCS[did] = {"id": did, "dir": str(d), "pdf": str(pdf), "name": q.get("name") or "file.pdf", "pages": info["pages"],
-                                   "sizes": info["sizes"], "jobs": {}, "order": list(range(1, info["pages"] + 1)), "lock": threading.Lock()}
-                threading.Thread(target=run_queue, args=(doc,), daemon=True).start()   # all pages, in the background, right away
+                                   "sizes": info["sizes"], "jobs": {}, "order": [], "runner": False, "lock": threading.Lock()}
+                # no page runs yet: each page starts when the user opens it (/api/run → want)
                 self.send_json({"doc": did, "name": doc["name"], "pages": info["pages"]})
             elif u.path == "/api/run":
                 a = json.loads(self.body() or b"{}")

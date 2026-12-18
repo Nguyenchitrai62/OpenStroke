@@ -6840,10 +6840,11 @@ def postprocess_hvac(
 
     from .build import shape_attributes
     from .geometry import canonicalize_shapes, page_segments
+    from .hicasvec import hvc_to_segments_and_attrs, is_hicasvec_page
     from .results import Results
-    from .sources import load_payload
+    from .sources import load_source
 
-    pay = load_payload(payload) if isinstance(payload, (str, Path)) else payload
+    pay = load_source(payload) if isinstance(payload, (str, Path, bytes, bytearray, memoryview)) else payload
     if isinstance(raw, Results):
         res = raw
     elif isinstance(raw, (str, Path)) and not str(raw).lstrip().startswith("{"):
@@ -6857,14 +6858,21 @@ def postprocess_hvac(
             raise FileNotFoundError(f"HVAC face classifier not found at {cp}; pass clf/classes or classifier_path=")
         clf, classes = load_classifier(cp)
 
-    shapes = pay.get("shapes") or []
-    if len(shapes) != len(res.prob):
-        canon_shapes = canonicalize_shapes(shapes)
-        if len(canon_shapes) == len(res.prob):
-            shapes = canon_shapes
-    segs = page_segments(shapes)
-    length = segs.shape_length().astype(np.float32)
-    attrs = shape_attributes(shapes, segs)
+    if is_hicasvec_page(pay):
+        use_canon = int(pay.n_shapes) != len(res.prob)
+        segs, attrs, _, _ = hvc_to_segments_and_attrs(pay, canonicalize=use_canon)
+        if use_canon and (len(segs.shape_offsets) - 1) != len(res.prob):
+            segs, attrs, _, _ = hvc_to_segments_and_attrs(pay, canonicalize=False)
+        length = segs.shape_length().astype(np.float32)
+    else:
+        shapes = pay.get("shapes") or []
+        if len(shapes) != len(res.prob):
+            canon_shapes = canonicalize_shapes(shapes)
+            if len(canon_shapes) == len(res.prob):
+                shapes = canon_shapes
+        segs = page_segments(shapes)
+        length = segs.shape_length().astype(np.float32)
+        attrs = shape_attributes(shapes, segs)
     curved = np.asarray(attrs["op_counts"][:, 1] > 0, dtype=bool)
     eff_thr = float(res.threshold if thr is None else thr)
     objs, cls_out, inst_out = faces_first_hybrid(

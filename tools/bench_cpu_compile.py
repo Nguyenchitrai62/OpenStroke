@@ -40,7 +40,8 @@ def _force_cpu_compile(model, mode: str) -> None:
 def _child(args) -> None:
     import torch
 
-    from openstroke.infer import OpenStroke, load_payload
+    from openstroke.hicasvec import is_hicasvec_page
+    from openstroke.infer import OpenStroke, load_source
 
     t0 = time.perf_counter()
     m = OpenStroke(args.model, device="cpu", threads=args.threads)
@@ -50,7 +51,8 @@ def _child(args) -> None:
     out = {"setting": args.setting, "threads": torch.get_num_threads(), "torch": torch.__version__,
            "load_s": load_s, "pages": []}
     for p in args.pages:
-        payload = load_payload(p)
+        payload = load_source(p)
+        n_shapes = int(payload.n_shapes) if is_hicasvec_page(payload) else len(payload["shapes"])
         t = time.perf_counter()
         r = m.predict(payload, verbose=False)[0]
         first = time.perf_counter() - t
@@ -62,7 +64,7 @@ def _child(args) -> None:
             parts.append(r.speed)
         np.save(Path(args.out_dir) / f"{Path(p).name}.{args.setting}.npy", np.asarray(r.prob, np.float32))
         out["pages"].append({
-            "page": Path(p).name, "shapes": len(payload["shapes"]), "first_s": first,
+            "page": Path(p).name, "shapes": n_shapes, "first_s": first,
             "steady_s": float(np.mean(steady)), "steady_min_s": float(np.min(steady)),
             "speed_ms": {k: float(np.mean([s[k] for s in parts])) for k in parts[0]},
         })

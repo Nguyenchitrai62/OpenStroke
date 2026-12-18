@@ -2780,10 +2780,11 @@ def postprocess_lines(
     from pathlib import Path
 
     from .geometry import canonicalize_shapes, page_segments
+    from .hicasvec import hvc_to_segments_and_attrs, hvc_visual_style, is_hicasvec_page
     from .results import Results
-    from .sources import load_payload
+    from .sources import load_source
 
-    pay = load_payload(payload) if isinstance(payload, (str, Path)) else payload
+    pay = load_source(payload) if isinstance(payload, (str, Path, bytes, bytearray, memoryview)) else payload
     if isinstance(raw, Results):
         res = raw
     elif isinstance(raw, (str, Path)) and not str(raw).lstrip().startswith("{"):
@@ -2791,13 +2792,30 @@ def postprocess_lines(
     else:
         res = Results.from_dict(raw)
 
+    eff_thr = float(res.threshold if thr is None else thr)
+    if is_hicasvec_page(pay):
+        use_canon = int(pay.n_shapes) != len(res.prob)
+        segs, _, parent_idx, _ = hvc_to_segments_and_attrs(pay, canonicalize=use_canon)
+        if use_canon and len(parent_idx) != len(res.prob):
+            segs, _, parent_idx, _ = hvc_to_segments_and_attrs(pay, canonicalize=False)
+        n_out = len(parent_idx)
+        if res.cls_prob is not None:
+            if "attrs" not in kw and n_out == len(res.prob):
+                kw = {**kw, "attrs": hvc_visual_style(pay, parent_idx)}
+            return decode_fire_network(
+                segs, res.prob, res.cls_prob, segs.shape_length(),
+                thr=eff_thr, class_names=res.class_names, mode=mode, **kw,
+            )
+        if "type_code" not in kw and n_out == len(res.prob):
+            kw = {**kw, "type_code": hvc_visual_style(pay, parent_idx)["type_code"]}
+        return decode_lines(segs, res.prob, thr=eff_thr, mode=mode, **kw)
+
     shapes = pay.get("shapes") or []
     if len(shapes) != len(res.prob):
         canon_shapes = canonicalize_shapes(shapes)
         if len(canon_shapes) == len(res.prob):
             shapes = canon_shapes
     segs = page_segments(shapes)
-    eff_thr = float(res.threshold if thr is None else thr)
     if res.cls_prob is not None:
         if "attrs" not in kw and len(shapes) == len(res.prob):
             kw = {**kw, "attrs": _visual_style_from_shapes(shapes)}

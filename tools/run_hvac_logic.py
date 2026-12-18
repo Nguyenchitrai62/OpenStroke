@@ -36,21 +36,22 @@ def pdf_text(pdf: str, page_number: int) -> dict | None:
     return {"rec_texts": texts, "rec_boxes": boxes, "textline_orientation_angles": [0] * len(texts), "list_seqno": []} if texts else None
 
 
+def _load_payload_dict(payload_file: str | Path) -> dict:
+    root = str(Path(__file__).resolve().parents[1])
+    if root not in sys.path:
+        sys.path.insert(0, root)
+    from openstroke.sources import load_payload
+
+    return load_payload(payload_file)
+
+
 def _run_enrich(payload_file, objects_file, pdf, page, out_file):
     root = str(Path(__file__).resolve().parents[1])
     if root not in sys.path:
         sys.path.insert(0, root)
     from openstroke.hvac_enrich import enrich_hvac_with_extract_hvac
 
-    raw = Path(payload_file).read_bytes()
-    if raw[:2] == b"\x1f\x8b":
-        raw = gzip.decompress(raw)
-    try:
-        import orjson
-
-        pay = orjson.loads(raw)
-    except ImportError:
-        pay = json.loads(raw)
+    pay = _load_payload_dict(payload_file)
     spec = json.loads(Path(objects_file).read_text(encoding="utf-8"))
     objs = spec["objects"] if isinstance(spec, dict) else list(spec)
     meta = pay.get("document_metadata") or {}
@@ -112,15 +113,7 @@ def main(*argv):
     payload_file, choice_file, pdf, page, out_file = argv[:5]
     from extract_hvac.detection import run_detection
 
-    raw = Path(payload_file).read_bytes()
-    if raw[:2] == b"\x1f\x8b":
-        raw = gzip.decompress(raw)
-    try:
-        import orjson
-
-        pay = orjson.loads(raw)
-    except ImportError:
-        pay = json.loads(raw)
+    pay = _load_payload_dict(payload_file)
     choice = json.loads(Path(choice_file).read_text(encoding="utf-8"))
     drawings = list(pay["shapes"])
     if "selected" in choice:  # HVAC app (OpenStroke28): only the strokes the model picked, on their own layer ("real") or on one ("one")

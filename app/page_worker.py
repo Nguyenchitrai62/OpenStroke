@@ -24,7 +24,8 @@ import torch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from openstroke.sources import load_payload  # noqa: E402
+from openstroke.hicasvec import hvc_shape_layers, is_hicasvec_page  # noqa: E402
+from openstroke.sources import load_source  # noqa: E402
 
 WINDOW_PROCESSES = 2  # a page's windows at a time; each process can reach ~3 GB: 3 and 4 ran out of memory with 10 GB free on a 32 GB machine (F53)
 MIN_FREE_GB = 12  # below this at start, one process
@@ -91,7 +92,7 @@ def post_process(job: dict, st: Status, payload: dict, out: dict, pfile: Path, p
     segs = info["segments"]
     attrs = info["attrs"]
     length = info["length"].astype(np.float64)
-    names = [str(s.get("layer") or "") for s in payload.get("shapes") or []]
+    names = hvc_shape_layers(payload) if is_hicasvec_page(payload) else [str(s.get("layer") or "") for s in payload.get("shapes") or []]
     group = style_groups(attrs)
     par = params[mode]
     own = {"params": par, "params_source": source}
@@ -125,7 +126,7 @@ def work(job: dict, st: Status, pred: Predictor, params: dict, source: str | Non
     pfile = Path(job["payload"])
     if not pfile.exists():
         run_tool(job["python"], "extract_payload.py", "page", job["pdf"], job["page"], pfile)
-    payload = load_payload(pfile)
+    payload = load_source(pfile)
 
     def on_stage(name: str, done: int, total: int) -> None:
         st.step(name, f"{done} / {total} cửa sổ" if total else "")

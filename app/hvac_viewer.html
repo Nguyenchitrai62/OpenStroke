@@ -619,16 +619,17 @@ async function openFile(f) {
     pollDoc(); if (d.pages === 1) runPage(1); else showGrid();
   } catch (e) { $('fname').innerHTML = `<span class="err">${esc(e.message)}</span>`; }
 }
-const BADGE = {done: '✓ xong', run: '▶ đang chạy', wait: '○ chờ', error: '✕ lỗi'};
+const BADGE = {done: '✓ xong', run: '▶ đang chạy', queue: '⏳ đang đợi', wait: '○ chưa chạy', error: '✕ lỗi'};
 let docTimer = null, pageState = {};
 async function pollDoc() {
   clearTimeout(docTimer); if (!doc) return; const id = doc.doc;
   try {
     const d = await api('/api/doc?doc=' + id); if (!doc || doc.doc !== id) return; pageState = d.pages;
     const v = Object.values(d.pages), done = v.filter(x => x === 'done').length;
-    $('docprog').textContent = done === v.length ? `Đã xử lý xong ${v.length} trang` : `Đang xử lý: ${done} / ${v.length} trang`;
+    const busy = v.filter(x => x === 'run' || x === 'queue').length;   // pages run only when opened: poll while some are running
+    $('docprog').textContent = busy ? `Đang chạy ${busy} trang · đã xong ${done} / ${v.length}` : `Đã chạy ${done} / ${v.length} trang · bấm trang để chạy`;
     document.querySelectorAll('.pg').forEach(b => { const e = b.querySelector('.badge'); if (e && d.pages[b.dataset.page]) e.textContent = BADGE[d.pages[b.dataset.page]]; });
-    if (done < v.length) docTimer = setTimeout(pollDoc, 1500);
+    if (busy) docTimer = setTimeout(pollDoc, 1500);
   } catch (e) { docTimer = setTimeout(pollDoc, 3000); }
 }
 async function showGrid() {
@@ -652,6 +653,7 @@ async function runPage(p) {
   $('prog').style.display = 'block'; $('progt').textContent = `${doc.name} · trang ${p}`; $('steps').textContent = 'Đang gửi…';
   try {
     const {job} = await api('/api/run', {method: 'POST', body: JSON.stringify({doc: doc.doc, page: p, system: S.postSys, hvac_engine: S.hvacEng, thr: S.thr})});
+    pollDoc();   // the page grid badges follow this page's run
     let shown = false;
     for (;;) {
       const j = await api('/api/job?id=' + job); if (token !== runToken) return; drawSteps(j);
