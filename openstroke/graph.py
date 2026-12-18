@@ -6,6 +6,8 @@ text) are skipped: k^2 links that say nothing about chains.
 
 from __future__ import annotations
 
+import os
+import zipfile
 from pathlib import Path
 
 import numpy as np
@@ -550,9 +552,17 @@ def load_or_build(npz_path, cache_dir=None, *, facing: bool = False, long_gap: b
     version = (GRAPH_VERSION if long_gap else "g3") + cache_tag() + ("f1" if facing else "") + ("c1" if contact else "")
     name = npz_path.name.replace(".npz", f".graph.{version}.npz")
     for d in (npz_path.parent, Path(cache_dir) if cache_dir else None):
-        if d is not None and (d / name).exists():
-            g = np.load(d / name)
-            return g["edges"].astype(np.int64), g["kind"].astype(np.int64)
+        p = (d / name) if d is not None else None
+        if p is not None and p.exists():
+            try:
+                with np.load(p) as g:
+                    return g["edges"].astype(np.int64), g["kind"].astype(np.int64)
+            except (EOFError, OSError, ValueError, KeyError, zipfile.BadZipFile):
+                # Interrupted / half-written cache file: drop and rebuild cleanly instead of crashing.
+                try:
+                    p.unlink(missing_ok=True)
+                except OSError:
+                    pass
     if contact:   # OpenStroke53 (F289): the shared graph + contact / draw-order links, cached under its own name
         from .ribbon import canonicalize_triangulated_ribbons
 
@@ -575,7 +585,16 @@ def load_or_build(npz_path, cache_dir=None, *, facing: bool = False, long_gap: b
             e, k = shape_graph(raw, long_gap=long_gap)
     out = (Path(cache_dir) if cache_dir else npz_path.parent) / name
     out.parent.mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(out, edges=e.astype(np.int32), kind=k.astype(np.uint8))
+    tmp = out.with_name(f"{out.name}.{os.getpid()}.tmp.npz")  # atomic: interrupted build never leaves a half file
+    try:
+        np.savez_compressed(tmp, edges=e.astype(np.int32), kind=k.astype(np.uint8))
+        os.replace(tmp, out)
+    except BaseException:
+        try:
+            tmp.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise
     return e, k
 
 

@@ -481,15 +481,23 @@ def load_page(data: Path, stem: str, mode: str, cache: Path, graph: bool | str =
     f = Path(cache) / page_cache_name(stem, no_layers)
     npz = Path(data) / f"{stem}.npz"
     if f.exists():
-        z = np.load(f)
-        raw = np.load(npz)
-        page = Page(stem, mode, z["x"], z["xy"], z["pts"], z["layer"], z["label"], z["length"], z["index"],
-                    layer_table(np.array([""]) if no_layers else raw["layer_names"]))
-        attach_objects(page, raw, pieces=pieces)
-        if attach_mseg:
-            attach_multi_segments(page, raw)
-        return attach_graph(page, npz, len(raw["shape_offsets"]) - 1, cache, facing=graph in ("continuation", "facing"),
-                            contact=graph == "contact") if graph else page
+        import zipfile
+
+        try:
+            with np.load(f) as z, np.load(npz) as raw:
+                page = Page(stem, mode, z["x"], z["xy"], z["pts"], z["layer"], z["label"], z["length"], z["index"],
+                            layer_table(np.array([""]) if no_layers else raw["layer_names"]))
+                attach_objects(page, raw, pieces=pieces)
+                if attach_mseg:
+                    attach_multi_segments(page, raw)
+                n_shapes = len(raw["shape_offsets"]) - 1
+            return attach_graph(page, npz, n_shapes, cache, facing=graph in ("continuation", "facing"),
+                                contact=graph == "contact") if graph else page
+        except (EOFError, OSError, ValueError, KeyError, zipfile.BadZipFile):
+            try:
+                f.unlink(missing_ok=True)
+            except OSError:
+                pass
     page = page_from_npz(npz, stem, mode, graph=graph, graph_cache=cache, no_layers=no_layers, pieces=pieces)
     if attach_mseg:
         with np.load(npz) as raw:

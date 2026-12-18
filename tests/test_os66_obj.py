@@ -531,3 +531,41 @@ def test_param_budget_preset_cli_and_3step_cpu_training():
         opt.step()
 
     assert all(grad_seen.values()), f"Zero gradient on new module(s): {grad_seen}"
+
+
+def test_score_fold_auto_viewer_and_corrupt_graph_cache_recovery(tmp_path, monkeypatch):
+    from openstroke.graph import GRAPH_VERSION, load_or_build
+    from openstroke.train import score_fold
+
+    # 1. score_fold automatically sets viewer=True when gt_only=False and viewer=False when gt_only=True
+    fold_dir = tmp_path / "fold0"
+    fold_dir.mkdir()
+    (fold_dir / "best.pt").write_bytes(b"stub")
+    seen_calls = []
+
+    def fake_score_all(*args, **kwargs):
+        seen_calls.append(kwargs)
+        return fold_dir / "all_scores.npz"
+
+    monkeypatch.setattr("openstroke.score_all.score_all", fake_score_all)
+    score_fold(argparse.Namespace(gt_only=False, device="cpu"), fold_dir, tmp_path, tmp_path / "c", lambda s: None)
+    score_fold(argparse.Namespace(gt_only=True, device="cpu"), fold_dir, tmp_path, tmp_path / "c", lambda s: None)
+    assert [c["viewer"] for c in seen_calls] == [True, False]
+
+    # 2. load_or_build recovers cleanly from a truncated/corrupt cached graph file and writes atomically
+    _, arrays, _, _ = _make_hvac_mixed_scene()
+    npz_path = tmp_path / "page_corrupt.npz"
+    np.savez(npz_path, **arrays)
+    cache_dir = tmp_path / "gcache"
+    cache_dir.mkdir()
+    bad_graph = cache_dir / f"page_corrupt.graph.{GRAPH_VERSION}.npz"
+    bad_graph.write_bytes(b"")  # 0-byte truncated file (simulates interrupted Colab cell!)
+
+    e, k = load_or_build(npz_path, cache_dir)
+    assert e.ndim == 2 and e.shape[1] == 2 and len(e) == len(k)
+    assert bad_graph.stat().st_size > 0
+    # Second call reads the freshly rebuilt valid cache cleanly
+    e2, k2 = load_or_build(npz_path, cache_dir)
+    np.testing.assert_array_equal(e, e2)
+    np.testing.assert_array_equal(k, k2)
+

@@ -628,12 +628,17 @@ def argparse_suppress():
 
 
 def score_fold(args, fold_dir: Path, data: Path, cache: Path, say) -> Path | None:
-    """``scores=true``: ``openstroke scores`` on the fold's best.pt right after training (every GT page, split=all, TTA x1, the run's
-    own data and feature cache) -> ``<fold>/all_scores.npz``. A failure only warns: best.pt is saved, and the printed command resumes
-    from the per-page parts already written."""
+    """``scores=true``: ``openstroke scores`` on the fold's best.pt right after training (every page of the run's split=all,
+    automatically including ``vw_*`` Viewer pages unless ``gt_only=true``, TTA x1, the run's own data and feature cache)
+    -> ``<fold>/all_scores.npz``. A failure only warns: best.pt is saved, and the printed command resumes from parts."""
     best = Path(fold_dir) / "best.pt"
     out = Path(fold_dir) / "all_scores.npz"
-    rerun = f"openstroke scores model={best} data={data} split=all tta=1 out={out}"
+    include_viewer = not bool(getattr(args, "gt_only", False))
+    rerun = (
+        f"openstroke scores model={best} data={data} split=all tta=1"
+        + (" viewer=true" if include_viewer else "")
+        + f" out={out}"
+    )
     if not best.exists():
         say(f"WARNING: scores=true but {best} is missing; nothing scored")
         return None
@@ -644,8 +649,12 @@ def score_fold(args, fold_dir: Path, data: Path, cache: Path, say) -> Path | Non
             torch.cuda.empty_cache()
         from .score_all import score_all
 
-        say(f"scores  {best.name} on every GT page (split=all, TTA x1) -> {out}")
-        return score_all(best, data, out, cache=cache, tta=1, device=getattr(args, "device", "auto"), split="all", log=say)
+        scope = "every page" if include_viewer else "every GT page"
+        say(f"scores  {best.name} on {scope} (split=all, TTA x1) -> {out}")
+        return score_all(
+            best, data, out, cache=cache, tta=1, device=getattr(args, "device", "auto"),
+            viewer=include_viewer, split="all", log=say,
+        )
     except Exception as exc:  # noqa: BLE001 - training already succeeded; scoring can be rerun on its own
         say(f"WARNING: scores=true failed ({type(exc).__name__}: {exc}); rerun with: {rerun}")
         return None
