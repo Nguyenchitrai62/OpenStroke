@@ -216,7 +216,7 @@ def load_model(path: str, threads: int) -> None:
             info["ckpt_threshold"] = round(float(info.get("threshold") or 0.0), 2)
             info["threshold"] = 0.50
         APP.setdefault("post_system", "none")
-        APP.setdefault("other_thr", 0.50)
+        APP.setdefault("other_thr", 0.75)
         APP["warming"] = True
         t0 = time.time()
         rng = np.random.default_rng(0)  # warm-up: the first page through the model pays for allocations / thread pools, not the user's
@@ -317,7 +317,7 @@ def post_defaults() -> dict:
     return {
         **POST_DEFAULT,
         "thr": round(float(thr), 2) if thr is not None else POST_DEFAULT["thr"],
-        "other_thr": round(float(APP.get("other_thr", 0.50)), 2),
+        "other_thr": round(float(APP.get("other_thr", 0.75)), 2),
         "system": sys_name,
         "hvac_engine": hvac_engine,
     }
@@ -469,7 +469,7 @@ def _pack_raw_v67_objects(
     obj_names: list[str],
     *,
     thr: float = 0.40,
-    other_thr: float = 0.50,
+    other_thr: float = 0.75,
 ) -> dict:
     """Decode pure neural-model multi-class objects directly from OpenStroke67-Poly outputs (zero post-processing).
 
@@ -659,7 +659,7 @@ def run_page(job: dict, doc: dict) -> None:
             mnames = list(app_info.get("obj_class_names") or (view_groups or {}).get("names") or [])
             raw_res.update(_pack_raw_v67_objects(
                 out["prob"], out.get("edges"), out["oprob"], info["length"].astype(np.float64), seg, mnames,
-                thr=pd["thr"], other_thr=pd.get("other_thr", 0.50),
+                thr=pd["thr"], other_thr=pd.get("other_thr", 0.75),
             ))
         elif view_groups is not None and view_groups.get("source") == "obj_v61":
             # F328 / F346: objects decoded strictly from model same_obj links (zero heuristic post-processing)
@@ -1200,7 +1200,7 @@ class Handler(BaseHTTPRequestHandler):
                 if d.get("oprob") is None:
                     raise RuntimeError("Model hiện tại không có đầu ra object đa lớp (OpenStroke67-Poly).")
                 thr_val = round(max(0.01, min(0.99, float(a.get("thr", APP.get("post_thr") or 0.40)))), 2)
-                oth_val = round(max(0.05, min(0.99, float(a.get("other_thr", APP.get("other_thr") or 0.50)))), 2)
+                oth_val = round(max(0.05, min(0.99, float(a.get("other_thr", APP.get("other_thr") or 0.75)))), 2)
                 APP["post_thr"] = thr_val
                 APP["other_thr"] = oth_val
                 app_info = APP.get("info") or {}

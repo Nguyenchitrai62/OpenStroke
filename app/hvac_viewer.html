@@ -252,8 +252,8 @@ html.light .pg img{filter:none}
     <input id="thr" type="range" min="0.01" max="0.99" step="0.01" value="0.50">
     <div id="v67-oth-wrap" hidden style="margin-top:9px;padding-top:9px;border-top:1px solid var(--line)">
       <div class="sec-h" style="margin-bottom:5px"><h3>Ngưỡng loại nền (other)</h3><span id="v67busy" class="xs muted"></span></div>
-      <div class="row"><span class="small muted">Giữ nếu p_other &lt;</span><input id="othn" type="number" min="0.05" max="0.99" step="0.05" value="0.50"></div>
-      <input id="oth" type="range" min="0.05" max="0.99" step="0.05" value="0.50">
+      <div class="row"><span class="small muted">Giữ nếu p_other &lt;</span><input id="othn" type="number" min="0.05" max="0.99" step="0.05" value="0.75"></div>
+      <input id="oth" type="range" min="0.05" max="0.99" step="0.05" value="0.75">
     </div>
   </div>
   <div class="sec">
@@ -369,7 +369,7 @@ let L = null, logicVer = 0, postPending = false, objChunks = null, polysByCls = 
 let raster = null, rasterBmp = null, rasterWant = false, rasterVer = 0, sel = -1, selObj = -1, selLine = -1, selStageItem = null;
 let isObjModel = false, isV67Obj = false, isMultiCls = false, modelClasses = null, modelObjClasses = null;
 const hiddenCls = new Set();
-const S = {thr: 0.50, otherThr: 0.50, view: 'raw', rest: true, postSys: 'none', hvacEng: 'micro_2m', microStage: 'final', vmode: 'stroke'};
+const S = {thr: 0.50, otherThr: 0.75, view: 'raw', rest: true, postSys: 'none', hvacEng: 'micro_2m', microStage: 'final', vmode: 'stroke'};
 const STAGE_LABELS = {lift: 'Kéo chuỗi', final: 'Kết quả cuối', m3: 'CAD + M3', m4: 'M4 NMS', m6: 'M6 Hở miệng', m5: 'M5 + V-tri'};
 // 10 well-separated hues (no grey, no amber: amber marks the selected object); the backend colours neighbouring objects differently
 const MOBJ_COLS = ['#fb7185', '#4ade80', '#60a5fa', '#fb923c', '#c084fc', '#22d3ee', '#f472b6', '#f59e0b', '#2dd4bf', '#a3e635'];
@@ -711,7 +711,7 @@ async function pollModel() {
     if (isV67Obj) {
       S.view = 'raw';
       S.vmode = 'obj_cls';
-      S.otherThr = (m.post && m.post.other_thr != null) ? +m.post.other_thr : 0.50;
+      S.otherThr = (m.post && m.post.other_thr != null) ? +m.post.other_thr : 0.75;
       $('oth').value = S.otherThr; $('othn').value = S.otherThr.toFixed(2);
     }
     const pr = document.querySelector(`input[name=postsys][value=${srvSys}]`);

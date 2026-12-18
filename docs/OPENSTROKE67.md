@@ -110,7 +110,38 @@ Nén dataset mới `openstroke_hvac_v12_obj7_verified_data.zip` (`698,9 MB`) đ�
 
 ## 6. Kết quả thật
 
-Chưa chạy GPU (`E189-poly` chờ log Colab).
+### Run `E189` (`e189_os67_poly_hvac_v12`, `openstroke67-poly`, 15 ep RTX PRO 6000 Blackwell, `1,18 h`, khởi tạo từ `E188 best`, `best` = ep 9, `last` = ep 15)
+
+- **Hội tụ & chọn checkpoint:** `best.pt` = epoch 9 (`fitness 0,8922`, `thr 0,40`, `TTA ×8` Val13 Stroke `F2 0,9452`, `P 0,943`, `R 0,946`; GT5 `0,942` / Viewer8 `0,948`). `last.pt` (ep 15 EMA) đạt Stroke `F2 0,9473 @0,25` (`P 0,934`, `R 0,951`) nhưng `cls` thấp hơn `best` `-0,4 pp`. `scores=true` tự chấm đủ `201/201` trang (`all_scores.npz`, `1.257,8 MB`, `221 s`, `TTA ×1`).
+- **Kết quả Object thuần model (0 hậu kỳ, 0 HGB, chấm đủ `Train 188` + `Val 13` + `All 201` theo `AGENTS.md §0.1`):**
+
+| Bộ đánh giá (thuần model, `thr=0,40`) | `mx` (không xét lớp) | `cls` raw `argmax` (log gốc) | `cls` `p_other < 0,50` | **`cls` `p_other < 0,75–0,80`** |
+|---|---:|---:|---:|---:|
+| **Train 188 trang** (`77.104` GT, `TTA ×1`) | `0,9334` (`P 0,869 / R 0,951`) | – | `0,8761` (`P 0,874 / R 0,877`) | **`0,8983`** (`P 0,837 / R 0,915`) |
+| — Train GT-20 / Viewer-168 (`TTA ×1`) | `0,9077 / 0,9347` | – | `0,8437 / 0,8777` | **`0,8575 / 0,9003`** |
+| **Val 13 trang** (`3.236` GT, `TTA ×1`) | `0,9160` (`P 0,885 / R 0,924`) | – | `0,8292` (`P 0,879 / R 0,818`) | **`0,8684`** (`P 0,840 / R 0,876`) |
+| **Val 13 trang** (`3.236` GT, **`TTA ×8`**) | `0,9127` (`P 0,885 / R 0,920`) | `0,808` (`P 0,901 / R 0,787`) | `0,8299` (`P 0,881 / R 0,818`) | **`0,8714`** (`P 0,845 / R 0,878`) |
+| — Val GT-5 / Viewer-8 (`TTA ×8`) | `0,9171 / 0,9095` | `0,843 / 0,781` | `0,8483 / 0,8163` | **`0,8716 / 0,8713`** |
+| **Toàn tập All 201 trang** (`80.340` GT, `TTA ×1`) | `0,9327` (`P 0,870 / R 0,950`) | – | `0,8742` (`P 0,874 / R 0,874`) | **`0,8971`** (`73.377 / 80.340`) |
+
+- **Độ chính xác phân lớp trên cụm ghép đúng (`IoU ≥ 0,5`):** **`94,78 %`** (`2.834 / 2.990`, `TTA ×1`) và **`95,47 %`** (`2.842 / 2.977`, `TTA ×8`)! Chênh lệch `Train 188 → Val 13` chỉ `3,0 pp` (`0,8983 → 0,8684`), không có dấu hiệu overfit.
+- **Chi tiết từng lớp (`other_thr = 0,80`, `TTA ×1`, thuần model 0 hậu kỳ):**
+
+| Lớp cơ sở (7 lớp) | Train 188 (`F2`, `P / R`, `match/pred/gt`) | Val 13 (`F2`, `P / R`, `match/pred/gt`) | Độ chính xác trên cụm ghép đúng (Val13) |
+|---|---|---|---:|
+| `Duct` | `0,8930` (`0,882 / 0,896`, `33.027/37.430/36.872`) | `0,8564` (`0,876 / 0,852`, `1.286/1.468/1.510`) | `94,8 %` |
+| `Elbow` | `0,9108` (`0,873 / 0,921`, `9.843/11.270/10.691`) | **`0,9340`** (`0,889 / 0,946`, `385/433/407`) | `96,0 %` |
+| `Chân rẽ` | **`0,9336`** (`0,869 / 0,951`, `14.352/16.512/15.087`) | **`0,8890`** (`0,923 / 0,881`, `681/738/773`) | `96,7 %` |
+| `Concentric Reducer` | `0,8922` (`0,765 / 0,931`, `10.451/13.658/11.228`) | `0,8553` (`0,727 / 0,895`, `331/455/370`) | `91,7 %` |
+| `Eccentric Reducer` | `0,8178` (`0,645 / 0,877`, `2.030/3.147/2.316`) | `0,8000` (`0,618 / 0,864`, `76/123/88`) | `86,4 %` |
+| `Tee` | `0,7651` (`0,452 / 0,925`, `370/818/400`) | `0,8113` (`0,570 / 0,907`, `49/86/54`) | `94,2 %` |
+| `Elbow vuông` | `0,6825` (`0,335 / 0,922`, `470/1.403/510`) | `0,6311` (`0,371 / 0,765`, `26/70/34`) | `92,9 %` |
+
+- **3 gốc rễ lỗi đã chẩn đoán chính xác cho phiên bản kế tiếp (`OpenStroke68-Poly`):**
+  1. **Prior lớp `0 = other` bị đẩy quá cao (`50 %`) bởi `l_pr_cls = 0,5·l_pfg + 0,5·l_pbg` (`openstroke67_obj.py:1195`):** phân vị `p_other` trên `2.990` cụm TP Val13 có `p50=0,171`, `p75=0,305`, `p90=0,454`, tới **`212` cụm thật có `p_other ≥ 0,50`** (nhưng `0` cụm thật có `p_other ≥ 0,80`). Vì vậy `raw argmax` rớt `-6,3 pp` (`0,808`), `other_thr=0,50` rớt `-4,1 pp` (`0,830`), còn nâng `other_thr=0,75–0,80` đạt ngay **`0,8714`**. Ở `v68` cần giảm trọng số `l_pbg` xuống `~0,15–0,20` và loại bỏ các cụm mảnh FG khỏi tập âm `neg_c_m`.
+  2. **Cân bằng đều 100 % `_balanced_focal_ce` cho lớp siêu hiếm (`Elbow vuông` `0,66 %`, `Tee` `0,52 %`):** đẩy Precision của `Elbow vuông` (`0,371`) và `Tee` (`0,570`) tụt mạnh do kéo `28` `Duct` và cụm mảnh sang lớp hiếm. Kiểm chứng sau huấn luyện: chỉ cần điều chỉnh prior nhẹ (`prior^0,25..0,40`, 0 train lại) đã nâng `P(Elbow vuông) 0,39 → 0,57`, `P(Tee) 0,60 → 0,77`, `P(Eccentric) 0,66 → 0,74`, đưa Val13 `TTA ×8` lên **`0,8743` (`GT 0,8727 / VW 0,8755`)**. Ở `v68` thay cân bằng cứng bằng trọng số căn bậc hai (`freq^-0,5`).
+  3. **2 trang Val tụt sâu nằm ở tầng nét/gom cụm `mx`, không phải tầng phân lớp:** `doc000200_p0001_gt126` (`mx 0,675 → cls 0,567`) và `vw_f4afa52daee9_p0004` (`mx 0,770 → cls 0,673`); `11/13` trang Val còn lại đều đạt `0,855–0,959` (riêng `9/13` trang đạt **`0,89–0,96`** hoàn toàn không cần hậu kỳ).
+  4. **Kiểm định OOD quốc tế (`US-HVAC-10`):** chưa chấm hậu kỳ đầy đủ trên `E189` (chờ xem trực quan trên viewer mới và chốt hướng `v68`).
 
 ## 7. Phụ lục: kiến trúc theo lớp
 
