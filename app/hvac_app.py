@@ -336,15 +336,78 @@ def post_defaults() -> dict:
     }
 
 
+def _extract_v68_shared_seams(objs: list[dict]) -> tuple[list[list[list[float]]], list[list[float]]]:
+    """Compute exact clipped shared-flange seam segments between touching surviving v68 polygons (< 3 ms)."""
+    import shapely
+
+    n = len(objs)
+    per_obj: list[list[list[float]]] = [[] for _ in range(n)]
+    all_seams: list[list[float]] = []
+    if n < 2:
+        return per_obj, all_seams
+    polys: list = []
+    p_idx: list[int] = []
+    for i, o in enumerate(objs):
+        v = o.get("vertices") or []
+        if len(v) >= 3:
+            pg = shapely.Polygon(np.asarray(v, float))
+            if pg.is_valid and not pg.is_empty and pg.area > 0:
+                polys.append(pg)
+                p_idx.append(i)
+    if len(polys) < 2:
+        return per_obj, all_seams
+    arr = np.asarray(polys, dtype=object)
+    exts = shapely.get_exterior_ring(arr)
+    bufs = shapely.buffer(exts, 0.35, quad_segs=2)
+    tree = shapely.STRtree(bufs)
+    qi, qj = tree.query(exts, predicate="intersects")
+    seen: set[tuple[int, int]] = set()
+
+    def _emit_geom(g, ia: int, ib: int, min_seg: float):
+        if g.is_empty:
+            return
+        gt = g.geom_type
+        if gt == "LineString":
+            c = np.asarray(g.coords, dtype=np.float64)
+            if len(c) >= 2 and float(g.length) >= 1.5:
+                for k in range(len(c) - 1):
+                    if float(np.hypot(c[k + 1, 0] - c[k, 0], c[k + 1, 1] - c[k, 1])) >= min_seg:
+                        seg4 = [round(float(c[k, 0]), 1), round(float(c[k, 1]), 1), round(float(c[k + 1, 0]), 1), round(float(c[k + 1, 1]), 1)]
+                        per_obj[ia].append(seg4)
+                        per_obj[ib].append(seg4)
+                        all_seams.append(seg4)
+        elif hasattr(g, "geoms"):
+            for sub in g.geoms:
+                _emit_geom(sub, ia, ib, min_seg)
+
+    for a_loc, b_loc in zip(qi.tolist(), qj.tolist()):
+        if a_loc >= b_loc:
+            continue
+        pair = (a_loc, b_loc)
+        if pair in seen:
+            continue
+        seen.add(pair)
+        # Prefer exact shared B-Rep edge (zero corner bleed); fall back to 0.35 pt tolerance for near-touching caps
+        inter = exts[a_loc].intersection(exts[b_loc])
+        if not inter.is_empty and float(inter.length) >= 1.5:
+            _emit_geom(inter, p_idx[a_loc], p_idx[b_loc], min_seg=0.5)
+        else:
+            inter_b = exts[a_loc].intersection(bufs[b_loc])
+            if not inter_b.is_empty and float(inter_b.length) >= 1.5:
+                _emit_geom(inter_b, p_idx[a_loc], p_idx[b_loc], min_seg=1.2)
+    return per_obj, all_seams
+
+
 def _pack_v68_objects(
     v68_raw: dict,
     segs,
     attrs: dict | None,
     *,
+    prob: np.ndarray | None = None,
     fg_thr: float = 0.45,
     with_suffix: bool = False,
 ) -> dict:
-    """Decode & serialize ``OpenStroke68-Poly`` closed polygons for the Dark Viewer (< 2 ms raw, < 15 ms + suffix)."""
+    """Decode & serialize ``OpenStroke68-Poly`` closed polygons for the Dark Viewer (< 5 ms raw, < 15 ms + suffix)."""
     from openstroke.poly_brep import apply_hvac_suffixes_v68, decode_v68_objects
 
     t0 = time.perf_counter()
@@ -358,6 +421,8 @@ def _pack_v68_objects(
         names,
         bdry_p=v68_raw.get("bdry_p"),
         bdry_s=v68_raw.get("bdry_s"),
+        bdry_w=v68_raw.get("bdry_w"),
+        prob=prob,
         fg_thr=fg_thr,
         is_open=v68_raw.get("is_open"),
     )
@@ -365,20 +430,22 @@ def _pack_v68_objects(
         ops = np.asarray(attrs["op_counts"]) if (attrs and "op_counts" in attrs) else None
         curved = (ops[:, 1] > 0) if (ops is not None and ops.ndim == 2) else None
         objs = apply_hvac_suffixes_v68(objs, segs, curved, attrs=attrs, include_mieng_gio=True)
+    grown = _grown_many([o.get("vertices") or [] for o in objs]) if objs else []
+    per_seams, all_seams = _extract_v68_shared_seams(objs)
     counts: dict[str, int] = {}
-    shared_set: set[int] = set()
     packed_objs: list[dict] = []
     for idx, o in enumerate(objs):
         nm = str(o.get("shape_name") or "other")
         counts[nm] = counts.get(nm, 0) + 1
         sh = [int(s) for s in (o.get("shared_strokes") or [])]
-        shared_set.update(sh)
         v = o.get("vertices") or []
+        gv = grown[idx] if idx < len(grown) else []
         packed_objs.append({
             "id": idx,
             "c": nm,
             "cid": int(o.get("class_id") or 0),
             "v": [[round(float(x), 1), round(float(y), 1)] for x, y in v] if len(v) >= 3 else [],
+            "g": gv,
             "sc": round(float(o.get("score") or 0.0), 4),
             "pc": round(float(o.get("p_cls") or 0.0), 4),
             "po": round(float(o.get("p_other") or 0.0), 4),
@@ -388,12 +455,14 @@ def _pack_v68_objects(
             "open": bool(o.get("is_open", False)),
             "st": [int(s) for s in (o.get("strokes") or [])],
             "sh": sh,
+            "sh_v": per_seams[idx],
         })
     dt_ms = round((time.perf_counter() - t0) * 1000.0, 1)
     return {
         "v68_poly": True,
         "v68_n": len(packed_objs),
-        "v68_shared_n": len(shared_set),
+        "v68_shared_n": len(all_seams),
+        "v68_shared_segs": all_seams,
         "v68_fg_thr": round(float(fg_thr), 2),
         "v68_suffix": bool(with_suffix),
         "v68_ms": dt_ms,
@@ -737,7 +806,7 @@ def run_page(job: dict, doc: dict) -> None:
             "total_s": None, **mc_extra}
         if app_info.get("is_v68_poly") and out.get("poly_v68_raw") is not None:
             raw_res.update(_pack_v68_objects(
-                out["poly_v68_raw"], seg, attrs,
+                out["poly_v68_raw"], seg, attrs, prob=out["prob"],
                 fg_thr=pd.get("v68_fg_thr", 0.45), with_suffix=bool(pd.get("v68_suffix", False)),
             ))
         elif app_info.get("is_v67_obj") and out.get("oprob") is not None:
@@ -913,7 +982,7 @@ def run_logic(job: dict, thr: float, how: str = "style", refine_shapes: bool = T
 
     suite = micro_suite()
     app_info = APP.get("info") or {}
-    has_e2e_v67 = bool(app_info.get("is_v67_obj")) and d.get("oprob") is not None
+    has_e2e_v67 = bool(app_info.get("is_v67_obj")) and not bool(app_info.get("is_v68_poly")) and d.get("oprob") is not None
     default_eng = "e2e_v67" if has_e2e_v67 else ("micro_2m" if suite is not None else "legacy_v21")
     req_engine = str(hvac_engine or APP.get("hvac_engine") or default_eng).strip().lower()
     if req_engine not in ("e2e_v67", "micro_2m", "micro_4m", "legacy_v21"):
@@ -1289,7 +1358,7 @@ class Handler(BaseHTTPRequestHandler):
                 suf_val = bool(a.get("with_suffix", APP.get("v68_suffix", False)))
                 APP["v68_fg_thr"] = fg_val
                 APP["v68_suffix"] = suf_val
-                packed = _pack_v68_objects(d["poly_v68_raw"], d["segs"], d.get("attrs"), fg_thr=fg_val, with_suffix=suf_val)
+                packed = _pack_v68_objects(d["poly_v68_raw"], d["segs"], d.get("attrs"), prob=d.get("prob"), fg_thr=fg_val, with_suffix=suf_val)
                 if job.get("result") is not None:
                     job["result"].update(packed)
                 self.send_json(packed)

@@ -112,7 +112,45 @@ Sơ đồ và bảng từng lớp: mục 7 (cuối file).
 
 ## 6. Kết quả thật
 
-*Chưa chạy GPU — sẽ điền đầy đủ bảng kết quả `Train188` + `Val13` + `OOD-8` + `US-HVAC-10` + `UAT_clean` ngay sau khi nhận log Colab `E190-poly`.*
+### Run `E190` (`e190_os68_poly_hvac_v122`, `openstroke68-poly`, `v0.68.2`, 15 ep RTX PRO 6000 Blackwell `~48 phút`, khởi tạo từ `E189 best`, `best = last = ep 15`)
+
+- **Hội tụ & kích thước triển khai:** `fitness` tăng đơn điệu trọn 15 epoch (`0,8083 → 0,9074`, `poly68_loss 1,4486 → 0,1301`), **`best = ep 15`**. Trọng số deploy fp16 **`best_deploy.pt` chỉ `38,0 MB`** (nhỏ hơn riêng file HGB cũ `41 MB`), **0 HGB**, trả thẳng đa giác khép kín 7 lớp. `scores=true` tự chấm đủ `201/201` trang kèm `v68_objs` (`all_scores.npz`, `1.262,9 MB`, `TTA ×1`).
+- **Kết quả Đa giác Khép Kín Thuần Model (`0` HGB, `fg_thr = 0,45`, chấm đủ `Train188` + `Val13` + `All201`):**
+
+| Bộ đánh giá (`0` HGB, thuần `E190 best`) | Số GT | **`POLY50` (`IoU ≥ 0,50`, 7 lớp)** | **`POLY75` (`IoU ≥ 0,75`, 7 lớp)** | `NoCls50` (độ chính xác lớp trên mặt khớp) |
+|---|---:|---|---|---|
+| **Train 188 trang** (`TTA ×1`) | `77.488` | **`0,9186`** (`P 0,867 / R 0,932`, `72.247/83.305`) | **`0,9131`** (`P 0,862 / R 0,927`) | `0,9398` (**`97,7 %`** đúng lớp) |
+| — Train GT-20 / Viewer-168 (`TTA ×1`) | `3.709 / 73.779` | `0,8986 / 0,9196` | `0,8855 / 0,9145` | `0,9235 / 0,9406` |
+| **Val 13 trang** (`TTA ×1`, `all_scores.npz`) | `3.276` | **`0,8950`** (`P 0,871 / R 0,901`, `2.952/3.388`) | **`0,8874`** (`P 0,864 / R 0,893`) | `0,9250` (**`96,8 %`** đúng lớp) |
+| — Val GT-5 / Viewer-8 (`TTA ×1`) | `1.380 / 1.896` | **`0,9232`** (`P 0,867 / R 0,938`) / `0,8741` | **`0,9160`** / `0,8662` | `0,9495` (`97,2 %`) / `0,9068` |
+| **Val 13 trang** (**`TTA ×8`**, `result.json`) | `3.276` | **`0,8915`** (`GT5 0,9230 / VW8 0,8682`) | **`0,8858`** (`GT5 0,9173 / VW8 0,8624`) | Raw Stroke F2 **`0,9476 @0,25`** (`0,9441 @0,50`) |
+| **Toàn tập All 201 trang** (`TTA ×1`) | `80.764` | **`0,9176`** (`75.199/86.693`) | **`0,9121`** (`74.744/86.693`) | `0,9392` (`99,7 %` obj có `shared_strokes`) |
+
+- **Chi tiết 7 lớp cơ sở (`POLY50`, thuần model `0` HGB, `TTA ×1`, `all_scores.npz`):**
+
+| Lớp cơ sở (7 lớp) | Train 188 (`F2`, `P / R`, `match/pred/gt`) | Val 13 (`F2`, `P / R`, `match/pred/gt`) | Val GT-5 (`TTA ×8`) |
+|---|---|---|---|
+| `Elbow` | `0,9577` (`0,894 / 0,975`, `10.433/11.671/10.700`) | **`0,9578`** (`0,910 / 0,971`, `395/434/407`) | `0,9459` (`VW8 0,9716`) |
+| `Chân rẽ` | `0,9368` (`0,885 / 0,951`, `14.364/16.238/15.107`) | **`0,9376`** (`0,938 / 0,938`, `736/785/785`) | **`0,9574`** |
+| `Duct` | `0,9140` (`0,898 / 0,918`, `34.011/37.867/37.046`) | `0,8753` (`0,894 / 0,871`, `1.328/1.486/1.525`) | **`0,9271`** |
+| `Concentric Reducer` | `0,9051` (`0,792 / 0,939`, `10.691/13.507/11.389`) | `0,8675` (`0,719 / 0,915`, `343/477/375`) | `0,8495` |
+| `Eccentric Reducer` | `0,8239` (`0,731 / 0,851`, `1.986/2.717/2.334`) | **`0,8668`** (`0,781 / 0,891`, `82/105/92`) | **`0,8938`** |
+| `Tee` | `0,7830` (`0,676 / 0,815`, `327/484/401`) | **`0,8302`** (**`P 0,898`** / `R 0,815`, `44/49/54`) | **`0,8553`** (`P 0,813`) |
+| `Elbow vuông` | `0,7592` (`0,530 / 0,851`, `435/821/511`) | `0,5882` (`P 0,462 / R 0,632`, `24/52/38`) | `0,6842` (`P 0,684`) |
+
+- **Theo trang Val 13 (`TTA ×1`):** **`12 / 13` trang đạt `0,878 – 0,983`** (`10 / 13` trang `> 0,901`; `doc000200` nhảy vọt từ `0,567` của `E189` lên **`0,9123`**; `vw_62b1 p2 = 0,9829`, `p3 = 0,9611`, `doc000180 = 0,9596`). Duy nhất 1 trang kéo mạnh Val13 xuống là `vw_f4afa52daee9_p0004` (`0,6919`, `291/351/438`): pháp y cho thấy `74` `Duct` nét đứt mờ không vào bộ đề xuất (do `use_f261=False` & `prob < 0,25`) và `36` `Chân rẽ` bị Stage 2 lọc dưới `fg_thr = 0,45`.
+- **Kiểm định trực tiếp trên 7 bản vẽ OOD (`best_deploy.pt`, CPU `TTA ×1`, `0` HGB):**
+  - **`UAT_clean_B2_1-200_v1.pdf`** (`2,6 s`): **`132` đa giác khép kín** (`131/132` giữ nét chung; **`11/11 Tee` đều khép kín giữ nguyên nét bích chung**, `78 Duct, 29 Elbow, 11 Tee, 9 ConcRed, 3 EccRed, 1 Chân rẽ, 1 Elbow vuông`) — chữa triệt để lỗi hở `Tee` trên ảnh thực tế của user!
+  - **`US-HVAC-10` (bản vẽ Mỹ không bích):** **`P06 Revit` (`8,3 s`): `252` đa giác khép kín** (trong đó `118` từ nhánh ống hở — **gấp `2,1×`** so với `120` của `E188 + Micro-Suite HGB`!); **`P12 AutoCAD` (`5,0 s`): `340` đa giác khép kín** (`72` ống hở, `167 Duct, 41 ConcRed, 35 Chân rẽ, 30 Elbow, 30 Elbow vuông, 19 Tee, 18 EccRed` — vượt `294` của `E188 + Micro-Suite`).
+  - **`0875-MVAC` (`25,6 s`):** `930` đa giác kín (`927` có nét chung), còn `32` hộp nhỏ trên layer `EAG` lọt ở ngưỡng đề xuất `prop_thr = 0,25`.
+  - **`PDF da ghep` (`101,7 s`):** `674` đa giác kín (`33` ống hở); **`MB TH4` (`44,1 s`):** `129` đa giác kín (`14` ống hở).
+  - **`US P14` (trang âm ống nước lạnh, `4,1 s`):** `0` mặt kín chuẩn nhưng còn **`12/12` FP đều đến từ nhánh `is_open=True`** (vì trong cache train chỉ `~2 %` mẫu là `is_open` và hầu hết là dương, chưa có mẫu âm `is_open`).
+- **Đối chứng trực tiếp `E190` vs bản sản phẩm cũ `E180 + Micro-Suite v3.1` (cùng 7 lớp cơ sở, Val-13 `TTA ×1`, + 11 trang OOD):**
+  - **Val-13 (Base 7 lớp):** **`E180 + Micro-Suite@0,50` = `0,9451`** (`P 0,912 / R 0,954`, `POLY75 0,9388`, worst `vw_f4af 0,9209`) > **`E190 + Micro-Suite@0,35` = `0,9316`** (`@0,50: 0,9282`, worst `vw_f4af 0,7656`) > **`E190 RAW v68` = `0,8950`** (`P 0,871 / R 0,901`, worst `vw_f4af 0,6919`). **Kết luận trung thực:** `E190` **chưa đạt chuẩn thay thế `E180 + Micro-Suite v3.1`** cả ở chế độ raw (`-5,01 pp`) lẫn khi lắp hậu kỳ cũ (`-1,69 pp` tại `@0,50`).
+  - **Pháp y chính xác 2 nút thắt gốc rễ (đo trực tiếp trên `Val-13` & `OOD`):**
+    1. **Nhánh bắt nét Stage 1 tụt so với `E180` trên bản vẽ chuẩn (`-1,69 pp` dù cùng dùng `Micro-Suite v3.1`):** trên `vw_f4af`, recall nét ống tụt **`97,38 % (E180) → 87,65 % (E189) → 89,57 % (E190)`** (rớt `171` nét ống thật mảnh `width=0,24` màu đen trên `SPE_M-SAD_Duct System` do chuỗi `E188→E189` bỏ `cad_packing` + `heavy_pen 0,35` + lỗi `other` prior 50/50 của `E189`); trên OOD chuẩn cũng hụt nét so với `E180` (`0875: 943→919`, `VME: 72→62`, `9062: 390→376`, `UAT: 219→210`), dù thắng áp đảo trên `HVAC_legend` p6 (`8→252`) & p10 (`0→44`).
+    2. **Stage 2 `PolyBRepHeadV68` thua `Micro-Suite v3.1` `-3,66 pp` ngay trên cùng nét `E190` (`89,50 %` vs `93,16 %`):** (a) **`282 / 436` FP (`64,7 %`) là mặt nền rác (`IoU < 0,10`)** + `51` mặt lồng/trùng (`11,7 %`) do thiếu bộ đặc trưng mực nền trong lòng mặt & tỉ lệ kích thước trang (`63f` của `M3`) và lệch phân phối train↔infer (`build_page_poly68_cache` dựng từ GT sạch `thr=0,50`, `0` mẫu âm `is_open=True`); (b) **`99` ca nhầm lớp (`30,6 %` FN, `Tee 0,830` vs `M2 0,967`, `Elbow vuông 0,588` vs `M2 0,714`, `Eccentric 0,867` vs `M2 0,941`)** do đồ thị `PolyGraphLayer` chạy trước NMS bị ô nhiễm bởi mặt rác/trùng (thiếu pha tinh chỉnh sau NMS như `M5`) và `_taper_and_symmetry` bỏ qua đa giác `> 4` đỉnh; (c) **`141` GT (`43,5 %` FN) không được đề xuất** (`MB TH4` tụt `166→129` obj) do không chạy `promote_dash_chains` trước khi đề xuất mặt.
+- **Đánh giá so với tiêu chí mục 4 (`H206`):** **Chưa đạt chuẩn sản phẩm** (`Val13 0,8950 < E180+M2 0,9451`; `H206` mục tiêu `0,915` chưa qua). Giữ nguyên **`E180 + Micro-Suite v3.1 @0,50`** ở bảng tốt nhất hiện tại (`LEDGER §0`), và dùng toàn bộ pháp y trên làm cơ sở trực tiếp cho `v69`.
 
 ## 7. Phụ lục: kiến trúc theo lớp
 

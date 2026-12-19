@@ -1236,6 +1236,8 @@ class OpenStroke68Poly(OpenStroke67Poly):
             names,
             bdry_p=graph["bdry_p"],
             bdry_s=graph["bdry_s"],
+            bdry_w=graph["bdry_w"],
+            prob=prob,
             fg_thr=fg_thr,
             keep_both_thr=keep_both_thr,
             iou_min=iou_min,
@@ -1251,6 +1253,7 @@ class OpenStroke68Poly(OpenStroke67Poly):
             "ov_probs": ov_probs,
             "bdry_p": graph["bdry_p"],
             "bdry_s": graph["bdry_s"],
+            "bdry_w": graph["bdry_w"],
             "obj_class_names": names,
         }
 

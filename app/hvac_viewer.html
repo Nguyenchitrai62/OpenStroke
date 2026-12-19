@@ -396,7 +396,7 @@ let mobjChunks = null, mobjClsChunks = null, mobjIdByCls = null, mobjCount = 0, 
 let mobjCounts = null, mobjNames = null, mobjThr = 0.40, mobjOthThr = 0.50, mobjMs = 0;
 let liftChunks = null, mobjId = null, mobjCls = null, mobjBestFg = null, mobjConf = null, mobjPcls = null, mobjOth = null, mobjTop2Cls = null, mobjTop2P = null;
 let gStart = null, gIdx = null, mobjSegs = null, selGroup = -1, rawObjBusy = false;
-let v68Objs = null, v68Counts = null, v68Names = null, v68FgThr = 0.45, v68Suffix = false, v68SharedN = 0, v68Ms = 0, v68Ver = 0, selV68 = -1, v68SharedChunks = null, v68Busy = false;
+let v68Objs = null, v68Counts = null, v68Names = null, v68FgThr = 0.45, v68Suffix = false, v68SharedN = 0, v68Ms = 0, v68Ver = 0, selV68 = -1, v68SharedSegs = null, v68Busy = false;
 const hasV68Raw = () => !!(R && R.v68_poly && Array.isArray(v68Objs));
 const hasV67Raw = () => !!(R && R.mobj_v67 && mobjId && !isV68Poly);
 const objMode = () => !!(hasV68Raw() ? (S.vmode === 'v68_poly' || S.vmode === 'v68_shared') : (hasV67Raw() ? (S.vmode === 'obj_cls' || S.vmode === 'obj_id') : (mobjChunks && S.vmode === 'object')));
@@ -755,7 +755,7 @@ async function pollModel() {
     modelObjClasses = Array.isArray(i.obj_class_names) ? i.obj_class_names : null;
     isMultiCls = !!i.is_multiclass || !!(modelClasses && modelClasses.length > 1);
     const srvSys = (isV67Obj || isV68Poly) ? 'none' : ((m.post && m.post.system) || 'none');
-    const srvEng = (m.post && m.post.hvac_engine) || (isV68Poly ? 'e2e_v68' : (isV67Obj ? 'e2e_v67' : 'micro_2m'));
+    const srvEng = (m.post && m.post.hvac_engine) || (isV67Obj ? 'e2e_v67' : 'micro_2m');
     S.postSys = srvSys;
     S.hvacEng = srvEng;
     if (isV68Poly) {
@@ -1111,7 +1111,7 @@ function renderV68Summary() {
     return `<div class="cls-row"><span class="cls-name"><i class="cls-sw" style="background:${col}"></i>${esc(n)}</span><b>${c}</b></div>`;
   }).join('');
   const shNote = v68SharedN > 0
-    ? `<div class="muted xs" style="margin-top:7px"><b style="color:#22d3ee">${v68SharedN} nét dùng chung</b> giữa 2+ object sát nhau (chọn object hoặc bật mode <b>2 · Nét chung</b> để soi)</div>`
+    ? `<div class="muted xs" style="margin-top:7px"><b style="color:#22d3ee">${v68SharedN} đoạn bích chung</b> giữa 2+ object sát nhau (chọn object hoặc bật mode <b>2 · Nét chung</b> để soi)</div>`
     : '';
   const t = (R && R.seconds) || {};
   const sufTag = v68Suffix ? ' · +Hậu tố & MG' : ' · Raw model';
@@ -1122,7 +1122,7 @@ function renderV68Summary() {
 }
 
 function applyV68Objects(src) {
-  v68Objs = null; v68Counts = null; v68Names = null; v68SharedN = 0; v68SharedChunks = null; selV68 = -1;
+  v68Objs = null; v68Counts = null; v68Names = null; v68SharedN = 0; v68SharedSegs = null; selV68 = -1;
   v68Ver++;
   if (!src || !src.v68_poly) return;
   v68Names = Array.isArray(src.v68_names) ? src.v68_names : null;
@@ -1134,7 +1134,6 @@ function applyV68Objects(src) {
   $('v68fg').value = v68FgThr; $('v68fgn').value = v68FgThr.toFixed(2);
   $('v68suf').checked = v68Suffix;
   const raw = Array.isArray(src.v68_objs) ? src.v68_objs : [];
-  const sharedStrokeSet = new Set();
   for (let i = 0; i < raw.length; i++) {
     const o = raw[i];
     if (o.v && o.v.length >= 3) {
@@ -1146,20 +1145,20 @@ function applyV68Objects(src) {
       o._area = Infinity;
       o._pf = null;
     }
-    if (Array.isArray(o.sh)) {
-      for (let j = 0; j < o.sh.length; j++) sharedStrokeSet.add(o.sh[j]);
+    o._gpf = (o.g && o.g.length >= 3) ? makePath2D(o.g) : o._pf;
+    if (Array.isArray(o.sh_v) && o.sh_v.length) {
+      const sp = new Path2D();
+      for (let j = 0; j < o.sh_v.length; j++) {
+        const s = o.sh_v[j];
+        sp.moveTo(s[0], s[1]); sp.lineTo(s[2], s[3]);
+      }
+      o._shpf = sp;
+    } else {
+      o._shpf = null;
     }
   }
   v68Objs = raw;
-  if (sharedStrokeSet.size > 0 && off) {
-    const segIdx = [];
-    sharedStrokeSet.forEach(s => {
-      if (s >= 0 && s + 1 < off.length) {
-        for (let k = off[s]; k < off[s + 1]; k++) segIdx.push(k);
-      }
-    });
-    v68SharedChunks = buildSegChunkSet(segIdx);
-  }
+  v68SharedSegs = Array.isArray(src.v68_shared_segs) ? src.v68_shared_segs : null;
   renderV68Summary();
 }
 
@@ -1227,8 +1226,9 @@ function showV68Obj(idx) {
   const probParts = [`<b>${esc(o.c)}</b> ${(o.pc * 100).toFixed(1)}%`];
   if (o.t2 && o.t2p >= 0.005) probParts.push(`${esc(o.t2)} ${(o.t2p * 100).toFixed(1)}%`);
   probParts.push(`other ${(o.po * 100).toFixed(1)}%`);
-  const shTxt = (o.sh && o.sh.length)
-    ? `<b style="color:#22d3ee">${o.sh.length} nét chung</b> <span class="muted">(tô xanh cyan)</span>`
+  const nShSeam = (o.sh_v && o.sh_v.length) ? o.sh_v.length : 0;
+  const shTxt = nShSeam > 0
+    ? `<b style="color:#22d3ee">${nShSeam} đoạn bích chung</b> <span class="muted">(tô xanh cyan trên viền)</span>`
     : '0';
   $('info').innerHTML = `<div class="kv">`
     + `<div>Object B-Rep</div><div><b style="color:${col}">${esc(o.c)}</b> #${o.id}</div>`
@@ -2147,9 +2147,15 @@ function drawPaneTo(tctx, x0, w, mode, sx, sy) {
         tctx.stroke(o._pf);
         if (o.open) tctx.setLineDash([]);
       }
-      if (S.vmode === 'v68_shared' && v68SharedChunks) {
-        strokeChunkSet(tctx, v68SharedChunks, vx0, vy0, vx1, vy1, '#0f172a', Math.max(5.2 / view.s, bold * 2.6), 0.90);
-        strokeChunkSet(tctx, v68SharedChunks, vx0, vy0, vx1, vy1, '#22d3ee', Math.max(2.8 / view.s, bold * 1.65), 1.0);
+      if (S.vmode === 'v68_shared' && v68SharedSegs && v68SharedSegs.length) {
+        tctx.beginPath();
+        for (let i = 0; i < v68SharedSegs.length; i++) {
+          const s = v68SharedSegs[i];
+          if ((s[0] < s[2] ? s[2] : s[0]) < vx0 || (s[0] < s[2] ? s[0] : s[2]) > vx1 || (s[1] < s[3] ? s[3] : s[1]) < vy0 || (s[1] < s[3] ? s[1] : s[3]) > vy1) continue;
+          tctx.moveTo(s[0], s[1]); tctx.lineTo(s[2], s[3]);
+        }
+        tctx.globalAlpha = 0.85; tctx.strokeStyle = '#0f172a'; tctx.lineWidth = Math.max(4.8 / view.s, bold * 2.2); tctx.stroke();
+        tctx.globalAlpha = 1.0; tctx.strokeStyle = '#22d3ee'; tctx.lineWidth = Math.max(2.6 / view.s, bold * 1.45); tctx.stroke();
       }
     } else if (v67 && (S.vmode === 'obj_cls' || S.vmode === 'obj_id')) {
       if (S.rest) drawRestBackground(tctx, vx0, vy0, vx1, vy1, 100, hair, 0.55);
@@ -2332,29 +2338,25 @@ function drawSelectionInPane(x0, w, mode, sx, sy) {
   if (hasV68) {
     const o = v68Objs[selV68];
     if (o._pf) {
-      ctx.globalAlpha = 0.30; ctx.fillStyle = PICK; ctx.fill(o._pf);
-      ctx.globalAlpha = 0.92; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = Math.max(5.5 / view.s, 1.8); ctx.stroke(o._pf);
-      ctx.globalAlpha = 1.0; ctx.strokeStyle = PICK; ctx.lineWidth = Math.max(2.6 / view.s, 0.95); ctx.stroke(o._pf);
+      ctx.globalAlpha = 0.32; ctx.fillStyle = PICK; ctx.fill(o._pf);
+      ctx.globalAlpha = 1.0; ctx.strokeStyle = PICK; ctx.lineWidth = Math.max(3.0 / view.s, 1.0); ctx.stroke(o._pf);
     }
-    if (o.st && o.st.length && off) {
-      const bp = new Path2D();
+    if (o.st && o.st.length && off && (o._gpf || o._pf)) {
+      ctx.save();
+      ctx.clip(o._gpf || o._pf);
+      ctx.strokeStyle = PICK; ctx.lineWidth = Math.max(2.2 / view.s, 0.75); ctx.globalAlpha = 0.9;
+      ctx.beginPath();
       for (let i = 0; i < o.st.length; i++) {
         const s2 = o.st[i];
         if (s2 < 0 || s2 + 1 >= off.length) continue;
-        for (let q = off[s2]; q < off[s2 + 1]; q++) { const k = q << 2; bp.moveTo(P[k], P[k + 1]); bp.lineTo(P[k + 2], P[k + 3]); }
+        for (let q = off[s2]; q < off[s2 + 1]; q++) { const k = q << 2; ctx.moveTo(P[k], P[k + 1]); ctx.lineTo(P[k + 2], P[k + 3]); }
       }
-      ctx.globalAlpha = 0.92; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = Math.max(5.8 / view.s, 1.9); ctx.stroke(bp);
-      ctx.globalAlpha = 1.0; ctx.strokeStyle = OBJ_HI; ctx.lineWidth = Math.max(2.9 / view.s, 1.0); ctx.stroke(bp);
+      ctx.stroke();
+      ctx.restore();
     }
-    if (o.sh && o.sh.length && off) {
-      const sp2 = new Path2D();
-      for (let i = 0; i < o.sh.length; i++) {
-        const s2 = o.sh[i];
-        if (s2 < 0 || s2 + 1 >= off.length) continue;
-        for (let q = off[s2]; q < off[s2 + 1]; q++) { const k = q << 2; sp2.moveTo(P[k], P[k + 1]); sp2.lineTo(P[k + 2], P[k + 3]); }
-      }
-      ctx.globalAlpha = 0.95; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = Math.max(7.2 / view.s, 2.3); ctx.stroke(sp2);
-      ctx.globalAlpha = 1.0; ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = Math.max(3.8 / view.s, 1.25); ctx.stroke(sp2);
+    if (o._shpf) {
+      ctx.globalAlpha = 0.85; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = Math.max(4.4 / view.s, 1.0); ctx.stroke(o._shpf);
+      ctx.globalAlpha = 1.0; ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = Math.max(2.6 / view.s, 0.65); ctx.stroke(o._shpf);
     }
   }
   if (hasStage) {

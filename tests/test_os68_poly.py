@@ -693,3 +693,56 @@ def test_extract_feature_maps_and_val_eval_pipeline():
         hscores_v68=[h_forced], gmodel=m, device=dev,
     )
     assert "poly50" in rep and "poly75" in rep
+
+
+def test_decode_filters_bg_strokes_and_exact_shared_seams():
+    """Verify decode_v68_objects excludes background strokes (prob < 0.25) and _extract_v68_shared_seams has zero corner bleed."""
+    import sys
+    from pathlib import Path
+
+    _, segs, prob, gt_polys, gt_cls = _synthetic_shared_flange_scene()
+    polys, is_open = propose_closed_polygons(segs, prob, thr=0.25)
+    graph = build_poly_brep_graph(polys, is_open, segs, np.zeros(len(prob), bool), center_xy=None, n_shapes=len(prob))
+    targets = match_proposals_to_gt(polys, gt_polys, gt_cls, graph["ov_ij"])
+
+    M = len(polys)
+    K = len(_OBJ8_NAMES)
+    cls_probs = np.zeros((M, K), dtype=np.float32)
+    for i in range(M):
+        c = int(targets["y_cls"][i])
+        cls_probs[i, c] = 0.95
+        cls_probs[i, 0 if c > 0 else 1] = 0.05
+    iou_pred = targets["y_iou"].astype(np.float32)
+    ov_probs = np.zeros((len(graph["ov_ij"]), 3), dtype=np.float32)
+    if len(ov_probs):
+        ov_probs[:, 0] = 0.90
+
+    # Inject a synthetic background stroke (id = len(prob)) touching polygon 0 in bdry_p/bdry_s with prob = 0.0
+    bg_sid = len(prob)
+    prob_ext = np.append(prob, np.float32(0.0))
+    bp = np.append(graph["bdry_p"], np.int32(0))
+    bs = np.append(graph["bdry_s"], np.int32(bg_sid))
+    bw = np.append(graph["bdry_w"], np.float32(0.5))
+
+    objs = decode_v68_objects(
+        polys, cls_probs, iou_pred, graph["ov_ij"], ov_probs, _OBJ8_NAMES,
+        bdry_p=bp, bdry_s=bs, bdry_w=bw, prob=prob_ext, fg_thr=0.45, is_open=is_open,
+    )
+    assert len(objs) == 3
+    for o in objs:
+        assert bg_sid not in o["strokes"], "Background stroke (prob=0) must be filtered out of decoded object strokes"
+        assert all(prob_ext[s] >= 0.25 for s in o["strokes"])
+
+    # Verify _extract_v68_shared_seams finds exact shared flange seams between touching objects with zero corner stubs
+    app_dir = str(Path(__file__).resolve().parents[1] / "app")
+    if app_dir not in sys.path:
+        sys.path.insert(0, app_dir)
+    import hvac_app as ha
+
+    per_seams, all_seams = ha._extract_v68_shared_seams(objs)
+    assert len(all_seams) == 1, f"Expected exact 1 shared flange seam, got {all_seams}"
+    s0 = all_seams[0]
+    pts = sorted([(s0[0], s0[1]), (s0[2], s0[3])])
+    assert pts == [(40.0, 100.0), (64.0, 100.0)], f"Unexpected seam endpoints: {s0}"
+    seam_counts = sorted(len(ps) for ps in per_seams)
+    assert seam_counts == [0, 1, 1], f"Expected [0, 1, 1] per-object shared seams, got {seam_counts}"

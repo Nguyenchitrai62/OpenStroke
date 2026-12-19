@@ -1478,6 +1478,9 @@ def decode_v68_objects(
     *,
     bdry_p: np.ndarray | None = None,
     bdry_s: np.ndarray | None = None,
+    bdry_w: np.ndarray | None = None,
+    prob: np.ndarray | None = None,
+    bdry_prob_thr: float = 0.25,
     fg_thr: float = 0.45,
     keep_both_thr: float = 0.45,
     iou_min: float = 0.30,
@@ -1530,15 +1533,24 @@ def decode_v68_objects(
     if not len(kept_idx):
         return []
 
-    # Map surviving polygons -> their boundary strokes & identify shared strokes (belonging to >= 2 surviving objects!)
+    # Map surviving polygons -> their foreground boundary strokes & identify shared strokes (belonging to >= 2 surviving objects!)
     poly_strokes: dict[int, list[int]] = {}
     stroke_obj_cnt: dict[int, int] = {}
     if bdry_p is not None and bdry_s is not None and len(bdry_p):
         kept_set = set(kept_idx.tolist())
-        for pm, si in zip(np.asarray(bdry_p, np.int64).tolist(), np.asarray(bdry_s, np.int64).tolist()):
-            if pm in kept_set:
-                poly_strokes.setdefault(pm, []).append(si)
-                stroke_obj_cnt[si] = stroke_obj_cnt.get(si, 0) + 1
+        p_ref = np.asarray(prob, dtype=np.float32) if prob is not None else None
+        bw_arr = np.asarray(bdry_w, dtype=np.float32) if (bdry_w is not None and len(bdry_w) == len(bdry_p)) else None
+        bp_l = np.asarray(bdry_p, np.int64).tolist()
+        bs_l = np.asarray(bdry_s, np.int64).tolist()
+        for idx_e, (pm, si) in enumerate(zip(bp_l, bs_l)):
+            if pm not in kept_set:
+                continue
+            if p_ref is not None and (si < 0 or si >= len(p_ref) or float(p_ref[si]) < float(bdry_prob_thr)):
+                continue
+            if bw_arr is not None and float(bw_arr[idx_e]) < 0.03:
+                continue
+            poly_strokes.setdefault(pm, []).append(si)
+            stroke_obj_cnt[si] = stroke_obj_cnt.get(si, 0) + 1
 
     # Order output deterministically by descending rank score
     kept_idx = kept_idx[np.argsort(-rank[kept_idx])]
