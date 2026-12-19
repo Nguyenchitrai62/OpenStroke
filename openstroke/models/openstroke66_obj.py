@@ -404,7 +404,7 @@ class ImageBranchV66(ImageBranchV57):
                 hi_in = torch.cat([ink, w_map, f_map], dim=1)
             else:
                 hi_in = ink
-            hi_in = hi_in.to(getattr(self.cad_hi, "_orig_mod", self.cad_hi)[0].weight.dtype)
+            hi_in = hi_in.to(next(self.cad_hi.parameters()).dtype)
             if use_cl:
                 hi_in = hi_in.contiguous(memory_format=torch.channels_last)
             hi_map = self.cad_hi(hi_in).float()
@@ -467,7 +467,7 @@ class ImageBranchV66(ImageBranchV57):
             ink, scale, S = render(xy0, pts, drawn, self.ppt, self.max_px, ink=dark, abs_pts=abs_pts)
             w_map = f_map = None
 
-        w_dt = self.smooth.weight.dtype
+        w_dt = next(self.parameters()).dtype
         img_x = (1.0 - ink).expand(-1, 3, -1, -1).to(w_dt)
         f4 = None
         if self.backbone_name == "hgnetv2_b5":
@@ -495,7 +495,7 @@ class ImageBranchV66(ImageBranchV57):
                 hi_in = torch.cat([ink, w_map, f_map], dim=1)
             else:
                 hi_in = ink
-            hi_in = hi_in.to(getattr(self.cad_hi, "_orig_mod", self.cad_hi)[0].weight.dtype)
+            hi_in = hi_in.to(next(self.cad_hi.parameters()).dtype)
             hi_map = self.cad_hi(hi_in).float()
             hi_info = (hi_map.detach().to(torch.float16), scale, S)
         return hi_info, fpn_info

@@ -633,3 +633,63 @@ def test_open_corridor_and_edges_are_probs():
     # Must NOT have merged with stroke 2 (p_edge=0.05 -> logit -2.94 < 0): max polygon area must stay ~8160, not >20000!
     assert max(p.area for p in polys) < 12000.0
     assert bool(is_open.any()), "Wide un-flanged corridor should be closed by open-corridor branch"
+
+
+def test_extract_feature_maps_and_val_eval_pipeline():
+    """Directly exercises ImageBranchV66.extract_feature_maps (multi-window path) + run_poly_v68_page + epoch_objects."""
+    from types import SimpleNamespace
+    from openstroke.engine.trainer import Trainer, predict_page, run_poly_v68_page
+    from openstroke.poly_brep import load_gt_polygons
+
+    torch.manual_seed(9)
+    m = build(
+        "openstroke68-poly",
+        N_FEATURES,
+        dims=(32, 48, 64, 96, 128),
+        enc_depths=(1, 1, 1, 1, 1),
+        dec_depths=(1, 1, 1, 1),
+        patch=32,
+        obj_classes=8,
+        obj_class_names=_OBJ8_NAMES,
+        img_max_px=128,
+    ).eval()
+
+    page, segs, gt_polys, gt_cls = _synthetic_page_v68()
+    # Convert gt_poly68 into the exact CSR dict format that load_page attaches on real datasets
+    xy_l = [np.asarray(p.exterior.coords, dtype=np.float32)[:-1] for p in gt_polys]
+    offs = np.array([0] + np.cumsum([len(a) for a in xy_l]).tolist(), dtype=np.int32)
+    page.gt_poly68 = {
+        "gt_poly_xy": np.concatenate(xy_l, axis=0),
+        "gt_poly_off": offs,
+        "gt_poly_cls": gt_cls.astype(np.int16),
+        "gt_poly_any_red": np.zeros(len(gt_cls), dtype=np.uint8),
+    }
+    page._v68_segs_cache = (segs, np.zeros(len(page), dtype=bool), len(page))
+
+    dev = torch.device("cpu")
+    o_out, e_out, h_out = [], [], []
+    sc = predict_page(m, page, 64, dev, 1, 1, None, obj_out=o_out, edge_out=e_out, h_out=h_out)
+    assert len(h_out) == 1 and h_out[0]["h"].shape == (len(page), 32)
+
+    # Force multi-window path (`maps = None`) so extract_feature_maps() MUST run!
+    h_forced = {"h": h_out[0]["h"], "maps": None}
+    res_p = run_poly_v68_page(m, page, sc, o_out[0], h_forced, e_out[0], dev)
+    assert isinstance(res_p.get("objects"), list)
+
+    # Exercise Trainer.epoch_objects + compute_object_fitness + object_report end-to-end
+    tr = Trainer.__new__(Trainer)
+    tr.cfg = SimpleNamespace(data="", select_by="object", window=64, val_batch=1)
+    tr.say = lambda *a, **kw: None
+    rec = {}
+    tr.epoch_objects(
+        [page], [sc], 0.30, [e_out[0]], None, rec,
+        gmodel=m, device=dev, oscores_v67=[o_out[0]],
+        obj_class_names=_OBJ8_NAMES, hscores_v68=[h_forced],
+    )
+    assert "obj_poly50_all" in rec and "obj_poly75_all" in rec
+    rep = tr.object_report(
+        [page], [sc], 0.30, [e_out[0]], None,
+        oscores_v67=[o_out[0]], obj_class_names=_OBJ8_NAMES,
+        hscores_v68=[h_forced], gmodel=m, device=dev,
+    )
+    assert "poly50" in rep and "poly75" in rep

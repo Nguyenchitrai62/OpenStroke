@@ -2946,7 +2946,7 @@ class Trainer:
                 )
                 gp_list = csr_to_polygons(gtp["gt_poly_xy"], gtp["gt_poly_off"])
                 c50, c75, _ = eval_poly_v68_counts(
-                    res_p["objects"], gp_list, gtp["gt_poly_cls"], gtp.get("gt_any_red"), obj_class_names,
+                    res_p["objects"], gp_list, gtp["gt_poly_cls"], gtp.get("gt_poly_any_red"), obj_class_names,
                 )
                 p50_map[p.stem] = c50
                 p75_map[p.stem] = c75
@@ -3039,7 +3039,7 @@ class Trainer:
                     )
                     gp_list = csr_to_polygons(gtp["gt_poly_xy"], gtp["gt_poly_off"])
                     c50, c75, _ = eval_poly_v68_counts(
-                        res_p["objects"], gp_list, gtp["gt_poly_cls"], gtp.get("gt_any_red"), obj_class_names, by_class=bc68,
+                        res_p["objects"], gp_list, gtp["gt_poly_cls"], gtp.get("gt_poly_any_red"), obj_class_names, by_class=bc68,
                     )
                     by_poly50[p.stem] = c50
                     by_poly75[p.stem] = c75
