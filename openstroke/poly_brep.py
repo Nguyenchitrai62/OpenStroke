@@ -287,10 +287,25 @@ def propose_closed_polygons(
         n_open_add = 0
         # 1. Pure-geometry open-end candidates on strokes not yet closed by a planar face
         try:
-            m6_res = propose_open_end_candidates(sub_segs, sub_pk, sub_cur, polys)
+            p90s = 15.0
+            if polys:
+                mrr_ex = hf._bulk_ring_coords(shapely.minimum_rotated_rectangle(np.asarray(polys, dtype=object)))
+                ss_list = [
+                    min(float(np.hypot(*(rr[1] - rr[0]))), float(np.hypot(*(rr[2] - rr[1]))))
+                    for rr in mrr_ex
+                    if len(rr) >= 4
+                ]
+                if ss_list:
+                    p90s = float(np.percentile(ss_list, 90))
+            m6_res = propose_open_end_candidates(sub_segs, sub_pk, sub_cur, polys, page_p90_short=p90s)
             m6_polys = m6_res[0] if isinstance(m6_res, tuple) else m6_res
             for item in m6_polys:
-                p_m = item[0] if isinstance(item, tuple) else item
+                if isinstance(item, dict):
+                    p_m = item.get("poly")
+                elif isinstance(item, tuple):
+                    p_m = item[0]
+                else:
+                    p_m = item
                 if isinstance(p_m, Polygon) and p_m.is_valid and p_m.area >= 1.5:
                     polys.append(p_m)
                     is_open.append(True)
@@ -311,7 +326,7 @@ def propose_closed_polygons(
             vc = raw_inst >= 0
             if vc.any():
                 # Build quick boundary buffer index of existing planar faces to skip already-closed clusters
-                base_bufs = [p.exterior.buffer(1.6, quad_segs=2) for p in polys if not is_open[0]] if polys else []
+                base_bufs = [p.exterior.buffer(1.6, quad_segs=2) for p, op in zip(polys, is_open) if not op] if polys else []
                 ftr = shapely.STRtree(base_bufs) if base_bufs else None
                 for cid in np.unique(raw_inst[vc]).tolist():
                     ms = np.flatnonzero(raw_inst == cid)

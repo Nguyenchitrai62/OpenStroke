@@ -609,3 +609,27 @@ def test_end_to_end_infer_results_and_viewer_pack(tmp_path: Path):
     assert packed["v68_poly"] is True
     assert packed["v68_names"] == _OBJ8_NAMES
     assert isinstance(packed["v68_objs"], list)
+
+
+def test_open_corridor_and_edges_are_probs():
+    """Wide un-flanged 2-wall duct (48 pt) closes via facing edges when edges_are_probs=True and rejects p=0.05 links."""
+    lines = [
+        (50.0, 100.0, 220.0, 100.0),  # 0: top wall of un-flanged wide Revit duct
+        (50.0, 148.0, 220.0, 148.0),  # 1: bottom wall of un-flanged wide Revit duct (48 pt wide)
+        (50.0, 260.0, 220.0, 260.0),  # 2: unrelated parallel wall with p_edge=0.05
+    ]
+    segs = _segs_from_lines(lines)
+    prob = np.array([0.95, 0.95, 0.95], dtype=np.float32)
+    edges = (np.array([[0, 1], [1, 2]], dtype=np.int64), np.array([0.92, 0.05], dtype=np.float32))
+    polys, is_open = propose_closed_polygons(
+        segs, prob, np.zeros(3, bool), thr=0.25, edges=edges, edges_are_probs=True, allow_open_corridors=True, use_f261=False
+    )
+    gt_duct = Polygon([(50, 100), (220, 100), (220, 148), (50, 148)])
+    best_iou = max(
+        (gt_duct.intersection(p).area / max(gt_duct.area + p.area - gt_duct.intersection(p).area, 1e-9) for p in polys),
+        default=0.0,
+    )
+    assert best_iou >= 0.95, f"Expected un-flanged 2-wall duct IoU >= 0.95, got {best_iou:.3f}"
+    # Must NOT have merged with stroke 2 (p_edge=0.05 -> logit -2.94 < 0): max polygon area must stay ~8160, not >20000!
+    assert max(p.area for p in polys) < 12000.0
+    assert bool(is_open.any()), "Wide un-flanged corridor should be closed by open-corridor branch"

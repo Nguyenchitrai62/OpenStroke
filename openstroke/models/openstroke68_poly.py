@@ -1160,6 +1160,7 @@ class OpenStroke68Poly(OpenStroke67Poly):
             curved,
             thr=prop_thr,
             edges=edges,
+            edges_are_probs=True,
             length=length,
             allow_open_corridors=True,
             use_f261=False,
