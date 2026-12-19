@@ -246,6 +246,10 @@ html.light .pg img{filter:none}
     <div class="sec-h"><h3>Object Raw từ Model</h3><span class="eng-tag e2e">0 HẬU KỲ</span></div>
     <div id="v67info" class="small muted">Thả PDF bản vẽ để xem trực tiếp cụm object &amp; nhãn lớp do model OpenStroke67-Poly trả ra (chưa chạy hậu kỳ).</div>
   </div>
+  <div class="sec" id="sec-v68-raw" hidden>
+    <div class="sec-h"><h3>Object Khép Kín (B-Rep)</h3><span class="eng-tag e2e">0 HGB</span></div>
+    <div id="v68info" class="small muted">Thả PDF bản vẽ để xem trực tiếp đa giác object khép kín &amp; nét dùng chung do model OpenStroke68-Poly trả ra.</div>
+  </div>
   <div class="sec" id="sec-thr">
     <div class="sec-h"><h3>Ngưỡng lọc nét</h3><span id="rawcount" class="muted xs"></span></div>
     <div class="row"><span class="small muted">Ngưỡng p ≥</span><input id="thrn" type="number" min="0.01" max="0.99" step="0.01" value="0.50"></div>
@@ -254,6 +258,12 @@ html.light .pg img{filter:none}
       <div class="sec-h" style="margin-bottom:5px"><h3>Ngưỡng loại nền (other)</h3><span id="v67busy" class="xs muted"></span></div>
       <div class="row"><span class="small muted">Giữ nếu p_other &lt;</span><input id="othn" type="number" min="0.05" max="0.99" step="0.05" value="0.75"></div>
       <input id="oth" type="range" min="0.05" max="0.99" step="0.05" value="0.75">
+    </div>
+    <div id="v68-fg-wrap" hidden style="margin-top:9px;padding-top:9px;border-top:1px solid var(--line)">
+      <div class="sec-h" style="margin-bottom:5px"><h3>Ngưỡng object khép kín</h3><span id="v68busy" class="xs muted"></span></div>
+      <div class="row"><span class="small muted">Giữ nếu 1 − p_other ≥</span><input id="v68fgn" type="number" min="0.05" max="0.95" step="0.05" value="0.45"></div>
+      <input id="v68fg" type="range" min="0.05" max="0.95" step="0.05" value="0.45">
+      <label class="opt" style="margin-top:8px"><input id="v68suf" type="checkbox"><span>+ Hậu tố &amp; Miệng gió (thuần hình học)</span></label>
     </div>
   </div>
   <div class="sec">
@@ -268,6 +278,11 @@ html.light .pg img{filter:none}
       <label><input type="radio" name="v67m" value="obj_id"><span>Từng cụm</span></label>
       <label><input type="radio" name="v67m" value="stroke"><span>Nét</span></label>
     </div>
+    <div class="views" id="v68-modes" hidden>
+      <label><input type="radio" name="v68m" value="v68_poly" checked><span>Đa giác</span></label>
+      <label><input type="radio" name="v68m" value="v68_shared"><span>Nét chung</span></label>
+      <label><input type="radio" name="v68m" value="stroke"><span>Nét</span></label>
+    </div>
     <div class="legend small" id="legend"></div>
     <div class="cls-filters" id="clsfilter" hidden></div>
   </div>
@@ -275,6 +290,7 @@ html.light .pg img{filter:none}
     <div class="sec-h"><h3>Lớp hiển thị &amp; xuất</h3></div>
     <label class="opt"><input id="rest" type="checkbox" checked><span>Hiện nét nền (xám)</span></label>
     <label class="opt" id="opt-v67-halo" hidden><input id="v67halo" type="checkbox" checked><span>Tô viền sáng quanh object raw</span></label>
+    <label class="opt" id="opt-v68-fill" hidden><input id="v68fill" type="checkbox" checked><span>Tô màu bên trong đa giác khép kín</span></label>
     <label class="opt" id="opt-polys"><input id="polys" type="checkbox" checked><span id="lbl-polys">Tô vùng object hậu kỳ</span></label>
     <label class="opt" id="opt-objstr"><input id="objstr" type="checkbox"><span id="lbl-objstr">Hiện nét gốc gán theo object</span></label>
     <label class="opt"><input id="raster" type="checkbox"><span>Hiển thị ảnh PDF làm nền</span></label>
@@ -290,6 +306,8 @@ html.light .pg img{filter:none}
     <button data-fv="split">3 · So sánh 2 bên</button>
   </div>
   <div id="vmode-bar" title="Cách xem đầu ra raw của model">
+    <button data-vm="v68_poly" id="vm-v68p" hidden>1 · Object khép kín</button>
+    <button data-vm="v68_shared" id="vm-v68s" hidden>2 · Viền + Nét chung</button>
     <button data-vm="obj_cls" id="vm-cls" hidden>1 · Object theo lớp</button>
     <button data-vm="obj_id" id="vm-id" hidden>2 · Từng cụm (ID)</button>
     <button data-vm="stroke" id="vm-str" class="on">Nét</button>
@@ -346,7 +364,7 @@ function applyTheme(isDark, redraw = true) {
   if (tb) { tb.textContent = darkMode ? '☀' : '☾'; tb.title = darkMode ? 'Chuyển sang giao diện Sáng (phím T)' : 'Chuyển sang giao diện Tối (phím T)'; }
   if (redraw) {
     snap = null; overview.raw = null; overview.post = null; lastFilterSig = '';
-    if (R) { if (hasV67Raw()) renderV67Summary(); refresh(); schedule(); }
+    if (R) { if (hasV68Raw()) renderV68Summary(); else if (hasV67Raw()) renderV67Summary(); refresh(); schedule(); }
   }
 }
 
@@ -367,7 +385,7 @@ let fgcls = null, cprob = null;
 let SI = null, H = null;
 let L = null, logicVer = 0, postPending = false, objChunks = null, polysByCls = null, clipPolys = null, linesByCls = null, fittingsByCls = null;
 let raster = null, rasterBmp = null, rasterWant = false, rasterVer = 0, sel = -1, selObj = -1, selLine = -1, selStageItem = null;
-let isObjModel = false, isV67Obj = false, isMultiCls = false, modelClasses = null, modelObjClasses = null;
+let isObjModel = false, isV67Obj = false, isV68Poly = false, isMultiCls = false, modelClasses = null, modelObjClasses = null;
 const hiddenCls = new Set();
 const S = {thr: 0.50, otherThr: 0.75, view: 'raw', rest: true, postSys: 'none', hvacEng: 'micro_2m', microStage: 'final', vmode: 'stroke'};
 const STAGE_LABELS = {lift: 'Kéo chuỗi', final: 'Kết quả cuối', m3: 'CAD + M3', m4: 'M4 NMS', m6: 'M6 Hở miệng', m5: 'M5 + V-tri'};
@@ -378,8 +396,10 @@ let mobjChunks = null, mobjClsChunks = null, mobjIdByCls = null, mobjCount = 0, 
 let mobjCounts = null, mobjNames = null, mobjThr = 0.40, mobjOthThr = 0.50, mobjMs = 0;
 let liftChunks = null, mobjId = null, mobjCls = null, mobjBestFg = null, mobjConf = null, mobjPcls = null, mobjOth = null, mobjTop2Cls = null, mobjTop2P = null;
 let gStart = null, gIdx = null, mobjSegs = null, selGroup = -1, rawObjBusy = false;
-const hasV67Raw = () => !!(R && R.mobj_v67 && mobjId);
-const objMode = () => !!(hasV67Raw() ? (S.vmode === 'obj_cls' || S.vmode === 'obj_id') : (mobjChunks && S.vmode === 'object'));
+let v68Objs = null, v68Counts = null, v68Names = null, v68FgThr = 0.45, v68Suffix = false, v68SharedN = 0, v68Ms = 0, v68Ver = 0, selV68 = -1, v68SharedChunks = null, v68Busy = false;
+const hasV68Raw = () => !!(R && R.v68_poly && Array.isArray(v68Objs));
+const hasV67Raw = () => !!(R && R.mobj_v67 && mobjId && !isV68Poly);
+const objMode = () => !!(hasV68Raw() ? (S.vmode === 'v68_poly' || S.vmode === 'v68_shared') : (hasV67Raw() ? (S.vmode === 'obj_cls' || S.vmode === 'obj_id') : (mobjChunks && S.vmode === 'object')));
 const ENG_SHORT = {e2e_v67: 'E2E v67 (0 HGB)', micro_2m: 'Micro v3.1', micro_4m: '4 Micro-Model', legacy_v21: 'Chuẩn v21'};
 const view = {s: 1, x: 0, y: 0};
 let minS = 1, settleTimer = null, rafId = null, resizeRaf = null, drag = null, moved = false, isInteracting = false;
@@ -426,30 +446,54 @@ function syncUI() {
   $('lbl-post').textContent = ps === 'none' ? 'Hậu kỳ' : SYS_NAME[ps];
   $('lbl-polys').textContent = (ps === 'fire' || ps === 'plumbing') ? 'Hiện phụ kiện (Elbow / Tee / Cross)' : 'Tô vùng object hậu kỳ';
   $('lbl-objstr').textContent = (ps === 'fire' || ps === 'plumbing') ? 'Hiện nét gốc thuộc tuyến' : 'Hiện nét gốc gán theo object';
-  // OpenStroke67-Poly runs in direct Raw Object mode (no legacy post-processing)
-  $('sec-post').hidden = isV67Obj;
-  $('sec-v67-raw').hidden = !isV67Obj;
-  $('v67-oth-wrap').hidden = !isV67Obj;
-  $('view-radios').hidden = isV67Obj;
-  $('v67-modes').hidden = !isV67Obj;
-  $('opt-v67-halo').hidden = !isV67Obj;
-  $('opt-polys').hidden = isV67Obj;
-  $('opt-objstr').hidden = isV67Obj;
-  $('hvac-eng-wrap').hidden = isV67Obj || ps !== 'hvac';
-  $('eng-e2e-card').hidden = !isV67Obj;
+  // OpenStroke67-Poly & OpenStroke68-Poly run directly from the neural model (no legacy HGB post-processing)
+  const rawOnly = isV67Obj || isV68Poly;
+  $('sec-post').hidden = rawOnly;
+  $('sec-v67-raw').hidden = !isV67Obj || isV68Poly;
+  $('sec-v68-raw').hidden = !isV68Poly;
+  $('v67-oth-wrap').hidden = !isV67Obj || isV68Poly;
+  $('v68-fg-wrap').hidden = !isV68Poly;
+  $('view-radios').hidden = rawOnly;
+  $('v67-modes').hidden = !isV67Obj || isV68Poly;
+  $('v68-modes').hidden = !isV68Poly;
+  $('opt-v67-halo').hidden = !isV67Obj || isV68Poly;
+  $('opt-v68-fill').hidden = !isV68Poly;
+  $('opt-polys').hidden = rawOnly;
+  $('opt-objstr').hidden = rawOnly;
+  $('hvac-eng-wrap').hidden = rawOnly || ps !== 'hvac';
+  $('eng-e2e-card').hidden = !isV67Obj || isV68Poly;
   $('runlogic').disabled = !R || ps === 'none';
-  $('float-view').style.display = (R && !isV67Obj) ? 'flex' : 'none';
+  $('float-view').style.display = (R && !rawOnly) ? 'flex' : 'none';
   document.querySelectorAll('#float-view button').forEach(b => b.classList.toggle('on', b.dataset.fv === S.view));
   document.querySelectorAll('input[name=v67m]').forEach(el => { el.checked = el.value === S.vmode; });
+  document.querySelectorAll('input[name=v68m]').forEach(el => { el.checked = el.value === S.vmode; });
   syncVmodeBar();
   syncStageBar();
 }
 
 function syncVmodeBar() {
   const vb = $('vmode-bar');
-  if (isV67Obj) {
+  if (isV68Poly) {
+    const show = !!(R && hasV68Raw());
+    vb.style.display = show ? 'flex' : 'none';
+    $('vm-v68p').hidden = false;
+    $('vm-v68s').hidden = false;
+    $('vm-cls').hidden = true;
+    $('vm-id').hidden = true;
+    $('vm-str').hidden = false;
+    $('vm-obj').hidden = true;
+    const nObj = v68Objs ? v68Objs.length : 0;
+    $('vm-v68p').textContent = `1 · Object khép kín (${nObj})`;
+    $('vm-v68s').textContent = `2 · Viền + Nét chung (${v68SharedN})`;
+    $('vm-str').textContent = '3 · Xác suất nét';
+    vb.style.left = '50%';
+    vb.style.top = '10px';
+    vb.style.bottom = 'auto';
+  } else if (isV67Obj) {
     const show = !!(R && hasV67Raw());
     vb.style.display = show ? 'flex' : 'none';
+    $('vm-v68p').hidden = true;
+    $('vm-v68s').hidden = true;
     $('vm-cls').hidden = false;
     $('vm-id').hidden = false;
     $('vm-str').hidden = false;
@@ -463,6 +507,8 @@ function syncVmodeBar() {
   } else {
     const show = !!(R && mobjChunks && (S.view === 'raw' || S.view === 'split'));
     vb.style.display = show ? 'flex' : 'none';
+    $('vm-v68p').hidden = true;
+    $('vm-v68s').hidden = true;
     $('vm-cls').hidden = true;
     $('vm-id').hidden = true;
     $('vm-str').hidden = false;
@@ -476,13 +522,16 @@ function syncVmodeBar() {
 }
 
 function setVmode(m) {
-  if (isV67Obj) {
+  if (isV68Poly) {
+    S.vmode = (m === 'v68_poly' || m === 'v68_shared' || m === 'stroke') ? m : 'v68_poly';
+  } else if (isV67Obj) {
     S.vmode = (m === 'obj_cls' || m === 'obj_id' || m === 'stroke') ? m : 'obj_cls';
   } else {
     S.vmode = m === 'object' && mobjChunks ? 'object' : 'stroke';
   }
-  selGroup = -1; sel = -1; $('info').style.display = 'none';
+  selGroup = -1; selV68 = -1; sel = -1; $('info').style.display = 'none';
   document.querySelectorAll('input[name=v67m]').forEach(el => { el.checked = el.value === S.vmode; });
+  document.querySelectorAll('input[name=v68m]').forEach(el => { el.checked = el.value === S.vmode; });
   syncVmodeBar(); refresh();
 }
 
@@ -700,15 +749,23 @@ async function pollModel() {
     if (m.loading) { setTimeout(pollModel, 700); return; }
     const i = m.info;
     isObjModel = !!i.is_object_model;
-    isV67Obj = !!i.is_v67_obj;
+    isV68Poly = !!i.is_v68_poly;
+    isV67Obj = !!i.is_v67_obj && !isV68Poly;
     modelClasses = Array.isArray(i.class_names) ? i.class_names : null;
     modelObjClasses = Array.isArray(i.obj_class_names) ? i.obj_class_names : null;
     isMultiCls = !!i.is_multiclass || !!(modelClasses && modelClasses.length > 1);
-    const srvSys = isV67Obj ? 'none' : ((m.post && m.post.system) || 'none');
-    const srvEng = (m.post && m.post.hvac_engine) || (isV67Obj ? 'e2e_v67' : 'micro_2m');
+    const srvSys = (isV67Obj || isV68Poly) ? 'none' : ((m.post && m.post.system) || 'none');
+    const srvEng = (m.post && m.post.hvac_engine) || (isV68Poly ? 'e2e_v68' : (isV67Obj ? 'e2e_v67' : 'micro_2m'));
     S.postSys = srvSys;
     S.hvacEng = srvEng;
-    if (isV67Obj) {
+    if (isV68Poly) {
+      S.view = 'raw';
+      S.vmode = 'v68_poly';
+      v68FgThr = (m.post && m.post.v68_fg_thr != null) ? +m.post.v68_fg_thr : 0.45;
+      v68Suffix = !!(m.post && m.post.v68_suffix);
+      $('v68fg').value = v68FgThr; $('v68fgn').value = v68FgThr.toFixed(2);
+      $('v68suf').checked = v68Suffix;
+    } else if (isV67Obj) {
       S.view = 'raw';
       S.vmode = 'obj_cls';
       S.otherThr = (m.post && m.post.other_thr != null) ? +m.post.other_thr : 0.75;
@@ -723,12 +780,14 @@ async function pollModel() {
     badge.className = 'badge-box ready';
     const fgNames = modelClasses ? modelClasses.slice(1) : [];
     const objFgNames = modelObjClasses ? modelObjClasses.slice(1) : [];
-    const title = isV67Obj
-      ? `OPENSTROKE67-POLY · ${objFgNames.length} LỚP OBJECT RAW`
-      : (isMultiCls
-        ? `MODEL VECTOR · ${modelClasses ? modelClasses.length : i.stroke_classes} LỚP`
-        : (isObjModel ? 'MODEL VECTOR + OBJECT HEAD' : 'MODEL VECTOR · 2 LỚP'));
-    const sub = isV67Obj
+    const title = isV68Poly
+      ? `OPENSTROKE68-POLY · ${objFgNames.length} LỚP OBJECT KHÉP KÍN`
+      : (isV67Obj
+        ? `OPENSTROKE67-POLY · ${objFgNames.length} LỚP OBJECT RAW`
+        : (isMultiCls
+          ? `MODEL VECTOR · ${modelClasses ? modelClasses.length : i.stroke_classes} LỚP`
+          : (isObjModel ? 'MODEL VECTOR + OBJECT HEAD' : 'MODEL VECTOR · 2 LỚP')));
+    const sub = (isV68Poly || isV67Obj)
       ? `Lớp: ${objFgNames.join(', ')}`
       : (isMultiCls
         ? `Class: ${fgNames.join(', ')} (nền: ${modelClasses ? modelClasses[0] : 'other'})`
@@ -738,7 +797,9 @@ async function pollModel() {
 
     const aux = i.aux_models || {};
     const pills = [];
-    if (isV67Obj) {
+    if (isV68Poly) {
+      pills.push(`<span class="aux-pill e2e"><i></i>Closed-Polygon B-Rep · ${objFgNames.length} lớp · Bảo toàn nét chung · 0 HGB</span>`);
+    } else if (isV67Obj) {
       pills.push(`<span class="aux-pill e2e"><i></i>Raw Object · ${objFgNames.length} lớp${i.facing_links ? ' + Facing Links' : ''} · 0 hậu kỳ</span>`);
     } else {
       if (aux.micro_suite && aux.micro_suite.loaded) {
@@ -761,7 +822,9 @@ async function pollModel() {
       ['Layer PDF', i.no_layers ? 'Không đọc' : '<b style="color:#f87171">Có đọc</b>'],
       ['Val F2', valStr],
     ];
-    if (isV67Obj) {
+    if (isV68Poly) {
+      infoRows.push(['Đầu ra trực tiếp', `${objFgNames.length} lớp đa giác khép kín + nét chung (0 HGB)`]);
+    } else if (isV67Obj) {
       infoRows.push(['Lớp Object', `${objFgNames.length} lớp + other (${i.facing_links ? 'Facing Links BẬT' : 'Facing Links TẮT'})`]);
     }
     if (aux.micro_suite && aux.micro_suite.loaded) {
@@ -843,7 +906,7 @@ async function runPage(p) {
       const lr = await api('/api/logic_result?id=' + job); if (token !== runToken) return;
       postPending = false; delete $('postbusy').dataset.busy;
       R.seconds = lr.seconds; R.total_s = lr.total_s; logicObj = lr.logic;
-      if (hasV67Raw()) renderV67Summary();
+      if (hasV68Raw()) renderV68Summary(); else if (hasV67Raw()) renderV67Summary();
       setLogic(lr.logic);
     } else {
       const r = await api('/api/result?id=' + job); if (token !== runToken) return;
@@ -1041,6 +1104,143 @@ function buildSegChunkSet(segIdx) {
   return {SP, nCh, chStart, chEnd, chX0, chY0, chX1, chY1, total: m};
 }
 
+function renderV68Summary() {
+  if (!hasV68Raw()) return;
+  const rows = Object.entries(v68Counts || {}).sort((a, b) => b[1] - a[1]).map(([n, c], idx) => {
+    const col = postClsCol(n, false, idx);
+    return `<div class="cls-row"><span class="cls-name"><i class="cls-sw" style="background:${col}"></i>${esc(n)}</span><b>${c}</b></div>`;
+  }).join('');
+  const shNote = v68SharedN > 0
+    ? `<div class="muted xs" style="margin-top:7px"><b style="color:#22d3ee">${v68SharedN} nét dùng chung</b> giữa 2+ object sát nhau (chọn object hoặc bật mode <b>2 · Nét chung</b> để soi)</div>`
+    : '';
+  const t = (R && R.seconds) || {};
+  const sufTag = v68Suffix ? ' · +Hậu tố & MG' : ' · Raw model';
+  const pageBar = `<div class="tcard"><div class="tpage-bar"><span>PDF <b>${t.pdf ?? '–'}s</b></span><span>Tiền XL <b>${t.features ?? '–'}s</b></span><span>Model <b>${t.model ?? '–'}s</b></span><span>Decode <b>${v68Ms}ms</b></span></div></div>`;
+  $('v68info').innerHTML = `<div class="res-head"><b>${v68Objs.length} object khép kín</b><span class="res-pill">fg ≥ ${v68FgThr.toFixed(2)}${sufTag}</span></div>`
+    + (rows ? `<div class="cls-grid">${rows}</div>` : '<div class="muted" style="margin-top:6px">Không có object nào đạt ngưỡng.</div>')
+    + shNote + pageBar;
+}
+
+function applyV68Objects(src) {
+  v68Objs = null; v68Counts = null; v68Names = null; v68SharedN = 0; v68SharedChunks = null; selV68 = -1;
+  v68Ver++;
+  if (!src || !src.v68_poly) return;
+  v68Names = Array.isArray(src.v68_names) ? src.v68_names : null;
+  v68Counts = src.v68_counts || {};
+  v68FgThr = src.v68_fg_thr != null ? +src.v68_fg_thr : v68FgThr;
+  v68Suffix = !!src.v68_suffix;
+  v68SharedN = src.v68_shared_n != null ? +src.v68_shared_n : 0;
+  v68Ms = src.v68_ms != null ? +src.v68_ms : 0;
+  $('v68fg').value = v68FgThr; $('v68fgn').value = v68FgThr.toFixed(2);
+  $('v68suf').checked = v68Suffix;
+  const raw = Array.isArray(src.v68_objs) ? src.v68_objs : [];
+  const sharedStrokeSet = new Set();
+  for (let i = 0; i < raw.length; i++) {
+    const o = raw[i];
+    if (o.v && o.v.length >= 3) {
+      o.bbox = vertsBBox(o.v);
+      o._area = polyArea(o.v);
+      o._pf = makePath2D(o.v);
+    } else {
+      o.bbox = [0, 0, -1, -1];
+      o._area = Infinity;
+      o._pf = null;
+    }
+    if (Array.isArray(o.sh)) {
+      for (let j = 0; j < o.sh.length; j++) sharedStrokeSet.add(o.sh[j]);
+    }
+  }
+  v68Objs = raw;
+  if (sharedStrokeSet.size > 0 && off) {
+    const segIdx = [];
+    sharedStrokeSet.forEach(s => {
+      if (s >= 0 && s + 1 < off.length) {
+        for (let k = off[s]; k < off[s + 1]; k++) segIdx.push(k);
+      }
+    });
+    v68SharedChunks = buildSegChunkSet(segIdx);
+  }
+  renderV68Summary();
+}
+
+async function refreshV68Objects() {
+  if (!R || !R.v68_poly || v68Busy) return;
+  v68Busy = true;
+  $('v68busy').textContent = 'đang cập nhật…';
+  try {
+    const res = await api('/api/v68_objects', {method: 'POST', body: JSON.stringify({job: R.id, fg_thr: v68FgThr, with_suffix: v68Suffix})});
+    Object.assign(R, res);
+    applyV68Objects(res);
+    overview.raw = null; snap = null; lastFilterSig = '';
+    syncVmodeBar(); refresh();
+  } catch (e) {
+    $('v68busy').textContent = e.message;
+  } finally {
+    v68Busy = false;
+    if ($('v68busy').textContent === 'đang cập nhật…') $('v68busy').textContent = '';
+  }
+}
+
+function setV68FgThr(v) {
+  v68FgThr = Math.max(0.05, Math.min(0.95, Math.round(+v * 100) / 100));
+  $('v68fg').value = v68FgThr; $('v68fgn').value = v68FgThr.toFixed(2);
+}
+
+function pickV68Obj(x, y, tol) {
+  if (!v68Objs || !v68Objs.length) return -1;
+  let best = -1, bestA = Infinity;
+  for (let i = 0; i < v68Objs.length; i++) {
+    const o = v68Objs[i];
+    if (!o.v || o.v.length < 3 || hiddenCls.has(o.c)) continue;
+    const b = o.bbox;
+    if (x < b[0] || x > b[2] || y < b[1] || y > b[3]) continue;
+    if (inPoly(o.v, x, y) && o._area < bestA) { bestA = o._area; best = i; }
+  }
+  if (best >= 0) return best;
+  // Fallback: near boundary edge within tol (for very thin ducts)
+  let bestD = tol * tol;
+  for (let i = 0; i < v68Objs.length; i++) {
+    const o = v68Objs[i];
+    if (!o.v || o.v.length < 3 || hiddenCls.has(o.c)) continue;
+    const b = o.bbox;
+    if (x < b[0] - tol || x > b[2] + tol || y < b[1] - tol || y > b[3] + tol) continue;
+    const nv = o.v.length;
+    for (let j = 0; j < nv; j++) {
+      const a = o.v[j], c = o.v[(j + 1) % nv];
+      const dx = c[0] - a[0], dy = c[1] - a[1], LL = dx * dx + dy * dy;
+      const u = LL > 0 ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / LL)) : 0;
+      const qx = a[0] + u * dx - x, qy = a[1] + u * dy - y, d = qx * qx + qy * qy;
+      if (d < bestD) { bestD = d; best = i; }
+    }
+  }
+  return best;
+}
+
+function showV68Obj(idx) {
+  selV68 = idx; selGroup = -1; sel = -1; selObj = -1; selLine = -1; selStageItem = null; schedule();
+  if (idx < 0 || !v68Objs || !v68Objs[idx]) { $('info').style.display = 'none'; return; }
+  const o = v68Objs[idx];
+  const col = postClsCol(o.c, false, o.cid);
+  const stateTag = o.open
+    ? '<span style="color:#f59e0b;font-weight:700">Hở miệng (nối khép)</span>'
+    : '<span style="color:#4ade80;font-weight:700">Đa giác khép kín</span>';
+  const probParts = [`<b>${esc(o.c)}</b> ${(o.pc * 100).toFixed(1)}%`];
+  if (o.t2 && o.t2p >= 0.005) probParts.push(`${esc(o.t2)} ${(o.t2p * 100).toFixed(1)}%`);
+  probParts.push(`other ${(o.po * 100).toFixed(1)}%`);
+  const shTxt = (o.sh && o.sh.length)
+    ? `<b style="color:#22d3ee">${o.sh.length} nét chung</b> <span class="muted">(tô xanh cyan)</span>`
+    : '0';
+  $('info').innerHTML = `<div class="kv">`
+    + `<div>Object B-Rep</div><div><b style="color:${col}">${esc(o.c)}</b> #${o.id}</div>`
+    + `<div>Trạng thái</div><div>${stateTag}</div>`
+    + `<div>Score / IoU</div><div><b>${o.sc.toFixed(3)}</b> · IoU dự đoán <b>${o.iou.toFixed(3)}</b></div>`
+    + `<div>Phân bố lớp</div><div>${probParts.join(' · ')}</div>`
+    + `<div>Số nét viền / chung</div><div>${(o.st || []).length} nét viền · ${shTxt}</div>`
+    + `<div>Diện tích / Đỉnh</div><div>${(o._area || 0).toFixed(1)} pt² · ${(o.v || []).length} đỉnh</div>`
+    + `</div>`;
+  $('info').style.display = 'block';
+}
+
 function renderV67Summary() {
   if (!hasV67Raw()) return;
   const rows = Object.entries(mobjCounts || {}).sort((a, b) => b[1] - a[1]).map(([n, c], idx) => {
@@ -1179,7 +1379,10 @@ function load(r) {
   }
   const ghost = r.ghost ? dec(r.ghost, Uint8Array) : new Uint8Array(r.n);
   applyRawObjects(r, false);
-  if (r.mobj_v67) {
+  applyV68Objects(r);
+  if (r.v68_poly) {
+    if (S.vmode !== 'v68_poly' && S.vmode !== 'v68_shared' && S.vmode !== 'stroke') S.vmode = 'v68_poly';
+  } else if (r.mobj_v67) {
     if (S.vmode !== 'obj_cls' && S.vmode !== 'obj_id' && S.vmode !== 'stroke') S.vmode = 'obj_cls';
   } else {
     if (!mobjChunks) S.vmode = 'stroke';
@@ -1504,7 +1707,8 @@ function modeSceneKey(mode) {
     return `${R.id}|post|${L ? L._ver : 0}|${S.microStage}|${S.rest ? 1 : 0}|${$('polys').checked ? 1 : 0}|${$('objstr').checked ? 1 : 0}|${rOn}|${hiddenKey()}`;
   }
   const haloOn = ($('v67halo') && $('v67halo').checked) ? 1 : 0;
-  return `${R.id}|raw|${cut()}|${S.rest ? 1 : 0}|${rOn}|${hiddenKey()}|${S.vmode}|${mobjVer}|${haloOn}|${darkMode ? 1 : 0}`;
+  const fillOn = ($('v68fill') && $('v68fill').checked) ? 1 : 0;
+  return `${R.id}|raw|${cut()}|${S.rest ? 1 : 0}|${rOn}|${hiddenKey()}|${S.vmode}|${mobjVer}|${v68Ver}|${haloOn}|${fillOn}|${darkMode ? 1 : 0}`;
 }
 function currentSceneKey(sp) {
   return sp ? `split|${modeSceneKey('raw')}||${modeSceneKey('post')}` : modeSceneKey(S.view);
@@ -1917,8 +2121,37 @@ function drawPaneTo(tctx, x0, w, mode, sx, sy) {
     }
   } else {
     // Raw vector / raw multi-class object view
+    const v68 = hasV68Raw();
     const v67 = hasV67Raw();
-    if (v67 && (S.vmode === 'obj_cls' || S.vmode === 'obj_id')) {
+    if (v68 && (S.vmode === 'v68_poly' || S.vmode === 'v68_shared')) {
+      if (S.rest) drawRestBackground(tctx, vx0, vy0, vx1, vy1, 100, hair, 0.50);
+      const fillOn = !!($('v68fill') && $('v68fill').checked);
+      const lwClosed = Math.max(2.0 / view.s, bold * 1.25);
+      const dashLen = Math.max(5.0 / view.s, bold * 2.5);
+      tctx.lineCap = 'round'; tctx.lineJoin = 'round';
+      for (let i = 0; i < v68Objs.length; i++) {
+        const o = v68Objs[i];
+        if (!o._pf || hiddenCls.has(o.c)) continue;
+        const b = o.bbox;
+        if (b[2] < vx0 || b[0] > vx1 || b[3] < vy0 || b[1] > vy1) continue;
+        const col = postClsCol(o.c, false, o.cid);
+        if (fillOn) {
+          tctx.globalAlpha = darkMode ? 0.24 : 0.17;
+          tctx.fillStyle = col;
+          tctx.fill(o._pf);
+        }
+        tctx.globalAlpha = 0.96;
+        tctx.strokeStyle = col;
+        tctx.lineWidth = lwClosed;
+        if (o.open) tctx.setLineDash([dashLen, dashLen * 0.75]);
+        tctx.stroke(o._pf);
+        if (o.open) tctx.setLineDash([]);
+      }
+      if (S.vmode === 'v68_shared' && v68SharedChunks) {
+        strokeChunkSet(tctx, v68SharedChunks, vx0, vy0, vx1, vy1, '#0f172a', Math.max(5.2 / view.s, bold * 2.6), 0.90);
+        strokeChunkSet(tctx, v68SharedChunks, vx0, vy0, vx1, vy1, '#22d3ee', Math.max(2.8 / view.s, bold * 1.65), 1.0);
+      }
+    } else if (v67 && (S.vmode === 'obj_cls' || S.vmode === 'obj_id')) {
       if (S.rest) drawRestBackground(tctx, vx0, vy0, vx1, vy1, 100, hair, 0.55);
       const showHalo = !!($('v67halo') && $('v67halo').checked);
       const haloW = Math.max(4.6 / view.s, bold * 2.8);
@@ -2089,12 +2322,41 @@ function drawSelectionInPane(x0, w, mode, sx, sy) {
   const hasStage = !!(selStageItem && mode === 'post' && hasMicroStages() && S.microStage !== 'final');
   const hasObj = selObj >= 0 && L && !isLineLogic() && !isNoneLogic() && mode === 'post' && L.polys[selObj];
   const hasGroup = selGroup >= 0 && gStart && selGroup + 1 < gStart.length;
-  if (!hasStroke && !hasLine && !hasObj && !hasStage && !hasGroup) return;
+  const hasV68 = selV68 >= 0 && v68Objs && v68Objs[selV68];
+  if (!hasStroke && !hasLine && !hasObj && !hasStage && !hasGroup && !hasV68) return;
   ctx.save();
   ctx.setTransform(sx, 0, 0, sy, 0, 0);
   ctx.beginPath(); ctx.rect(x0, 0, w, mainH); ctx.clip();
   ctx.setTransform(sx * view.s, 0, 0, sy * view.s, sx * (x0 + view.x), sy * view.y);
   ctx.globalAlpha = 1; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  if (hasV68) {
+    const o = v68Objs[selV68];
+    if (o._pf) {
+      ctx.globalAlpha = 0.30; ctx.fillStyle = PICK; ctx.fill(o._pf);
+      ctx.globalAlpha = 0.92; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = Math.max(5.5 / view.s, 1.8); ctx.stroke(o._pf);
+      ctx.globalAlpha = 1.0; ctx.strokeStyle = PICK; ctx.lineWidth = Math.max(2.6 / view.s, 0.95); ctx.stroke(o._pf);
+    }
+    if (o.st && o.st.length && off) {
+      const bp = new Path2D();
+      for (let i = 0; i < o.st.length; i++) {
+        const s2 = o.st[i];
+        if (s2 < 0 || s2 + 1 >= off.length) continue;
+        for (let q = off[s2]; q < off[s2 + 1]; q++) { const k = q << 2; bp.moveTo(P[k], P[k + 1]); bp.lineTo(P[k + 2], P[k + 3]); }
+      }
+      ctx.globalAlpha = 0.92; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = Math.max(5.8 / view.s, 1.9); ctx.stroke(bp);
+      ctx.globalAlpha = 1.0; ctx.strokeStyle = OBJ_HI; ctx.lineWidth = Math.max(2.9 / view.s, 1.0); ctx.stroke(bp);
+    }
+    if (o.sh && o.sh.length && off) {
+      const sp2 = new Path2D();
+      for (let i = 0; i < o.sh.length; i++) {
+        const s2 = o.sh[i];
+        if (s2 < 0 || s2 + 1 >= off.length) continue;
+        for (let q = off[s2]; q < off[s2 + 1]; q++) { const k = q << 2; sp2.moveTo(P[k], P[k + 1]); sp2.lineTo(P[k + 2], P[k + 3]); }
+      }
+      ctx.globalAlpha = 0.95; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = Math.max(7.2 / view.s, 2.3); ctx.stroke(sp2);
+      ctx.globalAlpha = 1.0; ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = Math.max(3.8 / view.s, 1.25); ctx.stroke(sp2);
+    }
+  }
   if (hasStage) {
     const it = selStageItem;
     const drawHi = (pf, col) => {
@@ -2223,7 +2485,12 @@ function renderClassFilters(rawStats, totFg) {
   const addItem = (key, label, col, meta) => { if (seen.has(key)) return; seen.add(key); items.push({key, label, col, meta}); };
 
   if (S.view === 'raw' || S.view === 'split' || (S.view === 'post' && !hasPostReady())) {
-    if (hasV67Raw() && S.vmode !== 'stroke') {
+    if (hasV68Raw() && S.vmode !== 'stroke') {
+      const entries = Object.entries(v68Counts || {})
+        .filter(([, cnt]) => cnt > 0)
+        .sort((a, b) => b[1] - a[1]);
+      entries.forEach(([name, cnt], idx) => addItem(name, name, postClsCol(name, false, idx), `${cnt} obj`));
+    } else if (hasV67Raw() && S.vmode !== 'stroke') {
       const fgNames = (mobjNames || []).slice(1);
       const entries = fgNames.map((name, idx) => ({name, idx, cnt: (mobjCounts && mobjCounts[name]) || 0}))
         .filter(e => e.cnt > 0)
@@ -2574,9 +2841,13 @@ function pick(ex, ey, pane) {
     } else showObject(pickObject(wx, wy));
     return;
   }
-  selObj = -1; selLine = -1; selStageItem = null; selGroup = -1;
+  selObj = -1; selLine = -1; selStageItem = null; selGroup = -1; selV68 = -1;
   const x = (ex - view.x) / view.s, y = (ey - view.y) / view.s, tol = 6 / view.s;
-  if (objMode()) {
+  if (hasV68Raw() && S.vmode !== 'stroke') {
+    const vi = pickV68Obj(x, y, tol);
+    if (vi >= 0) { showV68Obj(vi); return; }
+  }
+  if (objMode() && !hasV68Raw()) {
     const gs = pickGroupStroke(x, y, tol);
     if (gs >= 0) { showGroup(mobjId[gs]); return; }
   }
@@ -2626,9 +2897,21 @@ function exportJSON() {
     idx.push(s);
     if (hasMc) { const cn = R.class_names[fgcls[s]]; if (byClass[cn]) byClass[cn].push(s); }
   }
-  const out = {file: R.file, page: R.page, shapes: R.n, model_kind: isV67Obj ? 'raw_obj_v67' : (isMultiCls ? 'multiclass' : (isObjModel ? 'object' : 'stroke')),
+  const out = {file: R.file, page: R.page, shapes: R.n, model_kind: isV68Poly ? 'poly_v68' : (isV67Obj ? 'raw_obj_v67' : (isMultiCls ? 'multiclass' : (isObjModel ? 'object' : 'stroke'))),
                post_system: S.postSys,
                strokes: hasMc ? {threshold: S.thr, classes: R.class_names, selected: idx, by_class: byClass} : {threshold: S.thr, selected: idx}};
+  if (hasV68Raw()) {
+    out.objects_v68 = {
+      fg_thr: v68FgThr,
+      with_suffix: v68Suffix,
+      shared_strokes_count: v68SharedN,
+      counts: v68Counts || {},
+      objects: v68Objs.map(o => ({
+        id: o.id, class: o.c, score: o.sc, iou: o.iou, p_cls: o.pc, p_other: o.po,
+        is_open: o.open, vertices: o.v, strokes: o.st, shared_strokes: o.sh,
+      })),
+    };
+  }
   if (hasV67Raw()) {
     const rawObjs = [];
     for (let g = 0; g < mobjTotal; g++) {
@@ -2676,8 +2959,14 @@ $('thrn').onchange = () => { setThr($('thrn').value); if (hasV67Raw()) refreshRa
 $('oth').oninput = () => setOtherThr($('oth').value);
 $('oth').onchange = () => { setOtherThr($('oth').value); if (hasV67Raw()) refreshRawObjects(); };
 $('othn').onchange = () => { setOtherThr($('othn').value); if (hasV67Raw()) refreshRawObjects(); };
+$('v68fg').oninput = () => setV68FgThr($('v68fg').value);
+$('v68fg').onchange = () => { setV68FgThr($('v68fg').value); if (hasV68Raw()) refreshV68Objects(); };
+$('v68fgn').onchange = () => { setV68FgThr($('v68fgn').value); if (hasV68Raw()) refreshV68Objects(); };
+$('v68suf').onchange = () => { v68Suffix = $('v68suf').checked; if (hasV68Raw()) refreshV68Objects(); };
 document.querySelectorAll('input[name=v67m]').forEach(el => el.onchange = () => setVmode(el.value));
+document.querySelectorAll('input[name=v68m]').forEach(el => el.onchange = () => setVmode(el.value));
 $('v67halo').onchange = schedule;
+$('v68fill').onchange = schedule;
 document.querySelectorAll('input[name=postsys]').forEach(el => el.onchange = () => {
   S.postSys = el.value;
   hiddenCls.clear();
@@ -2746,12 +3035,12 @@ cv.addEventListener('auxclick', e => e.preventDefault());
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return;
   if (e.key === 'f' || e.key === 'F') fit();
-  else if (e.key === '1') { if (isV67Obj) setVmode('obj_cls'); else setView('raw'); }
-  else if (e.key === '2') { if (isV67Obj) setVmode('obj_id'); else setView('post'); }
-  else if (e.key === '3') { if (isV67Obj) setVmode('stroke'); else setView('split'); }
+  else if (e.key === '1') { if (isV68Poly) setVmode('v68_poly'); else if (isV67Obj) setVmode('obj_cls'); else setView('raw'); }
+  else if (e.key === '2') { if (isV68Poly) setVmode('v68_shared'); else if (isV67Obj) setVmode('obj_id'); else setView('post'); }
+  else if (e.key === '3') { if (isV68Poly || isV67Obj) setVmode('stroke'); else setView('split'); }
   else if (e.key === 't' || e.key === 'T') applyTheme(!darkMode, true);
   else if (e.key === '[') $('toggle-side').click();
-  else if (e.key === 'Escape') { sel = -1; selObj = -1; selLine = -1; selStageItem = null; selGroup = -1; $('info').style.display = 'none'; schedule(); }
+  else if (e.key === 'Escape') { sel = -1; selObj = -1; selLine = -1; selStageItem = null; selGroup = -1; selV68 = -1; $('info').style.display = 'none'; schedule(); }
 });
 new ResizeObserver(() => {
   if (resizeRaf !== null) return;

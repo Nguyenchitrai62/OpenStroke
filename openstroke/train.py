@@ -335,6 +335,21 @@ PRESETS = {
                                           "ribbon_canon": False, "ribbon_aug": 0.25, "dash_aug": 0.45,
                                           "explode_aug": 0.55, "dup_aug": 0.15, "heavy_pen": 0.35, "pale_fg": 0.25,
                                           "lr0": 0.0005, "warmup_epochs": 1.5, "epochs": 20}),
+    # OpenStroke68-Poly (docs/OPENSTROKE68.md, F365 / H206): End-to-End Neural Closed-Polygon B-Rep Network
+    # (0 HGB classifiers, 0 hardcoded class names — Stage-1 v67 calibrated + Stage-2 PolyBRepHeadV68 with shared-stroke
+    # multi-membership, SymRoI5x5 D_4-invariant image pooling, 4-layer E_adj+E_ov Polygon Graph Transformer, dynamic
+    # cls_head + iou_head + strictly antisymmetric ov_head [KEEP_BOTH, A_WINS, B_WINS]).
+    "openstroke68-poly": ("openstroke2", {**ARCHS["openstroke68-poly"], **_RECIPE,
+                                          "feature_drop": "layer_stats,cad_packing",
+                                          "edge_head": False, "edge_pairs": False, "group_head": False,
+                                          "closure": 0.0, "select_by": "object", "stroke_classes": 0,
+                                          "obj_classes": 0,
+                                          "restyle_mode": "robust", "restyle": 0.75, "scale": 1.35, "spatial_zoom": 0.75,
+                                          "rot_free": 0.35, "paste": 0.5, "paste_mode": "fg",
+                                          "sparse_bg": 0.20, "neg_boxes": 0.45, "neg_parking": 0.35,
+                                          "ribbon_canon": False, "ribbon_aug": 0.25, "dash_aug": 0.45,
+                                          "explode_aug": 0.55, "dup_aug": 0.15, "heavy_pen": 0.35, "pale_fg": 0.25,
+                                          "lr0": 0.0005, "warmup_epochs": 1.5, "epochs": 15}),
 }
 ALIASES = {
     "openstroke-v1": "openstroke28",
@@ -354,8 +369,8 @@ INHERIT = ("batch", "window", "val_batch", "lr0", "lrf", "cos_lr", "warmup_epoch
            "coincide", "img_ppt", "img_max_px", "img_aux", "mode_input", "drop_path", "style_drop_p", "belief_mask_p", "tpl_drop_p", "page_gate_drop_p", "ribbon_aug", "dash_aug", "explode_aug", "spatial_zoom", "dup_aug", "heavy_pen", "pale_fg")
 #: Architecture switches read back from a checkpoint's config (what the network really is), for the log and args.json.
 ARCH_KEYS = ("image_branch", "img_lum", "img_fpn", "img_cad", "img_cad_v2", "img_backbone", "no_layers", "layer_head", "obj_head", "mode_input", "layer_names",
-             "group_context", "relations", "pool_by", "rel_attn", "edge_head", "edge_pairs", "piece_head", "region_head", "continuation", "stroke_context", "group_head", "facing_edges", "graph_topo", "graph_topo_v2", "graph_topo_v3", "graph_topo_fire", "graph_topo_uni", "edge_style", "path_conv", "ep_img", "edge_geo_v2", "edge_evol", "style_global", "topo_diffuse", "poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate", "exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete", "grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57", "bal_grad_v58", "split_chan_v58", "tpl_belief_v58", "poly_v59", "poly_v60", "line_refiner_v58", "hier_line_loss", "line_v59", "line_v60", "obj_v61", "obj_v62", "obj_v63", "obj_v64", "obj_v65", "obj_v66", "obj_v67", "corridor_v66", "drop_cad_packing", "dedup_coincident", "facing_links", "obj_classes", "obj_class_names", "page_gate_drop_p", "style_drop_p", "belief_mask_p", "tpl_drop_p", "stroke_classes")
-MODEL_HELP = ("a research version (openstroke28 | openstroke29 | openstroke30 | openstroke31 | openstroke34 | openstroke35 | openstroke41 | openstroke42 | openstroke43 | openstroke44 | openstroke45 | openstroke46 | openstroke47 | openstroke48 | openstroke49 | openstroke51-poly | openstroke52-poly | openstroke53-poly | openstroke54-poly | openstroke55-poly | openstroke56-poly | openstroke57-poly | openstroke58-poly | openstroke59-poly | openstroke60-poly | openstroke61-poly | openstroke62-poly | openstroke63-poly | openstroke66-poly | openstroke67-poly | openstroke58-line | openstroke59-line | openstroke60-line | openstroke61-line | openstroke62-line | openstroke63-line | openstroke64-line | openstroke65-line | openstroke-poly | openstroke-line), a .pt or a run folder to start from (architecture and training "
+             "group_context", "relations", "pool_by", "rel_attn", "edge_head", "edge_pairs", "piece_head", "region_head", "continuation", "stroke_context", "group_head", "facing_edges", "graph_topo", "graph_topo_v2", "graph_topo_v3", "graph_topo_fire", "graph_topo_uni", "edge_style", "path_conv", "ep_img", "edge_geo_v2", "edge_evol", "style_global", "topo_diffuse", "poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate", "exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete", "grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57", "bal_grad_v58", "split_chan_v58", "tpl_belief_v58", "poly_v59", "poly_v60", "line_refiner_v58", "hier_line_loss", "line_v59", "line_v60", "obj_v61", "obj_v62", "obj_v63", "obj_v64", "obj_v65", "obj_v66", "obj_v67", "poly_v68", "corridor_v66", "drop_cad_packing", "dedup_coincident", "facing_links", "obj_classes", "obj_class_names", "page_gate_drop_p", "style_drop_p", "belief_mask_p", "tpl_drop_p", "stroke_classes")
+MODEL_HELP = ("a research version (openstroke28 | openstroke29 | openstroke30 | openstroke31 | openstroke34 | openstroke35 | openstroke41 | openstroke42 | openstroke43 | openstroke44 | openstroke45 | openstroke46 | openstroke47 | openstroke48 | openstroke49 | openstroke51-poly | openstroke52-poly | openstroke53-poly | openstroke54-poly | openstroke55-poly | openstroke56-poly | openstroke57-poly | openstroke58-poly | openstroke59-poly | openstroke60-poly | openstroke61-poly | openstroke62-poly | openstroke63-poly | openstroke66-poly | openstroke67-poly | openstroke68-poly | openstroke58-line | openstroke59-line | openstroke60-line | openstroke61-line | openstroke62-line | openstroke63-line | openstroke64-line | openstroke65-line | openstroke-poly | openstroke-line), a .pt or a run folder to start from (architecture and training "
               "recipe come from it; each fold of a run folder starts from its fold<k>/best.pt), or an old research name: openstroke1 | 2 | 3 | 4")
 
 
@@ -364,7 +379,7 @@ def describe_arch(config: dict) -> str:
     (checkpoints saved as "openstroke2"), also when a named version carries a newer version's switches; switches beyond that version
     follow (+ obj_head ...)."""
     net = ("image_branch", "img_lum", "img_fpn", "img_cad", "img_cad_v2", "no_layers", "layer_head", "obj_head", "mode_input", "layer_names", "group_context", "relations",
-           "rel_attn", "edge_head", "edge_pairs", "piece_head", "region_head", "continuation", "stroke_context", "group_head", "facing_edges", "graph_topo", "graph_topo_v2", "graph_topo_v3", "graph_topo_fire", "graph_topo_uni", "edge_style", "path_conv", "ep_img", "edge_geo_v2", "edge_evol", "style_global", "topo_diffuse", "poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate", "exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete", "grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57", "bal_grad_v58", "split_chan_v58", "tpl_belief_v58", "poly_v59", "poly_v60", "line_refiner_v58", "hier_line_loss", "line_v59", "line_v60", "obj_v61", "obj_v62", "obj_v63", "obj_v64", "obj_v65", "obj_v66", "obj_v67", "corridor_v66", "drop_cad_packing", "dedup_coincident", "facing_links", "stroke_classes")
+           "rel_attn", "edge_head", "edge_pairs", "piece_head", "region_head", "continuation", "stroke_context", "group_head", "facing_edges", "graph_topo", "graph_topo_v2", "graph_topo_v3", "graph_topo_fire", "graph_topo_uni", "edge_style", "path_conv", "ep_img", "edge_geo_v2", "edge_evol", "style_global", "topo_diffuse", "poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate", "exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete", "grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57", "bal_grad_v58", "split_chan_v58", "tpl_belief_v58", "poly_v59", "poly_v60", "line_refiner_v58", "hier_line_loss", "line_v59", "line_v60", "obj_v61", "obj_v62", "obj_v63", "obj_v64", "obj_v65", "obj_v66", "obj_v67", "poly_v68", "corridor_v66", "drop_cad_packing", "dedup_coincident", "facing_links", "stroke_classes")
 
     def label(k, v):
         return k if v is True else f"{k}={int(v)}"   # counts, e.g. rel_attn=2 (OpenStroke30)
@@ -407,7 +422,7 @@ def run_version(args) -> str:
     """Research version of the network this run trains (the name its checkpoints save), e.g. openstroke30 when E114 (openstroke28) is
     fine-tuned with rel_attn=2 + edge_head; user 2026-11-18: the log must name the run's version, not the source's or the backbone's."""
     keys = ("image_branch", "img_lum", "img_fpn", "img_cad", "img_cad_v2", "no_layers", "layer_head", "obj_head", "mode_input", "layer_names", "group_context", "relations",
-            "rel_attn", "edge_head", "edge_pairs", "piece_head", "region_head", "continuation", "stroke_context", "group_head", "facing_edges", "graph_topo", "graph_topo_v2", "graph_topo_v3", "graph_topo_fire", "graph_topo_uni", "edge_style", "path_conv", "ep_img", "edge_geo_v2", "edge_evol", "style_global", "topo_diffuse", "poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate", "exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete", "grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57", "bal_grad_v58", "split_chan_v58", "tpl_belief_v58", "poly_v59", "poly_v60", "line_refiner_v58", "hier_line_loss", "line_v59", "line_v60", "obj_v61", "obj_v62", "obj_v63", "obj_v64", "obj_v65", "obj_v66", "obj_v67", "corridor_v66", "drop_cad_packing", "dedup_coincident", "facing_links", "stroke_classes")
+            "rel_attn", "edge_head", "edge_pairs", "piece_head", "region_head", "continuation", "stroke_context", "group_head", "facing_edges", "graph_topo", "graph_topo_v2", "graph_topo_v3", "graph_topo_fire", "graph_topo_uni", "edge_style", "path_conv", "ep_img", "edge_geo_v2", "edge_evol", "style_global", "topo_diffuse", "poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate", "exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete", "grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57", "bal_grad_v58", "split_chan_v58", "tpl_belief_v58", "poly_v59", "poly_v60", "line_refiner_v58", "hier_line_loss", "line_v59", "line_v60", "obj_v61", "obj_v62", "obj_v63", "obj_v64", "obj_v65", "obj_v66", "obj_v67", "poly_v68", "corridor_v66", "drop_cad_packing", "dedup_coincident", "facing_links", "stroke_classes")
     return describe_arch({"arch": args.arch, **{k: _switch(getattr(args, k, None)) for k in keys}})
 
 
@@ -600,6 +615,7 @@ def add_args(ap) -> None:
     a("--facing-links", default="false", help="OpenStroke67-Poly (F363): GPU Facing-Parallel & Concentric-Arc Cross-Interior Links (ekind bit 64) for un-flanged ducts/elbows")
     a("--obj-classes", default="auto", help="OpenStroke67-Poly (F363): Dynamic object-level class head width: auto (detect from manifest obj_class_names / ocls), 0 (class-agnostic), or explicit K >= 2")
     a("--obj-class-names", default=None, help="OpenStroke67-Poly (F363): Optional comma-separated object class names overriding manifest.json obj_class_names")
+    a("--poly-v68", default="false", help="OpenStroke68-Poly (F365): End-to-end closed-polygon B-Rep head (PolyBRepHeadV68: shared-stroke multi-membership, SymRoI5x5, 4-layer E_adj+E_ov Graph Transformer, cls+iou+antisymmetric overlap heads)")
     a("--page-gate-drop-p", type=float, default=None, help="OpenStroke59-Line: training-only PageGate residual dropout probability (default 0.25)")
     a("--tpl-drop-p", type=float, default=None, help="OpenStroke57: stochastic template-context dropout probability during training (default 0.25)")
     a("--draw-order", default="false", help="OpenStroke55: drawing-order attention + style-run pooling between the U-Net and the graph blocks")
@@ -772,7 +788,7 @@ def finalize(args):
                                 "graph_topo", "graph_topo_v2", "graph_topo_v3", "graph_topo_fire", "graph_topo_uni",
                                 "edge_style", "path_conv", "ep_img", "edge_geo_v2", "edge_evol", "style_global",
                                 "topo_diffuse", "poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate",
-                                "exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete", "grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57", "bal_grad_v58", "split_chan_v58", "tpl_belief_v58", "poly_v59", "poly_v60", "line_refiner_v58", "hier_line_loss", "line_v59", "line_v60", "obj_v61", "obj_v62", "obj_v63", "obj_v64", "obj_v65", "obj_v66", "obj_v67", "corridor_v66", "drop_cad_packing", "dedup_coincident", "facing_links", "obj_classes", "stroke_classes")
+                                "exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete", "grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57", "bal_grad_v58", "split_chan_v58", "tpl_belief_v58", "poly_v59", "poly_v60", "line_refiner_v58", "hier_line_loss", "line_v59", "line_v60", "obj_v61", "obj_v62", "obj_v63", "obj_v64", "obj_v65", "obj_v66", "obj_v67", "poly_v68", "corridor_v66", "drop_cad_packing", "dedup_coincident", "facing_links", "obj_classes", "stroke_classes")
                     if _switch(getattr(args, k, None)) and (
                         (_switch(getattr(args, k, None)) > int(cfg.get(k) or 0))
                         if k in ("rel_attn", "stroke_classes", "obj_classes")
@@ -805,14 +821,14 @@ def finalize(args):
         args.start = {"checkpoint": str(ck_path), "architecture": describe_arch(cfg), "run": Path(prev.get("out") or prev.get("name") or "").name or None,
                       "epoch": None if ck.get("epoch") is None else int(ck["epoch"]) + 1, "val_f2": ck.get("val_f2") or ck.get("best"),
                       "threshold": ck.get("threshold"), "recipe": took,
-                      "new_heads": [k for k in ("obj_head", "layer_head", "edge_head", "rel_attn", "piece_head", "region_head", "continuation", "stroke_context", "group_head", "facing_edges", "img_cad", "img_cad_v2", "graph_topo", "graph_topo_v2", "graph_topo_v3", "graph_topo_fire", "graph_topo_uni", "edge_style", "path_conv", "ep_img", "edge_geo_v2", "edge_evol", "style_global", "topo_diffuse", "poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate", "exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete", "grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57", "bal_grad_v58", "split_chan_v58", "tpl_belief_v58", "poly_v59", "poly_v60", "line_refiner_v58", "hier_line_loss", "line_v59", "line_v60", "obj_v61", "obj_v62", "obj_v63", "obj_v64", "obj_v65", "obj_v66", "obj_v67", "corridor_v66", "drop_cad_packing", "dedup_coincident", "facing_links", "obj_classes", "stroke_classes") if k in explicit and _switch(getattr(args, k, None)) and ((_switch(getattr(args, k, None)) > int(cfg.get(k) or 0)) if k in ("rel_attn", "stroke_classes", "obj_classes") else (not cfg.get(k)))]}
+                      "new_heads": [k for k in ("obj_head", "layer_head", "edge_head", "rel_attn", "piece_head", "region_head", "continuation", "stroke_context", "group_head", "facing_edges", "img_cad", "img_cad_v2", "graph_topo", "graph_topo_v2", "graph_topo_v3", "graph_topo_fire", "graph_topo_uni", "edge_style", "path_conv", "ep_img", "edge_geo_v2", "edge_evol", "style_global", "topo_diffuse", "poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate", "exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete", "grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57", "bal_grad_v58", "split_chan_v58", "tpl_belief_v58", "poly_v59", "poly_v60", "line_refiner_v58", "hier_line_loss", "line_v59", "line_v60", "obj_v61", "obj_v62", "obj_v63", "obj_v64", "obj_v65", "obj_v66", "obj_v67", "poly_v68", "corridor_v66", "drop_cad_packing", "dedup_coincident", "facing_links", "obj_classes", "stroke_classes") if k in explicit and _switch(getattr(args, k, None)) and ((_switch(getattr(args, k, None)) > int(cfg.get(k) or 0)) if k in ("rel_attn", "stroke_classes", "obj_classes") else (not cfg.get(k)))]}
     for k, v in DEFAULTS[arch].items():
         if getattr(args, k, None) is None:
             setattr(args, k, v)
     args.arch = arch
     if not isinstance(args.feature_drop, list):
         args.feature_drop = [f.strip() for f in str(args.feature_drop or "").split(",") if f.strip()]
-    for k in ("gt_only", "pdf_balance", "hard_pairs", "region_recoverable", "cos_lr", "tta", "amp", "rot90", "layer_pool", "mode_input", "layer_names", "group_context", "layer_head", "layer_head_names", "image_branch", "img_pretrained", "img_lum", "img_fpn", "img_cad", "img_cad_v2", "obj_head", "no_layers", "edge_head", "edge_pairs", "piece_head", "region_head", "continuation", "stroke_context", "group_head", "facing_edges", "graph_topo", "graph_topo_v2", "graph_topo_v3", "graph_topo_fire", "graph_topo_uni", "edge_style", "path_conv", "ep_img", "edge_geo_v2", "edge_evol", "style_global", "topo_diffuse", "poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate", "exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete", "grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57", "bal_grad_v58", "split_chan_v58", "tpl_belief_v58", "poly_v59", "poly_v60", "line_refiner_v58", "hier_line_loss", "line_v59", "line_v60", "obj_v61", "obj_v62", "obj_v63", "obj_v64", "obj_v65", "obj_v66", "obj_v67", "corridor_v66", "drop_cad_packing", "dedup_coincident", "facing_links", "viewer_clean_iso", "ribbon_canon"):
+    for k in ("gt_only", "pdf_balance", "hard_pairs", "region_recoverable", "cos_lr", "tta", "amp", "rot90", "layer_pool", "mode_input", "layer_names", "group_context", "layer_head", "layer_head_names", "image_branch", "img_pretrained", "img_lum", "img_fpn", "img_cad", "img_cad_v2", "obj_head", "no_layers", "edge_head", "edge_pairs", "piece_head", "region_head", "continuation", "stroke_context", "group_head", "facing_edges", "graph_topo", "graph_topo_v2", "graph_topo_v3", "graph_topo_fire", "graph_topo_uni", "edge_style", "path_conv", "ep_img", "edge_geo_v2", "edge_evol", "style_global", "topo_diffuse", "poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate", "exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete", "grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57", "bal_grad_v58", "split_chan_v58", "tpl_belief_v58", "poly_v59", "poly_v60", "line_refiner_v58", "hier_line_loss", "line_v59", "line_v60", "obj_v61", "obj_v62", "obj_v63", "obj_v64", "obj_v65", "obj_v66", "obj_v67", "poly_v68", "corridor_v66", "drop_cad_packing", "dedup_coincident", "facing_links", "viewer_clean_iso", "ribbon_canon"):
         setattr(args, k, _bool(getattr(args, k)))
     args.stroke_classes = _parse_stroke_classes(getattr(args, "stroke_classes", "auto"))
     args.obj_classes = _parse_stroke_classes(getattr(args, "obj_classes", "auto"))
@@ -868,25 +884,35 @@ def finalize(args):
 def _cache_one(job):
     from .data import load_page
 
-    data, stem, mode, cache, graph, no_layers, pieces = job
-    load_page(data, stem, mode, cache, graph=graph, no_layers=no_layers, pieces=pieces)   # writes the cache file
+    data, stem, mode, cache, graph, no_layers, pieces, poly68_classes = job
+    load_page(
+        data, stem, mode, cache, graph=graph, no_layers=no_layers, pieces=pieces,
+        poly68_classes=poly68_classes,
+    )   # writes the cache files (features + graph + optional poly68.npz)
     return stem
 
 
 def build_cache(data: Path, entries, cache: Path, graph: bool, no_layers: bool, say, workers: int | None = None,
-                *, pieces: bool = True) -> None:
+                *, pieces: bool = True, poly68_classes: list[str] | tuple[str, ...] | None = None) -> None:
     """Features of the pages missing from the cache, computed in parallel processes, with progress (speed, user 2026-11-16: the first
     run on a fresh cache took 4 min one page at a time, silently). Same files as load_page writes; pages already cached are skipped."""
     from concurrent.futures import ProcessPoolExecutor
 
     from .data import page_cache_name
 
-    todo = [(data, s, m, cache, graph, no_layers, pieces) for s, _, m in entries
-            if not (Path(cache) / page_cache_name(s, no_layers)).exists()]
+    def _missing(s: str) -> bool:
+        if not (Path(cache) / page_cache_name(s, no_layers)).exists():
+            return True
+        if poly68_classes and (Path(data) / "gt" / f"{s}.json").is_file() and not (Path(cache) / f"{s}.poly68.npz").exists():
+            return True
+        return False
+
+    todo = [(data, s, m, cache, graph, no_layers, pieces, poly68_classes) for s, _, m in entries if _missing(s)]
     if not todo:
         return
     n = workers or max(1, min(8, (os.cpu_count() or 2) - 1, len(todo)))
-    say(f"features {len(todo)} pages to compute ({len(entries) - len(todo)} cached), {n} processes -> {cache}")
+    tag = "features+poly68" if poly68_classes else "features"
+    say(f"{tag} {len(todo)} pages to compute ({len(entries) - len(todo)} cached), {n} processes -> {cache}")
     t0 = time.time()
     if n == 1:
         for i, j in enumerate(todo, 1):
@@ -947,7 +973,7 @@ def _child_args(args):
     ap = argparse.ArgumentParser()
     add_args(ap)
     ns = argparse.Namespace(**{**vars(ap.parse_args([])), **prev})
-    for k in ("gt_only", "pdf_balance", "hard_pairs", "region_recoverable", "cos_lr", "tta", "amp", "rot90", "layer_pool", "mode_input", "layer_names", "group_context", "layer_head", "layer_head_names", "image_branch", "img_pretrained", "img_lum", "img_fpn", "img_cad", "img_cad_v2", "obj_head", "no_layers", "edge_head", "edge_pairs", "piece_head", "region_head", "continuation", "stroke_context", "group_head", "facing_edges", "graph_topo", "graph_topo_v2", "graph_topo_v3", "graph_topo_fire", "graph_topo_uni", "edge_style", "path_conv", "ep_img", "edge_geo_v2", "edge_evol", "style_global", "topo_diffuse", "poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate", "exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete", "grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57", "bal_grad_v58", "split_chan_v58", "tpl_belief_v58", "poly_v59", "poly_v60", "line_refiner_v58", "hier_line_loss", "line_v59", "line_v60", "obj_v61", "obj_v62", "obj_v63", "obj_v64", "obj_v65", "obj_v66", "obj_v67", "corridor_v66", "drop_cad_packing", "dedup_coincident", "facing_links", "viewer_clean_iso", "ribbon_canon"):
+    for k in ("gt_only", "pdf_balance", "hard_pairs", "region_recoverable", "cos_lr", "tta", "amp", "rot90", "layer_pool", "mode_input", "layer_names", "group_context", "layer_head", "layer_head_names", "image_branch", "img_pretrained", "img_lum", "img_fpn", "img_cad", "img_cad_v2", "obj_head", "no_layers", "edge_head", "edge_pairs", "piece_head", "region_head", "continuation", "stroke_context", "group_head", "facing_edges", "graph_topo", "graph_topo_v2", "graph_topo_v3", "graph_topo_fire", "graph_topo_uni", "edge_style", "path_conv", "ep_img", "edge_geo_v2", "edge_evol", "style_global", "topo_diffuse", "poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate", "exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete", "grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57", "bal_grad_v58", "split_chan_v58", "tpl_belief_v58", "poly_v59", "poly_v60", "line_refiner_v58", "hier_line_loss", "line_v59", "line_v60", "obj_v61", "obj_v62", "obj_v63", "obj_v64", "obj_v65", "obj_v66", "obj_v67", "poly_v68", "corridor_v66", "drop_cad_packing", "dedup_coincident", "facing_links", "viewer_clean_iso", "ribbon_canon"):
         setattr(ns, k, _bool(getattr(ns, k)))
     ns.stroke_classes = _parse_stroke_classes(getattr(ns, "stroke_classes", 1))
     ns.obj_classes = _parse_stroke_classes(getattr(ns, "obj_classes", 0))
@@ -1464,12 +1490,34 @@ def main_train(args) -> int:
     from .ribbon import set_enabled as _ribbon_set
 
     _ribbon_set(bool(getattr(args, "ribbon_canon", False)))   # F279: workers started below inherit it
-    build_cache(data, entries, cache, graph, no_layers, say, workers=2 if args.continuation else None, pieces=pieces)
+    use_p68 = bool(getattr(args, "poly_v68", False))
+    p68_classes = None
+    if use_p68:
+        if getattr(args, "obj_class_names", None):
+            p68_classes = list(args.obj_class_names)
+        elif isinstance(manifest.get("obj_class_names"), (list, tuple)) and len(manifest["obj_class_names"]) >= 2:
+            p68_classes = [str(x) for x in manifest["obj_class_names"]]
+    build_cache(
+        data, entries, cache, graph, no_layers, say, workers=2 if args.continuation else None,
+        pieces=pieces, poly68_classes=p68_classes,
+    )
     need_mseg = float(getattr(args, "explode_aug", 0.0) or 0.0) > 0.0
     for s, _, mode in entries:
-        pages[s] = load_page(data, s, mode, cache, graph=graph, no_layers=no_layers, pieces=pieces, attach_mseg=need_mseg)
+        pages[s] = load_page(
+            data, s, mode, cache, graph=graph, no_layers=no_layers, pieces=pieces,
+            attach_mseg=need_mseg, poly68_classes=p68_classes,
+        )
     adapt_dataset_heads(args, manifest, pages, say)
-    if getattr(args, "obj_v61", False) or getattr(args, "obj_v62", False) or getattr(args, "obj_v63", False) or getattr(args, "obj_v64", False) or getattr(args, "obj_v65", False) or getattr(args, "obj_v66", False) or getattr(args, "obj_v67", False):
+    if use_p68 and getattr(args, "obj_class_names", None):
+        if not p68_classes:
+            from .data import attach_poly68
+            for s, pg in pages.items():
+                if pg.poly68 is None:
+                    attach_poly68(pg, data / f"{s}.npz", data / "gt" / f"{s}.json", cache, args.obj_class_names)
+        n_p68 = sum(1 for pg in pages.values() if pg.poly68 is not None and len(pg.poly68["poly_geo"]) > 0)
+        tot_p68 = sum(len(pg.poly68["poly_geo"]) for pg in pages.values() if pg.poly68 is not None)
+        say(f"poly68  {n_p68}/{len(pages)} pages cached ({tot_p68:,} closed B-Rep proposals, K_obj={args.obj_classes})")
+    if getattr(args, "obj_v61", False) or getattr(args, "obj_v62", False) or getattr(args, "obj_v63", False) or getattr(args, "obj_v64", False) or getattr(args, "obj_v65", False) or getattr(args, "obj_v66", False) or getattr(args, "obj_v67", False) or use_p68:
         report_object_labels(pages, say)
     if child is None:
         (out_root / "args.json").write_text(json.dumps(vars(args), indent=1, default=str), encoding="utf-8")

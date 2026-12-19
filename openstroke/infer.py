@@ -518,6 +518,7 @@ class OpenStroke:
             "class_names": list(self.config["class_names"]) if self.config.get("class_names") else None,
             "obj_classes": int(self.config.get("obj_classes", 0) or 0),
             "obj_class_names": list(self.config["obj_class_names"]) if self.config.get("obj_class_names") else None,
+            "poly_v68": bool(self.config.get("poly_v68", False)),
             "tta_used_in_val": self.tta,
             "val_f2": self.val_f2,
             "epoch": None if self.epoch is None else int(self.epoch) + 1,
@@ -695,17 +696,18 @@ class OpenStroke:
         if on_stage:
             on_stage("model", 0, 0)
 
-        pc_out = e_out = g_out = c_out = None
+        pc_out = e_out = g_out = c_out = h_out = None
         n_scls = int(getattr(self.model, "stroke_classes", 1))
         has_obj_v67_cls = getattr(self.model, "obj_refiner_v67", None) is not None and int(getattr(self.model, "obj_classes", 0)) >= 2
+        has_poly_v68 = getattr(self.model, "poly_head_v68", None) is not None
         if len(page):
             on_batch = (lambda done, total: on_stage("model", done, total)) if on_stage else None
             has_cls = getattr(self.model, "obj_mlp", None) is not None or has_obj_v67_cls
-            has_edge = (getattr(self.model, "edge_mlp", None) is not None or getattr(self.model, "obj_refiner_v61", None) is not None or getattr(self.model, "obj_refiner_v62", None) is not None or getattr(self.model, "obj_refiner_v63", None) is not None or getattr(self.model, "obj_refiner_v64", None) is not None or getattr(self.model, "obj_refiner_v65", None) is not None or getattr(self.model, "obj_refiner_v66", None) is not None or getattr(self.model, "obj_refiner_v67", None) is not None) and (include_edges or include_groups or group_strokes)
+            has_edge = (getattr(self.model, "edge_mlp", None) is not None or getattr(self.model, "obj_refiner_v61", None) is not None or getattr(self.model, "obj_refiner_v62", None) is not None or getattr(self.model, "obj_refiner_v63", None) is not None or getattr(self.model, "obj_refiner_v64", None) is not None or getattr(self.model, "obj_refiner_v65", None) is not None or getattr(self.model, "obj_refiner_v66", None) is not None or getattr(self.model, "obj_refiner_v67", None) is not None) and (include_edges or include_groups or group_strokes or has_poly_v68)
             has_group = (getattr(self.model, "group_head", None) is not None) and include_groups
             has_scls = n_scls > 1
             p = None
-            if self.pool is not None and not (has_cls or has_edge or has_group or has_scls):
+            if self.pool is not None and not (has_cls or has_edge or has_group or has_scls or has_poly_v68):
                 with tempfile.TemporaryDirectory() as td:
                     npz = Path(td) / "page.npz"
                     np.savez(npz, **arrays_in)
@@ -719,14 +721,15 @@ class OpenStroke:
 
                 def run(batch_size):
                     outs.update(pc=[] if has_cls else None, e=[] if has_edge else None, g=[] if has_group else None,
-                                c=[] if has_scls else None)
+                                c=[] if has_scls else None, h=[] if has_poly_v68 else None)
                     return predict_page(
                         self.model, page, self.window, self.device, batch=batch_size, tta=eff_tta, amp_dtype=self.amp_dtype,
                         on_batch=on_batch, obj_out=outs["pc"], edge_out=outs["e"], group_out=outs["g"], cls_out=outs["c"],
+                        h_out=outs["h"],
                     )
 
                 p = self._run_guarded(run, eff_batch)
-                pc_out, e_out, g_out, c_out = outs["pc"], outs["e"], outs["g"], outs["c"]
+                pc_out, e_out, g_out, c_out, h_out = outs["pc"], outs["e"], outs["g"], outs["c"], outs["h"]
             if self.device.type == "cuda":
                 torch.cuda.synchronize(self.device)
             prob[page.index] = p
@@ -837,6 +840,38 @@ class OpenStroke:
                 "names": obj_names,
                 "source": "obj_v67",
             }
+
+        # OpenStroke68-Poly (F365): end-to-end closed-polygon B-Rep head directly inside model inference (0 HGB!)
+        if has_poly_v68 and len(page):
+            from .engine.trainer import run_poly_v68_page
+            from .relabel import page_segments_of
+
+            segs_eff = page_segments_of(arrays_in)
+            cur_eff = (arrays_in["op_counts"][:, 1] > 0) if "op_counts" in arrays_in else np.zeros(n_eff, dtype=bool)
+            v68_res = run_poly_v68_page(
+                self.model,
+                page,
+                prob[page.index],
+                pc_out[0] if pc_out else None,
+                h_out[0] if h_out else None,
+                e_out[0] if e_out else None,
+                self.device,
+                segs=segs_eff,
+                curved=cur_eff,
+                n_shapes=n_eff,
+            )
+            if dedup_keep is not None:
+                dk = dedup_keep
+                for o in v68_res["objects"]:
+                    if o.get("strokes"):
+                        o["strokes"] = [int(dk[s]) for s in o["strokes"] if 0 <= int(s) < len(dk)]
+                    if o.get("shared_strokes"):
+                        o["shared_strokes"] = [int(dk[s]) for s in o["shared_strokes"] if 0 <= int(s) < len(dk)]
+                bs_arr = v68_res.get("bdry_s")
+                if bs_arr is not None and len(bs_arr):
+                    v68_res["bdry_s"] = dk[np.clip(bs_arr, 0, len(dk) - 1)]
+            extra["objects_v68"] = v68_res["objects"]
+            extra["poly_v68_raw"] = v68_res
 
         # OpenStroke66-Poly (F361): scatter deduplicated compact predictions losslessly back to full len(canon_shapes)
         if dedup_keep is not None and dedup_map is not None:

@@ -126,6 +126,9 @@ class Page:
     pieces: dict | None = None  # OpenStroke34: pieces of the candidate shapes (attach_pieces), sorted by their shape's position
     pair_teacher: np.ndarray | None = None  # training-only probabilities in page token order (E132)
     mseg: dict | None = None  # OpenStroke66 (F361): compact exact CAD segments for multi-segment stroked shapes (explode_aug)
+    poly68: dict | None = None  # OpenStroke68 (F365): cached closed-polygon B-Rep graph (bdry_pos/int_pos in page positions)
+    gt_poly68: dict | None = None  # OpenStroke68 (F365): verified closed GT polygons for live Val POLY50/POLY75 evaluation
+    npz_path: str | None = None  # OpenStroke68 (F365): source .npz path for full-page live Val B-Rep proposal evaluation
 
     def __post_init__(self):
         if self.style is None:
@@ -476,10 +479,469 @@ def window_mseg(page: Page, start: int, stop: int) -> dict:
     }
 
 
+def attach_poly68(
+    page: Page,
+    npz: Path,
+    gt_path: Path | None,
+    cache: Path | None,
+    obj_class_names: list[str] | tuple[str, ...],
+    *,
+    n_shapes: int | None = None,
+    load_train_cache: bool = True,
+) -> Page:
+    """OpenStroke68-Poly (F365): attach cached closed-polygon B-Rep graph (remapped to page token positions)
+    and verified GT closed polygons for live Val ``POLY50``/``POLY75`` evaluation."""
+    from .poly_brep import load_gt_polygons, load_or_build_poly68_cache
+
+    page.npz_path = str(npz)
+    if gt_path is not None and Path(gt_path).is_file():
+        page.gt_poly68 = load_gt_polygons(gt_path, obj_class_names)
+    if not load_train_cache or gt_path is None or not Path(gt_path).is_file():
+        return page
+    pc = load_or_build_poly68_cache(npz, gt_path, cache, obj_class_names)
+    if pc is None or not len(pc.get("poly_geo", ())):
+        return page
+
+    # Map original .npz shape indices -> page token positions 0..len(page)-1
+    n_sh = int(n_shapes) if n_shapes is not None else (int(page.index.max()) + 1 if len(page.index) else 0)
+    if n_sh <= 0:
+        return page
+    inv = np.full(n_sh, -1, dtype=np.int32)
+    valid_idx = page.index < n_sh
+    inv[page.index[valid_idx]] = np.flatnonzero(valid_idx).astype(np.int32)
+
+    bs0 = pc["bdry_s"].astype(np.int64)
+    bok = (bs0 >= 0) & (bs0 < n_sh)
+    bpos = np.full(len(bs0), -1, dtype=np.int32)
+    bpos[bok] = inv[bs0[bok]]
+    bm = bpos >= 0
+
+    is0 = pc["int_s"].astype(np.int64)
+    iok = (is0 >= 0) & (is0 < n_sh)
+    ipos = np.full(len(is0), -1, dtype=np.int32)
+    ipos[iok] = inv[is0[iok]]
+    im = ipos >= 0
+
+    page.poly68 = {
+        "poly_geo": np.asarray(pc["poly_geo"], dtype=np.float32),
+        "poly_roi_xy": np.asarray(pc["poly_roi_world"], dtype=np.float32),
+        "poly_center": np.asarray(pc["poly_center_world"], dtype=np.float32),
+        "bdry_p": pc["bdry_p"][bm].astype(np.int32),
+        "bdry_pos": bpos[bm].astype(np.int64),
+        "bdry_w": pc["bdry_w"][bm].astype(np.float32),
+        "int_p": pc["int_p"][im].astype(np.int32),
+        "int_pos": ipos[im].astype(np.int64),
+        "int_w": pc["int_w"][im].astype(np.float32),
+        "adj_ij": pc["adj_ij"].astype(np.int32),
+        "adj_feat": pc["adj_feat"].astype(np.float32),
+        "ov_ij": pc["ov_ij"].astype(np.int32),
+        "ov_feat": pc["ov_feat"].astype(np.float32),
+        "y_cls": pc["y_cls"].astype(np.int16),
+        "y_iou": pc["y_iou"].astype(np.float32),
+        "y_ov": pc["y_ov"].astype(np.int8),
+    }
+    return page
+
+
+def _empty_poly68() -> dict[str, np.ndarray]:
+    from .poly_brep import POLY_ADJ_DIM, POLY_GEO_DIM, POLY_OV_DIM, POLY_ROI_N
+
+    return {
+        "poly_geo": np.zeros((0, POLY_GEO_DIM), dtype=np.float32),
+        "poly_roi_xy": np.zeros((0, POLY_ROI_N, 2), dtype=np.float32),
+        "poly_center": np.zeros((0, 2), dtype=np.float32),
+        "bdry_p": np.zeros(0, dtype=np.int32),
+        "bdry_pos": np.zeros(0, dtype=np.int64),
+        "bdry_w": np.zeros(0, dtype=np.float32),
+        "int_p": np.zeros(0, dtype=np.int32),
+        "int_pos": np.zeros(0, dtype=np.int64),
+        "int_w": np.zeros(0, dtype=np.float32),
+        "adj_ij": np.zeros((0, 2), dtype=np.int32),
+        "adj_feat": np.zeros((0, POLY_ADJ_DIM), dtype=np.float32),
+        "ov_ij": np.zeros((0, 2), dtype=np.int32),
+        "ov_feat": np.zeros((0, POLY_OV_DIM), dtype=np.float32),
+        "y_cls": np.zeros(0, dtype=np.int16),
+        "y_iou": np.zeros(0, dtype=np.float32),
+        "y_ov": np.zeros(0, dtype=np.int8),
+    }
+
+
+def _subset_poly68(p68: dict[str, np.ndarray] | None, keep_p: np.ndarray) -> dict[str, np.ndarray]:
+    """Slice ``poly68`` to integer polygon indices ``keep_p`` and remap all incidence / adjacency / overlap indices."""
+    if p68 is None or len(keep_p) == 0 or len(p68["poly_geo"]) == 0:
+        return _empty_poly68()
+    M_all = len(p68["poly_geo"])
+    kp = np.asarray(keep_p, dtype=np.int64)
+    M = len(kp)
+    o2n = np.full(M_all, -1, dtype=np.int32)
+    o2n[kp] = np.arange(M, dtype=np.int32)
+
+    bp = o2n[p68["bdry_p"]]
+    bm = bp >= 0
+    ip = o2n[p68["int_p"]]
+    im = ip >= 0
+
+    a0 = p68["adj_ij"]
+    if len(a0):
+        an = o2n[a0]
+        am = (an[:, 0] >= 0) & (an[:, 1] >= 0)
+        adj_ij, adj_f = an[am], p68["adj_feat"][am].copy()
+    else:
+        adj_ij, adj_f = a0.copy(), p68["adj_feat"].copy()
+
+    o0 = p68["ov_ij"]
+    if len(o0):
+        on = o2n[o0]
+        om = (on[:, 0] >= 0) & (on[:, 1] >= 0)
+        ov_ij, ov_f, y_ov = on[om], p68["ov_feat"][om].copy(), p68["y_ov"][om].copy()
+    else:
+        ov_ij, ov_f, y_ov = o0.copy(), p68["ov_feat"].copy(), p68["y_ov"].copy()
+
+    geo = p68["poly_geo"][kp].copy()
+    geo[:, 17] = np.float32(np.log1p(M) / 7.0)
+    return {
+        "poly_geo": geo,
+        "poly_roi_xy": p68["poly_roi_xy"][kp].copy(),
+        "poly_center": p68["poly_center"][kp].copy(),
+        "bdry_p": bp[bm],
+        "bdry_pos": p68["bdry_pos"][bm].astype(np.int64, copy=True),
+        "bdry_w": p68["bdry_w"][bm].copy(),
+        "int_p": ip[im],
+        "int_pos": p68["int_pos"][im].astype(np.int64, copy=True),
+        "int_w": p68["int_w"][im].copy(),
+        "adj_ij": adj_ij,
+        "adj_feat": adj_f,
+        "ov_ij": ov_ij,
+        "ov_feat": ov_f,
+        "y_cls": p68["y_cls"][kp].copy(),
+        "y_iou": p68["y_iou"][kp].copy(),
+        "y_ov": y_ov,
+    }
+
+
+def _transform_poly68_geo(
+    p68: dict[str, np.ndarray] | None,
+    *,
+    fliplr: bool = False,
+    rot90_k: int = 0,
+    theta: float = 0.0,
+    scale: float = 1.0,
+    pivot: np.ndarray | None = None,
+    shift: np.ndarray | None = None,
+) -> None:
+    """In-place exact affine update of ``poly68['poly_roi_xy']``, ``poly_center``, and scale columns of ``poly_geo``."""
+    if p68 is None or not len(p68["poly_geo"]):
+        return
+    roi = p68["poly_roi_xy"]
+    ctr = p68["poly_center"]
+    if pivot is not None:
+        pv = np.asarray(pivot, dtype=np.float32)
+        roi -= pv[None, None, :]
+        ctr -= pv[None, :]
+    if fliplr:
+        roi[..., 0] = -roi[..., 0]
+        ctr[:, 0] = -ctr[:, 0]
+    k = int(rot90_k) & 3
+    if k == 2:
+        roi *= -1.0
+        ctr *= -1.0
+    elif k == 1:
+        r0 = roi[..., 0].copy(); roi[..., 0] = -roi[..., 1]; roi[..., 1] = r0
+        c0 = ctr[:, 0].copy(); ctr[:, 0] = -ctr[:, 1]; ctr[:, 1] = c0
+    elif k == 3:
+        r0 = roi[..., 0].copy(); roi[..., 0] = roi[..., 1]; roi[..., 1] = -r0
+        c0 = ctr[:, 0].copy(); ctr[:, 0] = ctr[:, 1]; ctr[:, 1] = -c0
+    if abs(theta) > 1e-7:
+        c, s = float(np.cos(theta)), float(np.sin(theta))
+        r0 = roi[..., 0].copy()
+        roi[..., 0] = (r0 * c - roi[..., 1] * s).astype(roi.dtype, copy=False)
+        roi[..., 1] = (r0 * s + roi[..., 1] * c).astype(roi.dtype, copy=False)
+        c0 = ctr[:, 0].copy()
+        ctr[:, 0] = (c0 * c - ctr[:, 1] * s).astype(ctr.dtype, copy=False)
+        ctr[:, 1] = (c0 * s + ctr[:, 1] * c).astype(ctr.dtype, copy=False)
+    if pivot is not None:
+        pv = np.asarray(pivot, dtype=np.float32)
+        roi += pv[None, None, :]
+        ctr += pv[None, :]
+    if shift is not None:
+        sh = np.asarray(shift, dtype=np.float32)
+        roi += sh[None, None, :]
+        ctr += sh[None, :]
+    sf = float(scale)
+    if abs(sf - 1.0) > 1e-6:
+        roi *= sf
+        ctr *= sf
+        lsf = float(np.log(max(sf, 1e-3)))
+        geo = p68["poly_geo"]
+        geo[:, 0] = np.maximum(0.0, geo[:, 0] + (2.0 * lsf) / 10.0)
+        geo[:, 1] = np.maximum(0.0, geo[:, 1] + lsf / 6.0)
+        geo[:, 2] = np.maximum(0.0, geo[:, 2] + lsf / 5.0)
+        geo[:, 3] = np.maximum(0.0, geo[:, 3] + lsf / 6.0)
+
+
+def _concat_poly68(
+    a: dict[str, np.ndarray] | None,
+    b: dict[str, np.ndarray] | None,
+    *,
+    max_polys: int = 512,
+    rng: np.random.Generator | None = None,
+) -> dict[str, np.ndarray]:
+    ma = len(a["poly_geo"]) if (a is not None) else 0
+    mb = len(b["poly_geo"]) if (b is not None) else 0
+    if ma == 0 and mb == 0:
+        return _empty_poly68()
+    if ma == 0:
+        out = {k: v.copy() for k, v in b.items()}
+    elif mb == 0:
+        out = {k: v.copy() for k, v in a.items()}
+    else:
+        out = {
+            "poly_geo": np.concatenate([a["poly_geo"], b["poly_geo"]], axis=0),
+            "poly_roi_xy": np.concatenate([a["poly_roi_xy"], b["poly_roi_xy"]], axis=0),
+            "poly_center": np.concatenate([a["poly_center"], b["poly_center"]], axis=0),
+            "bdry_p": np.concatenate([a["bdry_p"], b["bdry_p"] + ma], axis=0),
+            "bdry_pos": np.concatenate([a["bdry_pos"], b["bdry_pos"]], axis=0),
+            "bdry_w": np.concatenate([a["bdry_w"], b["bdry_w"]], axis=0),
+            "int_p": np.concatenate([a["int_p"], b["int_p"] + ma], axis=0),
+            "int_pos": np.concatenate([a["int_pos"], b["int_pos"]], axis=0),
+            "int_w": np.concatenate([a["int_w"], b["int_w"]], axis=0),
+            "adj_ij": np.concatenate([a["adj_ij"], b["adj_ij"] + ma], axis=0),
+            "adj_feat": np.concatenate([a["adj_feat"], b["adj_feat"]], axis=0),
+            "ov_ij": np.concatenate([a["ov_ij"], b["ov_ij"] + ma], axis=0),
+            "ov_feat": np.concatenate([a["ov_feat"], b["ov_feat"]], axis=0),
+            "y_cls": np.concatenate([a["y_cls"], b["y_cls"]], axis=0),
+            "y_iou": np.concatenate([a["y_iou"], b["y_iou"]], axis=0),
+            "y_ov": np.concatenate([a["y_ov"], b["y_ov"]], axis=0),
+        }
+    M = len(out["poly_geo"])
+    if max_polys > 0 and M > max_polys:
+        yc = out["y_cls"]
+        pos_i = np.flatnonzero(yc > 0)
+        neg_i = np.flatnonzero(yc <= 0)
+        pcap = max(1, int(round(0.68 * max_polys)))
+        ps = rng.choice(pos_i, size=pcap, replace=False) if (rng is not None and len(pos_i) > pcap) else pos_i[:pcap]
+        rem = max_polys - len(ps)
+        ns = rng.choice(neg_i, size=min(rem, len(neg_i)), replace=False) if (rng is not None and len(neg_i) > rem) else neg_i[:rem]
+        out = _subset_poly68(out, np.sort(np.concatenate([ps, ns])))
+    else:
+        out["poly_geo"][:, 17] = np.float32(np.log1p(M) / 7.0)
+    return out
+
+
+def _expand_poly68_pos(
+    p68: dict[str, np.ndarray] | None,
+    rep_old_pos: np.ndarray,
+    base_pos: int,
+    starts_c: np.ndarray,
+    cnt_arr: np.ndarray,
+) -> None:
+    """When ``explode_polylines_window`` or ``dashize_window`` splits parent stroke ``old_pos`` into ``c`` children,
+    expand each boundary/interior incidence into its children with weight ``w / c`` in O(E) (< 0.1 ms)."""
+    if p68 is None or not len(p68["poly_geo"]) or not len(rep_old_pos):
+        return
+    p_map = {int(op): j for j, op in enumerate(rep_old_pos.tolist())}
+    for pk, posk, wk in (("bdry_p", "bdry_pos", "bdry_w"), ("int_p", "int_pos", "int_w")):
+        pos_a = p68[posk]
+        if not len(pos_a):
+            continue
+        hit = np.fromiter((p_map.get(int(v), -1) for v in pos_a.tolist()), dtype=np.int32, count=len(pos_a))
+        hm = hit >= 0
+        if not hm.any():
+            continue
+        keep_p = p68[pk][~hm]
+        keep_pos = pos_a[~hm]
+        keep_w = p68[wk][~hm]
+        h_idx = np.flatnonzero(hm)
+        h_r = hit[h_idx]
+        c_rep = cnt_arr[h_r]
+        exp_p = np.repeat(p68[pk][h_idx], c_rep)
+        exp_w = np.repeat(p68[wk][h_idx] / np.maximum(c_rep.astype(np.float32), 1.0), c_rep)
+        tot_e = int(c_rep.sum())
+        starts_e = np.repeat(starts_c[h_r], c_rep)
+        grp_off = np.zeros(len(c_rep), dtype=np.int64)
+        if len(c_rep) > 1:
+            grp_off[1:] = np.cumsum(c_rep[:-1])
+        local_k = np.arange(tot_e, dtype=np.int64) - np.repeat(grp_off, c_rep)
+        exp_pos = (int(base_pos) + starts_e + local_k).astype(np.int64)
+        p68[pk] = np.concatenate([keep_p, exp_p])
+        p68[posk] = np.concatenate([keep_pos, exp_pos])
+        p68[wk] = np.concatenate([keep_w, exp_w])
+
+
+def _remap_poly68_absorbed_pos(p68: dict[str, np.ndarray] | None, old_pos: list[int], new_pos: list[int]) -> None:
+    """Remap absorbed ribbon segment positions -> keeper position in ``poly68``."""
+    if p68 is None or not len(p68["poly_geo"]) or not old_pos:
+        return
+    mp = dict(zip(old_pos, new_pos))
+    for posk in ("bdry_pos", "int_pos"):
+        arr = p68[posk]
+        if len(arr):
+            p68[posk] = np.fromiter((mp.get(int(v), int(v)) for v in arr.tolist()), dtype=np.int64, count=len(arr))
+
+
+def window_poly68(page: Page, start: int, stop: int, *, max_polys: int = 512) -> dict:
+    """Slice ``page.poly68`` into positions ``[start, stop)`` in < 0.3 ms."""
+    pc = page.poly68
+    if pc is None or not len(pc["poly_geo"]):
+        return {}
+    M_all = len(pc["poly_geo"])
+    if start == 0 and stop >= len(page) and M_all <= max_polys:
+        return {"poly68": {k: v.copy() for k, v in pc.items()}}
+    bp = pc["bdry_p"]
+    bpos = pc["bdry_pos"]
+    bw = pc["bdry_w"]
+    in_w = (bpos >= start) & (bpos < stop)
+    w_cov = np.bincount(bp[in_w], weights=bw[in_w], minlength=M_all) if in_w.any() else np.zeros(M_all)
+    keep_p = np.flatnonzero(w_cov >= 0.45)
+    if not len(keep_p):
+        return {"poly68": _empty_poly68()}
+    if max_polys > 0 and len(keep_p) > max_polys:
+        yc = pc["y_cls"][keep_p]
+        pos_l = np.flatnonzero(yc > 0)
+        neg_l = np.flatnonzero(yc <= 0)
+        pcap = max(1, int(round(0.68 * max_polys)))
+        ps = pos_l[:pcap]
+        rem = max_polys - len(ps)
+        sel_orig = set(keep_p[ps].tolist())
+        ov_part = set()
+        for a_i, b_i in pc["ov_ij"].tolist():
+            if a_i in sel_orig:
+                ov_part.add(b_i)
+            if b_i in sel_orig:
+                ov_part.add(a_i)
+        hard_n = np.array([i for i in neg_l.tolist() if int(keep_p[i]) in ov_part], dtype=np.int64)
+        soft_n = np.array([i for i in neg_l.tolist() if int(keep_p[i]) not in ov_part], dtype=np.int64)
+        if len(hard_n) >= rem:
+            ns = hard_n[:rem]
+        else:
+            ns = np.concatenate([hard_n, soft_n[: max(0, rem - len(hard_n))]])
+        keep_p = keep_p[np.sort(np.concatenate([ps, ns]))]
+    return {"poly68": _subset_poly68(pc, keep_p)}
+
+
+def poly68_batch(per: list[tuple[list[dict], dict]], centres: list[np.ndarray], n0: int) -> dict[str, np.ndarray]:
+    """Collate variable-size closed-polygon B-Rep graphs across batch ``B`` with exact centered RoI alignment."""
+    from .poly_brep import POLY_ADJ_DIM, POLY_GEO_DIM, POLY_OV_DIM, POLY_ROI_N
+
+    geos, rois, bidxs = [], [], []
+    bps, bss, bws = [], [], []
+    ips, iss, iws = [], [], []
+    adjs, adjfs = [], []
+    ovs, ovfs, yovs = [], [], []
+    yclss, yious = [], []
+    p_off = 0
+
+    for b_i, ((_, w), ctr) in enumerate(zip(per, centres)):
+        p68 = w.get("poly68")
+        if p68 is None or not len(p68["poly_geo"]) or not len(w["pos"]):
+            continue
+        pos = w["pos"]
+        lo, hi = int(pos.min()), int(pos.max())
+        span = hi - lo + 1
+        if span <= max(len(pos) * 4, 262144):
+            p2tok = np.full(span, -1, dtype=np.int32)
+            p2tok[pos - lo] = np.arange(len(pos), dtype=np.int32)
+            bp0, bpos0, bw0 = p68["bdry_p"], p68["bdry_pos"], p68["bdry_w"]
+            in_b = (bpos0 >= lo) & (bpos0 <= hi)
+            btok = np.full(len(bpos0), -1, dtype=np.int32)
+            btok[in_b] = p2tok[bpos0[in_b] - lo]
+            ip0, ipos0, iw0 = p68["int_p"], p68["int_pos"], p68["int_w"]
+            in_i = (ipos0 >= lo) & (ipos0 <= hi)
+            itok = np.full(len(ipos0), -1, dtype=np.int32)
+            itok[in_i] = p2tok[ipos0[in_i] - lo]
+        else:
+            mp = {int(v): ti for ti, v in enumerate(pos.tolist())}
+            bp0, bpos0, bw0 = p68["bdry_p"], p68["bdry_pos"], p68["bdry_w"]
+            btok = np.fromiter((mp.get(int(v), -1) for v in bpos0.tolist()), dtype=np.int32, count=len(bpos0))
+            ip0, ipos0, iw0 = p68["int_p"], p68["int_pos"], p68["int_w"]
+            itok = np.fromiter((mp.get(int(v), -1) for v in ipos0.tolist()), dtype=np.int32, count=len(ipos0))
+
+        M0 = len(p68["poly_geo"])
+        bm = btok >= 0
+        w_cov = np.bincount(bp0[bm], weights=bw0[bm], minlength=M0) if bm.any() else np.zeros(M0)
+        keep_p = np.flatnonzero(w_cov >= 0.35)
+        if not len(keep_p):
+            continue
+        M = len(keep_p)
+        o2n = np.full(M0, -1, dtype=np.int64)
+        o2n[keep_p] = np.arange(M, dtype=np.int64)
+
+        bp_n = o2n[bp0]
+        b_ok = (bp_n >= 0) & bm
+        if b_ok.any():
+            bp_k = bp_n[b_ok]
+            bw_k = bw0[b_ok].copy()
+            ws = np.maximum(np.bincount(bp_k, weights=bw_k, minlength=M), 1e-6)
+            bw_k = (bw_k / ws[bp_k]).astype(np.float32)
+            bps.append(bp_k + p_off)
+            bss.append(btok[b_ok].astype(np.int64) + b_i * n0)
+            bws.append(bw_k)
+
+        ip_n = o2n[ip0]
+        i_ok = (ip_n >= 0) & (itok >= 0)
+        if i_ok.any():
+            ip_k = ip_n[i_ok]
+            iw_k = iw0[i_ok].copy()
+            wsi = np.maximum(np.bincount(ip_k, weights=iw_k, minlength=M), 1e-6)
+            iw_k = (iw_k / wsi[ip_k]).astype(np.float32)
+            ips.append(ip_k + p_off)
+            iss.append(itok[i_ok].astype(np.int64) + b_i * n0)
+            iws.append(iw_k)
+
+        a0 = p68["adj_ij"]
+        if len(a0):
+            an = o2n[a0]
+            am = (an[:, 0] >= 0) & (an[:, 1] >= 0)
+            if am.any():
+                adjs.append(an[am] + p_off)
+                adjfs.append(p68["adj_feat"][am])
+
+        o0 = p68["ov_ij"]
+        if len(o0):
+            on = o2n[o0]
+            om = (on[:, 0] >= 0) & (on[:, 1] >= 0)
+            if om.any():
+                ovs.append(on[om] + p_off)
+                ovfs.append(p68["ov_feat"][om])
+                yovs.append(p68["y_ov"][om].astype(np.int64))
+
+        geo = p68["poly_geo"][keep_p].astype(np.float32, copy=True)
+        geo[:, 17] = np.float32(np.log1p(M) / 7.0)
+        roi_c = (p68["poly_roi_xy"][keep_p].astype(np.float64) - ctr[None, None, :]).astype(np.float32)
+        geos.append(geo)
+        rois.append(roi_c)
+        bidxs.append(np.full(M, b_i, dtype=np.int64))
+        yclss.append(p68["y_cls"][keep_p].astype(np.int64))
+        yious.append(p68["y_iou"][keep_p].astype(np.float32))
+        p_off += M
+
+    return {
+        "p68_geo": np.concatenate(geos, axis=0) if geos else np.zeros((0, POLY_GEO_DIM), np.float32),
+        "p68_roi": np.concatenate(rois, axis=0) if rois else np.zeros((0, POLY_ROI_N, 2), np.float32),
+        "p68_bidx": np.concatenate(bidxs, axis=0) if bidxs else np.zeros(0, np.int64),
+        "p68_bdry_p": np.concatenate(bps, axis=0) if bps else np.zeros(0, np.int64),
+        "p68_bdry_s": np.concatenate(bss, axis=0) if bss else np.zeros(0, np.int64),
+        "p68_bdry_w": np.concatenate(bws, axis=0) if bws else np.zeros(0, np.float32),
+        "p68_int_p": np.concatenate(ips, axis=0) if ips else np.zeros(0, np.int64),
+        "p68_int_s": np.concatenate(iss, axis=0) if iss else np.zeros(0, np.int64),
+        "p68_int_w": np.concatenate(iws, axis=0) if iws else np.zeros(0, np.float32),
+        "p68_adj_ij": np.concatenate(adjs, axis=0) if adjs else np.zeros((0, 2), np.int64),
+        "p68_adj_f": np.concatenate(adjfs, axis=0) if adjfs else np.zeros((0, POLY_ADJ_DIM), np.float32),
+        "p68_ov_ij": np.concatenate(ovs, axis=0) if ovs else np.zeros((0, 2), np.int64),
+        "p68_ov_f": np.concatenate(ovfs, axis=0) if ovfs else np.zeros((0, POLY_OV_DIM), np.float32),
+        "p68_y_cls": np.concatenate(yclss, axis=0) if yclss else np.zeros(0, np.int64),
+        "p68_y_iou": np.concatenate(yious, axis=0) if yious else np.zeros(0, np.float32),
+        "p68_y_ov": np.concatenate(yovs, axis=0) if yovs else np.zeros(0, np.int64),
+    }
+
+
 def load_page(data: Path, stem: str, mode: str, cache: Path, graph: bool | str = False, no_layers: bool = False,
-              *, pieces: bool = True, attach_mseg: bool = False) -> Page:
+              *, pieces: bool = True, attach_mseg: bool = False,
+              poly68_classes: list[str] | tuple[str, ...] | None = None,
+              poly68_train_cache: bool = True) -> Page:
     f = Path(cache) / page_cache_name(stem, no_layers)
     npz = Path(data) / f"{stem}.npz"
+    gt_p = Path(data) / "gt" / f"{stem}.json"
     if f.exists():
         import zipfile
 
@@ -491,6 +953,8 @@ def load_page(data: Path, stem: str, mode: str, cache: Path, graph: bool | str =
                 if attach_mseg:
                     attach_multi_segments(page, raw)
                 n_shapes = len(raw["shape_offsets"]) - 1
+            if poly68_classes:
+                attach_poly68(page, npz, gt_p, cache, poly68_classes, n_shapes=n_shapes, load_train_cache=poly68_train_cache)
             return attach_graph(page, npz, n_shapes, cache, facing=graph in ("continuation", "facing"),
                                 contact=graph == "contact") if graph else page
         except (EOFError, OSError, ValueError, KeyError, zipfile.BadZipFile):
@@ -499,9 +963,13 @@ def load_page(data: Path, stem: str, mode: str, cache: Path, graph: bool | str =
             except OSError:
                 pass
     page = page_from_npz(npz, stem, mode, graph=graph, graph_cache=cache, no_layers=no_layers, pieces=pieces)
-    if attach_mseg:
+    if attach_mseg or poly68_classes:
         with np.load(npz) as raw:
-            attach_multi_segments(page, raw)
+            if attach_mseg:
+                attach_multi_segments(page, raw)
+            n_shapes = len(raw["shape_offsets"]) - 1
+        if poly68_classes:
+            attach_poly68(page, npz, gt_p, cache, poly68_classes, n_shapes=n_shapes, load_train_cache=poly68_train_cache)
     Path(cache).mkdir(parents=True, exist_ok=True)
     tmp = f.with_name(f.name + f".{os.getpid()}.tmp.npz")  # atomic: runs sharing a cache must not read a half file
     np.savez(tmp, x=page.x, xy=page.xy, pts=page.pts, layer=page.layer, label=page.label, length=page.length,
@@ -613,7 +1081,8 @@ def window(page: Page, start: int, n: int) -> dict:
             **({"ocls": page.ocls[sl], "octr": page.octr[sl].copy()} if page.ocls is not None else {}),
             **({"oinst": page.oinst[sl]} if page.oinst is not None else {}),
             **window_pieces(page, sl.start, sl.stop),
-            **window_mseg(page, sl.start, sl.stop)}
+            **window_mseg(page, sl.start, sl.stop),
+            **window_poly68(page, sl.start, sl.stop)}
 
 
 def window_edges(page: Page, start: int, stop: int) -> dict:
@@ -654,7 +1123,7 @@ def window_edges(page: Page, start: int, stop: int) -> dict:
 
 
 #: window entries that are not one row per shape (kept whole by drop / reorder)
-WINDOW_TABLES = ("ltab", "page_ctx", "edges", "ekind", "ppos", "ppts", "plen", "pcur", "pfg", "pcls", "pinst", "pid", "pedges", "pekind", "ms_pos", "ms_off", "ms_seg")
+WINDOW_TABLES = ("ltab", "page_ctx", "edges", "ekind", "ppos", "ppts", "plen", "pcur", "pfg", "pcls", "pinst", "pid", "pedges", "pekind", "ms_pos", "ms_off", "ms_seg", "poly68")
 
 
 
@@ -738,6 +1207,33 @@ def region_swap(host: dict, donor: dict, rng: np.random.Generator, side: tuple =
             de, dk = de[dm], dk[dm]
         out["edges"] = np.concatenate([e[hm], de.reshape(-1, 2)]).astype(np.int64)
         out["ekind"] = np.concatenate([ek[hm], dk]).astype(np.int64)
+    if host.get("poly68") is not None or donor.get("poly68") is not None:
+        hp = host.get("poly68")
+        if hp is not None and len(hp["poly_geo"]):
+            h_ctr = hp["poly_center"].astype(np.float64)
+            hp_keep = np.flatnonzero(~(np.abs(h_ctr - hc) <= s / 2).all(1))
+            hp_sub = _subset_poly68(hp, hp_keep)
+        else:
+            hp_sub = _empty_poly68()
+        dp = donor.get("poly68")
+        if dp is not None and len(dp["poly_geo"]):
+            d_ctr = dp["poly_center"].astype(np.float64)
+            dp_keep = np.flatnonzero((np.abs(d_ctr - dc) <= s / 2).all(1))
+            dp_sub = _subset_poly68(dp, dp_keep)
+            if len(dp_sub["poly_geo"]):
+                _transform_poly68_geo(dp_sub, shift=shift)
+                dmap_p = np.full(int(donor["pos"].max()) + 1, -1, dtype=np.int64)
+                dmap_p[donor["pos"][d_idx]] = new_pos
+                for pk, posk, wk in (("bdry_p", "bdry_pos", "bdry_w"), ("int_p", "int_pos", "int_w")):
+                    pa = dp_sub[posk]
+                    ok_a = (pa >= 0) & (pa < len(dmap_p))
+                    np_a = np.full(len(pa), -1, dtype=np.int64)
+                    np_a[ok_a] = dmap_p[pa[ok_a]]
+                    m_a = np_a >= 0
+                    dp_sub[pk], dp_sub[posk], dp_sub[wk] = dp_sub[pk][m_a], np_a[m_a], dp_sub[wk][m_a]
+        else:
+            dp_sub = _empty_poly68()
+        out["poly68"] = _concat_poly68(hp_sub, dp_sub, rng=rng)
     if cap is not None and len(out["x"]) > cap:                          # drop host shapes at random to stay inside the window
         n = len(out["x"])
         drop = rng.choice(n_h, size=min(n - cap, n_h), replace=False)
@@ -881,7 +1377,9 @@ def fg_swap(host: dict, donor: dict, rng: np.random.Generator, cap: int | None =
         return host
     dxy = donor["xy"][tru]
     dc = (dxy.min(0) + dxy.max(0)) / 2
-    d = _turn_rows(donor, tru, int(rng.integers(0, 4)), bool(rng.random() < 0.5), dc)
+    k_rot = int(rng.integers(0, 4))
+    do_flip = bool(rng.random() < 0.5)
+    d = _turn_rows(donor, tru, k_rot, do_flip, dc)
     hxy = host["xy"][oth]
     lo, hi = hxy.min(0), hxy.max(0)
     target = (lo + hi) / 2 + (rng.random(2) * 2 - 1) * FG_SHIFT * (hi - lo)
@@ -936,6 +1434,31 @@ def fg_swap(host: dict, donor: dict, rng: np.random.Generator, cap: int | None =
             de, dk = de[dm], dk[dm]
         out["edges"] = np.concatenate([e[hm], de.reshape(-1, 2)]).astype(np.int64)
         out["ekind"] = np.concatenate([ek[hm], dk]).astype(np.int64)
+    if host.get("poly68") is not None or donor.get("poly68") is not None:
+        hp = host.get("poly68")
+        if hp is not None and len(hp["poly_geo"]):
+            hp_sub = _subset_poly68(hp, np.flatnonzero(hp["y_cls"] == 0))
+        else:
+            hp_sub = _empty_poly68()
+        dp = donor.get("poly68")
+        if dp is not None and len(dp["poly_geo"]):
+            dp_sub = {k: v.copy() for k, v in dp.items()}
+            _transform_poly68_geo(dp_sub, fliplr=do_flip, rot90_k=k_rot, pivot=dc, shift=shift)
+            dmap_p = np.full(int(donor["pos"].max()) + 1, -1, dtype=np.int64)
+            dmap_p[donor["pos"][tru]] = new_pos
+            for pk, posk, wk in (("bdry_p", "bdry_pos", "bdry_w"), ("int_p", "int_pos", "int_w")):
+                pa = dp_sub[posk]
+                ok_a = (pa >= 0) & (pa < len(dmap_p))
+                np_a = np.full(len(pa), -1, dtype=np.int64)
+                np_a[ok_a] = dmap_p[pa[ok_a]]
+                m_a = np_a >= 0
+                dp_sub[pk], dp_sub[posk], dp_sub[wk] = dp_sub[pk][m_a], np_a[m_a], dp_sub[wk][m_a]
+            M_d = len(dp_sub["poly_geo"])
+            wc = np.bincount(dp_sub["bdry_p"], weights=dp_sub["bdry_w"], minlength=M_d) if len(dp_sub["bdry_p"]) else np.zeros(M_d)
+            dp_sub = _subset_poly68(dp_sub, np.flatnonzero(wc >= 0.45))
+        else:
+            dp_sub = _empty_poly68()
+        out["poly68"] = _concat_poly68(hp_sub, dp_sub, rng=rng)
     if cap is not None and len(out["x"]) > cap:
         n = len(out["x"])
         drop = rng.choice(n_h, size=min(n - cap, n_h), replace=False)
@@ -2639,6 +3162,12 @@ def explode_polylines_window(
     _fill_nb_features_fast(new_x_k, out, new_xy_k, new_layer, new_st)
     out["x"] = np.concatenate([x[keep_orig], new_x_k], axis=0)
     _refresh_style_shares(out["x"])
+    if w.get("poly68") is not None:
+        starts_p68 = np.zeros(len(rep_idx), dtype=np.int64)
+        if len(rep_idx) > 1:
+            starts_p68[1:] = np.cumsum(cnt_arr[:-1])
+        out["poly68"] = {k: v.copy() for k, v in w["poly68"].items()}
+        _expand_poly68_pos(out["poly68"], w["pos"][rep_idx], base_pos, starts_p68, cnt_arr)
 
     # Remap external edges onto closest child segment + emit exact internal endpoint-touch chain edges
     if "edges" in w:
@@ -2809,6 +3338,10 @@ def _spatial_crop_before_zoom(w: dict, s: float, rng: np.random.Generator) -> di
     if len(fg) and not bool((w["label"][keep] > 0).any()):
         return w
     out = {k: (v if k in WINDOW_TABLES else v[keep]) for k, v in w.items()}
+    if out.get("poly68") is not None and len(out["poly68"]["poly_geo"]):
+        pc = out["poly68"]["poly_center"].astype(np.float64)
+        kp = np.flatnonzero((np.abs(pc[:, 0] - cx) <= 0.5 * cw + 5.0) & (np.abs(pc[:, 1] - cy) <= 0.5 * ch + 5.0))
+        out["poly68"] = _subset_poly68(out["poly68"], kp)
     if "page_ctx" in out and out["page_ctx"] is not None:
         pctx = np.asarray(out["page_ctx"], dtype=np.float32).copy()
         n_win_new = int(keep.sum())
@@ -3000,6 +3533,9 @@ def _chain_straight_ribbons(
     out = {k: (v if k in WINDOW_TABLES else v[keep_mask]) for k, v in w.items()}
     out["length"] = new_len[keep_mask]
     _refresh_style_shares(out["x"])
+    if out.get("poly68") is not None and abs_old_pos:
+        out["poly68"] = {k: v.copy() for k, v in out["poly68"].items()}
+        _remap_poly68_absorbed_pos(out["poly68"], abs_old_pos, abs_new_pos)
 
     # Remap pos-based graph edges from absorbed chain segments -> keeper pos (preserving every external junction!)
     if "edges" in out and len(out["edges"]) and abs_old_pos:
@@ -3563,6 +4099,12 @@ def dashize_window(
     slen_all = np.bincount(s_all, weights=L_all, minlength=ns_all)
     out["x"][:, _I["style_shape_share"]] = (scnt_all[s_all] / max(len(out["x"]), 1)).astype(x.dtype)
     out["x"][:, _I["style_len_share"]] = (slen_all[s_all] / max(float(L_all.sum()), 1e-6)).astype(x.dtype)
+    if w.get("poly68") is not None:
+        starts_p68 = np.zeros(len(rep_idx), dtype=np.int64)
+        if len(rep_idx) > 1:
+            starts_p68[1:] = np.cumsum(cnt_arr[:-1])
+        out["poly68"] = {k: v.copy() for k, v in w["poly68"].items()}
+        _expand_poly68_pos(out["poly68"], w["pos"][rep_idx], base_pos, starts_p68, cnt_arr)
 
     # Update link graph: remap parent-to-neighbour edges onto nearest child dash + add internal dash-chain links
     if "edges" in w:
@@ -3783,13 +4325,17 @@ def augment(w: dict, aug: Augment, rng: np.random.Generator) -> dict:
             oc[:, 0] = -oc[:, 0]
         if pp is not None:
             pp[..., 0] = -pp[..., 0]
+        _transform_poly68_geo(w.get("poly68"), fliplr=True)
     if aug.rot90:
-        _rot90_arrays(int(rng.integers(0, 4)), xy, pts, x, oc=oc, pp=pp)
+        rk = int(rng.integers(0, 4))
+        _rot90_arrays(rk, xy, pts, x, oc=oc, pp=pp)
+        _transform_poly68_geo(w.get("poly68"), rot90_k=rk)
     if aug.rot_free > 0 and rng.random() < aug.rot_free:
         theta = float(rng.uniform(-np.pi / 4.0, np.pi / 4.0))
         if abs(theta) < np.deg2rad(5.0):
             theta = float(np.deg2rad(45.0) * (1.0 if rng.random() < 0.5 else -1.0))
         _rot_angle_arrays(theta, xy, pts, x, oc=oc, pp=pp)
+        _transform_poly68_geo(w.get("poly68"), theta=theta)
     if aug.scale > 0:
         s = float(np.exp(rng.uniform(-np.log1p(aug.scale), np.log1p(aug.scale))))
         if getattr(aug, "spatial_zoom", 0.0) > 0 and s > 1.25 and rng.random() < aug.spatial_zoom:
@@ -3804,6 +4350,7 @@ def augment(w: dict, aug: Augment, rng: np.random.Generator) -> dict:
         if pp is not None:
             pp *= s
             w["plen"] = w["plen"] * s
+        _transform_poly68_geo(w.get("poly68"), scale=s)
         for j in LOG_LENGTH_FEATURES:
             x[:, j] = np.log1p(np.expm1(x[:, j]) * s)
         x[:, LOG_WIDTH] = np.log1p(np.expm1(x[:, LOG_WIDTH]) * s)
@@ -4018,6 +4565,7 @@ def collate(windows: list[dict], n_levels: int = len(LEVEL_CELLS), topo_mode: st
         out[f"perm{li}"] = np.empty((B, len(ORDERS), N[li]), np.int64)
         if li > 0:
             out[f"parent{li}"] = np.zeros((B, N[li - 1]), np.int64)
+    centres = []
     for b, (levels, w) in enumerate(per):
         n = len(w["x"])
         out["x"][b, :n] = w["x"]
@@ -4049,6 +4597,7 @@ def collate(windows: list[dict], n_levels: int = len(LEVEL_CELLS), topo_mode: st
         if n and "mode" in w:
             out["mode"][b] = int(w["mode"][0])
         centre = (levels[0]["xy"].min(axis=0) + levels[0]["xy"].max(axis=0)) / 2
+        centres.append(centre)
         for li, lv in enumerate(levels):
             m = len(lv["xy"])
             out[f"xy{li}"][b, :m] = lv["xy"] - centre
@@ -4060,6 +4609,8 @@ def collate(windows: list[dict], n_levels: int = len(LEVEL_CELLS), topo_mode: st
                 out[f"parent{li}"][b, :len(lv["parent"])] = lv["parent"]
     if any("ppos" in w for _, w in per):   # OpenStroke34
         out.update(piece_batch([w for _, w in per], out["pos"]))
+    if any(w.get("poly68") is not None for _, w in per):   # OpenStroke68-Poly
+        out.update(poly68_batch(per, centres, N[0]))
     batch = {k: torch.from_numpy(v) for k, v in out.items()}
     if topo_mode:
         from .models.openstroke2 import compute_graph_topo

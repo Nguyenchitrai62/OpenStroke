@@ -92,6 +92,7 @@ def score_all(model: Path, data: Path, out: Path | None = None, folds: Path | No
             or getattr(m, "obj_refiner_v67", None) is not None
         )
         use_obj_v67 = getattr(m, "obj_refiner_v67", None) is not None and int(getattr(m, "obj_classes", 0)) >= 2
+        use_poly_v68 = getattr(m, "poly_head_v68", None) is not None
         use_cls = int(getattr(m, "stroke_classes", 1)) > 1
         if f.exists():
             with np.load(f) as z:
@@ -99,24 +100,27 @@ def score_all(model: Path, data: Path, out: Path | None = None, folds: Path | No
                 edge_ok = (not use_edge) or ("eij" in z.files and "elog" in z.files)
                 grp_ok = (not use_group) or ("ginst" in z.files and "gcids" in z.files and "gcprobs" in z.files)
                 oprob_ok = (not use_obj_v67) or ("oprob" in z.files)
-                if (z["score"].dtype == stroke_dtype and int(z["tta"]) == tta and cls_ok and edge_ok and grp_ok and oprob_ok
+                p68_ok = (not use_poly_v68) or ("v68_objs" in z.files)
+                if (z["score"].dtype == stroke_dtype and int(z["tta"]) == tta and cls_ok and edge_ok and grp_ok and oprob_ok and p68_ok
                         and ("graph" not in z.files and graph != "continuation"
                              or "graph" in z.files and str(z["graph"]) == str(graph))):
                     arrays[stem], arrays[f"{stem}__index"] = z["score"], z["index"]
-                    for opt_k in ("oprob", "eij", "elog", "cls_prob", "ginst", "gcids", "gcprobs"):
+                    for opt_k in ("oprob", "eij", "elog", "cls_prob", "ginst", "gcids", "gcprobs", "v68_objs"):
                         if opt_k in z.files:
                             arrays[f"{stem}__{opt_k}"] = z[opt_k]
                     meta["pages"][stem] = {"fold": int(fold), "split": page_split, "mode": mode, "shapes": int(len(z["index"]))}
                     continue
         p = load_page(data, stem, mode, cache, graph=graph, no_layers=no_layers, pieces=getattr(m, "piece", None) is not None)
+        p.npz_path = str(data / f"{stem}.npz")
         t1 = time.time()
         pc_out = [] if (getattr(m, "obj_mlp", None) is not None or use_obj_v67) else None
         e_out = [] if use_edge else None
         g_out = [] if use_group else None
         c_out = [] if use_cls else None
+        h_out = [] if use_poly_v68 else None
         with torch.no_grad():
             sc = predict_page(m, p, window, dev, batch, tta, amp_dtype, obj_out=pc_out, edge_out=e_out,
-                              group_out=g_out, cls_out=c_out)
+                              group_out=g_out, cls_out=c_out, h_out=h_out)
         arrays[stem] = sc.astype(stroke_dtype)
         arrays[f"{stem}__index"] = p.index
         extra = {}
@@ -145,6 +149,14 @@ def score_all(model: Path, data: Path, out: Path | None = None, folds: Path | No
             arrays[f"{stem}__ginst"] = extra["ginst"] = inst_g.astype(np.int32)
             arrays[f"{stem}__gcids"] = extra["gcids"] = cids_g.astype(np.int32)
             arrays[f"{stem}__gcprobs"] = extra["gcprobs"] = cprobs_g.astype(np.float16)
+        if use_poly_v68 and h_out:
+            from .engine.trainer import run_poly_v68_page
+
+            v68_r = run_poly_v68_page(
+                m, p, sc, pc_out[0] if pc_out else None, h_out[0], e_out[0] if e_out else None, dev,
+            )
+            v68_json = np.frombuffer(json.dumps(v68_r["objects"], ensure_ascii=False).encode("utf-8"), np.uint8)
+            arrays[f"{stem}__v68_objs"] = extra["v68_objs"] = v68_json
         np.savez(f, score=arrays[stem], index=p.index, tta=tta, graph=str(graph), **extra)
         meta["pages"][stem] = {"fold": int(fold), "split": page_split, "mode": mode, "shapes": int(len(p))}
         log(f"[{i + 1}/{len(entries)}] {stem} {page_split} {len(p)} shapes, model {time.time() - t1:.0f}s ({time.time() - t0:.0f}s)")

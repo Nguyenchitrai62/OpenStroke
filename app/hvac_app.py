@@ -196,10 +196,12 @@ def load_model(path: str, threads: int) -> None:
         obj_class_names = [str(c) for c in raw_obj_names] if raw_obj_names else (
             (["other"] + [f"obj_{c}" for c in range(1, obj_classes)]) if obj_classes >= 2 else []
         )
-        is_v67_obj = bool(pred.config.get("obj_v67")) and obj_classes >= 2
-        is_obj = bool(pred.config.get("group_head")) or is_v67_obj
+        is_v68_poly = bool(pred.config.get("poly_v68"))
+        is_v67_obj = bool(pred.config.get("obj_v67")) and obj_classes >= 2 and not is_v68_poly
+        is_obj = bool(pred.config.get("group_head")) or is_v67_obj or is_v68_poly
         info["no_layers"] = bool(pred.config.get("no_layers"))
         info["is_object_model"] = is_obj
+        info["is_v68_poly"] = is_v68_poly
         info["is_v67_obj"] = is_v67_obj
         info["obj_classes"] = obj_classes
         info["obj_class_names"] = obj_class_names or None
@@ -208,7 +210,7 @@ def load_model(path: str, threads: int) -> None:
         info["class_names"] = class_names or None
         info["is_multiclass"] = is_multiclass
         info["model_kind"] = (
-            "multiclass" if is_multiclass else ("e2e_v67" if is_v67_obj else ("object" if is_obj else "stroke"))
+            "multiclass" if is_multiclass else ("e2e_v68" if is_v68_poly else ("e2e_v67" if is_v67_obj else ("object" if is_obj else "stroke")))
         )
         # F346: 3+ class line models (FIRE main/branch) train-sweep F2 threshold down to ~0.20 which admits
         # callout leader arrows & low-conf bg FPs; default the viewer & postproc threshold to the verified 0.50 point.
@@ -217,6 +219,8 @@ def load_model(path: str, threads: int) -> None:
             info["threshold"] = 0.50
         APP.setdefault("post_system", "none")
         APP.setdefault("other_thr", 0.75)
+        APP.setdefault("v68_fg_thr", 0.45)
+        APP.setdefault("v68_suffix", False)
         APP["warming"] = True
         t0 = time.time()
         rng = np.random.default_rng(0)  # warm-up: the first page through the model pays for allocations / thread pools, not the user's
@@ -229,9 +233,9 @@ def load_model(path: str, threads: int) -> None:
             pred.warmup()
 
         # Preload small CPU post-processing models ONCE at startup for legacy/stroke models;
-        # OpenStroke67-Poly runs in direct raw-object mode (no legacy post-processing needed).
+        # OpenStroke67-Poly & OpenStroke68-Poly run directly from the neural model (0 HGB).
         aux_models: dict = {}
-        if not is_v67_obj:
+        if not (is_v67_obj or is_v68_poly):
             tf0 = time.perf_counter()
             clf_loaded = faces_classifier()
             tf_ms = round((time.perf_counter() - tf0) * 1000.0, 1)
@@ -273,7 +277,14 @@ def load_model(path: str, threads: int) -> None:
         info["runtime"] = pred.runtime
         info["warmup_s"] = round(time.time() - t0, 1)
         info["aux_models"] = aux_models
-        if is_v67_obj:
+        if is_v68_poly:
+            print(
+                f"[Startup] Đã nạp sẵn model OpenStroke68-Poly (Closed-Polygon B-Rep · 0 HGB):\n"
+                f"  • Model chính : {Path(path).name} ({pred.runtime}, warmup {info['warmup_s']}s)\n"
+                f"  • Đầu ra trực tiếp: {max(0, obj_classes - 1)} lớp object khép kín ({', '.join((obj_class_names or [])[1:])}) + bảo toàn nét chung",
+                flush=True,
+            )
+        elif is_v67_obj:
             print(
                 f"[Startup] Đã nạp sẵn model OpenStroke67-Poly (Raw Object Viewer):\n"
                 f"  • Model chính : {Path(path).name} ({pred.runtime}, warmup {info['warmup_s']}s)\n"
@@ -312,14 +323,83 @@ def post_defaults() -> dict:
     thr = APP.get("post_thr")
     if thr is None:
         thr = info.get("threshold")
-    sys_name = "none" if info.get("is_v67_obj") else (APP.get("post_system") or "none")
-    hvac_engine = APP.get("hvac_engine") or ("e2e_v67" if info.get("is_v67_obj") else ("micro_2m" if MICRO_SUITE_MODEL.exists() else "legacy_v21"))
+    sys_name = "none" if (info.get("is_v67_obj") or info.get("is_v68_poly")) else (APP.get("post_system") or "none")
+    hvac_engine = APP.get("hvac_engine") or ("e2e_v68" if info.get("is_v68_poly") else ("e2e_v67" if info.get("is_v67_obj") else ("micro_2m" if MICRO_SUITE_MODEL.exists() else "legacy_v21")))
     return {
         **POST_DEFAULT,
         "thr": round(float(thr), 2) if thr is not None else POST_DEFAULT["thr"],
         "other_thr": round(float(APP.get("other_thr", 0.75)), 2),
+        "v68_fg_thr": round(float(APP.get("v68_fg_thr", 0.45)), 2),
+        "v68_suffix": bool(APP.get("v68_suffix", False)),
         "system": sys_name,
         "hvac_engine": hvac_engine,
+    }
+
+
+def _pack_v68_objects(
+    v68_raw: dict,
+    segs,
+    attrs: dict | None,
+    *,
+    fg_thr: float = 0.45,
+    with_suffix: bool = False,
+) -> dict:
+    """Decode & serialize ``OpenStroke68-Poly`` closed polygons for the Dark Viewer (< 2 ms raw, < 15 ms + suffix)."""
+    from openstroke.poly_brep import apply_hvac_suffixes_v68, decode_v68_objects
+
+    t0 = time.perf_counter()
+    names = list(v68_raw.get("obj_class_names") or [])
+    objs = decode_v68_objects(
+        v68_raw.get("polys") or [],
+        v68_raw.get("cls_probs"),
+        v68_raw.get("iou_pred"),
+        v68_raw.get("ov_ij"),
+        v68_raw.get("ov_probs"),
+        names,
+        bdry_p=v68_raw.get("bdry_p"),
+        bdry_s=v68_raw.get("bdry_s"),
+        fg_thr=fg_thr,
+        is_open=v68_raw.get("is_open"),
+    )
+    if with_suffix and objs and segs is not None:
+        ops = np.asarray(attrs["op_counts"]) if (attrs and "op_counts" in attrs) else None
+        curved = (ops[:, 1] > 0) if (ops is not None and ops.ndim == 2) else None
+        objs = apply_hvac_suffixes_v68(objs, segs, curved, attrs=attrs, include_mieng_gio=True)
+    counts: dict[str, int] = {}
+    shared_set: set[int] = set()
+    packed_objs: list[dict] = []
+    for idx, o in enumerate(objs):
+        nm = str(o.get("shape_name") or "other")
+        counts[nm] = counts.get(nm, 0) + 1
+        sh = [int(s) for s in (o.get("shared_strokes") or [])]
+        shared_set.update(sh)
+        v = o.get("vertices") or []
+        packed_objs.append({
+            "id": idx,
+            "c": nm,
+            "cid": int(o.get("class_id") or 0),
+            "v": [[round(float(x), 1), round(float(y), 1)] for x, y in v] if len(v) >= 3 else [],
+            "sc": round(float(o.get("score") or 0.0), 4),
+            "pc": round(float(o.get("p_cls") or 0.0), 4),
+            "po": round(float(o.get("p_other") or 0.0), 4),
+            "iou": round(float(o.get("iou") or 0.0), 4),
+            "t2": str(o.get("top2_name") or ""),
+            "t2p": round(float(o.get("top2_p") or 0.0), 4),
+            "open": bool(o.get("is_open", False)),
+            "st": [int(s) for s in (o.get("strokes") or [])],
+            "sh": sh,
+        })
+    dt_ms = round((time.perf_counter() - t0) * 1000.0, 1)
+    return {
+        "v68_poly": True,
+        "v68_n": len(packed_objs),
+        "v68_shared_n": len(shared_set),
+        "v68_fg_thr": round(float(fg_thr), 2),
+        "v68_suffix": bool(with_suffix),
+        "v68_ms": dt_ms,
+        "v68_counts": counts,
+        "v68_names": names,
+        "v68_objs": packed_objs,
     }
 
 
@@ -643,7 +723,8 @@ def run_page(job: dict, doc: dict) -> None:
             )
         job["data"] = {"payload": str(pfile), "prob": out["prob"], "cls_prob": cls_prob, "class_names": class_names or None,
                        "oprob": out.get("oprob"), "edges": out.get("edges"),
-                       "group_objects": group_objects, "segs": seg, "attrs": attrs,
+                       "group_objects": group_objects, "poly_v68_raw": out.get("poly_v68_raw"),
+                       "segs": seg, "attrs": attrs,
                        "parent_index": info.get("parent_index"),
                        "length": info["length"].astype(np.float64)}
         raw_res = {
@@ -654,7 +735,12 @@ def run_page(job: dict, doc: dict) -> None:
             "ghost": b64(ghost_strokes(attrs).astype(np.uint8)),
             "layers": [str(n) for n in attrs["layer_names"]], "seconds": {s["key"]: s["seconds"] for s in job["steps"]},
             "total_s": None, **mc_extra}
-        if app_info.get("is_v67_obj") and out.get("oprob") is not None:
+        if app_info.get("is_v68_poly") and out.get("poly_v68_raw") is not None:
+            raw_res.update(_pack_v68_objects(
+                out["poly_v68_raw"], seg, attrs,
+                fg_thr=pd.get("v68_fg_thr", 0.45), with_suffix=bool(pd.get("v68_suffix", False)),
+            ))
+        elif app_info.get("is_v67_obj") and out.get("oprob") is not None:
             # OpenStroke67-Poly: decode pure neural-model multi-class objects directly (zero post-processing)
             mnames = list(app_info.get("obj_class_names") or (view_groups or {}).get("names") or [])
             raw_res.update(_pack_raw_v67_objects(
@@ -1193,6 +1279,20 @@ class Handler(BaseHTTPRequestHandler):
                 doc = DOCS[a["doc"]]
                 job = want(doc, max(1, min(int(a["page"]), doc["pages"])))
                 self.send_json({"job": job["id"]})
+            elif u.path == "/api/v68_objects":
+                a = json.loads(self.body() or b"{}")
+                job = JOBS[a["job"]]
+                d = job["data"]
+                if d.get("poly_v68_raw") is None:
+                    raise RuntimeError("Model hiện tại không có đầu ra polygon khép kín (OpenStroke68-Poly).")
+                fg_val = round(max(0.05, min(0.95, float(a.get("fg_thr", APP.get("v68_fg_thr") or 0.45)))), 2)
+                suf_val = bool(a.get("with_suffix", APP.get("v68_suffix", False)))
+                APP["v68_fg_thr"] = fg_val
+                APP["v68_suffix"] = suf_val
+                packed = _pack_v68_objects(d["poly_v68_raw"], d["segs"], d.get("attrs"), fg_thr=fg_val, with_suffix=suf_val)
+                if job.get("result") is not None:
+                    job["result"].update(packed)
+                self.send_json(packed)
             elif u.path == "/api/raw_objects":
                 a = json.loads(self.body() or b"{}")
                 job = JOBS[a["job"]]

@@ -118,6 +118,11 @@ class Results:
     def kept(self) -> int:
         return self.strokes.kept
 
+    @property
+    def objects(self) -> list[dict[str, Any]] | None:
+        """Closed, overlap-resolved, dynamic multi-class 2D CAD objects from ``OpenStroke68-Poly`` (or None)."""
+        return self.extra.get("objects_v68")
+
     def __len__(self) -> int:
         return len(self.strokes)
 
@@ -212,6 +217,8 @@ class Results:
                 out["cls_prob_cols"] = int(cp.shape[1]) if cp.ndim == 2 else 0
             else:
                 out["cls_prob"] = np.round(cp, decimals).tolist()
+        if self.objects is not None:
+            out["objects"] = list(self.objects)
         return out
 
     @classmethod
@@ -283,12 +290,14 @@ class Results:
             if len(ci) and nc:
                 cls_prob[ci] = np.asarray(d["cls_prob_val"], dtype=np.float32)
 
+        extra = {"objects_v68": list(d["objects"])} if d.get("objects") is not None else None
         return cls(
             Strokes(prob, valid, edges=edges, groups=groups, oprob=oprob, cls_prob=cls_prob, class_names=class_names),
             path=str(d.get("path") or "payload0.json"),
             threshold=float(d.get("threshold", 0.5)),
             arch=str(d.get("arch") or ""),
             speed=d.get("speed_ms"),
+            extra=extra,
         )
 
     @classmethod
@@ -379,6 +388,8 @@ class Results:
             out["cls_prob"] = self.cls_prob
             if self.class_names is not None:
                 out["class_names"] = self.class_names
+        if self.objects is not None:
+            out["objects"] = self.objects
         return out
 
     def __repr__(self) -> str:
