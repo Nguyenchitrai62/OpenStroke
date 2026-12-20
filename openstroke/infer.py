@@ -519,6 +519,7 @@ class OpenStroke:
             "obj_classes": int(self.config.get("obj_classes", 0) or 0),
             "obj_class_names": list(self.config["obj_class_names"]) if self.config.get("obj_class_names") else None,
             "poly_v68": bool(self.config.get("poly_v68", False)),
+            "poly_v69": bool(self.config.get("poly_v69", False)),
             "tta_used_in_val": self.tta,
             "val_f2": self.val_f2,
             "epoch": None if self.epoch is None else int(self.epoch) + 1,
@@ -699,7 +700,10 @@ class OpenStroke:
         pc_out = e_out = g_out = c_out = h_out = None
         n_scls = int(getattr(self.model, "stroke_classes", 1))
         has_obj_v67_cls = getattr(self.model, "obj_refiner_v67", None) is not None and int(getattr(self.model, "obj_classes", 0)) >= 2
-        has_poly_v68 = getattr(self.model, "poly_head_v68", None) is not None
+        has_poly_v68 = (
+            getattr(self.model, "poly_head_v68", None) is not None
+            or getattr(self.model, "poly_head_v69", None) is not None
+        )
         if len(page):
             on_batch = (lambda done, total: on_stage("model", done, total)) if on_stage else None
             has_cls = getattr(self.model, "obj_mlp", None) is not None or has_obj_v67_cls
@@ -859,6 +863,7 @@ class OpenStroke:
                 segs=segs_eff,
                 curved=cur_eff,
                 n_shapes=n_eff,
+                attrs=arrays_in,
             )
             if dedup_keep is not None:
                 dk = dedup_keep

@@ -1,0 +1,680 @@
+"""Unit & integration tests for OpenStroke69-Poly (Pure-Neural 2-Phase Cascade B-Rep Polygon Network)."""
+
+from __future__ import annotations
+
+import json
+import zipfile
+from pathlib import Path
+
+import numpy as np
+import pytest
+import shapely
+import torch
+from shapely.geometry import Polygon
+
+from openstroke.data import (
+    Augment,
+    Page,
+    augment,
+    collate,
+    dashize_window,
+    dihedral,
+    explode_polylines_window,
+    window,
+)
+from openstroke.features import FEATURE_NAMES, N_FEATURES
+from openstroke.geometry import PageSegments
+from openstroke.infer import OpenStroke
+from openstroke.models import ARCHS, build, from_config, load_weights
+from openstroke.models.openstroke66_obj import OpenStroke66Poly
+from openstroke.models.openstroke69_poly import (
+    OS69_NEW_PARAM_PREFIXES,
+    POLY69_ADJ_DIM,
+    POLY69_CLEAN_TOPO_DIM,
+    POLY69_GEO_DIM,
+    POLY69_OV_DIM,
+    POLY69_OV_SYM_DIM,
+    POLY_V69_LOSS_W,
+    OpenStroke69Poly,
+    PolyBRepHeadV69,
+    UnifiedObjectRefinerV69,
+    _compute_clean_graph_topo_gpu,
+    poly_brep_loss_v69,
+)
+from openstroke.poly_brep import match_proposals_to_gt
+from openstroke.poly_brep_v69 import (
+    build_page_poly69_cache,
+    build_poly_brep_graph_v69,
+    decode_v69_objects,
+    decode_v69_stage2a_keep,
+    propose_closed_polygons_v69,
+)
+from openstroke.train import PRESETS
+
+
+_FI = {nm: i for i, nm in enumerate(FEATURE_NAMES)}
+_OBJ8_NAMES = [
+    "other",
+    "Duct",
+    "Elbow",
+    "Elbow vuông",
+    "Concentric Reducer",
+    "Eccentric Reducer",
+    "Chân rẽ",
+    "Tee",
+]
+
+
+def _make_line_pts(p0: np.ndarray, p1: np.ndarray, n_pts: int = 16) -> np.ndarray:
+    t = np.linspace(0.0, 1.0, n_pts, dtype=np.float32)[:, None]
+    return (1.0 - t) * p0[None, :] + t * p1[None, :]
+
+
+def _segs_from_lines(lines: list[tuple[float, float, float, float]]) -> PageSegments:
+    n = len(lines)
+    seg = np.array(lines, dtype=np.float64).reshape(n, 4)
+    return PageSegments(
+        seg=seg,
+        owner=np.arange(n, dtype=np.int64),
+        shape_offsets=np.arange(n + 1, dtype=np.int64),
+    )
+
+
+def _apply_d4(xy: np.ndarray, k: int) -> np.ndarray:
+    x, y = xy[..., 0].copy(), xy[..., 1].copy()
+    if k >= 4:
+        x = -x
+    rot = k % 4
+    for _ in range(rot):
+        x, y = -y, x
+    return np.stack([x, y], axis=-1)
+
+
+def _synthetic_shared_flange_scene():
+    """Vertical Duct + Tee sharing ONE single horizontal flange stroke (idx 0) + exact square + BG distractor."""
+    lines = [
+        # 0: SHARED horizontal flange between vertical Duct (top) and Tee (bottom)
+        (40.0, 100.0, 64.0, 100.0),
+        # Vertical Duct (x in [40, 64], y in [100, 220])
+        (40.0, 100.0, 40.0, 220.0),  # 1
+        (64.0, 100.0, 64.0, 220.0),  # 2
+        (40.0, 220.0, 64.0, 220.0),  # 3
+        # Tee body (x in [20, 84], y in [50, 100], closed with shared stroke 0)
+        (20.0, 100.0, 40.0, 100.0),  # 4
+        (64.0, 100.0, 84.0, 100.0),  # 5
+        (20.0, 50.0, 20.0, 100.0),   # 6
+        (84.0, 50.0, 84.0, 100.0),   # 7
+        (20.0, 50.0, 84.0, 50.0),    # 8
+        # Exact square (200..240, 200..240) for D_4 u<->v invariance
+        (200.0, 200.0, 240.0, 200.0),  # 9
+        (240.0, 200.0, 240.0, 240.0),  # 10
+        (240.0, 240.0, 200.0, 240.0),  # 11
+        (200.0, 240.0, 200.0, 200.0),  # 12
+        # Background distractor rectangle well away
+        (400.0, 40.0, 460.0, 40.0),    # 13
+        (460.0, 40.0, 460.0, 70.0),    # 14
+        (460.0, 70.0, 400.0, 70.0),    # 15
+        (400.0, 70.0, 400.0, 40.0),    # 16
+        # Open-corridor BG parallel walls (no end-caps)
+        (400.0, 150.0, 520.0, 150.0),  # 17
+        (400.0, 174.0, 520.0, 174.0),  # 18
+    ]
+    segs = _segs_from_lines(lines)
+    prob = np.ones(len(lines), dtype=np.float32) * 0.95
+    prob[13:] = 0.02
+    gt_polys = [
+        Polygon([(40, 100), (64, 100), (64, 220), (40, 220)]),
+        Polygon([(20, 50), (84, 50), (84, 100), (64, 100), (40, 100), (20, 100)]),
+        Polygon([(200, 200), (240, 200), (240, 240), (200, 240)]),
+    ]
+    gt_cls = np.array([1, 7, 3], dtype=np.int64)
+    return lines, segs, prob, gt_polys, gt_cls
+
+
+def _synthetic_page_v69() -> tuple[Page, PageSegments, list[Polygon], np.ndarray]:
+    lines, segs, prob, gt_polys, gt_cls = _synthetic_shared_flange_scene()
+    N = len(lines)
+    pts = np.stack(
+        [_make_line_pts(np.array([x0, y0], np.float32), np.array([x1, y1], np.float32)) for x0, y0, x1, y1 in lines],
+        axis=0,
+    )
+    xy = pts.mean(axis=1).astype(np.float32)
+    pts_rel = (pts - xy[:, None, :]).astype(np.float16)
+    seg_d = pts[:, 1:] - pts[:, :-1]
+    length = np.hypot(seg_d[..., 0], seg_d[..., 1]).sum(axis=1).astype(np.float32)
+    vec = pts[:, -1] - pts[:, 0]
+    ang = np.arctan2(vec[:, 1], vec[:, 0])
+
+    x = np.zeros((N, N_FEATURES), dtype=np.float32)
+    x[:, _FI["log_len"]] = np.log1p(length)
+    x[:, _FI["dir_cos2"]] = np.cos(2.0 * ang)
+    x[:, _FI["dir_sin2"]] = np.sin(2.0 * ang)
+    x[:, _FI["log_width"]] = np.log1p(6.0)
+    x[:, _FI["stroke_r"]] = 0.0
+    x[:, _FI["stroke_g"]] = 0.3
+    x[:, _FI["stroke_b"]] = 0.8
+    x[:, _FI["has_stroke"]] = 1.0
+    x[:, _FI["type_s"]] = 1.0
+    x[:, _FI["log_nseg"]] = np.log1p(1.0)
+
+    labels = (prob >= 0.5).astype(np.uint8)
+    oinst = np.array([0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, -1, -1, -1, -1, -1, -1], dtype=np.int32)
+    ocls = np.array([1, 1, 1, 1, 7, 7, 7, 7, 7, 3, 3, 3, 3, 0, 0, 0, 0, 0, 0], dtype=np.int32)
+
+    curved = np.zeros(N, dtype=bool)
+    polys, is_open, picked = propose_closed_polygons_v69(segs, prob, curved, thr=0.35, use_promote_dash=False)
+    # Include the BG distractor rectangle as a hard-negative proposal too
+    bg_rect = Polygon([(400, 40), (460, 40), (460, 70), (400, 70)])
+    polys_all = list(polys) + [bg_rect]
+    is_open_all = np.concatenate([is_open, np.array([False], dtype=bool)])
+    picked_eff = picked.copy()
+    picked_eff[13:17] = True
+
+    graph = build_poly_brep_graph_v69(
+        polys_all, is_open_all, segs, picked_eff, curved, center_xy=(0.0, 0.0), n_shapes=N,
+    )
+    tgts = match_proposals_to_gt(polys_all, gt_polys, gt_cls, graph["ov_ij"])
+    p69 = {
+        "poly_geo": graph["poly_geo"],
+        "poly_roi_xy": graph["poly_roi_xy"],
+        "poly_center": graph["poly_center"],
+        "bdry_p": graph["bdry_p"],
+        "bdry_pos": graph["bdry_s"].astype(np.int64),
+        "bdry_w": graph["bdry_w"],
+        "int_p": graph["int_p"],
+        "int_pos": graph["int_s"].astype(np.int64),
+        "int_w": graph["int_w"],
+        "adj_ij": graph["adj_ij"],
+        "adj_feat": graph["adj_feat"],
+        "ov_ij": graph["ov_ij"],
+        "ov_feat": graph["ov_feat"],
+        "y_cls": tgts["y_cls"],
+        "y_iou": tgts["y_iou"],
+        "y_ov": tgts["y_ov"],
+    }
+    gt_xy = np.concatenate([np.asarray(g.exterior.coords[:-1], dtype=np.float32) for g in gt_polys], axis=0)
+    gt_off = np.zeros(len(gt_polys) + 1, dtype=np.int64)
+    for gi, g in enumerate(gt_polys):
+        gt_off[gi + 1] = gt_off[gi] + len(g.exterior.coords) - 1
+
+    page = Page(
+        stem="syn_v69_p0001",
+        mode="hvac",
+        x=x,
+        pts=pts_rel,
+        xy=xy,
+        layer=np.zeros(N, dtype=np.int64),
+        label=labels,
+        length=length,
+        index=np.arange(N, dtype=np.int64),
+        ocls=ocls,
+        octr=np.zeros((N, 2), dtype=np.float32),
+        oinst=oinst,
+        poly68=p69,
+        gt_poly68={"gt_poly_xy": gt_xy, "gt_poly_off": gt_off, "gt_poly_cls": gt_cls, "gt_poly_any_red": np.zeros(len(gt_cls), dtype=bool)},
+    )
+    return page, segs, gt_polys, gt_cls
+
+
+def _tiny_v69_model(
+    obj_classes: int = 8,
+    obj_class_names: list[str] | None = None,
+    image_branch: bool = False,
+    facing_links: bool = True,
+) -> OpenStroke69Poly:
+    return build(
+        "openstroke69-poly",
+        N_FEATURES,
+        dims=[32, 48, 64, 96, 128],
+        enc_depths=[1, 1, 1, 1, 1],
+        dec_depths=[1, 1, 1, 1],
+        head_dim=8,
+        patch=64,
+        drop_path=0.0,
+        image_branch=image_branch,
+        img_pretrained=False,
+        img_max_px=256,
+        obj_classes=obj_classes,
+        obj_class_names=obj_class_names if obj_class_names is not None else (_OBJ8_NAMES if obj_classes == 8 else None),
+        facing_links=facing_links,
+        poly_dim=48,
+        poly_depth_2a=2,
+        poly_depth_2b=2,
+        poly_heads=4,
+    )
+
+
+def test_registry_and_dynamic_classes_v69():
+    assert "openstroke69-poly" in ARCHS
+    assert "openstroke69-poly" in PRESETS
+    cfg = ARCHS["openstroke69-poly"]
+    assert cfg["poly_v69"] is True
+    assert cfg["obj_v66"] is True
+    assert cfg["facing_links"] is True
+    assert cfg["drop_cad_packing"] is True
+    assert cfg["dedup_coincident"] is True
+    assert not cfg.get("obj_v67", False)
+    assert not cfg.get("poly_v68", False)
+
+    m = _tiny_v69_model(obj_classes=8, obj_class_names=_OBJ8_NAMES)
+    assert isinstance(m, OpenStroke69Poly)
+    assert isinstance(m.obj_refiner_v66, UnifiedObjectRefinerV69)
+    assert getattr(m, "obj_refiner_v67", None) is None
+    assert getattr(m, "poly_head_v68", None) is None
+    assert isinstance(m.poly_head_v69, PolyBRepHeadV69)
+    assert m.config["arch"] == "openstroke69-poly"
+    assert m.config["obj_classes"] == 8
+    assert m.config["obj_class_names"] == _OBJ8_NAMES
+
+    # Zero hardcoded discipline classes: arbitrary 4-class schema works identically
+    custom_names = ["other", "Pipe", "Valve", "Pump"]
+    m4 = _tiny_v69_model(obj_classes=4, obj_class_names=custom_names)
+    assert m4.poly_head_v69.obj_classes == 4
+    assert m4.poly_head_v69.cls_head_1[-1].out_features == 4
+    assert m4.poly_head_v69.cls_delta_2b[-1].out_features == 4
+    assert m4.config["obj_class_names"] == custom_names
+
+
+def test_shared_flange_and_no_bg_strokes_v69():
+    _, segs, prob, _, _ = _synthetic_shared_flange_scene()
+    curved = np.zeros(len(prob), dtype=bool)
+    polys, is_open, picked = propose_closed_polygons_v69(
+        segs, prob, curved, thr=0.35, use_promote_dash=False, use_f261=True,
+    )
+    assert len(polys) >= 3
+    graph = build_poly_brep_graph_v69(polys, is_open, segs, picked, curved, center_xy=(0.0, 0.0), n_shapes=len(prob))
+    assert graph["poly_geo"].shape == (len(polys), POLY69_GEO_DIM)
+    assert graph["adj_feat"].shape[1] == POLY69_ADJ_DIM
+    assert graph["ov_feat"].shape[1] == POLY69_OV_DIM
+
+    # Stroke 0 (shared flange) MUST belong to >= 2 polygons in multi-membership boundary graph!
+    owners_of_0 = set(graph["bdry_p"][graph["bdry_s"] == 0].tolist())
+    assert len(owners_of_0) >= 2, f"Shared flange stroke 0 only assigned to {owners_of_0}"
+
+    M = len(polys)
+    cls_p = np.zeros((M, 8), dtype=np.float32)
+    cls_p[:, 1] = 0.90
+    cls_p[:, 0] = 0.05
+    fg_p = np.full(M, 0.92, dtype=np.float32)
+    iou_p = np.full(M, 0.95, dtype=np.float32)
+    ov_p = np.zeros((len(graph["ov_ij"]), 3), dtype=np.float32)
+    if len(ov_p):
+        ov_p[:, 0] = 0.95
+
+    objs = decode_v69_objects(
+        polys, cls_p, fg_p, iou_p, graph["ov_ij"], ov_p, _OBJ8_NAMES,
+        bdry_p=graph["bdry_p"], bdry_s=graph["bdry_s"], bdry_w=graph["bdry_w"],
+        prob=prob, fg_thr=0.45, is_open=is_open,
+    )
+    assert len(objs) >= 3
+    # Shared flange stroke 0 must be reported in shared_strokes of at least 2 objects
+    shared_0_cnt = sum(1 for o in objs if 0 in o["shared_strokes"])
+    assert shared_0_cnt >= 2
+    # Background strokes (13..18, prob=0.02) must NEVER leak into any decoded object's strokes
+    for o in objs:
+        assert all(prob[s] >= 0.25 for s in o["strokes"])
+        assert all(prob[s] >= 0.25 for s in o["shared_strokes"])
+
+
+def test_d4_invariance_76d_and_two_phase_head_v69():
+    """Strict D_4 8-orientation invariance on 76D CAD+Ink geometry, 14D clean topo, AND Phase 2A + Phase 2B logits."""
+    lines, segs0, prob, _, _ = _synthetic_shared_flange_scene()
+    curved = np.zeros(len(prob), dtype=bool)
+    polys0, is_open0, picked0 = propose_closed_polygons_v69(segs0, prob, curved, thr=0.35, use_promote_dash=False)
+    assert len(polys0) >= 3
+    g0 = build_poly_brep_graph_v69(polys0, is_open0, segs0, picked0, curved, center_xy=(0.0, 0.0), n_shapes=len(prob))
+
+    torch.manual_seed(42)
+    head = PolyBRepHeadV69(stroke_dim=32, obj_classes=8, poly_dim=48, depth_2a=2, depth_2b=2, heads=4, drop_path=0.0)
+    # Give Phase 2B non-zero residual weights so we genuinely test Phase 2B D_4 invariance (not trivial zero-init!)
+    with torch.no_grad():
+        head.cls_delta_2b[-1].weight.normal_(std=0.1)
+        head.fg_delta_2b[-1].weight.normal_(std=0.1)
+    head.eval()
+
+    h_stroke = torch.randn(len(prob), 32)
+    pr_t = torch.from_numpy(prob)
+
+    def _run_head(g):
+        M = len(g["poly_geo"])
+        pt = {
+            "p68_geo": torch.from_numpy(g["poly_geo"]),
+            "p68_roi": torch.from_numpy(g["poly_roi_xy"]),
+            "p68_bidx": torch.zeros(M, dtype=torch.long),
+            "p68_bdry_p": torch.from_numpy(g["bdry_p"]),
+            "p68_bdry_s": torch.from_numpy(g["bdry_s"]),
+            "p68_bdry_w": torch.from_numpy(g["bdry_w"]),
+            "p68_int_p": torch.from_numpy(g["int_p"]),
+            "p68_int_s": torch.from_numpy(g["int_s"]),
+            "p68_int_w": torch.from_numpy(g["int_w"]),
+            "p68_adj_ij": torch.from_numpy(g["adj_ij"]),
+            "p68_adj_f": torch.from_numpy(g["adj_feat"]),
+            "p68_ov_ij": torch.from_numpy(g["ov_ij"]),
+            "p68_ov_f": torch.from_numpy(g["ov_feat"]),
+        }
+        with torch.no_grad():
+            p2a = head.forward_phase2a(h_stroke, pr_t, None, None, pt, n_batch=1)
+            keep_all = torch.arange(M, dtype=torch.long)
+            p2b = head.forward_phase2b(p2a, keep_all, n_batch=1)
+            c_src = p2a["adj_ij"][:, 0] if p2a["adj_ij"].numel() else torch.zeros(0, dtype=torch.long)
+            c_dst = p2a["adj_ij"][:, 1] if p2a["adj_ij"].numel() else torch.zeros(0, dtype=torch.long)
+            topo = _compute_clean_graph_topo_gpu(
+                M, c_src, c_dst, p2a["adj_f"],
+                torch.sigmoid(p2a["fg_logit_1"]), p2a["geo_raw"],
+            )
+        return p2a, p2b, topo
+
+    p2a_0, p2b_0, topo_0 = _run_head(g0)
+
+    # Match transformed polygons back to polys0 by transformed centroid
+    c0 = np.array([[p.centroid.x, p.centroid.y] for p in polys0], dtype=np.float64)
+    for k in range(1, 8):
+        t_lines = []
+        for x0, y0, x1, y1 in lines:
+            p_ab = _apply_d4(np.array([[x0, y0], [x1, y1]], dtype=np.float64), k)
+            t_lines.append((float(p_ab[0, 0]), float(p_ab[0, 1]), float(p_ab[1, 0]), float(p_ab[1, 1])))
+        segs_k = _segs_from_lines(t_lines)
+        polys_k = [
+            Polygon(_apply_d4(np.asarray(p.exterior.coords, dtype=np.float64), k))
+            for p in polys0
+        ]
+        gk = build_poly_brep_graph_v69(polys_k, is_open0, segs_k, picked0, curved, center_xy=(0.0, 0.0), n_shapes=len(prob))
+        # Verify exact centroid correspondence
+        ck = np.array([[p.centroid.x, p.centroid.y] for p in polys_k], dtype=np.float64)
+        assert np.allclose(ck, _apply_d4(c0, k), atol=1e-4)
+
+        geo_diff = float(np.abs(gk["poly_geo"] - g0["poly_geo"]).max())
+        assert geo_diff < 1e-3, f"D4 k={k}: poly_geo 76D diff={geo_diff}"
+        if len(g0["adj_feat"]):
+            adj_diff = float(np.abs(gk["adj_feat"] - g0["adj_feat"]).max())
+            assert adj_diff < 1e-3, f"D4 k={k}: adj_feat diff={adj_diff}"
+
+        p2a_k, p2b_k, topo_k = _run_head(gk)
+        assert float((topo_k - topo_0).abs().max()) < 1e-3, f"D4 k={k}: clean topo 14D broke invariance"
+        assert float((p2a_k["fg_logit_1"] - p2a_0["fg_logit_1"]).abs().max()) < 1e-3, f"D4 k={k}: fg_logit_1"
+        assert float((p2a_k["cls_logits_1"] - p2a_0["cls_logits_1"]).abs().max()) < 1e-3, f"D4 k={k}: cls_logits_1"
+        assert float((p2b_k["fg_logit_2"] - p2b_0["fg_logit_2"]).abs().max()) < 1e-3, f"D4 k={k}: fg_logit_2"
+        assert float((p2b_k["cls_logits_2"] - p2b_0["cls_logits_2"]).abs().max()) < 1e-3, f"D4 k={k}: cls_logits_2"
+
+
+def test_antisymmetric_20d_overlap_head_v69():
+    """Swapping (a, b) <-> (b, a) in 20D ov_feat through real forward_phase2a must keep KEEP_BOTH invariant & swap A_WINS <-> B_WINS."""
+    torch.manual_seed(7)
+    head = PolyBRepHeadV69(stroke_dim=32, obj_classes=8, poly_dim=48, depth_2a=2, depth_2b=1, heads=4, drop_path=0.0)
+    head.eval()
+
+    M = 2
+    h_stroke = torch.randn(4, 32)
+    prob_s = torch.full((4,), 0.9)
+    geo = torch.randn(M, POLY69_GEO_DIM) * 0.5
+    roi = torch.zeros(M, 25, 2)
+    ov_f_ab = torch.randn(1, POLY69_OV_DIM)
+    ov_f_ba = ov_f_ab.clone()
+    ov_f_ba[:, POLY69_OV_SYM_DIM:] = -ov_f_ba[:, POLY69_OV_SYM_DIM:]
+
+    def _run_pair(ij, of):
+        pt = {
+            "p68_geo": geo,
+            "p68_roi": roi,
+            "p68_bidx": torch.zeros(M, dtype=torch.long),
+            "p68_bdry_p": torch.tensor([0, 0, 1, 1], dtype=torch.long),
+            "p68_bdry_s": torch.tensor([0, 1, 2, 3], dtype=torch.long),
+            "p68_bdry_w": torch.tensor([0.5, 0.5, 0.5, 0.5], dtype=torch.float32),
+            "p68_int_p": torch.zeros(0, dtype=torch.long),
+            "p68_int_s": torch.zeros(0, dtype=torch.long),
+            "p68_int_w": torch.zeros(0, dtype=torch.float32),
+            "p68_adj_ij": torch.zeros((0, 2), dtype=torch.long),
+            "p68_adj_f": torch.zeros((0, POLY69_ADJ_DIM), dtype=torch.float32),
+            "p68_ov_ij": ij,
+            "p68_ov_f": of,
+        }
+        with torch.no_grad():
+            return head.forward_phase2a(h_stroke, prob_s, None, None, pt, n_batch=1)["ov_logits"]
+
+    lab = _run_pair(torch.tensor([[0, 1]], dtype=torch.long), ov_f_ab)
+    lba = _run_pair(torch.tensor([[1, 0]], dtype=torch.long), ov_f_ba)
+    assert float((lab[:, 0] - lba[:, 0]).abs().max()) < 1e-5
+    assert float((lab[:, 1] - lba[:, 2]).abs().max()) < 1e-5
+    assert float((lab[:, 2] - lba[:, 1]).abs().max()) < 1e-5
+
+
+def test_zero_shortcut_cache_v69(tmp_path: Path):
+    """load_or_build_poly69_cache MUST eliminate BOTH the stroke_cov_frac==0 shortcut AND is_open==1->always-duct shortcut."""
+    from openstroke.poly_brep_v69 import load_or_build_poly69_cache
+
+    ds_root = Path("datasets/e13_v12_obj7_verified")
+    cand_npz = sorted(ds_root.glob("doc000180*.npz")) if ds_root.exists() else []
+    real_npz = cand_npz[0] if cand_npz else None
+    real_gt = (ds_root / "gt" / f"{real_npz.stem}.json") if real_npz is not None else None
+    if real_npz is None or real_gt is None or not real_gt.exists():
+        pytest.skip("Real e13_v12_obj7_verified page not present on disk")
+
+    c = load_or_build_poly69_cache(real_npz, real_gt, tmp_path, _OBJ8_NAMES)
+    assert c is not None
+    assert (tmp_path / f"{real_npz.stem}.poly69.npz").exists()
+    assert c["poly_geo"].shape[1] == POLY69_GEO_DIM
+    assert c["ov_feat"].shape[1] == POLY69_OV_DIM
+    yc = c["y_cls"]
+    neg = yc == 0
+    pos = yc > 0
+    assert pos.any() and neg.any()
+    # Col 18 in FEATURES_63 is stroke_cov_frac; negatives MUST NOT collapse to 0!
+    neg_cov = c["poly_geo"][neg, 18]
+    assert float(np.median(neg_cov)) > 0.30, f"Zero-shortcut violated: median neg stroke_cov_frac={float(np.median(neg_cov))}"
+    assert np.isfinite(c["poly_geo"]).all()
+    assert np.isfinite(c["ov_feat"]).all()
+    assert np.isfinite(c["adj_feat"]).all()
+
+
+def test_detached_stage2_zero_grad_into_stage1_v69():
+    """Stage-2 poly_brep_loss_v69 MUST produce EXACT 0.0 gradients in ALL Stage-1 parameters (vector + image)!"""
+    page, _, _, _ = _synthetic_page_v69()
+    m = _tiny_v69_model(obj_classes=8, obj_class_names=_OBJ8_NAMES, image_branch=True)
+    m.train()
+    w = window(page, 0, 64)
+    b = collate([w], topo_mode="uni")
+    _ = m(b)
+    assert m.last_poly_v69 is not None
+
+    loss = poly_brep_loss_v69(m.last_poly_v69, b)
+    assert torch.isfinite(loss)
+    m.zero_grad()
+    loss.backward()
+
+    stage2_grads = 0
+    for name, p in m.named_parameters():
+        if name.startswith("poly_head_v69."):
+            if p.grad is not None and float(p.grad.abs().sum()) > 0.0:
+                stage2_grads += 1
+        else:
+            assert p.grad is None or float(p.grad.abs().sum()) == 0.0, (
+                f"Stage-2 leaked non-zero gradient into Stage-1 param {name}!"
+            )
+    assert stage2_grads > 10, f"Expected gradients across PolyBRepHeadV69, got only {stage2_grads} tensors"
+
+
+def test_warm_start_parity_from_v66_and_v62():
+    """Warm-starting OpenStroke69Poly from OpenStroke66Poly (E188) and OpenStroke62Poly (E180) works cleanly + Step-0 parity."""
+    page, _, _, _ = _synthetic_page_v69()
+    w = window(page, 0, 64)
+    w.pop("poly68", None)
+    b = collate([w], topo_mode="uni")
+
+    # 1. Exact Step-0 Stage-1 parity from OpenStroke66Poly (facing_links=False)
+    m66 = build(
+        "openstroke66-poly",
+        N_FEATURES,
+        dims=[32, 48, 64, 96, 128],
+        enc_depths=[1, 1, 1, 1, 1],
+        dec_depths=[1, 1, 1, 1],
+        head_dim=8,
+        patch=64,
+        drop_path=0.0,
+        image_branch=False,
+    )
+    m66.eval()
+    m69 = _tiny_v69_model(obj_classes=8, obj_class_names=_OBJ8_NAMES, image_branch=False, facing_links=False)
+    load_weights(m69, m66.state_dict(), new_heads=True)
+    m69.eval()
+    with torch.no_grad():
+        z66 = m66(b)
+        z69 = m69(b)
+    diff = float((z66 - z69).abs().max())
+    assert diff < 1e-5, f"Step-0 Stage-1 parity vs v66 failed: max|dz|={diff}"
+
+    # 2. Warm-start with facing_links=True (zero-init facing_enc) loads with 0 error
+    m69_fl = _tiny_v69_model(obj_classes=8, obj_class_names=_OBJ8_NAMES, image_branch=False, facing_links=True)
+    load_weights(m69_fl, m66.state_dict(), new_heads=True)
+    m69_fl.eval()
+    with torch.no_grad():
+        z69_fl = m69_fl(b)
+    assert torch.isfinite(z69_fl).all()
+
+    # 3. Warm-start from OpenStroke62Poly (remaps obj_refiner_v62.* -> obj_refiner_v66.*)
+    m62 = build(
+        "openstroke62-poly",
+        N_FEATURES,
+        dims=[32, 48, 64, 96, 128],
+        enc_depths=[1, 1, 1, 1, 1],
+        dec_depths=[1, 1, 1, 1],
+        head_dim=8,
+        patch=64,
+        drop_path=0.0,
+        image_branch=False,
+    )
+    m69_from62 = _tiny_v69_model(obj_classes=8, obj_class_names=_OBJ8_NAMES, image_branch=False, facing_links=True)
+    load_weights(m69_from62, m62.state_dict(), new_heads=True)
+
+    # 4. Real E188 (openstroke66-poly) checkpoint parity if present in F:\Downloads
+    e188_zip = Path(r"F:\Downloads\e188_os66_poly_hvac_v104-20261218T044934Z-1-001.zip")
+    if e188_zip.exists():
+        with zipfile.ZipFile(e188_zip) as zf:
+            cand = [n for n in zf.namelist() if n.endswith("best_deploy.pt") or n.endswith("best.pt")]
+            if cand:
+                with zf.open(cand[0]) as fh:
+                    ck = torch.load(fh, map_location="cpu", weights_only=False)
+                cfg_69 = {
+                    **ck["config"],
+                    "arch": "openstroke69-poly",
+                    "poly_v69": True,
+                    "facing_links": True,
+                    "obj_classes": 8,
+                    "obj_class_names": _OBJ8_NAMES,
+                }
+                m_real = from_config(cfg_69, weights_follow=True)
+                load_weights(m_real, ck["model"], new_heads=True)
+                assert isinstance(m_real, OpenStroke69Poly)
+
+
+def test_data_augment_and_collate_76d_v69():
+    """Augmentation + collate must preserve 76D poly_geo (logM at col 75, NOT col 17!), 20D ov_feat, and empty batches."""
+    page, _, _, _ = _synthetic_page_v69()
+    w0 = window(page, 0, 64)
+    col17_before = w0["poly68"]["poly_geo"][:, 17].copy()
+
+    rng = np.random.default_rng(123)
+    aug = Augment(fliplr=0.5, rot90=True, rot_free=0.5, scale=1.35, explode_aug=0.0, dash_aug=0.5)
+    w_aug = augment(w0, aug, rng)
+    assert w_aug["poly68"]["poly_geo"].shape[1] == POLY69_GEO_DIM
+    assert w_aug["poly68"]["ov_feat"].shape[1] == POLY69_OV_DIM
+    # Col 17 (shared_frac in FEATURES_63) must NOT be overwritten by log1p(M)/7!
+    assert np.allclose(w_aug["poly68"]["poly_geo"][:, 17], col17_before, atol=1e-5)
+
+    b = collate([w_aug], topo_mode="uni")
+    assert b["p68_geo"].shape[1] == POLY69_GEO_DIM
+    assert b["p68_ov_f"].shape[1] == POLY69_OV_DIM
+    assert torch.isfinite(b["p68_geo"]).all()
+
+    # Empty polygon window must preserve (0, 76) and (0, 20) shapes
+    w_empty = {k: v for k, v in w0.items() if k != "poly68"}
+    w_empty["poly68"] = {k: v[:0].copy() for k, v in w0["poly68"].items()}
+    b_empty = collate([w_empty], topo_mode="uni")
+    assert b_empty["p68_geo"].shape == (0, POLY69_GEO_DIM)
+    assert b_empty["p68_ov_f"].shape == (0, POLY69_OV_DIM)
+
+
+def test_cpu_train_eval_infer_and_viewer_v69(tmp_path: Path):
+    """End-to-end smoke test: 3 CPU train steps -> Trainer val/epoch_objects -> OpenStroke infer -> Dark Viewer pack."""
+    from openstroke.engine.trainer import predict_page, run_poly_v68_page
+    from openstroke.models.openstroke63_obj import object_centric_loss_v63
+    from openstroke.models.openstroke65_obj import spatial_region_gate_loss_v65
+
+    page, segs, _, _ = _synthetic_page_v69()
+    m = _tiny_v69_model(obj_classes=8, obj_class_names=_OBJ8_NAMES, image_branch=True)
+    m.train()
+    opt = torch.optim.AdamW(m.parameters(), lr=2e-3)
+
+    w = window(page, 0, 64)
+    b = collate([w], topo_mode="uni")
+    losses = []
+    for _ in range(3):
+        opt.zero_grad()
+        z = m(b)
+        l_s1 = torch.nn.functional.binary_cross_entropy_with_logits(z, b["label"].float())
+        l_o66 = object_centric_loss_v63(m.obj_refiner_v66, m.last_obj_v66, b)
+        l_reg = spatial_region_gate_loss_v65(m.last_reg_state, b)
+        l_p69 = poly_brep_loss_v69(m.last_poly_v69, b)
+        tot = l_s1 + 0.35 * l_o66 + 0.15 * l_reg + POLY_V69_LOSS_W * l_p69
+        assert torch.isfinite(tot)
+        tot.backward()
+        opt.step()
+        losses.append(float(l_p69.item()))
+    assert losses[-1] < losses[0], f"Expected poly69 loss to drop across 3 steps, got {losses}"
+
+    # Live page prediction + run_poly_v68_page
+    m.eval()
+    h_out, e_out = [], []
+    sc = predict_page(m, page, 64, torch.device("cpu"), batch=1, tta=1, edge_out=e_out, h_out=h_out)
+    assert len(h_out) == 1 and h_out[0]["h"].shape == (len(page), 32)
+    res_p = run_poly_v68_page(
+        m, page, sc, None, h_out[0], e_out[0] if e_out else None, torch.device("cpu"),
+        segs=segs, curved=np.zeros(len(page), dtype=bool), n_shapes=len(page),
+        prop_thr=0.0, fg_thr=0.05,
+    )
+    assert "fg_probs" in res_p and "pre_kept_idx" in res_p
+    assert res_p["obj_class_names"] == _OBJ8_NAMES
+
+    # Save checkpoint -> load via OpenStroke deployment API -> predict_payload -> pack in hvac_app
+    ckpt_path = tmp_path / "tiny_v69.pt"
+    torch.save({
+        "config": m.config,
+        "model": m.state_dict(),
+        "threshold": 0.45,
+        "feature_names": FEATURE_NAMES,
+    }, ckpt_path)
+    api = OpenStroke(ckpt_path, device="cpu", workers=0)
+    assert api.describe()["poly_v69"] is True
+
+    lines, _, _, _, _ = _synthetic_shared_flange_scene()
+    payload = {
+        "shapes": [
+            {
+                "items": [["l", [x0, y0], [x1, y1]]],
+                "type": "s",
+                "color": [0.0, 0.3, 0.8],
+                "width": 0.5,
+                "layer": "0",
+                "rect": [min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1)],
+            }
+            for x0, y0, x1, y1 in lines
+        ],
+        "document_metadata": {"page_width": 600.0, "page_height": 300.0},
+    }
+    from openstroke.results import Results
+
+    pred = api.predict(payload, tta=1)[0]
+    assert isinstance(pred, Results)
+    assert pred.objects is not None and isinstance(pred.objects, list)
+    assert "poly_v68_raw" in pred.extra
+    assert "fg_probs" in pred.extra["poly_v68_raw"]
+    assert Results.from_dict(pred.to_dict(compact=True)).objects == pred.objects
+
+    # Dark Viewer _pack_v68_objects handles v69 output cleanly
+    from app.hvac_app import _pack_v68_objects
+
+    packed = _pack_v68_objects(
+        pred.extra["poly_v68_raw"], segs, None, prob=pred.prob, fg_thr=0.10, with_suffix=True,
+    )
+    assert packed["v68_poly"] is True
+    assert packed["v68_names"] == _OBJ8_NAMES
+    assert isinstance(packed["v68_objs"], list)

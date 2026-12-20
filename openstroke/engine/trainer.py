@@ -34,6 +34,7 @@ def param_groups(model, weight_decay, slow_image=True):
     """AdamW groups; the pretrained image backbone (E28 ``img.``, not its new ``img.proj``) learns at 0.1 x lr,
     and newly added OpenStroke51-68 modules learn at 2.0 x lr on warm-start."""
 
+    is_v69 = bool(getattr(model, "poly_v69", False) and getattr(model, "poly_head_v69", None) is not None)
     is_v68 = bool(getattr(model, "poly_v68", False) and getattr(model, "poly_head_v68", None) is not None)
     groups = {}
     for n, p in model.named_parameters():
@@ -41,7 +42,18 @@ def param_groups(model, weight_decay, slow_image=True):
             continue
         nd = p.ndim < 2 or "norm" in n or n.endswith(".bias")
         slow = slow_image and n.startswith("img.") and not n.startswith(("img.proj", "img.stroke_context.", "img.cad_stem.", "img.cad_hi.", "img.corridor_v66."))
-        if is_v68:
+        if is_v69:
+            # OpenStroke69-Poly: train new 2-Phase Stage-2 PolyBRepHeadV69 at 2.4x lr (1.2e-3),
+            # tiny zero-init facing_enc at 1.0x lr, and gently calibrate Stage-1 v66 at 0.4x lr (2e-4)
+            if n.startswith("poly_head_v69."):
+                lr_scale = 2.4
+            elif n.startswith("obj_refiner_v66.facing_enc."):
+                lr_scale = 1.0
+            elif slow:
+                lr_scale = 0.1
+            else:
+                lr_scale = 0.4
+        elif is_v68:
             # OpenStroke68-Poly: train new Stage-2 PolyBRepHeadV68 at 2.0x lr while gently calibrating Stage-1 v67 at 0.4x lr
             if n.startswith("poly_head_v68."):
                 lr_scale = 2.0
@@ -225,7 +237,7 @@ def score_items(model, page: Page, items: list, window_size: int, device, amp_dt
 
             use_cpu_bf16 = cpu_bf16_ok()
         ac_dtype = dtype or (torch.bfloat16 if use_cpu_bf16 else torch.float32)
-        cap_v68 = h_acc is not None and getattr(model, "poly_head_v68", None) is not None
+        cap_v68 = h_acc is not None and (getattr(model, "poly_head_v68", None) is not None or getattr(model, "poly_head_v69", None) is not None)
         if cap_v68:
             model._capture_v68_ctx = True
         try:
@@ -490,7 +502,7 @@ def _predict_page(model, page: Page, window_size: int, device, batch: int = 4, t
     )
     use_group = group_out is not None and getattr(model, "group_head", None) is not None
     use_cls = cls_out is not None and int(getattr(model, "stroke_classes", 1)) > 1
-    use_h68 = h_out is not None and getattr(model, "poly_head_v68", None) is not None
+    use_h68 = h_out is not None and (getattr(model, "poly_head_v68", None) is not None or getattr(model, "poly_head_v69", None) is not None)
     ctotal = None
     sctotal = None
     htotal = None
@@ -742,21 +754,26 @@ def run_poly_v68_page(
     segs=None,
     curved: np.ndarray | None = None,
     n_shapes: int | None = None,
-    prop_thr: float = 0.25,
+    attrs: dict | None = None,
+    prop_thr: float | None = None,
     fg_thr: float = 0.45,
     keep_both_thr: float = 0.45,
     iou_min: float = 0.30,
-    max_polys: int = 1200,
+    max_polys: int | None = None,
 ) -> dict:
-    """Run ``OpenStroke68Poly`` Stage-2 closed-polygon B-Rep head on ONE full page (0 HGB, 0 window boundary cuts).
+    """Run ``OpenStroke68Poly`` or ``OpenStroke69Poly`` Stage-2 closed-polygon B-Rep head on ONE full page (0 HGB).
 
     Shared by live Val ``POLY50``/``POLY75`` evaluation (``trainer.py``), deployment inference (``infer.py``),
-    and ``score_all.py``. Lazily caches ``(segs, curved, n_shapes)`` on ``page`` during multi-epoch validation.
+    and ``score_all.py``. Lazily caches ``(segs, curved, n_shapes)`` (and lightweight ``attrs`` for v69) on ``page``.
     """
     import torch
 
-    if getattr(model, "poly_head_v68", None) is None or len(page) == 0:
+    is_v69 = getattr(model, "poly_head_v69", None) is not None
+    if (not is_v69 and getattr(model, "poly_head_v68", None) is None) or len(page) == 0:
         return {"objects": [], "polys": [], "obj_class_names": list(model.config.get("obj_class_names") or [])}
+
+    eff_prop_thr = float(prop_thr) if prop_thr is not None else (0.35 if is_v69 else 0.25)
+    eff_max_polys = int(max_polys) if max_polys is not None else (2500 if is_v69 else 1200)
 
     if segs is None:
         cached_s = getattr(page, "_v68_segs_cache", None)
@@ -767,11 +784,23 @@ def run_poly_v68_page(
                 segs_l = page_segments_of(z)
                 n_sh_l = len(segs_l.shape_offsets) - 1
                 cur_l = (z["op_counts"][:, 1] > 0) if "op_counts" in z.files else np.zeros(n_sh_l, dtype=bool)
+                attrs_l = {k: z[k] for k in ("width", "stroke_rgb", "type_code") if k in z.files}
             cached_s = (segs_l, cur_l, n_sh_l)
             page._v68_segs_cache = cached_s
+            page._v69_attrs_cache = attrs_l if len(attrs_l) == 3 else None
         if cached_s is None:
             return {"objects": [], "polys": [], "obj_class_names": list(model.config.get("obj_class_names") or [])}
         segs, curved, n_shapes = cached_s
+    if attrs is None and is_v69:
+        attrs = getattr(page, "_v69_attrs_cache", None)
+        if attrs is None and getattr(page, "npz_path", None):
+            try:
+                with np.load(page.npz_path, allow_pickle=True) as z:
+                    attrs_l = {k: z[k] for k in ("width", "stroke_rgb", "type_code") if k in z.files}
+                attrs = attrs_l if len(attrs_l) == 3 else None
+                page._v69_attrs_cache = attrs
+            except Exception:
+                attrs = None
 
     n_sh = int(n_shapes) if n_shapes is not None else max(int(len(segs.shape_offsets) - 1), int(page.index.max()) + 1)
     prob_full = np.zeros(n_sh, dtype=np.float32)
@@ -811,6 +840,25 @@ def run_poly_v68_page(
         hi_info = fpn_info = None
 
     len_full = segs.shape_length().astype(np.float64)
+    if is_v69:
+        return model.predict_poly_v69(
+            torch.from_numpy(h_full),
+            prob_full,
+            hi_info,
+            fpn_info,
+            segs,
+            curved,
+            center_xy=center_xy,
+            edges=edges_full,
+            edges_are_probs=True,
+            length=len_full,
+            attrs=attrs,
+            prop_thr=eff_prop_thr,
+            fg_thr=fg_thr,
+            keep_both_thr=keep_both_thr,
+            iou_min=iou_min,
+            max_polys=eff_max_polys,
+        )
     return model.predict_poly_v68(
         torch.from_numpy(h_full),
         prob_full,
@@ -822,11 +870,11 @@ def run_poly_v68_page(
         center_xy=center_xy,
         edges=edges_full,
         length=len_full,
-        prop_thr=prop_thr,
+        prop_thr=eff_prop_thr,
         fg_thr=fg_thr,
         keep_both_thr=keep_both_thr,
         iou_min=iou_min,
-        max_polys=max_polys,
+        max_polys=eff_max_polys,
     )
 
 
@@ -1418,10 +1466,10 @@ class Trainer:
                          "exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete",
                          "grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57",
                          "bal_grad_v58", "split_chan_v58", "tpl_belief_v58", "poly_v59", "poly_v60",
-                         "line_refiner_v58", "hier_line_loss", "line_v59", "line_v60", "obj_v61", "obj_v62", "obj_v63", "obj_v64", "obj_v65", "obj_v66", "obj_v67", "poly_v68", "corridor_v66", "drop_cad_packing", "dedup_coincident", "facing_links"):
+                         "line_refiner_v58", "hier_line_loss", "line_v59", "line_v60", "obj_v61", "obj_v62", "obj_v63", "obj_v64", "obj_v65", "obj_v66", "obj_v67", "poly_v68", "poly_v69", "corridor_v66", "drop_cad_packing", "dedup_coincident", "facing_links"):
                 if getattr(c, ok48, False) and not cfg.get(ok48):
                     extra[ok48] = True
-            if any(getattr(c, k51, False) for k51 in ("exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete", "grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57", "bal_grad_v58", "split_chan_v58", "tpl_belief_v58", "poly_v59", "poly_v60", "line_refiner_v58", "hier_line_loss", "line_v59", "line_v60", "obj_v61", "obj_v62", "obj_v63", "obj_v64", "obj_v65", "obj_v66", "obj_v67", "poly_v68")):
+            if any(getattr(c, k51, False) for k51 in ("exact_ep_v51", "l1_ep_gat", "l1_belief_v51", "contact_v52", "contact_links", "aff_bg_pairs", "draw_order", "obj_complete", "grad_belief_v57", "img_hi_v57", "closed_contact_v57", "tpl_ctx_v57", "bal_grad_v58", "split_chan_v58", "tpl_belief_v58", "poly_v59", "poly_v60", "line_refiner_v58", "hier_line_loss", "line_v59", "line_v60", "obj_v61", "obj_v62", "obj_v63", "obj_v64", "obj_v65", "obj_v66", "obj_v67", "poly_v68", "poly_v69")):
                 for k49 in ("poly_tee_v49", "img_hi_v49", "style_v49", "cc_v49", "page_gate"):
                     if cfg.get(k49) and not getattr(c, k49, False):
                         extra[k49] = False
@@ -1433,7 +1481,7 @@ class Trainer:
                 extra["belief_mask_p"] = float(getattr(c, "belief_mask_p"))
             if getattr(c, "tpl_drop_p", None) is not None and float(getattr(c, "tpl_drop_p")) != float(cfg.get("tpl_drop_p", 0.25)):
                 extra["tpl_drop_p"] = float(getattr(c, "tpl_drop_p"))
-            for hk in ("edge_head", "edge_pairs", "group_head", "obj_head", "piece_head", "region_head", "obj_complete", "obj_v61", "obj_v62", "obj_v63", "obj_v64", "obj_v65", "obj_v66"):
+            for hk in ("edge_head", "edge_pairs", "group_head", "obj_head", "piece_head", "region_head", "obj_complete", "obj_v61", "obj_v62", "obj_v63", "obj_v64", "obj_v65", "obj_v66", "obj_v67", "poly_v68"):
                 if cfg.get(hk) and not getattr(c, hk, False):
                     extra[hk] = False
             if getattr(c, "obj_v67", False):
@@ -1461,6 +1509,24 @@ class Trainer:
                 ocn_req = getattr(c, "obj_class_names", None)
                 if oc_req >= 2 and ocn_req and list(ocn_req) != list(cfg.get("obj_class_names") or []):
                     extra["obj_class_names"] = list(ocn_req)
+            if getattr(c, "poly_v69", False):
+                extra["arch"] = "openstroke69-poly"
+                extra["poly_v69"] = True
+                extra["poly_v68"] = False
+                extra["obj_v67"] = False
+                if not cfg.get("obj_v66"):
+                    extra["obj_v66"] = True
+                if "facing_links" not in cfg or bool(getattr(c, "facing_links", True)) != bool(cfg.get("facing_links")):
+                    extra["facing_links"] = bool(getattr(c, "facing_links", True))
+                oc_req = max(int(getattr(c, "obj_classes", 0) or 0), 0)
+                if oc_req >= 2 and oc_req != int(cfg.get("obj_classes", 0) or 0):
+                    extra["obj_classes"] = oc_req
+                    ck["model"] = {k: v for k, v in ck["model"].items() if not k.startswith("poly_head_v69.")}
+                ocn_req = getattr(c, "obj_class_names", None)
+                if oc_req >= 2 and ocn_req and list(ocn_req) != list(cfg.get("obj_class_names") or []):
+                    extra["obj_class_names"] = list(ocn_req)
+                if any(k.startswith(("obj_refiner_v67.", "poly_head_v68.")) for k in ck["model"]):
+                    ck["model"] = {k: v for k, v in ck["model"].items() if not k.startswith(("obj_refiner_v67.", "poly_head_v68."))}
             sc_req = max(int(getattr(c, "stroke_classes", 1) or 1), 1)
             if sc_req != int(cfg.get("stroke_classes", 1) or 1):
                 extra["stroke_classes"] = sc_req
@@ -1570,6 +1636,7 @@ class Trainer:
                       obj_v66=bool(getattr(c, "obj_v66", False)),
                       obj_v67=bool(getattr(c, "obj_v67", False)),
                       poly_v68=bool(getattr(c, "poly_v68", False)),
+                      poly_v69=bool(getattr(c, "poly_v69", False)),
                       corridor_v66=bool(getattr(c, "corridor_v66", False)),
                       drop_cad_packing=bool(getattr(c, "drop_cad_packing", False)),
                       dedup_coincident=bool(getattr(c, "dedup_coincident", False)),
@@ -1726,7 +1793,7 @@ class Trainer:
                       dup_aug=float(getattr(c, "dup_aug", 0.0) or 0.0),
                       heavy_pen=float(getattr(c, "heavy_pen", 0.0) or 0.0),
                       pale_fg=float(getattr(c, "pale_fg", 0.0) or 0.0))
-        gpu_batch = (use_gpu_batch(c, device) and getattr(model, "piece", None) is None and getattr(model, "poly_head_v68", None) is None
+        gpu_batch = (use_gpu_batch(c, device) and getattr(model, "piece", None) is None and getattr(model, "poly_head_v68", None) is None and getattr(model, "poly_head_v69", None) is None
                      and aug.sparse_bg <= 0 and aug.neg_boxes <= 0 and aug.neg_parking <= 0 and aug.neg_dims <= 0 and aug.rot_free <= 0
                      and aug.ribbon_aug <= 0 and aug.dash_aug <= 0 and aug.explode_aug <= 0 and aug.spatial_zoom <= 0 and aug.dup_aug <= 0 and aug.heavy_pen <= 0 and aug.pale_fg <= 0)   # pieces / sparse_bg / neg_boxes / neg_dims / rot_free / dash_aug / explode_aug / spatial_zoom / dup_aug / pale_fg run in numpy (data.augment)
         co = float(getattr(c, "coincide", 0) or 0)
@@ -1842,6 +1909,7 @@ class Trainer:
         use_obj_v66 = bool(mae_ratio <= 0 and getattr(model, "obj_v66", False) and getattr(model, "obj_refiner_v66", None) is not None)
         use_obj_v67 = bool(mae_ratio <= 0 and getattr(model, "obj_v67", False) and getattr(model, "obj_refiner_v67", None) is not None)
         use_poly_v68 = bool(mae_ratio <= 0 and getattr(model, "poly_v68", False) and getattr(model, "poly_head_v68", None) is not None)
+        use_poly_v69 = bool(mae_ratio <= 0 and getattr(model, "poly_v69", False) and getattr(model, "poly_head_v69", None) is not None)
         if use_hier_line:
             if use_line_v59:
                 from ..models.openstroke59_line import hierarchical_line_loss_v59 as hierarchical_line_loss
@@ -1943,6 +2011,7 @@ class Trainer:
             cols = cols + ["obj66", "reg"]
         obj_v67_w = 0.0
         poly_v68_w = 0.0
+        poly_v69_w = 0.0
         if use_obj_v67:
             from ..models.openstroke67_obj import (
                 OBJ_V67_LOSS_W,
@@ -1964,6 +2033,11 @@ class Trainer:
             object_centric_loss_v67 = object_centric_loss_v68
             poly_v68_w = POLY_V68_LOSS_W
             cols = cols + ["poly68"]
+        if use_poly_v69:
+            from ..models.openstroke69_poly import POLY_V69_LOSS_W, poly_brep_loss_v69
+
+            poly_v69_w = POLY_V69_LOSS_W
+            cols = cols + ["poly69"]
         oc_final_w = oc_s1_w = 0.0
         oc_tau = 0.5
         s1_cal_w = 0.0
@@ -2263,6 +2337,10 @@ class Trainer:
                         lp68 = poly_brep_loss_v68(model.last_poly_v68, b)
                         total = total + poly_v68_w * lp68
                         parts = {**parts, "poly68": lp68}
+                    if poly_v69_w > 0 and getattr(model, "last_poly_v69", None) is not None:
+                        lp69 = poly_brep_loss_v69(model.last_poly_v69, b)
+                        total = total + poly_v69_w * lp69
+                        parts = {**parts, "poly69": lp69}
                     if reg_v65_w > 0 and getattr(model, "last_reg_state", None) is not None:
                         lreg = spatial_region_gate_loss_v65(model.last_reg_state, b)
                         total = total + reg_v65_w * lreg
@@ -2434,7 +2512,7 @@ class Trainer:
                 ema.repair(model, self.log)
                 oval = [] if getattr(ema.module, "obj_mlp", None) is not None and all(q.ocls is not None for q in val_pages) else None
                 oval_v67 = [] if (getattr(ema.module, "obj_refiner_v67", None) is not None and int(getattr(ema.module, "obj_classes", 0)) >= 2) else None
-                hval_v68 = [] if getattr(ema.module, "poly_head_v68", None) is not None else None
+                hval_v68 = [] if (getattr(ema.module, "poly_head_v68", None) is not None or getattr(ema.module, "poly_head_v69", None) is not None) else None
                 ev = [] if (getattr(ema.module, "edge_mlp", None) is not None or getattr(ema.module, "obj_refiner_v61", None) is not None or getattr(ema.module, "obj_refiner_v62", None) is not None or getattr(ema.module, "obj_refiner_v63", None) is not None or getattr(ema.module, "obj_refiner_v64", None) is not None or getattr(ema.module, "obj_refiner_v65", None) is not None or getattr(ema.module, "obj_refiner_v66", None) is not None or getattr(ema.module, "obj_refiner_v67", None) is not None) else None
                 pv = [] if getattr(ema.module, "piece", None) is not None else None
                 gv = [] if getattr(ema.module, "group_head", None) is not None else None
@@ -2644,7 +2722,7 @@ class Trainer:
         fuse_image_branch(m, channels_last=True)
         tta = 8 if c.tta else 1
         has_v67_cls = getattr(m, "obj_refiner_v67", None) is not None and int(getattr(m, "obj_classes", 0)) >= 2
-        has_v68_poly = getattr(m, "poly_head_v68", None) is not None
+        has_v68_poly = getattr(m, "poly_head_v68", None) is not None or getattr(m, "poly_head_v69", None) is not None
         lscores = [] if getattr(m, "layer_mlp", None) is not None else None
         oscores = [] if (getattr(m, "obj_mlp", None) is not None or has_v67_cls) else None
         hscores_v68 = [] if has_v68_poly else None
@@ -2932,7 +3010,7 @@ class Trainer:
                     p, scores[i], thr, escores[i] if escores else None, oscores_v67[i], class_names=obj_class_names, signed=True
                 ) for i, p in enumerate(val_pages)})
             )
-        if hscores_v68 and gmodel is not None and getattr(gmodel, "poly_head_v68", None) is not None and obj_class_names:
+        if hscores_v68 and gmodel is not None and (getattr(gmodel, "poly_head_v68", None) is not None or getattr(gmodel, "poly_head_v69", None) is not None) and obj_class_names:
             from ..poly_brep import csr_to_polygons, eval_poly_v68_counts
 
             p50_map, p75_map = {}, {}
@@ -3027,7 +3105,7 @@ class Trainer:
                 )
                 if c67 is not None:
                     by_cls[p.stem] = c67
-            if hscores_v68 is not None and gmodel is not None and getattr(gmodel, "poly_head_v68", None) is not None and obj_class_names:
+            if hscores_v68 is not None and gmodel is not None and (getattr(gmodel, "poly_head_v68", None) is not None or getattr(gmodel, "poly_head_v69", None) is not None) and obj_class_names:
                 gtp = getattr(p, "gt_poly68", None)
                 if gtp and len(gtp.get("gt_poly_cls", ())):
                     from ..poly_brep import csr_to_polygons, eval_poly_v68_counts
@@ -3054,14 +3132,16 @@ class Trainer:
                 c = oe.piece_counts(p, q)
                 if c is not None:
                     by_piece[p.stem] = c
+        poly_tag = "OpenStroke69" if (gmodel is not None and getattr(gmodel, "poly_head_v69", None) is not None) else "OpenStroke68"
+        poly_head_tag = "PolyBRepHeadV69" if poly_tag == "OpenStroke69" else "PolyBRepHeadV68"
         for name, per_page, what in (
                 ("strokes", by_stroke, f"strokes p >= {thr:.2f} joined by same-object links >= {oe.LINK}, matched without class"),
                 ("strokes50", by_stroke50, f"real objects >= 50 pt (strokes p >= {thr:.2f}, links >= {oe.LINK}, excluding <50pt micro-stubs)"),
                 ("mx", by_mx, f"strokes p >= {thr:.2f} grouped by H142 signed mutex partition, matched without class"),
                 ("6cls", by_6cls, f"OpenStroke41 end-to-end 6-class objects (H142 mutex + GroupClsHead, FP rejected), matched WITH class"),
                 ("cls", by_cls, f"OpenStroke67 dynamic multi-class objects (H142 mutex + obj_cls_head_v67, other rejected), matched WITH class"),
-                ("poly50", by_poly50, "OpenStroke68 closed-polygon objects (PolyBRepHeadV68, 0 HGB, shared flanges preserved), polygon IoU >= 0.50 WITH class"),
-                ("poly75", by_poly75, "OpenStroke68 closed-polygon objects (PolyBRepHeadV68, 0 HGB, shared flanges preserved), polygon IoU >= 0.75 WITH class"),
+                ("poly50", by_poly50, f"{poly_tag} closed-polygon objects ({poly_head_tag}, 0 HGB, shared flanges preserved), polygon IoU >= 0.50 WITH class"),
+                ("poly75", by_poly75, f"{poly_tag} closed-polygon objects ({poly_head_tag}, 0 HGB, shared flanges preserved), polygon IoU >= 0.75 WITH class"),
                 ("pieces", by_piece, f"pieces p >= {oe.PIECE_THR} joined by links >= {oe.LINK} within one predicted class, matched with class "
                                      "on GT pages")):
             if not per_page:
@@ -3122,7 +3202,7 @@ class Trainer:
                         "matched": int(cnt[0]), "predicted": int(cnt[1]), "gt": int(cnt[2]),
                     }
                     crows.append([cname, f"{rc:.3f}", f"{pr:.3f}", f"{f:.3f}", int(cnt[0]), int(cnt[1]), int(cnt[2])])
-                self.say(f"\nOpenStroke68 closed-polygon POLY50 breakdown ({gname}, 0 HGB, model only):")
+                self.say(f"\n{poly_tag} closed-polygon POLY50 breakdown ({gname}, 0 HGB, model only):")
                 self.say(table(crows, ["class", "R", "P", "F2", "match", "pred", "gt"]))
         if by_lines:
             s = oe.summarize_lines(by_lines, cohort_groups(val_pages))

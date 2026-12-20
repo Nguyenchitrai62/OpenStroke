@@ -196,11 +196,13 @@ def load_model(path: str, threads: int) -> None:
         obj_class_names = [str(c) for c in raw_obj_names] if raw_obj_names else (
             (["other"] + [f"obj_{c}" for c in range(1, obj_classes)]) if obj_classes >= 2 else []
         )
-        is_v68_poly = bool(pred.config.get("poly_v68"))
+        is_v69_poly = bool(pred.config.get("poly_v69"))
+        is_v68_poly = bool(pred.config.get("poly_v68")) or is_v69_poly
         is_v67_obj = bool(pred.config.get("obj_v67")) and obj_classes >= 2 and not is_v68_poly
         is_obj = bool(pred.config.get("group_head")) or is_v67_obj or is_v68_poly
         info["no_layers"] = bool(pred.config.get("no_layers"))
         info["is_object_model"] = is_obj
+        info["is_v69_poly"] = is_v69_poly
         info["is_v68_poly"] = is_v68_poly
         info["is_v67_obj"] = is_v67_obj
         info["obj_classes"] = obj_classes
@@ -278,8 +280,9 @@ def load_model(path: str, threads: int) -> None:
         info["warmup_s"] = round(time.time() - t0, 1)
         info["aux_models"] = aux_models
         if is_v68_poly:
+            v_tag = "OpenStroke69-Poly (2-Phase Cascade B-Rep · 0 HGB)" if is_v69_poly else "OpenStroke68-Poly (Closed-Polygon B-Rep · 0 HGB)"
             print(
-                f"[Startup] Đã nạp sẵn model OpenStroke68-Poly (Closed-Polygon B-Rep · 0 HGB):\n"
+                f"[Startup] Đã nạp sẵn model {v_tag}:\n"
                 f"  • Model chính : {Path(path).name} ({pred.runtime}, warmup {info['warmup_s']}s)\n"
                 f"  • Đầu ra trực tiếp: {max(0, obj_classes - 1)} lớp object khép kín ({', '.join((obj_class_names or [])[1:])}) + bảo toàn nét chung",
                 flush=True,
@@ -412,20 +415,40 @@ def _pack_v68_objects(
 
     t0 = time.perf_counter()
     names = list(v68_raw.get("obj_class_names") or [])
-    objs = decode_v68_objects(
-        v68_raw.get("polys") or [],
-        v68_raw.get("cls_probs"),
-        v68_raw.get("iou_pred"),
-        v68_raw.get("ov_ij"),
-        v68_raw.get("ov_probs"),
-        names,
-        bdry_p=v68_raw.get("bdry_p"),
-        bdry_s=v68_raw.get("bdry_s"),
-        bdry_w=v68_raw.get("bdry_w"),
-        prob=prob,
-        fg_thr=fg_thr,
-        is_open=v68_raw.get("is_open"),
-    )
+    if v68_raw.get("fg_probs") is not None:
+        from openstroke.poly_brep_v69 import decode_v69_objects
+
+        objs = decode_v69_objects(
+            v68_raw.get("polys") or [],
+            v68_raw.get("cls_probs"),
+            v68_raw.get("fg_probs"),
+            v68_raw.get("iou_pred"),
+            v68_raw.get("ov_ij"),
+            v68_raw.get("ov_probs"),
+            names,
+            bdry_p=v68_raw.get("bdry_p"),
+            bdry_s=v68_raw.get("bdry_s"),
+            bdry_w=v68_raw.get("bdry_w"),
+            prob=prob,
+            fg_thr=fg_thr,
+            is_open=v68_raw.get("is_open"),
+            pre_kept_idx=v68_raw.get("pre_kept_idx"),
+        )
+    else:
+        objs = decode_v68_objects(
+            v68_raw.get("polys") or [],
+            v68_raw.get("cls_probs"),
+            v68_raw.get("iou_pred"),
+            v68_raw.get("ov_ij"),
+            v68_raw.get("ov_probs"),
+            names,
+            bdry_p=v68_raw.get("bdry_p"),
+            bdry_s=v68_raw.get("bdry_s"),
+            bdry_w=v68_raw.get("bdry_w"),
+            prob=prob,
+            fg_thr=fg_thr,
+            is_open=v68_raw.get("is_open"),
+        )
     if with_suffix and objs and segs is not None:
         ops = np.asarray(attrs["op_counts"]) if (attrs and "op_counts" in attrs) else None
         curved = (ops[:, 1] > 0) if (ops is not None and ops.ndim == 2) else None

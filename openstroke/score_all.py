@@ -92,7 +92,10 @@ def score_all(model: Path, data: Path, out: Path | None = None, folds: Path | No
             or getattr(m, "obj_refiner_v67", None) is not None
         )
         use_obj_v67 = getattr(m, "obj_refiner_v67", None) is not None and int(getattr(m, "obj_classes", 0)) >= 2
-        use_poly_v68 = getattr(m, "poly_head_v68", None) is not None
+        use_poly_v68 = (
+            getattr(m, "poly_head_v68", None) is not None
+            or getattr(m, "poly_head_v69", None) is not None
+        )
         use_cls = int(getattr(m, "stroke_classes", 1)) > 1
         if f.exists():
             with np.load(f) as z:

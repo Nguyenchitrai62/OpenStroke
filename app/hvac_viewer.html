@@ -385,7 +385,7 @@ let fgcls = null, cprob = null;
 let SI = null, H = null;
 let L = null, logicVer = 0, postPending = false, objChunks = null, polysByCls = null, clipPolys = null, linesByCls = null, fittingsByCls = null;
 let raster = null, rasterBmp = null, rasterWant = false, rasterVer = 0, sel = -1, selObj = -1, selLine = -1, selStageItem = null;
-let isObjModel = false, isV67Obj = false, isV68Poly = false, isMultiCls = false, modelClasses = null, modelObjClasses = null;
+let isObjModel = false, isV67Obj = false, isV68Poly = false, isV69Poly = false, isMultiCls = false, modelClasses = null, modelObjClasses = null;
 const hiddenCls = new Set();
 const S = {thr: 0.50, otherThr: 0.75, view: 'raw', rest: true, postSys: 'none', hvacEng: 'micro_2m', microStage: 'final', vmode: 'stroke'};
 const STAGE_LABELS = {lift: 'Kéo chuỗi', final: 'Kết quả cuối', m3: 'CAD + M3', m4: 'M4 NMS', m6: 'M6 Hở miệng', m5: 'M5 + V-tri'};
@@ -749,7 +749,8 @@ async function pollModel() {
     if (m.loading) { setTimeout(pollModel, 700); return; }
     const i = m.info;
     isObjModel = !!i.is_object_model;
-    isV68Poly = !!i.is_v68_poly;
+    isV69Poly = !!i.is_v69_poly;
+    isV68Poly = !!i.is_v68_poly || isV69Poly;
     isV67Obj = !!i.is_v67_obj && !isV68Poly;
     modelClasses = Array.isArray(i.class_names) ? i.class_names : null;
     modelObjClasses = Array.isArray(i.obj_class_names) ? i.obj_class_names : null;
@@ -781,7 +782,7 @@ async function pollModel() {
     const fgNames = modelClasses ? modelClasses.slice(1) : [];
     const objFgNames = modelObjClasses ? modelObjClasses.slice(1) : [];
     const title = isV68Poly
-      ? `OPENSTROKE68-POLY · ${objFgNames.length} LỚP OBJECT KHÉP KÍN`
+      ? `${isV69Poly ? 'OPENSTROKE69-POLY' : 'OPENSTROKE68-POLY'} · ${objFgNames.length} LỚP OBJECT KHÉP KÍN`
       : (isV67Obj
         ? `OPENSTROKE67-POLY · ${objFgNames.length} LỚP OBJECT RAW`
         : (isMultiCls
@@ -798,7 +799,7 @@ async function pollModel() {
     const aux = i.aux_models || {};
     const pills = [];
     if (isV68Poly) {
-      pills.push(`<span class="aux-pill e2e"><i></i>Closed-Polygon B-Rep · ${objFgNames.length} lớp · Bảo toàn nét chung · 0 HGB</span>`);
+      pills.push(`<span class="aux-pill e2e"><i></i>${isV69Poly ? '2-Phase Cascade B-Rep (M5 Neural)' : 'Closed-Polygon B-Rep'} · ${objFgNames.length} lớp · Bảo toàn nét chung · 0 HGB</span>`);
     } else if (isV67Obj) {
       pills.push(`<span class="aux-pill e2e"><i></i>Raw Object · ${objFgNames.length} lớp${i.facing_links ? ' + Facing Links' : ''} · 0 hậu kỳ</span>`);
     } else {

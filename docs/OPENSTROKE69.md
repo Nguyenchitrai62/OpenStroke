@@ -1,0 +1,192 @@
+# OpenStroke69-Poly: Mạng B-Rep Đa Giác Khép Kín 2 Pha Thuần Neural (Stage-1 Sạch + 76D CAD+Ink + Tinh Chỉnh Đồ Thị Sạch Pha 2B, 0 HGB)
+
+Sổ cái: F366 (kết quả toàn cục `E190-poly` và đối chứng pháp y trực tiếp với `E180 + Micro-Suite v3.1`), F367 (nguyên nhân gốc rễ `E190` tụt `-5,01 pp` so với `E180+M2`, thiết kế & kiểm chứng `OpenStroke69-Poly`). Giả thuyết: H207 (`E191-poly`).
+Code: `openstroke/poly_brep_v69.py` (`propose_closed_polygons_v69`, `build_poly_brep_graph_v69`, `build_page_poly69_cache`, `load_or_build_poly69_cache`, `decode_v69_stage2a_keep`, `decode_v69_objects`, `POLY69_GEO_DIM=76`, `POLY69_OV_DIM=20`), `openstroke/models/openstroke69_poly.py` (`UnifiedObjectRefinerV69`, `_compute_clean_graph_topo_gpu`, `PolyBRepHeadV69`, `poly_brep_loss_v69`, `OpenStroke69Poly`), `openstroke/models/__init__.py`, `openstroke/data.py`, `openstroke/train.py`, `openstroke/engine/trainer.py`, `openstroke/infer.py`, `openstroke/score_all.py`, `app/hvac_app.py`, `app/hvac_viewer.html`. Test: `tests/test_os69_poly.py`. Model: `model=openstroke69-poly`.
+
+Ký hiệu: `GT5` (5 trang GT Val), `VW8` (8 trang Viewer Val), `Val13` (`GT5 + VW8`, `3.276` GT), `GT20-Train` (20 trang GT Train), `Train188` (`GT20-Train + VW168-Train`, `77.488` GT), `All201` (`80.764` GT), `POLY50 / POLY75` (F2 đối tượng **đa giác khép kín** khớp `IoU ≥ 0,50 / 0,75` theo **7 lớp cơ sở động**, thuần model `0` HGB), `OOD-6` (`0875`, `VME_p003`, `NOXH1`, `9062`, `MB TH4`, `UAT_clean`), `US-HVAC-10` (`HVAC_legend_10_trang_tong_quan.pdf`, gồm trang âm `P14`).
+
+## 1. Bằng chứng
+
+Đối chứng trực tiếp `E190` (`openstroke68-poly`, `0` HGB) với bản sản phẩm đang giữ ở `§0` (`E180 + Micro-Suite v3.1 @0,50`) trên cùng 7 lớp cơ sở (`Val13`, `TTA ×1`, `3.276` GT) và 11 trang OOD (F366–F367):
+
+| Đo | Số | Nguồn |
+|---|---|---|
+| Đối chứng tổng cục `Val13` (Base 7 lớp, `TTA ×1`) | **`E180 + Micro-Suite@0,50` = `0,9451`** (`P 0,912 / R 0,954`, `POLY75 0,9388`, worst `vw_f4af 0,9209`) > **`E190 + Micro-Suite@0,50` = `0,9282`** (`@0,35: 0,9316`) > **`E190 RAW v68` = `0,8950`** (`P 0,871 / R 0,901`, `POLY75 0,8874`, worst `vw_f4af 0,6919`) | F366 |
+| Lần ngược nguyên nhân Stage 1 sụt recall trên `vw_f4af` qua chuỗi run (`result.json`) | `E180 (v62)` **`97,51 %`** (`F2 0,9636`) → `E188 (v66, 10 ep, drop_cad_packing + heavy_pen 0,25)` **`93,82 %`** → `E189 (v67, +obj_v67 50/50 other prior + heavy_pen 0,35 + pale_fg 0,25)` **sập xuống `88,51 %`** → `E190 (v68, warm-start E189)` kẹt **`90,71 %`** (`171` nét ống đen mảnh `w=0,24` trên `SPE_M-SAD_Duct System` rớt) | F367 |
+| Trần proposer `propose_closed_polygons` trên cùng nét LIVE `E180` vs `E190` (`Val13`) | Trên nét `E180`: **`R@50 = 96,40 %` / `R@75 = 95,67 %`** (`vw_f4af 421/438 = 96,1 %`, chỉ `3.921` ứng viên); trên nét `E190`: tụt xuống `95,24 %` (`vw_f4af 359/438 = 82,0 %`). Chứng minh **rào cản không nằm ở bộ sinh đa giác B-Rep**! | F367 |
+| Giải phẫu `436` FP của `E190 RAW` trên `Val13` | **`282 / 436` (`64,7 %`) là mặt nền rác (`IoU < 0,10`)**, `99 / 436` (`22,7 %`) nhầm lớp, `51 / 436` (`11,7 %`) mặt lồng/trùng. Trên `hf.FEATURES_63`, `282` mặt nền rác có `unpicked_ink_in_ratio` cao gấp **`2,5×`** (`0,520` vs `0,212`), `ink_density_ratio` gấp **`2,3×`** (`0,798` vs `0,346`), còn `51` mặt lồng có `all_ink_in_ratio` gấp **`2,9×`** (`1,455` vs `0,504`) và `picked_ink_in_ratio > 0` (`0,028` vs `0,000`) | F367 |
+| Giải phẫu `324` FN của `E190 RAW` trên `Val13` | `141` (`43,5 %`) chưa vào ứng viên (`vw_f4af` tụt Stage-1 + thiếu `promote_dash_chains` & `use_f261`), **`99` (`30,6 %`) sai lớp** (`Tee 0,830` vs `M2 0,967`, `Elbow vuông 0,588` vs `M2 0,714`, `Eccentric 0,867` vs `M2 0,941`), `46` (`14,2 %`) bị đầu Stage 2 lọc, `23` (`7,1 %`) bị `ov_head` xóa nhầm | F367 |
+| Lỗi đường tắt (shortcut) trong `build_page_poly68_cache` của `v68` | (a) Không có mẫu âm `is_open=True` → `US P14` (trang nước lạnh không ống gió) rò **`12/12` FP đều là `is_open=True`**; (b) `FEATURES_63` nếu tính chỉ với `y_fg` sẽ khiến mặt BG có `stroke_cov_frac = 0,0`, còn khi suy luận thật mặt BG rò lại có `stroke_cov_frac ≈ 1,3` | F366–F367 |
+| Bằng chứng tổng quát quốc tế bắt buộc giữ `drop_cad_packing=True` | Bỏ `log_nseg` ở `E188` mở khóa `US P12` bung `nseg=1` từ **`0 pt` (`E180`) → `50.917 pt`** và `US P06 Revit` từ `8` → `120–252` đa giác; do đó **giữ `drop_cad_packing=True` + `CorridorContextV66`**, tuyệt đối không quay lại `E180` nguyên bản | F361–F366 |
+
+**Kết luận gốc rễ:** `E190` thua `E180 + Micro-Suite v3.1` (`89,50 %` vs `94,51 %`) bởi đúng **4 nguyên nhân độc lập và đo được**: (1) Stage 1 kế thừa vết thương `obj_v67` từ `E189` (ép phân lớp mâu thuẫn trên bích dùng chung + `other` prior 50/50 + `heavy_pen 0,35 / pale_fg 0,25`) và nhận ngược gradient từ Stage 2; (2) Stage 2 chỉ có `28D` hình học sơ sài, hoàn toàn **mù** với mực nền bên trong lòng mặt (`unpicked_ink_in`, `ink_density`, `picked_ink_in`) và tỉ lệ kích thước trang (`FEATURES_63`), đồng thời `_taper_and_symmetry` bỏ qua đa giác `> 4` đỉnh; (3) đồ thị `PolyGraphLayer` của `v68` chỉ chạy **1 pha trước NMS**, bị ô nhiễm bởi `~40 %` mặt rác/lồng (khác với `M5` chạy trên đồ thị sạch hậu NMS); (4) bộ đệm train chưa có mẫu âm `is_open=True` và bộ đề xuất suy luận bỏ qua `promote_dash_chains` + `use_f261`.
+
+## 2. Bài học → cơ chế → kỳ vọng → điều chứng minh sai
+
+`OpenStroke69-Poly` giữ nguyên triết lý **1 model duy nhất (`~38,1 MB` fp16), 0 HGB, 0 tên lớp cứng**, nâng cấp đồng bộ cả 4 nút thắt đã chứng minh bằng pháp y trên:
+
+| Bài học | Cơ chế v69 | Kỳ vọng | Chứng minh sai |
+|---|---|---|---|
+| `obj_v67` (phân lớp từng nét mâu thuẫn trên bích chung) + `heavy_pen 0,35 / pale_fg 0,25` + gradient Stage 2 làm sụp recall Stage 1 (`vw_f4af 97,5 % → 88,5 %`) | **1. Stage 1 sạch không lớp (`UnifiedObjectRefinerV69` trên nền `OpenStroke66Poly`) + khởi tạo từ `E188 best.pt` + ngắt tuyệt đối gradient Stage 2 → Stage 1:** bỏ hoàn toàn `obj_v67` (`0` xung đột bích chung), giữ `drop_cad_packing=True` + `CorridorContextV66` + `SpatialRegionGateV65` + thêm đúng `facing_enc` khởi tạo 0 (`+1.280` tham số) cho ống không bích kiểu Mỹ; hạ `heavy_pen = 0,20`, `pale_fg = 0,10`; `detach()` tuyệt đối cả `h_stroke`, `prob_s`, `hi_info`, `fpn_info` tại cửa vào `PolyBRepHeadV69` (đã test `grad = 0,0` tuyệt đối trên mọi tham số Stage 1) và chạy `20` epoch với `lr_scale = 2,4×` cho Stage 2 / `0,4×` cho Stage 1. | `Val13` Stroke F2 hồi lên **`≥ 0,952`**, `vw_f4af` recall nét hồi lên **`≥ 95,5 %`** (kéo trần đề xuất `Val13` lên `≥ 96,0 %`), giữ nguyên khả năng bắt `US P06 / P12` của `E188`. | `Val13` Stroke F2 `< 0,947` hoặc `vw_f4af` recall nét `< 93,0 %` hoặc `US P12` tụt `< 150` đa giác. |
+| `64,7 %` FP của `v68` là mặt nền rác có mực nền nội tại cao `2,3–2,9×` và `11,7 %` là mặt lồng; `_taper_and_symmetry` bỏ đa giác `> 4` đỉnh | **2. Đặc trưng đa giác `76D` bất biến `D_4` (`63D` `FEATURES_63` vector hóa + `13D` hình thái CAD bất biến số đỉnh) & `20D` đặc trưng chồng lấn (`ov_head` phản đối xứng):** hợp nhất toàn bộ tín hiệu mực nội tại (`unpicked_ink_in`, `picked_ink_in`, `ink_density`, `stroke_cov_frac`, `SCALE_REL_6` chuẩn hóa theo kích thước trang) + `v_fan`, `x_diag`, góc lõm/vát `45°`, `_taper_and_asym_any_n` (đo độ côn/lệch tâm Reducer bất kể `4..12` đỉnh); bổ sung `6D` chồng lấn mới gồm **Orphan-Parent `rem_cov_a - rem_cov_b`** & `picked_ink_in_diff`. | Giảm `≥ 55 %` mặt nền rác `IoU < 0,10` và `≥ 60 %` mặt lồng trên `Val13`; tách sạch `Concentric` vs `Eccentric Reducer` (`≥ 0,93 / ≥ 0,92`). | Mặt nền rác `IoU < 0,10` vẫn `> 160` trên `Val13` hoặc `Precision Val13 < 0,900`. |
+| `PolyGraphLayer` 1 pha trước NMS bị mặt rác/lồng làm nhiễu ngữ cảnh láng giềng → `Tee`, `Elbow vuông`, `Chân rẽ` thua `M5` của `Micro-Suite` | **3. Kiến trúc Cascade 2 Pha `PolyBRepHeadV69` (`100 % Neural M5`):** **Pha 2A** (`3 × PolyGraphLayer`, `d=128, H=4`) lọc toàn đồ thị ứng viên ra đầu nhị phân tách biệt `fg_head_1`, `cls_head_1 (K_obj)`, `iou_head`, `ov_head (20D)` → thực thi NMS phản đối xứng ra tập sống sót sạch `keep_idx` → **Pha 2B** tính `14D` topo cổng & thành phần liên thông **trên đồ thị sạch GPU (`_compute_clean_graph_topo_gpu`: `clean_deg`, `end_match_cnt`, `sidewall_tap_cnt`, `is_tapped_by_smaller`, `coaxial/ortho`, `clean_cc_size/max_aspect`)** chạy qua **`2 × PolyGraphLayer`** với đầu dư khởi tạo 0 (`cls_delta_2b`, `fg_delta_2b`, bước 0 = danh nhất). | Vượt `M5` bảng mẫu: `Val13` **`Tee ≥ 0,92`**, **`Elbow vuông ≥ 0,74`**, **`Chân rẽ ≥ 0,95`**, **`POLY50 ≥ 0,945`** (`POLY75 ≥ 0,935`), thu hẹp/vượt `E180 + Micro-Suite@0,50 (0,9451)` bằng **1 file `.pt` thuần neural**. | `Val13 POLY50 < 0,925` hoặc Pha 2B không cải thiện so với Pha 2A (`delta < +0,005`). |
+| Train/infer lệch phân phối (`0` mẫu âm `is_open`, đường tắt `stroke_cov_frac = 0`) & proposer suy luận thiếu `promote_dash_chains` / `use_f261` | **4. Cache không đường tắt (`*.poly69.npz`) + Proposer `v69` nhanh & đầy đủ:** (a) `build_page_poly69_cache` sinh **CẢ mặt kín lẫn `is_open=True` từ vùng nền kiến trúc/ống nước** và tính `FEATURES_63` với `picked_eff = y_fg \| bg_sel_mask` + `ref_x45 = fg_X45` (loại bỏ triệt để đường tắt `stroke_cov_frac = 0` và `is_open=1 → luôn là Duct`); (b) `propose_closed_polygons_v69` bật `promote_dash_chains` + `use_f261` tại `prop_thr = 0,35`, giới hạn nhánh B chỉ chạy trên nét chưa phủ (`_uncovered_shape_mask` vector hóa nhanh `50×`), nâng `max_polys = 2500`. | `US P14` âm giảm từ `12 FP → ≤ 2 FP` (mục tiêu `0`), `0875 EAG` giảm từ `32 → ≤ 3` hộp, `MB TH4` tăng `129 → ≥ 155` obj, `UAT_clean` giữ `100 %` khép kín có nét chung. | `US P14 > 5 FP` hoặc `0875 EAG > 10` hộp hoặc tốc độ đề xuất chậm `> 1,5 s/trang`. |
+
+*Ghi chú dữ liệu:* Dùng nguyên tập `e13_v12_obj7_verified` (`openstroke_hvac_v12_obj7_verified_data.zip`, `201` trang, `8` lớp động) đã có trên Drive — **không cần dựng hay tải lại dataset ZIP mới**. Trainer tự sinh bộ đệm `<stem>.poly69.npz` song song vào thư mục `cache` khi bắt đầu chạy.
+
+## 3. Chi tiết
+
+- **Đối chiếu kiến trúc SOTA vector / CAD B-Rep (bắt buộc theo `AGENTS.md §0.10`):**
+
+| Công trình SOTA (nguồn & license) | Cơ chế cốt lõi kế thừa | Điều chỉnh cho CAD 2D MEP không layer ở `v69` | Bỏ / không dùng |
+|---|---|---|---|
+| **UV-Net** (Jayaraman et al., CVPR 2021, MIT) | Kết hợp đồ thị kề mặt (FAG) với đặc trưng CNN lấy mẫu trên lưới 2D của từng mặt | **`SymRoI5x5`** lấy mẫu `/2 hi_map (32ch)` + `/4 fpn_map (128ch)` trên lưới `5×5` MRR, nâng cấp gộp 8 quỹ đạo **bất biến nghiêm ngặt nhóm nhị diện `D_4`** (kể cả `u ↔ v` hình vuông) | Bỏ tọa độ 3D UV mặt cong NURBS (không có trong PDF 2D) |
+| **BRepNet** (Lambourne et al., CVPR 2021, Apache-2.0) | Suy luận trực tiếp trên cấu trúc cạnh-mặt định hướng (coedges) bảo toàn liên kết nhiều mặt chung 1 cạnh | Đồ thị hai phía đa sở hữu `bdry_p ↔ bdry_s` (1 nét bích chung thuộc đồng thời `≥ 2` đa giác kề) + cạnh kề có hướng `E_adj (12D)` mã hóa cổng đầu-đầu (`is_end`) và rẽ ngang (`is_side`) | Bỏ phép duyệt coedge 3D manifold đóng kín 2-manifold (CAD 2D có nhánh hở và giao cắt 2,5D chồng nhau) |
+| **BRepFormer** (2025, CAD B-Rep Transformer) | Face-Graph Transformer có bias hình học/topo trên cạnh chú ý + ngữ cảnh toàn thể đối tượng | `PolyGraphLayer` (`d=128, H=4`) có bias cạnh `E_adj + E_ov` 2 chiều + cổng ngữ cảnh toàn trang per-batch; mở rộng thêm `76D` đặc trưng hình học & mực nội tại (`FEATURES_63 + 13D`) | Không dùng bộ mã hóa điểm 3D/pháp tuyến mặt |
+| **Cascade R-CNN** (Cai & Vasconcelos, CVPR 2018, BSD) & **Deformable DETR** (Zhu et al., ICLR 2021, Apache-2.0) | Tinh chỉnh lặp 2 giai đoạn trên các ứng viên chất lượng cao sau lọc sơ cấp (giảm nhiễu nền/trùng) | **Pha 2A** (lọc nhị phân `fg_head_1` + NMS phản đối xứng `20D`) → **Pha 2B** (tính `14D` topo đồ thị sạch GPU hậu NMS + `2 × PolyGraphLayer` + đầu dư zero-init `cls_delta_2b / fg_delta_2b`, thay thế hoàn toàn HGB `M5` bằng neural end-to-end) | Không dùng hộp chữ nhật trục tọa độ (AABB) mà dùng chính đa giác CAD chính xác đến từng đỉnh |
+
+- **Khối mượn:** `ResNet18` pretrained ImageNet (`torchvision`, BSD-3-Clause) — giữ nguyên (`11.166.912` tham số).
+- **Khối tự viết kế thừa (`OpenStroke66-Poly`):** thân PTv3 U-Net + `ImageBranchV66` (`CorridorContextV66`, `keep_hi_map=True`, `keep_fpn_map=True`) + `StyleGlobalPolyV66` (`SpatialRegionGateV65`) + `Layer1BeliefRefiner` + `UnifiedObjectRefinerV66` (`drop_cad_packing=True`, `dedup_coincident=True`) — tổng `6.445.828` tham số tự viết kế thừa (`17.612.740` cho cả Stage 1 khi `pretrain=False`; `+7.407` MAE khi nạp ấm từ `E188`).
+- **Khối tự viết mới ở `OpenStroke69-Poly` (`+1.422.957` tham số ròng = `+8,08 %` so với `v66-poly`, `+332.210` so với `v68-poly` khi `K_obj = 8`):**
+  1. `obj_refiner_v66.facing_enc` (`+1.280` tham số): nhánh zero-init `6 → 32 → 32` cho cạnh hành lang đối diện (`gpu_facing_parallel_links`), nằm ngay trên `obj_refiner_v66` nên nạp thẳng `100 %` khóa từ `E188` (`openstroke66-poly`).
+  2. `poly_head_v69` (`PolyBRepHeadV69`, `+1.421.677` tham số):
+     - **Mã hóa đa phương thức nút (`97.704`):** `bdry_proj` (`8.256`) + `int_proj` (`2.080`) + `sym_roi` (`19.552`) + `geo_enc` (`76 → 96 → 96`, `16.856`) + `node_enc` (`264 → 128 → 128`, `50.960`).
+     - **Pha 2A (`811.752`):** `adj_enc` (`18.200`) + `ov_enc` (`19.240`, `20D` 2 chiều) + `self_edge_emb` (`128`) + `3 × PolyGraphLayer` + `norm_2a` (`646.924`) + `fg_head_1` (`8.321`) + `cls_head_1` (`17.544`) + `iou_head` (`8.321`) + `ov_sym_mlp` (`37.697`) + `ov_dir_mlp` (`55.377`).
+     - **Pha 2B Clean-Graph Neural Refiner (`512.221`):** tính `14D` topo đồ thị sạch trên GPU (bậc sạch, đếm cổng đầu-đầu, đếm rẽ thành bên, cờ bị ống nhỏ cắm hông, đồng trục/vuông góc, tỉ lệ độ rộng đầu nối, tỉ lệ diện tích min/max hàng xóm, `p_fg` hàng xóm, kích thước & aspect CC bằng `shiloach_vishkin_cc`) → `clean_in_proj` (`36.660`) + `clean_adj_enc` (`18.200`) + `clean_self_emb` (`128`) + `2 × PolyGraphLayer` + `norm_2b` (`431.368`) + đầu dư zero-init `cls_delta_2b` (`17.544`) + `fg_delta_2b` (`8.321`).
+- **Tương thích nạp ấm, ngắt gradient & lịch LR:**
+  - `load_weights(..., new_heads=True)` nạp trực tiếp từ **`E188 best.pt` (`openstroke66-poly`)** (hoặc `E180`/`E183`); kiểm chứng trên checkpoint thật `E188 best_deploy.pt`: nạp `100 %` khóa Stage 1 không lỗi, parity Step-0 `max|dz_s1| < 1e-5` khi `facing_links=False`.
+  - Ngắt gradient tuyệt đối (`h_stroke.detach()`, `prob_stroke.detach()`, `hi_info[0].detach()`, `fpn_info[0].detach()`): xác minh `grad == 0,0` trên toàn bộ Stage 1 khi chỉ backward `poly_brep_loss_v69`.
+  - Tỉ lệ LR tách tầng trong `trainer.param_groups` (với `lr0 = 0,0005`): `poly_head_v69.*` = **`2,4×` (`1,2e-3`)**, `obj_refiner_v66.facing_enc.*` = `1,0×` (`5e-4`), thân Stage 1 = `0,4×` (`2e-4`), `ResNet18` = `0,1×` (`5e-5`).
+  - Lịch train: `epochs = 20`, `heavy_pen = 0,20`, `pale_fg = 0,10`, chọn `best.pt` theo `fitness = 0,15·F1 + 0,10·F2 + 0,35·POLY50 + 0,40·POLY75`.
+- **Tổng tham số đo trực tiếp (`build("openstroke69-poly", 47, obj_classes=8, img_pretrained=False)`):** **`19.035.697`** (`~38,1 MB` fp16 deploy; khi nạp ấm `E188` mang thêm `7.407` MAE: `19.043.104`).
+- **Kiểm thử CPU đã đạt 100 % (`43/43` pass):**
+  - `tests/test_os69_poly.py` (`9/9` pass): registry & đa lớp động (cả `8` lớp HVAC lẫn `4` lớp tùy ý `Pipe/Valve/Pump`), chia sẻ bích chung & lọc sạch nét nền `prob < 0,25`, **bất biến `D_4` đủ 8 phép xoay/lật** (`< 1e-3`) trên cả `76D` geometry, `14D` clean topo, Pha 2A lẫn Pha 2B (với trọng số khác 0), **phản đối xứng tuyệt đối `ov_head 20D`** (`< 1e-5`), **cache thực `doc000180` không đường tắt** (`median neg stroke_cov_frac > 0,30`, hữu hạn `100 %`), **ngắt gradient tuyệt đối Stage 2 → Stage 1** (`0,0` trên cả vector & ảnh), **parity Step-0 từ `v66`, `v62` và checkpoint thật `E188 best_deploy.pt`**, augmentation + `collate` bảo toàn cột `17` & `logM` cột `75`, 3 bước train CPU giảm loss + `predict_page` + `run_poly_v68_page` + `OpenStroke.predict` + `Results.to_dict/from_dict` + Dark Viewer `_pack_v68_objects`.
+  - Hồi quy đầy đủ: `test_os68_poly` (`11/11`), `test_os67_obj` (`8/8`), `test_os66_obj` (`8/8`), `test_deploy_api` (`5/5`, xác nhận sạch import deploy), `test_torch_free_post` (`2/2`), `node --check` trên `app/hvac_viewer.html` (`rc = 0`).
+- **Chi phí dự kiến (chưa đo GPU thật):** trên RTX PRO 6000 Blackwell (`95 GB`, `batch=4`, `window=65536`, `119 steps/epoch`), dựng cache `.poly69.npz` lần đầu `~140–200 s`, train `~3,3–3,8 phút/epoch` (`~1,2–1,35 giờ` cho `20` epoch + `scores=true` đủ `201/201` trang kèm `v68_objs`), VRAM đỉnh `~78–86 GB` (nhẹ hơn nhờ detach ảnh khỏi Stage 2).
+
+Sơ đồ và bảng từng lớp: mục 7 (cuối file).
+
+## 4. Chỉ số kỳ vọng (ghi TRƯỚC khi train)
+
+- **Chạy chính `E191-poly`:** `model=openstroke69-poly`, nạp ấm từ **`weights=.../OpenStroke66_HVAC/e188_os66_poly_hvac_v104/fold0/best.pt`** (Stage 1 sạch `drop_cad_packing + corridor_v66`, không nhiễm lỗi `obj_v67`), `epochs=20`, `scores=true`, `data=.../e13_v12_obj7_verified` (`201` trang: `188` Train / `13` Val `GT5 + VW8`, `8` lớp động).
+- **Chọn `best.pt`:** tự động theo `fitness = 0,15·F1 + 0,10·F2 + 0,35·POLY50 + 0,40·POLY75` (`select_by=object`), chấm 100 % LIVE trên `propose_closed_polygons_v69` (`0` GT leakage).
+- **Giao thức đánh giá bắt buộc sau train:** chấm đủ raw stroke (`Val13 TTA ×8`) và **đối tượng đa giác khép kín thuần model (`POLY50 / POLY75`, 7 lớp cơ sở, `0` HGB)** trên toàn bộ **`Train188` (`GT20-Train + VW168-Train`) + `Val13` (`GT5 + VW8`) + `All201` + `OOD-6` + `US-HVAC-10`**.
+
+| Thước đo (Base 7 lớp, cùng protocol) | `E190` (`v68-poly` thuần model, `0` HGB) | `E180 + Micro-Suite v3.1 @0,50` (HGB nặng) | **Kỳ vọng `E191-poly` (`v69-poly` thuần model, `0` HGB)** |
+|---|---|---|---|
+| Raw Stroke F2 `Val13` (`TTA ×8`) | `0,9476` (`@0,50: 0,9441`) | `0,956` | **`≥ 0,952`** (`vw_f4af` recall nét `≥ 95,5 %`) |
+| **Đa giác khép kín `Val13 POLY50`** (`TTA ×1` / `×8`) | `0,8950` / `0,8915` | `0,9451` / `0,9464` | **`≥ 0,945`** (`GT5 ≥ 0,950`, `VW8 ≥ 0,940`, worst `vw_f4af ≥ 0,880`) |
+| **Đa giác khép kín `Val13 POLY75`** (`TTA ×1` / `×8`) | `0,8874` / `0,8858` | `0,9388` / `0,9397` | **`≥ 0,935`** |
+| **Đa giác khép kín `Train188 POLY50 / POLY75`** (`scores=true`) | `0,9186 / 0,9131` | `0,9465 / 0,9390` | **`≥ 0,948 / ≥ 0,940`** (`All201 ≥ 0,947`) |
+| Lớp khó `Val13` (`Tee` / `Elbow vuông` / `EccRed`) | `0,830 / 0,588 / 0,867` | `0,967 / 0,714 / 0,941` | **`Tee ≥ 0,92`, `Elbow vuông ≥ 0,74`, `EccRed ≥ 0,92`** |
+| OOD chuẩn (`0875 EAG` / `MB TH4` / `UAT_clean`) | `32 EAG / 129 / 132` | `0 EAG / 162 / 219` | **`0875 EAG ≤ 3`, `MB TH4 ≥ 155`, `UAT_clean ≥ 190` khép kín `100 %` giữ bích chung** |
+| OOD quốc tế `US-HVAC-10` (`P06` / `P12` / trang âm `P14`) | `252 / 340 / 12 FP` | `8 / 289 / 0 FP` | **`P06 ≥ 200`, `P12 ≥ 300`, `P14 ≤ 2 FP` (mục tiêu `0`)** |
+
+- **Tiêu chí đạt (đủ chuẩn thay thế `E180 + Micro-Suite v3.1` thành mô hình sản phẩm mới tại `§0`):**
+  1. Thuần model (`0` HGB, `1` file `.pt`) trên `Val13` đạt **`POLY50 ≥ 0,940`** và **`POLY75 ≥ 0,930`**, `All201 POLY50 ≥ 0,942`, worst page `vw_f4af ≥ 0,860`.
+  2. Trên `OOD-6` & `US-HVAC-10`: `0875 EAG ≤ 3` hộp, `US P14 ≤ 2` FP, `US P06 ≥ 180` & `P12 ≥ 280` đa giác khép kín, `UAT_clean` khép kín `100 %` bích chung.
+- **Tiêu chí bác bỏ:** `Val13 POLY50 < 0,925`, HOẶC `POLY75 < 0,915`, HOẶC `vw_f4af` không vượt `0,820`, HOẶC `US P14 > 5 FP` / `0875 EAG > 10` hộp.
+
+## 5. Lệnh
+
+**Không cần tải lại dataset ZIP mới** — dùng trực tiếp `/content/hvac_v12/e13_v12_obj7_verified` (giải nén từ `openstroke_hvac_v12_obj7_verified_data.zip` đã có trên Drive):
+
+```bash
+!pip install --force-reinstall --no-deps "git+https://github.com/Nguyenchitrai62/OpenStroke.git@main"
+```
+
+```bash
+!unzip -qo /content/drive/MyDrive/Dataset/openstroke_hvac_v12_obj7_verified_data.zip -d /content/hvac_v12
+```
+
+```bash
+!openstroke train \
+    data=/content/hvac_v12/e13_v12_obj7_verified \
+    model=openstroke69-poly \
+    weights=/content/drive/MyDrive/Train/OpenStroke66_HVAC/e188_os66_poly_hvac_v104/fold0/best.pt \
+    epochs=20 \
+    scores=true \
+    cache=/content/hvac_v12/cache \
+    project=/content/drive/MyDrive/Train/OpenStroke69_HVAC \
+    name=e191_os69_poly_hvac_v12
+```
+
+**Dấu hiệu chạy đúng cần thấy ngay đầu log:**
+- `start ... weights of openstroke66-poly ... -> trains openstroke69-poly (new: poly_v69, facing_links)`
+- `features+poly69 201 pages to compute ...` (tự sinh bộ đệm `.poly69.npz` `76D` không đường tắt vào `/content/hvac_v12/cache`)
+- `objects [v69] dynamic multi-class head: K_obj=8 ['other', 'Duct', 'Elbow', 'Elbow vuông', 'Concentric Reducer', 'Eccentric Reducer', 'Chân rẽ', 'Tee']`
+- `model   openstroke69-poly 19.04M params`, bảng loss có cột `obj66_loss`, `reg_loss`, **`poly69_loss`** (không còn `obj67_loss`), mỗi epoch in live **`poly50 GT ... Viewer ... | poly75 GT ... Viewer ...`** cùng `fitness ... (0.15*F1 + 0.10*F2 + 0.35*poly50 + 0.40*poly75)`.
+- Cuối run, `scores=true` tự chấm đủ `201/201` trang kèm `<stem>__v68_objs` vào `<fold0>/all_scores.npz`.
+
+## 6. Kết quả thật
+
+Chưa chạy GPU (chờ user chạy lệnh `E191-poly` ở mục 5 trên Colab và gửi log + zip kết quả).
+
+| Thước đo | Kỳ vọng (`H207`) | Kết quả `E191-poly` |
+|---|---|---|
+| Raw Stroke F2 `Val13` (`TTA ×8`) | `≥ 0,952` | Chưa chạy |
+| Đa giác khép kín `Val13 POLY50 / POLY75` (`0` HGB) | `≥ 0,945 / ≥ 0,935` | Chưa chạy |
+| Đa giác khép kín `Train188 POLY50 / POLY75` (`0` HGB) | `≥ 0,948 / ≥ 0,940` | Chưa chạy |
+| Đa giác khép kín `All201 POLY50` (`0` HGB) | `≥ 0,947` | Chưa chạy |
+| `OOD-6` & `US-HVAC-10` (`0875 EAG`, `US P14`, `P06`, `P12`) | `≤ 3`, `≤ 2`, `≥ 200`, `≥ 300` | Chưa chạy |
+
+## 7. Phụ lục: kiến trúc theo lớp
+
+### Luồng dữ liệu
+
+Xanh dương: mượn (`ResNet18` pretrained ImageNet, BSD-3-Clause). Xanh lá: tự viết kế thừa từ `OpenStroke66-Poly`. Cam: mới ở `v69`. Nét đứt: tín hiệu phụ / ngắt hoàn toàn gradient (`detach`, `0,0` grad chảy ngược về Stage 1).
+
+```mermaid
+flowchart TB
+  IN[/"Đầu vào vector (khử trùng lặp không mất mát)<br/>N × (47 đặc trưng + 16 điểm) + đồ thị g5<br/>drop_cad_packing: triệt log_nseg & close_path"/]
+  RN["ResNet18 (ImageNet, BSD-3-Clause)<br/>/4 /8 /16 /32 + FPN (128ch)"]
+  CAD["ImageBranchV66 (CAD Stem v2 + Hi-Res /2 32ch)<br/>+ CorridorContextV66 (4..72 pt)"]
+  S1["Stage 1 sạch kế thừa (OpenStroke66-Poly, 0 obj_v67)<br/>PTv3 U-Net + GAT + StyleGlobalPolyV66 + BeliefRefiner<br/>+ UnifiedObjectRefinerV69 (+facing_enc zero-init 1.280)"]
+  PROP["Proposer v69 (0 tham số, 0 HGB)<br/>promote_dash_chains + F261 + chia bích chung + hành lang hở chưa phủ<br/>→ bdry đa sở hữu, int, 76D CAD+Ink D4, E_adj (12D), E_ov (20D)"]
+  P2A["Pha 2A: PolyBRepHeadV69 Full-Graph (909.456)<br/>bdry + int + SymRoI5x5 + geo_enc 76D → 3×PolyGraphLayer (d=128)<br/>→ fg_head_1 + cls_head_1 (K_obj) + iou_head + ov_head 20D phản đối xứng"]
+  NMS["Lọc Pha 2A + NMS phản đối xứng<br/>→ Tập đa giác sống sót sạch keep_idx & đồ thị con E_adj_clean"]
+  P2B["Pha 2B: Clean-Graph Neural Refiner = 100% Neural M5 (512.221)<br/>14D Topo đồ thị sạch GPU (cổng, rẽ hông, CC) + 2×PolyGraphLayer<br/>→ Đầu dư zero-init: cls_delta_2b + fg_delta_2b"]
+  OUT[/"Đầu ra trực tiếp: đối tượng đa giác khép kín (0 HGB, 1 file .pt)<br/>vertices, class, fg_score, iou, strokes, shared_strokes<br/>(tùy chọn + hậu tố siêu nhẹ: vuông tròn / góc / Miệng gió)"/]
+
+  IN --> RN & CAD & S1
+  RN --> CAD --> S1
+  S1 -. "prob + same_obj edges (detach)" .-> PROP
+  S1 -. "h_stroke + prob (detach 0 grad)" .-> P2A
+  CAD -. "hi_map /2 (detach 0 grad)" .-> P2A
+  RN -. "fpn_map /4 (detach 0 grad)" .-> P2A
+  PROP --> P2A --> NMS --> P2B --> OUT
+
+  classDef borrowed fill:#dbeafe,stroke:#2563eb,color:#0f172a
+  classDef own fill:#dcfce7,stroke:#16a34a,color:#0f172a
+  classDef newv fill:#ffedd5,stroke:#ea580c,color:#0f172a
+  classDef io fill:#f1f5f9,stroke:#64748b,color:#0f172a
+  class RN borrowed
+  class CAD,S1 own
+  class PROP,P2A,NMS,P2B newv
+  class IN,OUT io
+```
+
+### Phần mới so với `OpenStroke66-Poly`: `+1.422.957` tham số (`+8,08 %`, với `K_obj = 8`)
+
+| Khối | Lớp | Ra | Tham số |
+|---|---|---|---:|
+| `obj_refiner_v66.facing_enc` | `Linear(6, 32) → GELU → Linear(32, 32)` *(zero-init cho hành lang đối diện không bích)* | `(E_face, 32)` | `1.280` |
+| `propose_closed_polygons_v69` + `build_poly_brep_graph_v69` | Đề xuất B-Rep (`promote_dash_chains` + `F261` + chia bích chung + hành lang chưa phủ) + `76D` `FEATURES_63` & hình thái `D_4` + `E_adj (12D)` + `E_ov (20D)` | `(M, 76)`, `(M, 25, 2)`, đồ thị | `0` |
+| `poly_head_v69.bdry_proj` + `int_proj` | `Linear(128, 64)` gộp `[mean, max]` nét viền đa sở hữu + `Linear(64, 32)` gộp nét lòng ống | `(M, 64)`, `(M, 32)` | `10.336` |
+| `poly_head_v69.sym_roi` (`SymRoI5x5`) | Chiếu `/2 hi_map (32→16)` & `/4 fpn_map (128→16)` tại 25 điểm MRR → gộp 8 quỹ đạo `D_4` (`256D`) → `LN → Linear(256, 64) → GELU` | `(M, 64)` | `19.552` |
+| `poly_head_v69.geo_enc` + `node_enc` | `LN(76) → Linear(76, 96) → GELU → Linear(96, 96)` + hợp nhất 4 luồng `(264D)` → `LN → Linear(264, 128) → GELU → Linear(128, 128)` | `(M, 128)` | `67.816` |
+| `poly_head_v69.adj_enc` + `ov_enc` + `self_edge_emb` | Mã hóa cạnh kề `12D → 128D`, cạnh chồng lấn `20D → 128D` (2 chiều đảo dấu `8D`), và vector tự nối `128D` | `(E_all, 128)` | `37.568` |
+| `poly_head_v69.layers_2a` (`3 × PolyGraphLayer`) + `norm_2a` | 3 tầng Graph Transformer Pha 2A `d=128, H=4` có bias cạnh + segment-softmax + cổng toàn trang + Pre-LN FFN `128→256→128` | `(M, 128)` | `646.924` |
+| `poly_head_v69.fg_head_1` + `cls_head_1` + `iou_head` | Đầu nhị phân `fg_head_1 (128→64→1)` + đầu động `cls_head_1 (128→128→K_obj)` + `iou_head (128→64→1)` | `(M,)`, `(M, K_obj)`, `(M,)` | `34.186` |
+| `poly_head_v69.ov_sym_mlp` + `ov_dir_mlp` | Phân giải chồng lấn phản đối xứng tuyệt đối `20D` (`12D` đối xứng + `8D` phản đối xứng kèm Orphan-Parent) → `[KEEP_BOTH, A_WINS, B_WINS]` | `(E_ov, 3)` | `93.074` |
+| `poly_head_v69` Pha 2B (`clean_in_proj`, `clean_adj_enc`, `clean_self_emb`, `2×PolyGraphLayer`, `norm_2b`, `cls_delta_2b`, `fg_delta_2b`) | Tính `14D` topo đồ thị sạch GPU (`_compute_clean_graph_topo_gpu`) → `2` tầng Graph Transformer trên `keep_idx` & `E_adj_clean` → đầu dư zero-init tinh chỉnh lớp & điểm `fg` | `(K, K_obj)`, `(K,)` | `512.221` |
+| **Tổng phần mới ròng vs `v66-poly`** | *(+`8,08 %` trên nền `17,61 M`; thay thế hoàn toàn `41 MB` bộ HGB `Micro-Suite v3.1`)* | | **`1.422.957`** |
+
+### Tổng hợp
+
+| Phần (`openstroke69-poly` · 2-Phase Cascade B-Rep, `K_obj = 8`) | Tham số | Tỉ lệ | Nguồn |
+|---|---:|---:|---|
+| Nhánh ảnh `ResNet18` (ImageNet) | `11.166.912` | `58,66 %` | mượn (ImageNet, BSD-3-Clause) |
+| Phần tự viết kế thừa (`OpenStroke48–66-Poly`, Stage 1 sạch) | `6.445.828` | `33,86 %` | tự viết (`openstroke48–66-poly`) |
+| **Phần mới `v69`** (`facing_enc` + `PolyBRepHeadV69` 2 pha + `76D` + Neural `M5`) | **`1.422.957`** | **`7,48 %`** | tự viết |
+| **Tổng `openstroke69-poly`** *(nạp ấm từ `E188` `pretrain=True`: `19.043.104`, deploy fp16 `~38,1 MB`)* | **`19.035.697`** | **`100 %`** | **`41,34 %` tự viết** |
