@@ -522,6 +522,30 @@ def _compute_clean_graph_topo_gpu(
 # ---------------------------------------------------------------------------
 
 
+BELIEF_SWAP_POS = 0.15   # share of true objects shown with the stroke evidence of a background face
+BELIEF_SWAP_NEG = 0.30   # share of background faces shown with the stroke evidence of a true object
+
+
+@torch.no_grad()
+def _belief_swap_index(y_cls: torch.Tensor, p_pos: float = BELIEF_SWAP_POS, p_neg: float = BELIEF_SWAP_NEG) -> torch.Tensor:
+    """Row index that hands some faces the Stage-1 evidence (stroke features and scores) of a face of the other kind.
+
+    On training pages Stage 1 is almost always right, so the head learned "low stroke score = background" and ignored the
+    shape: E191 rejected ducts whose outline matched the label exactly because their strokes scored 0.04-0.22, and accepted
+    note tags whose strokes scored high. Outline, image and neighbours stay the face's own, and so does the label.
+    """
+    idx = torch.arange(y_cls.numel(), device=y_cls.device)
+    pos, neg = torch.nonzero(y_cls > 0).flatten(), torch.nonzero(y_cls == 0).flatten()
+    if pos.numel() == 0 or neg.numel() == 0:
+        return idx
+    r = torch.rand(y_cls.numel(), device=y_cls.device)
+    sp, sn = pos[r[pos] < p_pos], neg[r[neg] < p_neg]
+    out = idx.clone()
+    out[sp] = neg[torch.randint(neg.numel(), (sp.numel(),), device=y_cls.device)]
+    out[sn] = pos[torch.randint(pos.numel(), (sn.numel(),), device=y_cls.device)]
+    return out
+
+
 class PolyBRepHeadV69(nn.Module):
     """Two-phase neural closed-polygon B-Rep head (`~1.54M` params for `K_obj = 8`, 0 HGB).
 
@@ -549,6 +573,7 @@ class PolyBRepHeadV69(nn.Module):
         hi_dim: int = 32,
         fpn_dim: int = FPN_DIM,
         drop_path: float = 0.10,
+        geo_skip: bool = False,
     ):
         super().__init__()
         self.stroke_dim = int(stroke_dim)
@@ -666,7 +691,26 @@ class PolyBRepHeadV69(nn.Module):
             nn.Linear(64, 1),
         )
 
+        # v0.69.5 (F371): outline-only class + objectness evidence, added to the Phase-2A logits. After three rounds of
+        # neighbour attention the node forgets its own shape: E191 named 85 % of the Tees it kept, while a 96-96 MLP on these
+        # 76 outline features names 94 %. Trained by its own loss term as well; zero output at step 0 (exact E191 parity).
+        self.geo_skip = (
+            nn.Sequential(
+                nn.LayerNorm(POLY69_GEO_DIM),
+                nn.Linear(POLY69_GEO_DIM, 96),
+                nn.GELU(),
+                nn.Linear(96, 96),
+                nn.GELU(),
+                nn.Linear(96, self.obj_classes + 1),
+            )
+            if geo_skip
+            else None
+        )
+
         self.apply(_init_weights)
+        if self.geo_skip is not None:
+            nn.init.zeros_(self.geo_skip[-1].weight)
+            nn.init.zeros_(self.geo_skip[-1].bias)
         # Re-zero the residual head output layers after _init_weights
         nn.init.zeros_(self.cls_delta_2b[-1].weight)
         nn.init.zeros_(self.cls_delta_2b[-1].bias)
@@ -836,6 +880,11 @@ class PolyBRepHeadV69(nn.Module):
 
         b_emb = F.gelu(self.bdry_proj(torch.cat([b_mean, b_max], dim=-1).to(w_dt)).float())
         i_emb = F.gelu(self.int_proj(i_mean.to(w_dt)).float())
+        b_prob5 = torch.stack([b_pmean, b_pmax, b_pmin, b_pstd, b_phi], dim=-1)
+        i_stat3 = torch.stack([i_pmean, i_unp, i_has], dim=-1)
+        if self.training and "p68_y_cls" in poly_data:
+            src = _belief_swap_index(poly_data["p68_y_cls"].to(dev, non_blocking=True).long())
+            b_emb, i_emb, b_prob5, i_stat3 = b_emb[src], i_emb[src], b_prob5[src], i_stat3[src]
         hi_det = (hi_info[0].detach(), hi_info[1], hi_info[2]) if hi_info is not None else None
         fpn_det = (fpn_info[0].detach(), fpn_info[1], fpn_info[2]) if fpn_info is not None else None
         roi_emb = self.sym_roi(hi_det, fpn_det, roi_xy, b_idx)
@@ -850,8 +899,6 @@ class PolyBRepHeadV69(nn.Module):
             i_emb = i_emb * m_st
             roi_emb = roi_emb * m_ro
 
-        b_prob5 = torch.stack([b_pmean, b_pmax, b_pmin, b_pstd, b_phi], dim=-1)
-        i_stat3 = torch.stack([i_pmean, i_unp, i_has], dim=-1)
         node_in = torch.cat([b_emb, b_prob5, i_emb, i_stat3, roi_emb, geo_emb], dim=-1)
         u = self.node_enc(node_in.to(w_dt)).float()
 
@@ -886,6 +933,11 @@ class PolyBRepHeadV69(nn.Module):
         fg_logit_1 = self.fg_head_1(u_2a.to(w_dt)).float().squeeze(-1)
         cls_logits_1 = self.cls_head_1(u_2a.to(w_dt)).float()
         iou_pred = torch.sigmoid(self.iou_head(u_2a.to(w_dt)).float().squeeze(-1))
+        geo_logits = None
+        if self.geo_skip is not None:
+            geo_logits = self.geo_skip(geo_c.to(w_dt)).float()
+            cls_logits_1 = cls_logits_1 + geo_logits[:, :-1]
+            fg_logit_1 = fg_logit_1 + geo_logits[:, -1]
 
         # Strictly antisymmetric 20D overlap head: [KEEP_BOTH, A_WINS, B_WINS]
         if ov_ij.numel() > 0:
@@ -927,6 +979,7 @@ class PolyBRepHeadV69(nn.Module):
             "cls_logits_1": cls_logits_1,
             "iou_pred": iou_pred,
             "ov_logits": ov_logits,
+            **({"geo_logits": geo_logits} if geo_logits is not None else {}),
             "geo_raw": geo_raw,
             "b_idx": b_idx,
             "adj_ij": adj_ij,
@@ -1086,6 +1139,7 @@ def poly_brep_loss_v69(
     ov_w: float = 0.65,
     fg2_w: float = 0.85,
     cls2_w: float = 1.00,
+    geo_w: float = 0.50,
 ) -> torch.Tensor:
     """Joint Two-Phase B-Rep supervision (Phase 2A calibrated filter+NMS + Phase 2B clean-graph refinement)."""
     if not poly_out or "p68_y_cls" not in b:
@@ -1154,8 +1208,20 @@ def poly_brep_loss_v69(
         l_fg2 = zero_t
         l_cls2 = zero_t
 
+    # Outline-only evidence learns the class on its own, so the shape is never lost behind the neighbours
+    l_geo = zero_t
+    geo_l = poly_out.get("geo_logits")
+    if geo_l is not None:
+        l_geo = geo_l.sum() * 0.0
+        if bool(ok_c.any()):
+            l_geo = _sqrt_balanced_focal_ce(
+                geo_l[ok_c, :-1], y_cls[ok_c].clamp(0, k_cls - 1), k_cls,
+                min_cls=0, gamma=1.5, w_other=1.0, max_w=4.0, label_smoothing=0.0,
+            ) + 0.5 * _binary_focal_bce(geo_l[ok_c, -1], (y_cls[ok_c] > 0).float(), gamma=1.5, pos_w=1.0)
+
     return (
-        float(fg1_w) * l_fg1
+        float(geo_w) * l_geo
+        + float(fg1_w) * l_fg1
         + float(cls1_w) * l_cls1
         + float(iou_w) * l_iou
         + float(ov_w) * l_ov
@@ -1185,6 +1251,7 @@ class OpenStroke69Poly(OpenStroke66Poly):
         poly_depth_2a: int = 3,
         poly_depth_2b: int = 2,
         poly_heads: int = 4,
+        poly_geo_skip: bool = False,
         **kwargs,
     ):
         super().__init__(*args, **kwargs)
@@ -1225,6 +1292,7 @@ class OpenStroke69Poly(OpenStroke66Poly):
                 hi_dim=32,
                 fpn_dim=FPN_DIM,
                 drop_path=0.10,
+                geo_skip=bool(poly_geo_skip),
             )
             if self.img is not None:
                 self.img.keep_hi_map = True
@@ -1245,6 +1313,7 @@ class OpenStroke69Poly(OpenStroke66Poly):
             "poly_depth_2a": int(poly_depth_2a),
             "poly_depth_2b": int(poly_depth_2b),
             "poly_heads": int(poly_heads),
+            "poly_geo_skip": bool(poly_geo_skip),
         })
 
     def _after_belief(self, h: torch.Tensor, logit: torch.Tensor, b: dict, r_links, r_meta) -> torch.Tensor:

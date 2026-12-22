@@ -72,6 +72,9 @@ from .poly_brep import (
     match_proposals_to_gt,
 )
 
+# File tag of the page cache; a new tag makes a run rebuild it in parallel instead of reading an older layout
+POLY69_CACHE_TAG = "poly69s"
+
 POLY69_CAD63_DIM = len(hf.FEATURES_63)          # 63
 POLY69_EXTRA_DIM = 13
 POLY69_GEO_DIM = POLY69_CAD63_DIM + POLY69_EXTRA_DIM  # 76
@@ -424,6 +427,36 @@ def stroke_style_ids(attrs: dict | None, n: int) -> np.ndarray | None:
     return np.unique(key, return_inverse=True)[1].reshape(-1)
 
 
+def _strokes_spanning_picked(
+    segs: PageSegments, anchor: np.ndarray, pool: np.ndarray, style: np.ndarray, gap: float
+) -> np.ndarray:
+    """Strokes of ``pool`` whose first and last points both lie within ``gap`` of a same-pen ``anchor`` stroke's body."""
+    out = np.zeros(len(anchor), dtype=bool)
+    off = segs.shape_offsets
+    sel = np.flatnonzero(anchor[segs.owner])
+    if not len(sel):
+        return out
+    lo, hi = segs.seg[sel, :2].min(axis=0), segs.seg[sel, 2:].max(axis=0)
+    lo, hi = np.minimum(lo, segs.seg[sel, 2:].min(axis=0)) - gap, np.maximum(hi, segs.seg[sel, :2].max(axis=0)) + gap
+    ids = np.flatnonzero(pool & (off[1:] > off[:-1]) & np.isin(style, np.unique(style[anchor])))
+    if not len(ids):
+        return out
+    a, b = segs.seg[off[ids], :2], segs.seg[off[ids + 1] - 1, 2:]
+    near = ((a >= lo) & (a <= hi) & (b >= lo) & (b <= hi)).all(axis=1) & (np.hypot(*(a - b).T) >= 1.5)
+    ids, a, b = ids[near], a[near], b[near]
+    if not len(ids):
+        return out
+    tree = shapely.STRtree(shapely.linestrings(segs.seg[sel].reshape(-1, 2, 2)))
+    st = style[segs.owner[sel]]
+    hit = np.ones(len(ids), dtype=bool)
+    for pts in (a, b):
+        qi, qs = tree.query(shapely.points(pts), predicate="dwithin", distance=gap)
+        m = st[qs] == style[ids[qi]]
+        hit &= np.bincount(qi[m], minlength=len(ids)) > 0
+    out[ids[hit]] = True
+    return out
+
+
 def rescue_candidate_strokes(
     segs: PageSegments,
     picked: np.ndarray,
@@ -432,8 +465,10 @@ def rescue_candidate_strokes(
     prob: np.ndarray | None = None,
     gap: float = RESCUE_GAP,
     max_candidates: int | None = None,
+    both_ends: bool = True,
 ) -> np.ndarray:
-    """Unpicked strokes with an endpoint touching an endpoint of a picked stroke drawn with the same pen.
+    """Unpicked strokes with an endpoint touching an endpoint of a picked stroke drawn with the same pen, plus (``both_ends``)
+    same-pen strokes whose two ends both land on such strokes, mid-span included: the side of a branch on a long duct wall.
 
     They only *propose* outlines: they are never reported as picked, and Phase 2 still has to accept the face.
     """
@@ -447,7 +482,8 @@ def rescue_candidate_strokes(
     e, own = segs.seg, segs.owner
     ms = picked[own]
     # Only strokes with real geometry and few segments (long polylines are symbols / text outlines, not a missing side)
-    ok = ((off[1:] - off[:-1]) <= 16)[own] & ~ms
+    ok_shape = (off[1:] - off[:-1]) <= 16
+    ok = ok_shape[own] & ~ms
     ci = np.flatnonzero(ok)
     if not ms.any() or not len(ci):
         return out
@@ -458,6 +494,8 @@ def rescue_candidate_strokes(
         d, k = d.reshape(len(ci), -1), k.reshape(len(ci), -1)
         hit = np.isfinite(d) & (st_seed[np.minimum(k, len(st_seed) - 1)] == style[own[ci]][:, None])
         out[own[ci][hit.any(axis=1)]] = True
+    if both_ends:
+        out |= _strokes_spanning_picked(segs, picked | out, ok_shape & ~picked & ~out, style, float(gap))
     cap = int(max_candidates) if max_candidates is not None else max(400, int(picked.sum()))
     idx = np.flatnonzero(out)
     if len(idx) > cap:
@@ -933,6 +971,91 @@ def compress_poly69_geo_np(geo: np.ndarray) -> np.ndarray:
 
 
 # ---------------------------------------------------------------------------
+# 2b. Real annotation / equipment symbols as hard negatives (v0.69.5, F369)
+# ---------------------------------------------------------------------------
+
+
+def background_symbol_faces(
+    segs: PageSegments,
+    fg: np.ndarray,
+    length: np.ndarray,
+    rng: np.random.Generator,
+    *,
+    max_round: int = 32,
+    max_other: int = 32,
+    per_template: int = 4,
+) -> tuple[list[Polygon], list[np.ndarray]]:
+    """Closed outlines drawn entirely by background strokes: note tags (circle, hexagon, diamond), grid bubbles, section
+    marks, equipment boxes. Returns the polygons and the strokes of each one.
+
+    Every page holds hundreds of them, yet the random background pockets almost never closed one (30 of 3,442 negatives on
+    18 pages were round, 2 of 82,472 labelled objects are), so E191 read hexagon note tags as elbows on an unseen sheet.
+    Two drawing styles are covered: one closed stroke, and a loop of 3-12 separate lines.
+    """
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+
+    off = segs.shape_offsets
+    nseg = off[1:] - off[:-1]
+    polys: list[Polygon] = []
+    members: list[np.ndarray] = []
+
+    ids = np.flatnonzero(~fg & (nseg >= 3) & (nseg <= 80) & (length >= 8.0) & (length <= 400.0))
+    if len(ids):
+        gap = segs.seg[off[ids], :2] - segs.seg[off[ids + 1] - 1, 2:]
+        ids = ids[np.hypot(gap[:, 0], gap[:, 1]) <= 0.6]
+        if len(ids) > 1500:
+            ids = rng.choice(ids, size=1500, replace=False)
+        for i in ids.tolist():
+            polys.append(Polygon(segs.seg[off[i]:off[i + 1], :2]))
+            members.append(np.array([i], dtype=np.int64))
+
+    ln = np.flatnonzero(~fg & (nseg == 1) & (length >= 1.5) & (length <= 80.0))
+    if len(ln) >= 3:
+        e = segs.seg[off[ln]]
+        key = np.round(np.r_[e[:, :2], e[:, 2:]] / 0.4).astype(np.int64)
+        _, node = np.unique(key[:, 0] * 10_000_019 + key[:, 1], return_inverse=True)
+        n_node, m = int(node.max()) + 1, len(ln)
+        deg = np.bincount(node, minlength=n_node)
+        n_cc, cc = connected_components(coo_matrix((np.ones(m), (node[:m], node[m:])), shape=(n_node, n_node)), directed=False)
+        n_edge = np.bincount(cc[node[:m]], minlength=n_cc)
+        ring = (np.bincount(cc, weights=deg != 2, minlength=n_cc) == 0) & (n_edge >= 3) & (n_edge <= 12)
+        ring &= n_edge == np.bincount(cc, minlength=n_cc)
+        gs = np.flatnonzero(ring)
+        if len(gs) > 400:
+            gs = rng.choice(gs, size=400, replace=False)
+        order = np.argsort(cc[node[:m]], kind="stable")
+        e_cc = cc[node[:m]][order]
+        for g in gs.tolist():
+            loc = order[np.searchsorted(e_cc, g):np.searchsorted(e_cc, g, side="right")]
+            faces = list(shapely.polygonize(shapely.linestrings(e[loc].reshape(-1, 2, 2))).geoms)
+            if len(faces) == 1:
+                polys.append(faces[0])
+                members.append(ln[loc])
+    if not polys:
+        return [], []
+
+    arr = np.asarray(polys, dtype=object)
+    area = shapely.area(arr)
+    circ = 4.0 * math.pi * area / np.maximum(shapely.length(arr) ** 2, 1e-9)
+    ok = shapely.is_valid(arr) & (area >= 6.0) & (area <= 6000.0) & (circ >= 0.12)
+    left = {True: int(max_round), False: int(max_other)}
+    seen: dict[tuple[int, int], int] = {}
+    out_p: list[Polygon] = []
+    out_m: list[np.ndarray] = []
+    for i in rng.permutation(np.flatnonzero(ok)).tolist():
+        is_round = bool(circ[i] >= 0.85)
+        tpl = (int(round(math.log(area[i]) * 8.0)), int(round(circ[i] * 25.0)))
+        if left[is_round] <= 0 or seen.get(tpl, 0) >= per_template:
+            continue
+        left[is_round] -= 1
+        seen[tpl] = seen.get(tpl, 0) + 1
+        out_p.append(polys[i])
+        out_m.append(members[i])
+    return out_p, out_m
+
+
+# ---------------------------------------------------------------------------
 # 3. Zero-Shortcut Page Cache Builder (<stem>.poly69.npz) with Hard-Negative is_open!
 # ---------------------------------------------------------------------------
 
@@ -1051,6 +1174,13 @@ def build_page_poly69_cache(
                     polys.append(bp)
                     is_open.append(bool(bo))
 
+    # 2c. Real note tags, bubbles and equipment boxes of the page (their strokes count as falsely picked, like the pockets)
+    sym_polys, sym_strokes = background_symbol_faces(segs, y_fg, L, rng)
+    for sp, sm in zip(sym_polys, sym_strokes):
+        polys.append(sp)
+        is_open.append(False)
+        bg_sel_mask[sm] = True
+
     # 3. Include missed GT closed polygons (tagged is_open=True so un-flanged corridors still have positives)
     gt_polys = csr_to_polygons(gt_poly_xy, gt_poly_off)
     gt_cls_arr = np.asarray(gt_poly_cls, dtype=np.int64)
@@ -1087,6 +1217,11 @@ def build_page_poly69_cache(
         polys = [polys[i] for i in keep.tolist()]
         is_open_arr = is_open_arr[keep]
 
+    # Random order: every later cap (window, page mix) keeps the first rows, which must not always be the same objects
+    order = rng.permutation(len(polys))
+    polys = [polys[i] for i in order.tolist()]
+    is_open_arr = is_open_arr[order]
+
     # Build 76D graph with picked_eff = y_seen | bg_sel_mask (ZERO stroke_cov_frac == 0 shortcut!)
     picked_eff = y_seen | bg_sel_mask
     graph = build_poly_brep_graph_v69(
@@ -1120,6 +1255,7 @@ def build_page_poly69_cache(
         "y_cls": tgts["y_cls"].astype(np.int16),
         "y_iou": tgts["y_iou"],
         "y_ov": tgts["y_ov"].astype(np.int8),
+        "sym_v": np.array([1], dtype=np.int8),   # annotation-symbol negatives present (v0.69.5)
         "page_wh": np.array([float(width), float(height)], dtype=np.float32),
     }
 
@@ -1139,13 +1275,13 @@ def load_or_build_poly69_cache(
         return None
     p_npz = Path(npz_path)
     stem = p_npz.stem
-    c_file = (Path(cache_dir) / f"{stem}.poly69.npz") if cache_dir else None
+    c_file = (Path(cache_dir) / f"{stem}.{POLY69_CACHE_TAG}.npz") if cache_dir else None
     if c_file is not None and c_file.is_file():
         try:
             with np.load(c_file, allow_pickle=False) as z:
                 d = {k: z[k] for k in z.files}
-                # Caches written before the candidate edges (no ``bdry_m``) are rebuilt
-                if d.get("poly_geo") is not None and "bdry_m" in d and (len(d["poly_geo"]) == 0 or d["poly_geo"].shape[1] == POLY69_GEO_DIM):
+                # Caches written before the candidate edges / annotation symbols are rebuilt
+                if d.get("poly_geo") is not None and "sym_v" in d and (len(d["poly_geo"]) == 0 or d["poly_geo"].shape[1] == POLY69_GEO_DIM):
                     return d
         except (EOFError, OSError, ValueError, zipfile.BadZipFile, zlib.error):
             try:
@@ -1414,6 +1550,7 @@ def decode_v69_objects(
 
 
 __all__ = [
+    "POLY69_CACHE_TAG",
     "POLY69_CAD63_DIM",
     "POLY69_EXTRA_DIM",
     "POLY69_GEO_DIM",
@@ -1426,6 +1563,7 @@ __all__ = [
     "compress_poly69_geo_np",
     "propose_closed_polygons_v69",
     "propose_with_candidate_edges_v69",
+    "background_symbol_faces",
     "rescue_candidate_strokes",
     "stroke_style_ids",
     "build_poly_brep_graph_v69",

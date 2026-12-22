@@ -3038,3 +3038,17 @@ Tăng cường cắt / gộp nét (E139 / H158) đưa vào thẻ OpenStroke39 §
   - Bản vẽ lạ: số khối +8 đến +27 %; ở 0875 phần thêm chủ yếu ngoài layer ống (95/111), là rủi ro chính cần soi sau train.
   - Trang Train dày bị giới hạn 896 khối nên không còn mẫu âm; nâng lên 1.800 (ví dụ 978 dương / 424 âm).
   - Lỗi NaN thỉnh thoảng của test train `v69` có từ `v0.69.0`: bản đồ ảnh tràn fp16 khi ResNet khởi tạo ngẫu nhiên; đã chặn. Chưa thấy ở run GPU thật.
+
+- **F369 — E191 (`v69`, model trả thẳng object): Val13 POLY50 0,938, chưa thay os62; bản vẽ Mỹ tốt hơn hẳn nhưng nhầm ký hiệu ghi chú thành cút (2026-12-22, `docs/OPENSTROKE69.md` §6):**
+  - Val13 0,938 / 0,932 so với os62 + hậu kỳ 0,945 / 0,939; chênh −0,007, CI 95 % [−0,020; +0,004]. Bỏ `vw_f4af` thì ngang (0,948 và 0,949). Train188 0,932, All201 0,932.
+  - US P06 280 object (os62 8, os66 159). US P14 không có ống gió nhưng ra 40 object, 36 là ký hiệu tròn / lục giác → H207 bác bỏ theo tiêu chí ghi trước. H208 vùng xám (+0,0034).
+  - Nguyên nhân: Train gần như không có mẫu âm hình tròn cho đầu đa giác; `neg_boxes` không tạo khối trong cache `poly69`.
+
+- **F370 — Đầu đa giác `v69` học tắt theo điểm nét, không nhìn hình (2026-12-22, 0 GPU, `v0.69.5`, H209):**
+  - 46/69 object Val bị loại dù đã có khối đều có điểm object < 0,28; điểm nét viền trung vị 0,20. Hạ ngưỡng chỉ thêm 0,0006 trên Val.
+  - Sửa: ký hiệu nền thật vào cache (18 trang trước đó chỉ có 30 mẫu tròn, nay tới 32 mỗi trang) và đổi bằng chứng nét giữa hai loại khối khi train. Chờ E192.
+
+- **F371 — Đầu đa giác `v69` gọi sai lớp Tee dù hình khối đủ thông tin (2026-12-22, 0 GPU, `v0.69.5`):**
+  - Tee tìm được: E191 đúng 85,2 % Val, 94,5 % trên 36 trang Train; mạng nhỏ chỉ đọc hình khối đúng 94,4 % / 99,6 %. Thêm đường đi thẳng `geo_skip` (+17.729 tham số, khởi tạo 0).
+  - Bác bỏ giả thuyết "mã hóa đặc trưng làm mất ngưỡng": mã hóa theo ngưỡng hoặc tuyến tính từng đoạn không hơn cách hiện tại.
+  - Viewer vẽ viền trong lòng khối, dày tối đa 3 px, để không lấn sang object bên cạnh.

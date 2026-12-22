@@ -43,6 +43,8 @@ from openstroke.models.openstroke69_poly import (
 )
 from openstroke.poly_brep import match_proposals_to_gt
 from openstroke.poly_brep_v69 import (
+    POLY69_CACHE_TAG,
+    POLY69_CAD63_DIM,
     build_page_poly69_cache,
     build_poly_brep_graph_v69,
     decode_v69_objects,
@@ -452,7 +454,7 @@ def test_zero_shortcut_cache_v69(tmp_path: Path):
 
     c = load_or_build_poly69_cache(real_npz, real_gt, tmp_path, _OBJ8_NAMES)
     assert c is not None
-    assert (tmp_path / f"{real_npz.stem}.poly69.npz").exists()
+    assert (tmp_path / f"{real_npz.stem}.{POLY69_CACHE_TAG}.npz").exists()
     assert c["poly_geo"].shape[1] == POLY69_GEO_DIM
     assert c["ov_feat"].shape[1] == POLY69_OV_DIM
     yc = c["y_cls"]
@@ -935,3 +937,136 @@ def test_v693_page_mix_keeps_candidate_edge_flags_aligned(mode):
     loss.backward()
     grads = [q.grad for q in m.poly_head_v69.parameters() if q.grad is not None]
     assert torch.isfinite(loss) and grads and all(torch.isfinite(g).all() for g in grads)
+
+
+# ---------------------------------------------------------------------------
+# v0.69.5: annotation-symbol negatives and belief swap (E191 read note tags as elbows and dropped ducts with weak strokes)
+# ---------------------------------------------------------------------------
+
+
+def test_v695_real_symbols_become_negatives():
+    """Closed background outlines (one stroke or a loop of lines) enter the cache as class 0; open ones and GT do not."""
+    from openstroke.geometry import PageSegments
+    from openstroke.poly_brep_v69 import background_symbol_faces
+
+    def ring(cx, cy, r, n):
+        a = np.arange(n + 1) * 2 * np.pi / n
+        p = np.stack([cx + r * np.cos(a), cy + r * np.sin(a)], 1)
+        p[-1] = p[0]
+        return np.hstack([p[:-1], p[1:]])
+
+    shapes, lab = [], []
+    for k in range(4):   # labelled ducts, 4 lines each
+        x = 80.0 * k
+        for s in ((x, 0, x + 50, 0), (x + 50, 0, x + 50, 15), (x + 50, 15, x, 15), (x, 15, x, 0)):
+            shapes.append(np.array([s], float))
+            lab.append(True)
+    hexa = len(shapes)
+    shapes += [ring(30, 100, 8, 6), ring(90, 100, 11, 24)]                     # one closed stroke each: hexagon, circle
+    loop = len(shapes)
+    shapes += [q[None] for q in ring(150, 100, 9, 6)]                          # hexagon drawn as 6 separate lines
+    shapes += [np.array([[200, 100, 230, 100], [230, 100, 230, 130]], float)]  # open corner: not a symbol
+    lab += [False] * (len(shapes) - len(lab))
+    seg = np.vstack(shapes)
+    n = np.array([len(q) for q in shapes])
+    segs = PageSegments(seg=seg, owner=np.repeat(np.arange(len(n)), n), shape_offsets=np.r_[0, np.cumsum(n)])
+    lab = np.array(lab)
+    polys, mem = background_symbol_faces(segs, lab, segs.shape_length(), np.random.default_rng(0))
+    assert len(polys) == 3 and sorted(len(m) for m in mem) == [1, 1, 6]
+    assert not lab[np.concatenate(mem)].any() and set(np.concatenate(mem)) == {hexa, hexa + 1, *range(loop, loop + 6)}
+
+    gt = [[(80 * k, 0), (80 * k + 50, 0), (80 * k + 50, 15), (80 * k, 15)] for k in range(4)]
+    c = build_page_poly69_cache(segs, lab, np.zeros(len(n), bool), np.asarray(gt, float).reshape(-1, 2), np.arange(5) * 4,
+                                np.ones(4, int), width=400, height=200, style=np.zeros(len(n), int))
+    round_ = c["poly_geo"][:, POLY69_CAD63_DIM + 11] >= 0.85
+    assert round_.sum() == 3 and (c["y_cls"][round_] == 0).all() and (c["y_cls"] > 0).sum() == 4
+
+
+def test_v695_belief_swap_only_in_training_and_across_kinds():
+    from openstroke.models.openstroke69_poly import _belief_swap_index
+
+    torch.manual_seed(0)
+    y = torch.tensor([1, 2, 3, 6] * 250 + [0] * 1000 + [-1] * 100)
+    src = _belief_swap_index(y)
+    moved = src != torch.arange(len(y))
+    assert ((y[moved] > 0) != (y[src[moved]] > 0)).all() and (y[src[moved]] >= 0).all()
+    assert 0.10 < moved[y > 0].float().mean() < 0.20 and 0.25 < moved[y == 0].float().mean() < 0.35 and not moved[y < 0].any()
+    assert (_belief_swap_index(torch.zeros(5, dtype=torch.long)) == torch.arange(5)).all()   # one kind only: nothing to swap
+
+    page = _synthetic_page_v69()[0]
+    b = collate([window(page, 0, 64)], topo_mode="uni")
+    m = _tiny_v69_model(obj_classes=8, obj_class_names=_OBJ8_NAMES, image_branch=False).eval()
+    with torch.no_grad():
+        m(b)
+        a = m.last_poly_v69["cls_logits_1"].clone()
+        m(b)
+    assert torch.equal(a, m.last_poly_v69["cls_logits_1"])
+
+
+@pytest.mark.parametrize("pen,found", [(0.5, True), (0.25, False)])
+def test_v695_branch_with_two_missed_sides_on_a_long_wall(pen, found):
+    """User case: the slanted side and the collar of a branch are missed, so the duct was stretched to the main wall. Both are
+    same-pen strokes, one ending mid-span on the wall: the branch and the true duct must be proposed. Another pen is not."""
+    from shapely.geometry import Polygon
+
+    lines = [(-60, -200, -60, 200), (0, -200, 0, 200), (-60, -200, 0, -200), (-60, 200, 0, 200), (0, 0, 300, 0),
+             (25, -40, 300, -40), (300, 0, 300, -40), (25, 0, 25, -40), (25, -40, 0, -65)]
+    segs, n = _segs_from_lines(lines), len(lines)
+    prob = np.full(n, 0.95)
+    prob[-2:] = 0.03
+    attrs = {"width": np.full(n, 0.5), "stroke_rgb": np.zeros((n, 3)), "type_code": np.zeros(n, np.int64)}
+    attrs["width"][-2:] = pen
+    polys, _, picked, cand, _ = propose_with_candidate_edges_v69(segs, prob, np.zeros(n, bool), thr=0.35, attrs=attrs, use_promote_dash=False)
+    assert not picked[-2:].any() and cand[-2:].all() == found
+    for g in (Polygon([(0, 0), (25, 0), (25, -40), (0, -65)]), Polygon([(25, 0), (300, 0), (300, -40), (25, -40)])):
+        best = max(p.intersection(g).area / p.union(g).area for p in polys)
+        assert (best > 0.95) == found
+
+
+def test_v695_candidate_landing_mid_span_at_both_ends():
+    """A cross line between two walls touches no endpoint, only their bodies; a line that floats at one end is not a candidate."""
+    from openstroke.poly_brep_v69 import rescue_candidate_strokes
+
+    segs = _segs_from_lines([(0, 0, 200, 0), (0, 30, 200, 30), (80, 0, 80, 30), (120, 0, 120, 20)])
+    picked = np.array([True, True, False, False])
+    st = np.zeros(4, int)
+    assert rescue_candidate_strokes(segs, picked, st).tolist() == [False, False, True, False]
+    assert not rescue_candidate_strokes(segs, picked, st, both_ends=False).any()
+    assert not rescue_candidate_strokes(segs, picked, np.array([0, 0, 1, 1])).any()
+
+
+def test_v695_outline_skip_starts_at_parity_and_learns_its_own_shape():
+    """The outline-only path changes nothing at step 0 (E191 weights load without it), old checkpoints still load strictly,
+    and it gets its own gradient; its evidence depends on the face's own outline only, never on the neighbours."""
+    from openstroke.models import from_config, load_weights
+
+    page = _synthetic_page_v69()[0]
+    b = collate([window(page, 0, 64)], topo_mode="uni")
+    torch.manual_seed(0)
+    old = _tiny_v69_model(obj_classes=8, obj_class_names=_OBJ8_NAMES, image_branch=False).eval()
+    assert old.poly_head_v69.geo_skip is None and old.config["poly_geo_skip"] is False
+    load_weights(from_config(dict(old.config)), old.state_dict())                       # inference path, strict
+    new = from_config({**old.config, "poly_geo_skip": True})
+    load_weights(new, old.state_dict(), new_heads=True)
+    new.eval()
+    with torch.no_grad():
+        old(b), new(b)
+    for k in ("cls_logits_1", "fg_logit_1", "cls_logits_2", "fg_logit_2", "iou_pred"):
+        assert torch.equal(old.last_poly_v69[k], new.last_poly_v69[k]), k
+    load_weights(from_config(dict(new.config)), new.state_dict())                       # its own checkpoint, strict
+
+    new.train()
+    new(b)
+    poly_brep_loss_v69(new.last_poly_v69, b).backward()
+    head = new.poly_head_v69
+    assert float(head.geo_skip[-1].weight.grad.abs().sum()) > 0
+    torch.nn.init.normal_(head.geo_skip[-1].weight, std=0.1)
+    new.eval()
+    with torch.no_grad():
+        new(b)
+        g0 = new.last_poly_v69["geo_logits"].clone()
+        b2 = dict(b)
+        b2["p68_geo"] = b["p68_geo"].clone()
+        b2["p68_geo"][1:] += 0.5
+        new(b2)
+    assert torch.allclose(g0[0], new.last_poly_v69["geo_logits"][0]) and not torch.allclose(g0[1:], new.last_poly_v69["geo_logits"][1:])

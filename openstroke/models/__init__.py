@@ -181,7 +181,7 @@ def build(name: str, n_features: int, **cfg) -> nn.Module:
                               *_OS57_FLAGS, *_OS58_FLAGS, *_OS59_POLY_FLAGS, *_OS60_POLY_FLAGS, *_OS66_FLAGS, *_OS69_FLAGS,
                               "corridor_v66", "drop_cad_packing", "dedup_coincident", "reg_drop_p",
                               "facing_links", "obj_classes", "obj_class_names",
-                              "poly_dim", "poly_depth_2a", "poly_depth_2b", "poly_heads",
+                              "poly_dim", "poly_depth_2a", "poly_depth_2b", "poly_heads", "poly_geo_skip",
                               "tpl_drop_p", "edge_dim", "diff_steps", "style_drop_p", "belief_mask_p", "belief_steps")
                     if k in cfg
                 },

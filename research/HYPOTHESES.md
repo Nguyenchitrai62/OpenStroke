@@ -1560,13 +1560,21 @@ One factor on E128, original e12 GT19/5. Preserve the raw IoU >= .50 positive ta
 - Bác bỏ: Val13 raw `Pipe F2 ≤ 0,955`, HOẶC `fitness ≤ 0,934`, HOẶC `doc000164 P < 0,65`, HOẶC trang âm nổ FP `> 500 pt`.
 - Trạng thái: chưa chạy GPU (chờ log Colab `E176` + `all_scores.npz` 153 trang).
 
+## H209 (OpenStroke69-Poly `v0.69.5` / E192 — ký hiệu thật làm mẫu nền và đổi bằng chứng nét khi train, 2026-12-22, ghi trước GPU; `docs/OPENSTROKE69.md` §6)
+
+- Bằng chứng (F369, F370): E191 loại oan object trùng khít nhãn vì điểm nét thấp, và nhận ký hiệu lục giác có điểm nét cao là cút.
+- Biến so với E191: cache có ký hiệu nền thật; `_belief_swap_index` 15 % / 30 %; `geo_skip` (hình khối → lớp, F371); cạnh ứng viên chạm giữa thân; khởi tạo từ
+  E191, 12 epoch. Thêm tiêu chí Tee đúng lớp ≥ 0,93 trên Val.
+- Đạt: US P14 ≤ 5, Val13 POLY50 ≥ 0,945, POLY75 ≥ 0,939, US P06 ≥ 250, 0875 ≤ 5 object trên nền. Bác bỏ: US P14 > 15 hoặc Val13 POLY50 < 0,938.
+- Trạng thái: chưa chạy GPU.
+
 ## H208 (OpenStroke69-Poly `v0.69.2` / E191 — cạnh ứng viên cho nét bị sót, 2026-12-22, ghi trước GPU; `docs/OPENSTROKE69.md` §3)
 
 - Bằng chứng (F368): object bị sót ≥ 10 % viền chỉ dựng được khối kín ở 13,8 % (IoU ≥ 0,50), object đủ nét 99,3 %.
 - Biến: đề xuất hai lượt (nét cùng kiểu chạm đầu mút làm cạnh ứng viên) + che 4 % nét ở đầu vào khi dựng cache train. Chạy chung E191 với H207; tách
   bằng cách chấm cùng file điểm có và không có object mang `rescued_strokes`.
 - Đạt: `Val13 POLY50` tăng ≥ 0,005 và object ngoài layer ống ở 0875 tăng ≤ 5. Bác bỏ: `POLY50` không tăng, hoặc object đó tăng > 15.
-- Trạng thái: chưa chạy GPU.
+- Kết quả (E191, F369): vùng xám. Val13 +0,0034 (cần ≥ 0,005), 0875 không thêm object nền. Giữ.
 
 ## H207 (OpenStroke69-Poly / E191 — Mạng B-Rep Đa Giác Khép Kín 2 Pha Thuần Neural: Stage-1 sạch `v66` + `facing_enc` zero-init không `obj_v67` + `detach` tuyệt đối + `76D` CAD/Ink `FEATURES_63` + `20D` chồng lấn phản đối xứng + Pha 2B Tinh chỉnh Đồ thị Sạch `14D` `100 % Neural M5`, 2026-12-20, ghi trước GPU; `docs/OPENSTROKE69.md`)
 
@@ -1574,5 +1582,5 @@ One factor on E128, original e12 GT19/5. Preserve the raw IoU >= .50 positive ta
 - Biến so với `E190` (`openstroke68-poly`, nạp ấm từ **`E188/fold0/best.pt`** `openstroke66-poly` sạch thay vì `E189`, `20` ep, `scores=true`, `e13_v12_obj7_verified` đóng băng, `0` PDF layer): `openstroke69-poly` (`v0.69.0`, `19.035.697` tham số = `+1.422.957` so với `v66`, deploy fp16 `~38,1 MB`, `0` HGB, `0` tên lớp cứng): (1) Stage 1 sạch `UnifiedObjectRefinerV69` (bỏ `obj_v67`, giữ `drop_cad_packing + corridor_v66 + reg_gate`, thêm `facing_enc` zero-init `+1.280`, hạ `heavy_pen=0,20, pale_fg=0,10`, ngắt tuyệt đối gradient `0,0` từ Stage 2 về cả vector & ảnh Stage 1); (2) `76D` đặc trưng bất biến `D_4` (`63D` `FEATURES_63` + `13D` hình thái bất biến số đỉnh) + `20D` `ov_head` phản đối xứng kèm Orphan-Parent; (3) **Cascade 2 Pha `PolyBRepHeadV69`** = Pha 2A (`3×PolyGraphLayer`, `fg_head_1 + cls_head_1 + iou_head + ov_head`) → NMS → Pha 2B (`14D` topo đồ thị sạch GPU + `2×PolyGraphLayer` + đầu dư zero-init `cls_delta_2b / fg_delta_2b`, thay thế hoàn toàn `M5` bằng neural); (4) cache `.poly69.npz` sinh cả mẫu âm `is_open=True` + tính `FEATURES_63` với `picked_eff = y_fg | bg_sel_mask` (không đường tắt) + `propose_closed_polygons_v69` bật `promote_dash_chains + use_f261 @0,35` + `_uncovered_shape_mask` nhanh `50×`.
 - Đạt: thuần model (`0` HGB) đạt **`Val13 POLY50 ≥ 0,940`**, **`POLY75 ≥ 0,930`**, `All201 POLY50 ≥ 0,942`, worst `vw_f4af ≥ 0,860`, `0875 EAG ≤ 3`, `US P14 ≤ 2 FP`, `US P06 ≥ 180` & `P12 ≥ 280`, `UAT_clean` khép kín `100 %` bích chung.
 - Bác bỏ: `Val13 POLY50 < 0,925`, HOẶC `POLY75 < 0,915`, HOẶC `vw_f4af < 0,820`, HOẶC `US P14 > 5 FP` / `0875 EAG > 10`.
-- Trạng thái: chưa chạy GPU (chờ log Colab `E191` + `all_scores.npz` `201` trang).
+- Kết quả (E191, F369): **bác bỏ** theo tiêu chí US P14 (40 object sai, ngưỡng > 5). Val13 POLY50 0,938 / POLY75 0,932, All201 0,932; mạnh hơn os62 và os66 trên phần lớn trang Mỹ.
 

@@ -1512,6 +1512,7 @@ class Trainer:
             if getattr(c, "poly_v69", False):
                 extra["arch"] = "openstroke69-poly"
                 extra["poly_v69"] = True
+                extra["poly_geo_skip"] = True   # v0.69.5: outline-only evidence; zero-init when the source run has none
                 extra["poly_v68"] = False
                 extra["obj_v67"] = False
                 if not cfg.get("obj_v66"):
@@ -1637,6 +1638,7 @@ class Trainer:
                       obj_v67=bool(getattr(c, "obj_v67", False)),
                       poly_v68=bool(getattr(c, "poly_v68", False)),
                       poly_v69=bool(getattr(c, "poly_v69", False)),
+                      poly_geo_skip=bool(getattr(c, "poly_v69", False)),
                       corridor_v66=bool(getattr(c, "corridor_v66", False)),
                       drop_cad_packing=bool(getattr(c, "drop_cad_packing", False)),
                       dedup_coincident=bool(getattr(c, "dedup_coincident", False)),

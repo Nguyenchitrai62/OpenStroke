@@ -1130,6 +1130,9 @@ function renderV68Summary() {
     + shNote + pageBar;
 }
 
+// Visible outline width of polygon objects, in screen pixels: thin when zoomed out, never thicker than 3 px
+function v68LinePx() { return Math.min(3, Math.max(1.2, 0.35 * view.s)); }
+
 function applyV68Objects(src) {
   v68Objs = null; v68Counts = null; v68Names = null; v68SharedN = 0; v68SharedSegs = null; selV68 = -1;
   v68Ver++;
@@ -2140,8 +2143,10 @@ function drawPaneTo(tctx, x0, w, mode, sx, sy) {
     if (v68 && (S.vmode === 'v68_poly' || S.vmode === 'v68_shared')) {
       if (S.rest) drawRestBackground(tctx, vx0, vy0, vx1, vy1, 100, hair, 0.50);
       const fillOn = !!($('v68fill') && $('v68fill').checked);
-      const lwClosed = Math.max(2.0 / view.s, bold * 1.25);
-      const dashLen = Math.max(5.0 / view.s, bold * 2.5);
+      // Outline drawn INSIDE each polygon (clip) at a width in screen pixels: neighbours sharing a flange keep both colours
+      // side by side and nothing grows over the next object when zoomed in. Only half of the stroke is visible.
+      const lwClosed = 2 * v68LinePx() / view.s;
+      const dashLen = 6.0 / view.s;
       tctx.lineCap = 'round'; tctx.lineJoin = 'round';
       for (let i = 0; i < v68Objs.length; i++) {
         const o = v68Objs[i];
@@ -2157,9 +2162,12 @@ function drawPaneTo(tctx, x0, w, mode, sx, sy) {
         tctx.globalAlpha = 0.96;
         tctx.strokeStyle = (o.rs && o.rs.length) ? '#f472b6' : col;   // pink outline: closed with a stroke Stage 1 missed
         tctx.lineWidth = lwClosed;
+        tctx.save();
+        tctx.clip(o._pf);
+        tctx.lineCap = 'butt'; tctx.lineJoin = 'miter';
         if (o.open) tctx.setLineDash([dashLen, dashLen * 0.75]);
         tctx.stroke(o._pf);
-        if (o.open) tctx.setLineDash([]);
+        tctx.restore();
       }
       if (S.vmode === 'v68_shared' && v68SharedSegs && v68SharedSegs.length) {
         tctx.beginPath();
@@ -2168,8 +2176,8 @@ function drawPaneTo(tctx, x0, w, mode, sx, sy) {
           if ((s[0] < s[2] ? s[2] : s[0]) < vx0 || (s[0] < s[2] ? s[0] : s[2]) > vx1 || (s[1] < s[3] ? s[3] : s[1]) < vy0 || (s[1] < s[3] ? s[1] : s[3]) > vy1) continue;
           tctx.moveTo(s[0], s[1]); tctx.lineTo(s[2], s[3]);
         }
-        tctx.globalAlpha = 0.85; tctx.strokeStyle = '#0f172a'; tctx.lineWidth = Math.max(4.8 / view.s, bold * 2.2); tctx.stroke();
-        tctx.globalAlpha = 1.0; tctx.strokeStyle = '#22d3ee'; tctx.lineWidth = Math.max(2.6 / view.s, bold * 1.45); tctx.stroke();
+        tctx.lineCap = 'butt';
+        tctx.globalAlpha = 1.0; tctx.strokeStyle = '#22d3ee'; tctx.lineWidth = 2.2 / view.s; tctx.stroke();
       }
     } else if (v67 && (S.vmode === 'obj_cls' || S.vmode === 'obj_id')) {
       if (S.rest) drawRestBackground(tctx, vx0, vy0, vx1, vy1, 100, hair, 0.55);
@@ -2353,24 +2361,15 @@ function drawSelectionInPane(x0, w, mode, sx, sy) {
     const o = v68Objs[selV68];
     if (o._pf) {
       ctx.globalAlpha = 0.32; ctx.fillStyle = PICK; ctx.fill(o._pf);
-      ctx.globalAlpha = 1.0; ctx.strokeStyle = PICK; ctx.lineWidth = Math.max(3.0 / view.s, 1.0); ctx.stroke(o._pf);
-    }
-    if (o.st && o.st.length && off && (o._gpf || o._pf)) {
       ctx.save();
-      ctx.clip(o._gpf || o._pf);
-      ctx.strokeStyle = PICK; ctx.lineWidth = Math.max(2.2 / view.s, 0.75); ctx.globalAlpha = 0.9;
-      ctx.beginPath();
-      for (let i = 0; i < o.st.length; i++) {
-        const s2 = o.st[i];
-        if (s2 < 0 || s2 + 1 >= off.length) continue;
-        for (let q = off[s2]; q < off[s2 + 1]; q++) { const k = q << 2; ctx.moveTo(P[k], P[k + 1]); ctx.lineTo(P[k + 2], P[k + 3]); }
-      }
-      ctx.stroke();
+      ctx.clip(o._pf); ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
+      ctx.globalAlpha = 1.0; ctx.strokeStyle = PICK; ctx.lineWidth = 2 * (v68LinePx() + 1) / view.s; ctx.stroke(o._pf);
       ctx.restore();
     }
     if (o._shpf) {
-      ctx.globalAlpha = 0.85; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = Math.max(4.4 / view.s, 1.0); ctx.stroke(o._shpf);
-      ctx.globalAlpha = 1.0; ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = Math.max(2.6 / view.s, 0.65); ctx.stroke(o._shpf);
+      ctx.lineCap = 'butt';
+      ctx.globalAlpha = 1.0; ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 2.4 / view.s; ctx.stroke(o._shpf);
+      ctx.lineCap = 'round';
     }
   }
   if (hasStage) {

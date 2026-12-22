@@ -165,15 +165,94 @@ M-MH gần như đều nằm trên ống (67/69), còn ở 0875 phần lớn n�
 
 ## 6. Kết quả thật
 
-Chưa chạy GPU (chờ user chạy lệnh `E191-poly` ở mục 5 trên Colab và gửi log + zip kết quả).
+**E191 (2026-12-22, `v0.69.4`, 15 epoch, 1,26 giờ gồm cả chấm 201 trang, best epoch 15).** Khác lệnh ở mục 5: chạy 15 epoch, không phải 20.
+Mọi số object dưới đây dùng TTA ×1, cùng bộ chấm 7 lớp và cùng nhãn với `poly50 / poly75` trong log.
 
-| Thước đo | Kỳ vọng (`H207`) | Kết quả `E191-poly` |
-|---|---|---|
-| Raw Stroke F2 `Val13` (`TTA ×8`) | `≥ 0,952` | Chưa chạy |
-| Đa giác khép kín `Val13 POLY50 / POLY75` (`0` HGB) | `≥ 0,945 / ≥ 0,935` | Chưa chạy |
-| Đa giác khép kín `Train188 POLY50 / POLY75` (`0` HGB) | `≥ 0,948 / ≥ 0,940` | Chưa chạy |
-| Đa giác khép kín `All201 POLY50` (`0` HGB) | `≥ 0,947` | Chưa chạy |
-| `OOD-6` & `US-HVAC-10` (`0875 EAG`, `US P14`, `P06`, `P12`) | `≤ 3`, `≤ 2`, `≥ 200`, `≥ 300` | Chưa chạy |
+| Thước đo | Kỳ vọng (H207) | E191 (chỉ model) | os62 + hậu kỳ @0,50 |
+|---|---|---|---|
+| F2 nét Val13 (TTA ×8) | ≥ 0,952 | 0,952 | 0,956 (mục 4) |
+| Val13 POLY50 / POLY75 | ≥ 0,945 / ≥ 0,935 | **0,938 / 0,932** (P 0,919, R 0,943) | 0,945 / 0,939 |
+| GT5 / VW8 POLY50 | ≥ 0,950 / ≥ 0,940 | 0,947 / 0,931 | 0,950 / 0,941 |
+| Train188 POLY50 / POLY75 | ≥ 0,948 / ≥ 0,940 | 0,932 / 0,927 | 0,947 / 0,939 (mục 4) |
+| All201 POLY50 | ≥ 0,947 | 0,932 | chưa chấm lại |
+| Trang kém nhất Val (`vw_f4af`) | ≥ 0,880 | 0,869 | 0,921 |
+| Tee / Elbow vuông / Eccentric Reducer | ≥ 0,92 / 0,74 / 0,92 | 0,861 / 0,562 / 0,946 | 0,967 / 0,714 / 0,941 |
+
+Chênh Val13 với os62: −0,007, khoảng tin cậy 95 % theo trang [−0,020; +0,004]. Bỏ riêng `vw_f4af` thì ngang nhau (0,948 và 0,949).
+
+**Bản vẽ lạ (số object, os62 @0,50 / os66 @0,35 / E191).** Chưa có nhãn nên đây không phải độ chính xác.
+
+| Trang | os62 | os66 | E191 | Ghi chú |
+|---|---:|---:|---:|---|
+| US P06, P07, P09, P10, P13 | 8, 4, 1, 0, 0 | 159, 45, 74, 26, 92 | **280, 76, 82, 34, 100** | xem ảnh P06: phủ ống tốt hơn os66 |
+| US P11, P12 | 254, 289 | 279, 302 | 311, 335 | |
+| US P08, P15 | 0, 0 | 2, 24 | 5, 5 | P15 kém os66 |
+| **US P14 (không có ống gió)** | 0 | 0 | **40, sai hết** | 36/40 là ký hiệu tròn / lục giác |
+| 0875 | 943 | 927 | 917 | trên nền: 2 / 2 / 2 |
+| 9062 | 390 | 392 | 342 | trên layer ống: 340 / 342 / 339 |
+| M-MH | 842 | 841 | 811 | trên layer ống: 798 / 798 / 795 |
+| VME p2, p3 | 59, 72 | 49, 55 | 50, 73 | |
+
+**Nguyên nhân lỗi trên Val13 (3.276 nhãn, IoU 0,50):** đúng 3.089; dựng được khối nhưng model không giữ 92 (74 là Duct, 54 nằm ở hai trang `vw_f4af` và
+`vw_e241 p1`); sót nét nên không có khối 47; sai lớp 38; không dựng được khối dù đủ nét 10. Có 235 object thừa: 121 trên nền, 114 sai hình trên ống.
+
+**Thay từng phần trên cùng nét E191:** hậu kỳ cũ @0,35 cho 0,943, @0,50 cho 0,937. Đầu đa giác (0,938) đã gần thay được bộ hậu kỳ.
+
+**Kết luận:**
+- **H207 bị bác bỏ theo tiêu chí ghi trước**, vì US P14 có 40 object sai (ngưỡng bác bỏ là > 5). Val13 POLY50 cũng dưới mức đạt 0,940. Chưa thay os62.
+- **H208 (cạnh ứng viên) ở vùng xám:** Val13 +0,0034 (cần ≥ 0,005), Train188 +0,0015; 16/21 object được cứu trên Val là đúng hình; 0875 không thêm
+  object nền nào. Giữ lại, vì không gây hại.
+- **Lỗi ký hiệu tròn / lục giác là lỗ hổng dữ liệu train:** chỉ 2/82.472 object nhãn có hình tròn, còn mẫu âm hình tròn là 30/3.442 trên 18 trang Train đã
+  đếm. Hộp nhiễu tổng hợp (`neg_boxes`) chỉ dạy phần chọn nét, không có khối tương ứng trong cache nên đầu đa giác chưa từng thấy.
+- **Bước sau:** dạy đầu đa giác loại ký hiệu ghi chú; giữ Duct đã dựng được khối nhưng bị loại; sau đó mới cải thiện phần chọn nét cho `vw_f4af`.
+
+### Lượt sửa `v0.69.5` và E192 (H209, ghi trước khi train)
+
+**Bằng chứng (F370, điểm thô từng khối của E191 trên 7 trang Val và 5 trang Train).**
+
+- Trong 69 object Val đã dựng được khối nhưng bị loại, 46 rơi ở điểm object < 0,28. Phần lớn có đa giác trùng khít nhãn; điểm nét trên viền trung vị chỉ 0,20
+  và 98 % dưới 0,60. Model đoán IoU của chúng gần 0 dù IoU thật là 1.
+- Hạ ngưỡng không giải quyết được: 0,45 → 0,35 chỉ thêm 0,0006 trên Val và 0,0004 trên Train.
+- Ở US P14, ký hiệu ghi chú có điểm nét cao nên được nhận là cút.
+- Nguyên nhân chung: trên trang Train, phần chọn nét gần như luôn đúng, nên đầu đa giác học tắt "điểm nét thấp là nền, điểm nét cao là ống" và bỏ qua hình dạng.
+
+- **Sai lớp phụ kiện (F371):** trong các Tee đã tìm được, E191 gọi sai 14,8 % ở Val và 14–15 % ngay trên Train, chủ yếu thành Elbow; nhãn các ca xem lại đều
+  đúng. Mạng 96–96 chỉ đọc 76 đặc trưng hình khối, trên cùng khối và cùng đặc trưng lúc suy luận, đúng 94,4 % Tee ở Val (E191 85,2 %) và 99,6 % ở 36 trang
+  Train (94,5 %). Thông tin có đủ; đầu đa giác làm mờ hình của chính khối sau 3 lớp trộn láng giềng. Đổi cách mã hóa đặc trưng (chia ngưỡng, tuyến tính
+  từng đoạn) không giúp, nên không dùng.
+- **Mất chân rẽ do sót nét (ảnh user):** dựng lại đúng hình đó, khối được đề xuất khi hai nét bị sót cùng cỡ bút với ống; việc giữ hay bỏ thuộc mục 2 dưới đây.
+
+**Sửa (thêm 17.729 tham số, không đổi nhãn):**
+
+1. `background_symbol_faces`: đưa ký hiệu thật của chính trang Train (vòng tròn, lục giác, thoi, khung thiết bị; một nét kín hoặc 3–12 nét rời) vào cache làm
+   mẫu nền, tối đa 32 hình tròn và 32 hình khác mỗi trang, mỗi mẫu lặp tối đa 4 lần. Mỗi trang Train có trung vị 144 ký hiệu tròn (đếm 41 trang).
+2. `_belief_swap_index` (chỉ khi train): 15 % object đúng nhận bằng chứng nét của một khối nền, 30 % khối nền nhận bằng chứng nét của một object đúng.
+   Hình dạng, ảnh, láng giềng và nhãn giữ nguyên, nên đầu đa giác buộc phải nhìn hình.
+3. `geo_skip`: đường đi thẳng từ hình khối tới điểm lớp và điểm object, cộng vào kết quả pha 2A, có loss riêng (0,5). Khởi tạo 0 nên bước đầu giống hệt E191.
+4. Cạnh ứng viên nhận thêm nét cùng cỡ bút có hai đầu chạm giữa thân nét khác (cạnh chân rẽ trên tường ống dài): Val recall đề xuất IoU ≥ 0,75
+   0,973 → 0,975, thêm 4 % khối.
+5. Trộn ngẫu nhiên thứ tự khối trong cache, để bước cắt số khối của cửa sổ không luôn giữ cùng một nhóm. Cache mang tên mới `poly69s`, tự dựng lại song song.
+
+**E192:** khởi tạo từ `best.pt` của E191, 12 epoch, cùng dữ liệu.
+
+- **Đạt (H209):** US P14 ≤ 5 object; Val13 POLY50 ≥ 0,945 và POLY75 ≥ 0,939 (bằng os62 + hậu kỳ); US P06 ≥ 250; 0875 có ≤ 5 object trên nền.
+- **Bác bỏ:** US P14 > 15, hoặc Val13 POLY50 < 0,938 (không hơn E191).
+- **Riêng phân lớp:** Tee đúng lớp ≥ 0,93 trên các Tee Val tìm được (E191 0,852), Elbow không thấp hơn 0,985 (E191 0,988).
+- Các thay đổi chạy chung một lượt; mỗi cái có số đo riêng: ký hiệu → US P14, đổi bằng chứng nét → Duct bị loại, `geo_skip` → Tee đúng lớp.
+
+```bash
+!openstroke train \
+    data=/content/hvac_v12/e13_v12_obj7_verified \
+    model=openstroke69-poly \
+    weights=/content/drive/MyDrive/Train/OpenStroke69_HVAC/e191_os69_poly_hvac_v122/fold0/best.pt \
+    epochs=12 \
+    scores=true \
+    cache=/content/hvac_v12/cache \
+    project=/content/drive/MyDrive/Train/OpenStroke69_HVAC \
+    name=e192_os69_poly_hvac_v12
+```
+
+Kết quả E192: chưa chạy GPU.
 
 ## 7. Phụ lục: kiến trúc theo lớp
 

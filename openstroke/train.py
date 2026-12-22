@@ -921,11 +921,15 @@ def build_cache(data: Path, entries, cache: Path, graph: bool, no_layers: bool, 
     from .data import page_cache_name
 
     pv = 69 if int(poly_ver) == 69 else 68
+    if pv == 69:
+        from .poly_brep_v69 import POLY69_CACHE_TAG as poly_tag
+    else:
+        poly_tag = "poly68"
 
     def _missing(s: str) -> bool:
         if not (Path(cache) / page_cache_name(s, no_layers)).exists():
             return True
-        if poly68_classes and (Path(data) / "gt" / f"{s}.json").is_file() and not (Path(cache) / f"{s}.poly{pv}.npz").exists():
+        if poly68_classes and (Path(data) / "gt" / f"{s}.json").is_file() and not (Path(cache) / f"{s}.{poly_tag}.npz").exists():
             return True
         return False
 
