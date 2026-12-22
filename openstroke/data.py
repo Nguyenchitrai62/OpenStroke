@@ -718,6 +718,21 @@ def _bdry_m(p68: dict[str, np.ndarray]) -> np.ndarray:
     return m if m is not None else np.zeros(len(p68["bdry_p"]), dtype=np.uint8)
 
 
+def _map_poly68_pos(p68: dict[str, np.ndarray], new_pos_of: np.ndarray) -> None:
+    """Move the stroke positions of a pasted window to ``new_pos_of[old]`` in place; incidences whose stroke was not pasted
+    (``-1``) are dropped from EVERY parallel column (``bdry_m`` included)."""
+    p68["bdry_m"] = _bdry_m(p68)
+    for posk, cols in (("bdry_pos", ("bdry_p", "bdry_w", "bdry_m")), ("int_pos", ("int_p", "int_w"))):
+        old = p68[posk]
+        ok = (old >= 0) & (old < len(new_pos_of))
+        new = np.full(len(old), -1, dtype=np.int64)
+        new[ok] = new_pos_of[old[ok]]
+        keep = new >= 0
+        p68[posk] = new[keep]
+        for c in cols:
+            p68[c] = p68[c][keep]
+
+
 def _concat_poly68(
     a: dict[str, np.ndarray] | None,
     b: dict[str, np.ndarray] | None,
@@ -1278,13 +1293,7 @@ def region_swap(host: dict, donor: dict, rng: np.random.Generator, side: tuple =
                 _transform_poly68_geo(dp_sub, shift=shift)
                 dmap_p = np.full(int(donor["pos"].max()) + 1, -1, dtype=np.int64)
                 dmap_p[donor["pos"][d_idx]] = new_pos
-                for pk, posk, wk in (("bdry_p", "bdry_pos", "bdry_w"), ("int_p", "int_pos", "int_w")):
-                    pa = dp_sub[posk]
-                    ok_a = (pa >= 0) & (pa < len(dmap_p))
-                    np_a = np.full(len(pa), -1, dtype=np.int64)
-                    np_a[ok_a] = dmap_p[pa[ok_a]]
-                    m_a = np_a >= 0
-                    dp_sub[pk], dp_sub[posk], dp_sub[wk] = dp_sub[pk][m_a], np_a[m_a], dp_sub[wk][m_a]
+                _map_poly68_pos(dp_sub, dmap_p)
         else:
             dp_sub = _empty_poly_like(dp if dp is not None else host.get("poly68"))
         out["poly68"] = _concat_poly68(hp_sub, dp_sub, rng=rng)
@@ -1500,13 +1509,7 @@ def fg_swap(host: dict, donor: dict, rng: np.random.Generator, cap: int | None =
             _transform_poly68_geo(dp_sub, fliplr=do_flip, rot90_k=k_rot, pivot=dc, shift=shift)
             dmap_p = np.full(int(donor["pos"].max()) + 1, -1, dtype=np.int64)
             dmap_p[donor["pos"][tru]] = new_pos
-            for pk, posk, wk in (("bdry_p", "bdry_pos", "bdry_w"), ("int_p", "int_pos", "int_w")):
-                pa = dp_sub[posk]
-                ok_a = (pa >= 0) & (pa < len(dmap_p))
-                np_a = np.full(len(pa), -1, dtype=np.int64)
-                np_a[ok_a] = dmap_p[pa[ok_a]]
-                m_a = np_a >= 0
-                dp_sub[pk], dp_sub[posk], dp_sub[wk] = dp_sub[pk][m_a], np_a[m_a], dp_sub[wk][m_a]
+            _map_poly68_pos(dp_sub, dmap_p)
             M_d = len(dp_sub["poly_geo"])
             wc = np.bincount(dp_sub["bdry_p"], weights=dp_sub["bdry_w"], minlength=M_d) if len(dp_sub["bdry_p"]) else np.zeros(M_d)
             dp_sub = _subset_poly68(dp_sub, np.flatnonzero(wc >= 0.45))

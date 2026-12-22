@@ -892,3 +892,46 @@ def test_v692_training_cache_hides_strokes_and_batch_carries_the_flag():
     with torch.no_grad():
         a, b = head(h, pr, None, None, pd), head(h2, pr, None, None, pd)
     assert len(only_missed) and torch.allclose(a["cls_logits_1"], b["cls_logits_1"])
+
+
+def _check_poly_columns(p68):
+    """Every parallel incidence column of a window has one length and valid polygon ids."""
+    M = len(p68["poly_geo"])
+    assert len(p68["bdry_p"]) == len(p68["bdry_pos"]) == len(p68["bdry_w"]) == len(p68["bdry_m"])
+    assert len(p68["int_p"]) == len(p68["int_pos"]) == len(p68["int_w"])
+    assert (p68["bdry_p"] < M).all() and (p68["int_p"] < M).all()
+
+
+@pytest.mark.parametrize("mode", ["fg", "region", "both"])
+def test_v693_page_mix_keeps_candidate_edge_flags_aligned(mode):
+    """E191 crashed at its first batch: fg_swap / region_swap filtered bdry_p but not bdry_m. Runs the real dataset class with
+    page mixing on every window, donor flags set, and collates like the trainer."""
+    from openstroke.data import WindowDataset
+
+    pages = []
+    for k in range(3):
+        pg = _synthetic_page_v69()[0]
+        pg.stem = f"p{k}"
+        pg.poly68["bdry_m"] = (np.arange(len(pg.poly68["bdry_p"])) % 3 == k).astype(np.uint8)
+        pages.append(pg)
+    aug = Augment(fliplr=0.5, rot90=True, rot_free=0.35, scale=1.35, paste=1.0, paste_mode=mode, dash_aug=0.45, explode_aug=0.5,
+                  spatial_zoom=0.7, dup_aug=0.15, ribbon_aug=0.25, neg_boxes=0.45, neg_parking=0.35, sparse_bg=0.2)
+    ds = WindowDataset(pages, 24, 16, aug, seed=1)
+    flags = 0
+    for i in range(0, 24, 4):
+        items = [ds[j] for j in range(i, i + 4)]
+        for w in items:
+            _check_poly_columns(w["poly68"])
+        b = collate(items, topo_mode="uni")
+        assert len(b["p68_bdry_m"]) == len(b["p68_bdry_p"]) == len(b["p68_bdry_s"])
+        flags += int(b["p68_bdry_m"].sum())
+    assert flags > 0
+
+    # One training step on a mixed batch: finite loss and gradients through the polygon head
+    torch.manual_seed(0)
+    m = _tiny_v69_model(obj_classes=8, obj_class_names=_OBJ8_NAMES, image_branch=False).train()
+    m(b)
+    loss = poly_brep_loss_v69(m.last_poly_v69, b)
+    loss.backward()
+    grads = [q.grad for q in m.poly_head_v69.parameters() if q.grad is not None]
+    assert torch.isfinite(loss) and grads and all(torch.isfinite(g).all() for g in grads)
