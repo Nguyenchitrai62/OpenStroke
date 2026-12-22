@@ -434,6 +434,8 @@ def _pack_v68_objects(
             fg_thr=fg_thr,
             is_open=v68_raw.get("is_open"),
             pre_kept_idx=v68_raw.get("pre_kept_idx"),
+            bdry_m=v68_raw.get("bdry_m"),
+            bdry_b=v68_raw.get("bdry_b"),
         )
     else:
         objs = decode_v68_objects(
@@ -479,6 +481,8 @@ def _pack_v68_objects(
             "open": bool(o.get("is_open", False)),
             "st": [int(s) for s in (o.get("strokes") or [])],
             "sh": sh,
+            "bw": [int(s) for s in (o.get("borrowed_strokes") or [])],
+            "rs": [int(s) for s in (o.get("rescued_strokes") or [])],
             "sh_v": per_seams[idx],
         })
     dt_ms = round((time.perf_counter() - t0) * 1000.0, 1)

@@ -868,10 +868,9 @@ class OpenStroke:
             if dedup_keep is not None:
                 dk = dedup_keep
                 for o in v68_res["objects"]:
-                    if o.get("strokes"):
-                        o["strokes"] = [int(dk[s]) for s in o["strokes"] if 0 <= int(s) < len(dk)]
-                    if o.get("shared_strokes"):
-                        o["shared_strokes"] = [int(dk[s]) for s in o["shared_strokes"] if 0 <= int(s) < len(dk)]
+                    for sk in ("strokes", "shared_strokes", "borrowed_strokes", "rescued_strokes"):
+                        if o.get(sk):
+                            o[sk] = [int(dk[s]) for s in o[sk] if 0 <= int(s) < len(dk)]
                 bs_arr = v68_res.get("bdry_s")
                 if bs_arr is not None and len(bs_arr):
                     v68_res["bdry_s"] = dk[np.clip(bs_arr, 0, len(dk) - 1)]

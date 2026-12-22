@@ -3032,3 +3032,9 @@ Tăng cường cắt / gộp nét (E139 / H158) đưa vào thẻ OpenStroke39 §
     2. *Vá dứt điểm trong `hvac_e2e_poly.py`, `poly_brep_v69.py`, `openstroke69_poly.py`, `app/hvac_app.py`:* bỏ `convex_hull` (`allow_convex_hull=False`), siết `strict_walls=True` (bắt buộc 2 thành có độ dài & độ chồng dọc thật, `nv ≥ 4`, `fill_mrr ≥ 0,58`, `solidity ≥ 0,80`, không đè mặt kín `≥ 50 %`), sửa `_uncovered_shape_mask` kiểm tra toàn bộ lòng + viền (3 điểm/nét), và siết NMS chặn tuyệt đối lồng trọn (`max_ioa ≥ 0,82`) + `is_open` đè `closed` (`≥ 0,40`) với `ov_cw = [1,35, 1,0, 1,0]` (vẫn giữ nguyên giao cắt 3D chữ thập).
     3. *Kiểm chứng thực chiến trước GPU:* trên `2D.pdf`, `is_open` giảm từ **`113 → 6`** (trên `E190@0,35`) / **`41 → 12`** (trên `E180@0,35`), **`0` tam giác/cánh diều méo**, mọi khối `is_open` trên `E190` đều đạt `fill = 1,00`, giữ nguyên trần **`97,7 % R@50` (`767/785`)**; trên `US P06 Revit` (không bích), giữ trọn **`204` đề xuất sạch (`175` kín + `29` ống hở `fill 0,86–1,00`, `0` hình méo, `0,96 s`)**; `tests/test_os69_poly.py` mở rộng lên `11/11` pass.
 
+- **F368 — Nét bị sót làm mất hẳn object ở `v69`; thêm cạnh ứng viên (`v0.69.2`, H208) trước khi train E191 (2026-12-22, 0 GPU):**
+  - 13 trang Val, nét E188: chân rẽ mượn cạnh ống dài dựng được 0,988, object dùng chung nét 0,949, object sót ≥ 10 % viền chỉ 0,138 (IoU ≥ 0,50).
+  - Thêm nét cùng kiểu chạm đầu mút làm cạnh ứng viên: recall đề xuất IoU ≥ 0,75 từ 0,944 lên 0,970 (E188), 0,965 lên 0,978 (E180); số khối +16 %. Là trần, không phải điểm cuối.
+  - Bản vẽ lạ: số khối +8 đến +27 %; ở 0875 phần thêm chủ yếu ngoài layer ống (95/111), là rủi ro chính cần soi sau train.
+  - Trang Train dày bị giới hạn 896 khối nên không còn mẫu âm; nâng lên 1.800 (ví dụ 978 dương / 424 âm).
+  - Lỗi NaN thỉnh thoảng của test train `v69` có từ `v0.69.0`: bản đồ ảnh tràn fp16 khi ResNet khởi tạo ngẫu nhiên; đã chặn. Chưa thấy ở run GPU thật.

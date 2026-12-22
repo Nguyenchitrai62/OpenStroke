@@ -48,6 +48,7 @@ from openstroke.poly_brep_v69 import (
     decode_v69_objects,
     decode_v69_stage2a_keep,
     propose_closed_polygons_v69,
+    propose_with_candidate_edges_v69,
 )
 from openstroke.train import PRESETS
 
@@ -764,3 +765,130 @@ def test_v691_strict_nested_and_open_over_closed_nms_preserves_3d_crossing():
     scores = sorted([round(o["score"], 2) for o in objs])
     assert scores == [0.94, 0.96] or len(objs) == 2
 
+
+# ---------------------------------------------------------------------------
+# v0.69.2: candidate edges (outlines whose stroke Stage 1 missed)
+# ---------------------------------------------------------------------------
+
+
+def _branch_page():
+    """Long duct 0..300 x 0..40, a 3-stroke branch on its top wall (x 100..140, y 40..70), and one other-pen stroke."""
+    L = [(0, 0, 300, 0), (0, 40, 300, 40), (0, 0, 0, 40), (300, 0, 300, 40),
+         (100, 40, 100, 70), (140, 40, 140, 70), (100, 70, 140, 70), (300, 0, 340, 0)]
+    segs = _segs_from_lines(L)
+    n = len(L)
+    attrs = {"width": np.full(n, 0.5), "stroke_rgb": np.zeros((n, 3)), "type_code": np.zeros(n, np.int64)}
+    attrs["width"][7] = 0.1
+    return segs, attrs, n
+
+
+def _segs_from_lines(lines):
+    from openstroke.geometry import PageSegments
+
+    seg = np.asarray(lines, dtype=np.float64)
+    return PageSegments(seg=seg, owner=np.arange(len(seg)), shape_offsets=np.arange(len(seg) + 1))
+
+
+def _best_iou(polys, box):
+    from shapely.geometry import box as sbox
+
+    g = sbox(*box)
+    return max((p.intersection(g).area / p.union(g).area for p in polys), default=0.0)
+
+
+def test_v692_candidate_edge_closes_branch_with_missed_side():
+    segs, attrs, n = _branch_page()
+    prob = np.full(n, 0.95)
+    prob[4], prob[7] = 0.01, 0.01   # one side of the branch is missed (nothing left to close it); the other pen is background
+    cur = np.zeros(n, bool)
+    kw = dict(thr=0.35, attrs=attrs, use_promote_dash=False)
+    base, _, _ = propose_closed_polygons_v69(segs, prob, cur, **kw)
+    polys, is_open, picked, rescued, is_resc = propose_with_candidate_edges_v69(segs, prob, cur, **kw)
+    assert _best_iou([p for p, r in zip(polys, is_resc) if r], (100, 40, 140, 70)) > 0.95
+    # Stage-1 mask is untouched, only the same-pen stroke is a candidate, and base faces are kept first and unchanged
+    assert not picked[4] and np.flatnonzero(rescued).tolist() == [4]
+    assert len(is_resc) == len(polys) == len(is_open) and not is_resc[: len(base)].any()
+    assert all(a.equals(b) for a, b in zip(base, polys))
+
+
+def test_v692_no_candidate_edges_without_a_miss_or_without_attributes():
+    segs, attrs, n = _branch_page()
+    cur = np.zeros(n, bool)
+    p_ok = np.r_[np.full(n - 1, 0.95), 0.01]
+    p_miss = p_ok.copy()
+    p_miss[4] = 0.01
+    for prob, at in ((p_ok, attrs), (p_miss, None)):
+        base, _, _ = propose_closed_polygons_v69(segs, prob, cur, thr=0.35, attrs=at, use_promote_dash=False)
+        polys, _, _, rescued, is_resc = propose_with_candidate_edges_v69(segs, prob, cur, thr=0.35, attrs=at, use_promote_dash=False)
+        assert len(polys) == len(base) and not rescued.any() and not is_resc.any()
+
+
+def test_v692_objects_name_shared_borrowed_and_rescued_strokes():
+    segs, attrs, n = _branch_page()
+    prob = np.full(n, 0.95)
+    prob[4], prob[7] = 0.01, 0.01
+    cur = np.zeros(n, bool)
+    polys, is_open, picked, rescued, is_resc = propose_with_candidate_edges_v69(
+        segs, prob, cur, thr=0.35, attrs=attrs, use_promote_dash=False)
+    keep = [int(np.argmax([_best_iou([p], (0, 0, 300, 40)) for p in polys])), int(np.argmax([_best_iou([p], (100, 40, 140, 70)) for p in polys]))]
+    polys = [polys[i] for i in keep]
+    g = build_poly_brep_graph_v69(polys, is_open[keep], segs, picked, cur, n_shapes=n, rescued=rescued, is_rescue=is_resc[keep])
+    assert len(g["bdry_m"]) == len(g["bdry_b"]) == len(g["bdry_s"]) and g["bdry_m"].sum() == 1
+    M, K = 2, len(_OBJ8_NAMES)
+    cls = np.full((M, K), 0.01)
+    cls[:, 1] = 0.93
+    objs = decode_v69_objects(polys, cls, np.full(M, 0.95), np.full(M, 0.9), None, None, _OBJ8_NAMES, prob=prob,
+                              bdry_p=g["bdry_p"], bdry_s=g["bdry_s"], bdry_w=g["bdry_w"], bdry_m=g["bdry_m"], bdry_b=g["bdry_b"])
+    br = min(objs, key=lambda o: _poly_area(o["vertices"]))
+    duct = max(objs, key=lambda o: _poly_area(o["vertices"]))
+    assert br["rescued_strokes"] == [4] and br["borrowed_strokes"] == [1] and 1 in br["shared_strokes"]
+    assert set(br["strokes"]) == {1, 4, 5, 6}
+    assert duct["rescued_strokes"] == [] and duct["borrowed_strokes"] == []
+
+
+def _poly_area(v):
+    from shapely.geometry import Polygon
+
+    return Polygon(v).area
+
+
+def test_v692_training_cache_hides_strokes_and_batch_carries_the_flag():
+    """Hidden GT strokes give rescued positives; labels stay as given; the flag survives subset / concat / collate; the
+    trunk features of a missed stroke never reach the head and its training score does not depend on the label."""
+    from openstroke.data import _concat_poly68, _subset_poly68
+
+    lines, gt = [], []
+    for k in range(12):
+        x = 60.0 * k
+        lines += [(x, 0, x + 40, 0), (x + 40, 0, x + 40, 20), (x + 40, 20, x, 20), (x, 20, x, 0)]
+        gt.append([(x, 0), (x + 40, 0), (x + 40, 20), (x, 20)])
+    segs = _segs_from_lines(lines)
+    lab = np.ones(len(lines), bool)
+    lab0 = lab.copy()
+    c = build_page_poly69_cache(
+        segs, lab, np.zeros(len(lines), bool), np.asarray(gt, float).reshape(-1, 2), np.arange(13) * 4, np.ones(12, int),
+        width=800, height=100, style=np.zeros(len(lines), int), miss_frac=0.35)
+    assert (lab == lab0).all()
+    flagged = np.unique(c["bdry_p"][c["bdry_m"] > 0])
+    assert len(flagged) and (c["y_cls"][flagged] > 0).any()
+
+    p = {**c, "poly_roi_xy": c["poly_roi_world"], "poly_center": c["poly_center_world"], "bdry_pos": c["bdry_s"], "int_pos": c["int_s"]}
+    sub = _subset_poly68(p, flagged)
+    assert len(sub["bdry_m"]) == len(sub["bdry_p"]) and sub["bdry_m"].sum() == c["bdry_m"].sum()
+    both = _concat_poly68(sub, sub)
+    assert len(both["bdry_m"]) == len(both["bdry_p"]) == 2 * len(sub["bdry_p"])
+
+    torch.manual_seed(0)
+    head = _tiny_v69_model(obj_classes=8, obj_class_names=_OBJ8_NAMES, image_branch=False).poly_head_v69.eval()
+    N, M = len(lines), len(c["poly_geo"])
+    pd = {"p68_geo": c["poly_geo"], "p68_roi": c["poly_roi_world"], "p68_bidx": np.zeros(M, np.int64), "p68_adj_ij": c["adj_ij"],
+          "p68_adj_f": c["adj_feat"], "p68_ov_ij": c["ov_ij"], "p68_ov_f": c["ov_feat"],
+          **{f"p68_{k}": c[k] for k in ("bdry_p", "bdry_s", "bdry_w", "bdry_m", "int_p", "int_s", "int_w")}}
+    pd = {k: torch.from_numpy(np.asarray(v)) for k, v in pd.items()}
+    h, pr = torch.randn(N, head.stroke_dim), torch.full((N,), 0.9)
+    only_missed = np.setdiff1d(c["bdry_s"][c["bdry_m"] > 0], c["bdry_s"][c["bdry_m"] == 0])
+    h2 = h.clone()
+    h2[torch.from_numpy(only_missed).long()] += 50.0
+    with torch.no_grad():
+        a, b = head(h, pr, None, None, pd), head(h2, pr, None, None, pd)
+    assert len(only_missed) and torch.allclose(a["cls_logits_1"], b["cls_logits_1"])

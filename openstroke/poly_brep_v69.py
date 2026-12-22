@@ -403,6 +403,153 @@ def propose_closed_polygons_v69(
 
 
 # ---------------------------------------------------------------------------
+# 1b. Candidate edges (v0.69.2): close outlines whose stroke Stage 1 missed
+# ---------------------------------------------------------------------------
+
+RESCUE_GAP = 1.0            # pt: endpoint-to-endpoint distance of a candidate edge to a picked stroke
+RESCUE_MIN_SEED_COV = 0.25  # a rescued face needs at least this share of its outline drawn by picked strokes
+
+
+def stroke_style_ids(attrs: dict | None, n: int) -> np.ndarray | None:
+    """Integer pen id (width + stroke colour) per stroke; ``None`` when the attributes are missing."""
+    if attrs is None or "width" not in attrs or "stroke_rgb" not in attrs:
+        return None
+    w = np.nan_to_num(np.asarray(attrs["width"], dtype=np.float64).reshape(-1))
+    c = np.nan_to_num(np.asarray(attrs["stroke_rgb"], dtype=np.float64))
+    if len(w) != n or len(c) != n:
+        return None
+    key = np.round(w * 1000.0).astype(np.int64)
+    for j in range(c.reshape(n, -1).shape[1]):
+        key = key * 512 + np.clip(np.round(c.reshape(n, -1)[:, j] * 100.0), -1, 510).astype(np.int64) + 1
+    return np.unique(key, return_inverse=True)[1].reshape(-1)
+
+
+def rescue_candidate_strokes(
+    segs: PageSegments,
+    picked: np.ndarray,
+    style: np.ndarray | None,
+    *,
+    prob: np.ndarray | None = None,
+    gap: float = RESCUE_GAP,
+    max_candidates: int | None = None,
+) -> np.ndarray:
+    """Unpicked strokes with an endpoint touching an endpoint of a picked stroke drawn with the same pen.
+
+    They only *propose* outlines: they are never reported as picked, and Phase 2 still has to accept the face.
+    """
+    n = len(picked)
+    out = np.zeros(n, dtype=bool)
+    if style is None or n == 0 or not len(segs.seg):
+        return out
+    from scipy.spatial import cKDTree
+
+    off = segs.shape_offsets
+    e, own = segs.seg, segs.owner
+    ms = picked[own]
+    # Only strokes with real geometry and few segments (long polylines are symbols / text outlines, not a missing side)
+    ok = ((off[1:] - off[:-1]) <= 16)[own] & ~ms
+    ci = np.flatnonzero(ok)
+    if not ms.any() or not len(ci):
+        return out
+    tree = cKDTree(np.r_[e[ms, :2], e[ms, 2:]])
+    st_seed = np.r_[style[own[ms]], style[own[ms]]]
+    for c in (e[ci, :2], e[ci, 2:]):
+        d, k = tree.query(c, k=min(4, len(st_seed)), distance_upper_bound=float(gap))
+        d, k = d.reshape(len(ci), -1), k.reshape(len(ci), -1)
+        hit = np.isfinite(d) & (st_seed[np.minimum(k, len(st_seed) - 1)] == style[own[ci]][:, None])
+        out[own[ci][hit.any(axis=1)]] = True
+    cap = int(max_candidates) if max_candidates is not None else max(400, int(picked.sum()))
+    idx = np.flatnonzero(out)
+    if len(idx) > cap:
+        rank = np.asarray(prob, dtype=np.float64)[idx] if prob is not None else -idx.astype(np.float64)
+        out[:] = False
+        out[idx[np.argsort(-rank, kind="stable")[:cap]]] = True
+    return out
+
+
+def _outline_coverage(polys: list[Polygon], segs: PageSegments, mask: np.ndarray, tol: float = 1.2) -> np.ndarray:
+    """Share of each outline lying along the strokes in ``mask`` (union, so doubled strokes count once)."""
+    cov = np.zeros(len(polys), dtype=np.float64)
+    sel = np.flatnonzero(mask[segs.owner]) if len(segs.seg) else np.zeros(0, np.int64)
+    if not len(polys) or not len(sel):
+        return cov
+    bufs = shapely.buffer(shapely.linestrings(segs.seg[sel].reshape(-1, 2, 2)), tol, quad_segs=2, cap_style="flat")
+    tree = shapely.STRtree(bufs)
+    rings = shapely.get_exterior_ring(np.asarray(polys, dtype=object))
+    qi, qs = tree.query(rings, predicate="intersects")
+    for i in np.unique(qi).tolist():
+        cov[i] = shapely.length(shapely.intersection(rings[i], shapely.union_all(bufs[qs[qi == i]])))
+    return cov / np.maximum(shapely.length(rings), 1e-6)
+
+
+def propose_with_candidate_edges_v69(
+    segs: PageSegments,
+    prob: np.ndarray,
+    curved: np.ndarray | None = None,
+    *,
+    thr: float = 0.35,
+    attrs: dict | None = None,
+    style: np.ndarray | None = None,
+    max_polys: int = 2500,
+    timing_out: list[dict[str, Any]] | None = None,
+    **kw: Any,
+) -> tuple[list[Polygon], np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """``propose_closed_polygons_v69`` on the picked strokes, then once more with candidate edges added.
+
+    Returns ``(polys, is_open, picked, rescued, is_rescue)``. The base faces come first and are never replaced or
+    dropped for a rescued one; ``picked`` stays the Stage-1 mask, so a rescued face shows a partly unpicked outline.
+    ``rescued`` marks the candidate strokes and ``is_rescue`` the faces that exist only because of them.
+    """
+    polys, is_open, picked = propose_closed_polygons_v69(
+        segs, prob, curved, thr=thr, attrs=attrs, max_polys=max_polys, timing_out=timing_out, **kw
+    )
+    n = len(picked)
+    none = np.zeros(n, dtype=bool)
+    is_resc = np.zeros(len(polys), dtype=bool)
+    if n == 0 or not picked.any() or len(polys) >= max_polys > 0:
+        return polys, is_open, picked, none, is_resc
+    t0 = time.perf_counter()
+    sty = style if style is not None else stroke_style_ids(attrs, n)
+    cand = rescue_candidate_strokes(segs, picked, sty, prob=prob)
+    if not cand.any():
+        return polys, is_open, picked, none, is_resc
+
+    p2 = np.where(cand, np.maximum(np.asarray(prob, dtype=np.float64), float(thr) + 1e-3), np.asarray(prob, dtype=np.float64))
+    p2[picked] = np.maximum(p2[picked], float(thr) + 1e-3)
+    kw2 = {**kw, "use_promote_dash": False}   # dash chains and bridges of the first pass are already in ``picked``
+    ex, ex_open, _ = propose_closed_polygons_v69(segs, p2, curved, thr=thr, attrs=attrs, max_polys=0, **kw2)
+    # Keep only new faces: not a copy of a base face, touching a candidate edge, and mostly anchored on picked strokes
+    if ex and polys:
+        arr, base = np.asarray(ex, dtype=object), np.asarray(polys, dtype=object)
+        qi, bi = shapely.STRtree(base).query(arr, predicate="intersects")
+        ia = shapely.area(shapely.intersection(arr[qi], base[bi]))
+        dup = ia / np.maximum(shapely.area(arr)[qi] + shapely.area(base)[bi] - ia, 1e-9) >= 0.90
+        new = np.ones(len(ex), dtype=bool)
+        new[qi[dup]] = False
+    else:
+        new = np.ones(len(ex), dtype=bool)
+    idx = np.flatnonzero(new)
+    if len(idx):
+        sub = [ex[i] for i in idx.tolist()]
+        seed_cov, cand_cov = _outline_coverage(sub, segs, picked), _outline_coverage(sub, segs, cand)
+        idx = idx[(seed_cov >= RESCUE_MIN_SEED_COV) & (cand_cov >= 0.02)]
+    if max_polys > 0 and len(polys) + len(idx) > max_polys:
+        idx = idx[: max(0, max_polys - len(polys))]
+    if len(idx):
+        polys = polys + [ex[i] for i in idx.tolist()]
+        is_open = np.concatenate([is_open, ex_open[idx]])
+        is_resc = np.concatenate([is_resc, np.ones(len(idx), dtype=bool)])
+    if timing_out is not None:
+        timing_out.append({
+            "stage": "Cạnh ứng viên (nét bị sót)",
+            "kind": "logic",
+            "ms": round((time.perf_counter() - t0) * 1000.0, 2),
+            "detail": f"{int(cand.sum())} nét, +{len(idx)} khối",
+        })
+    return polys, is_open, picked, cand, is_resc
+
+
+# ---------------------------------------------------------------------------
 # 2. Rich 76D Strictly D4-Invariant B-Rep Graph + 20D Antisymmetric Overlap Builder
 # ---------------------------------------------------------------------------
 
@@ -419,6 +566,8 @@ def build_poly_brep_graph_v69(
     ref_x45: np.ndarray | None = None,
     max_bdry_per_poly: int = 48,
     max_int_per_poly: int = 32,
+    rescued: np.ndarray | None = None,
+    is_rescue: np.ndarray | None = None,
 ) -> dict[str, np.ndarray]:
     """Extract strictly ``D_4``-invariant 76D pure-CAD features, oriented 5x5 MRR RoI coords,
     multi-membership boundary/interior stroke incidence, adjacency graph ``E_adj (12D)``,
@@ -433,6 +582,8 @@ def build_poly_brep_graph_v69(
             "bdry_p": np.zeros(0, dtype=np.int64),
             "bdry_s": np.zeros(0, dtype=np.int64),
             "bdry_w": np.zeros(0, dtype=np.float32),
+            "bdry_m": np.zeros(0, dtype=np.uint8),
+            "bdry_b": np.zeros(0, dtype=np.uint8),
             "int_p": np.zeros(0, dtype=np.int64),
             "int_s": np.zeros(0, dtype=np.int64),
             "int_w": np.zeros(0, dtype=np.float32),
@@ -506,6 +657,9 @@ def build_poly_brep_graph_v69(
     bdry_p_list: list[int] = []
     bdry_s_list: list[int] = []
     bdry_w_list: list[float] = []
+    bdry_m_list: list[int] = []   # 1 = candidate edge (stroke Stage 1 missed) of a rescued face
+    bdry_b_list: list[int] = []   # 1 = side borrowed from a much longer stroke (branch on a long duct wall)
+    sh_len = segs.shape_length()
     int_p_list: list[int] = []
     int_s_list: list[int] = []
     int_w_list: list[float] = []
@@ -563,10 +717,13 @@ def build_poly_brep_graph_v69(
                         bdry_all_cov[pi] = min(1.5, tot_cov / perims[pi])
                         n_bdry_sh[pi] = float(len(u_sh))
                         wn = w_sh / max(tot_cov, 1e-9)
-                        for sid, wv in zip(u_sh.tolist(), wn.tolist()):
+                        resc_f = rescued is not None and is_rescue is not None and bool(is_rescue[pi])
+                        for sid, wv, wl in zip(u_sh.tolist(), wn.tolist(), w_sh.tolist()):
                             bdry_p_list.append(pi)
                             bdry_s_list.append(int(sid))
                             bdry_w_list.append(float(wv))
+                            bdry_m_list.append(int(resc_f and bool(rescued[sid])))
+                            bdry_b_list.append(int(wl >= 0.12 * perims[pi] and float(sh_len[sid]) > 2.0 * wl))
 
                 valid_in = ~shapely.is_empty(inners)
                 if valid_in.any():
@@ -751,6 +908,8 @@ def build_poly_brep_graph_v69(
         "bdry_p": np.asarray(bdry_p_list, dtype=np.int64),
         "bdry_s": np.asarray(bdry_s_list, dtype=np.int64),
         "bdry_w": np.asarray(bdry_w_list, dtype=np.float32),
+        "bdry_m": np.asarray(bdry_m_list, dtype=np.uint8),
+        "bdry_b": np.asarray(bdry_b_list, dtype=np.uint8),
         "int_p": np.asarray(int_p_list, dtype=np.int64),
         "int_s": np.asarray(int_s_list, dtype=np.int64),
         "int_w": np.asarray(int_w_list, dtype=np.float32),
@@ -789,7 +948,9 @@ def build_page_poly69_cache(
     width: float,
     height: float,
     seed: int = 0,
-    max_polys: int = 896,
+    max_polys: int = 1800,
+    style: np.ndarray | None = None,
+    miss_frac: float = 0.04,
 ) -> dict[str, np.ndarray]:
     """Pre-build page-level 76D B-Rep proposals & exact GT targets ONCE per page (cached in ``*.poly69.npz``).
 
@@ -806,24 +967,35 @@ def build_page_poly69_cache(
     L = segs.shape_length().astype(np.float64)
     rng = np.random.default_rng(int(seed) & 0xFFFFFFFF)
 
-    # 1. Main FG closed + open-corridor proposals
-    fg_polys, fg_open, _ = propose_closed_polygons_v69(
+    # 1. Main FG closed + open-corridor proposals. Some GT strokes are hidden first (input augmentation, labels are
+    #    untouched), so the page contains objects with a missed side exactly as Stage 1 leaves them at inference; the
+    #    candidate edges then bring back the true outline (positive) and same-pen junk outlines (hard negatives).
+    y_seen = y_fg.copy()
+    if style is not None and miss_frac > 0:
+        n_seg = segs.shape_offsets[1:] - segs.shape_offsets[:-1]
+        can = np.flatnonzero(y_fg & (n_seg >= 1) & (n_seg <= 16) & (L >= 1.5))
+        if len(can) >= 8:
+            y_seen[rng.choice(can, size=max(1, int(round(miss_frac * len(can)))), replace=False)] = False
+    fg_polys, fg_open, _, rescued, fg_resc = propose_with_candidate_edges_v69(
         segs,
-        y_fg.astype(np.float64),
+        y_seen.astype(np.float64),
         cur,
         thr=0.50,
+        style=style,
         edges=None,
         length=L,
         allow_open_corridors=True,
         use_promote_dash=False,
         use_f261=False,
-        max_polys=max_polys,
+        max_polys=2500,
     )
     polys: list[Polygon] = list(fg_polys)
     is_open: list[bool] = list(fg_open.tolist())
+    n_fg = len(polys)
 
     # Reference page duct scale (X45 on real FG polygons only — exact match to inference page scale!)
-    ref_x45 = hf.face_features(fg_polys, segs, y_fg, cur) if fg_polys else None
+    base_fg = [p for p, r in zip(fg_polys, fg_resc.tolist()) if not r]
+    ref_x45 = hf.face_features(base_fg, segs, y_seen, cur) if base_fg else None
 
     # 2. Hard-negative architectural & parallel-pipe BG proposals (BOTH closed AND is_open=True!)
     bg_sel_mask = np.zeros(n_sh, dtype=bool)
@@ -900,6 +1072,7 @@ def build_page_poly69_cache(
                 polys.append(g)
                 is_open.append(True)
 
+    resc_ids = {id(p) for p, r in zip(polys[:n_fg], fg_resc.tolist()) if r}
     polys, is_open_arr = _dedup_polygons(polys, is_open, iou_thr=0.90)
     if max_polys > 0 and len(polys) > max_polys:
         tgts_pre = match_proposals_to_gt(polys, gt_polys, gt_cls_arr, np.zeros((0, 2), np.int64))
@@ -914,8 +1087,8 @@ def build_page_poly69_cache(
         polys = [polys[i] for i in keep.tolist()]
         is_open_arr = is_open_arr[keep]
 
-    # Build 76D graph with picked_eff = y_fg | bg_sel_mask (ZERO stroke_cov_frac == 0 shortcut!)
-    picked_eff = y_fg | bg_sel_mask
+    # Build 76D graph with picked_eff = y_seen | bg_sel_mask (ZERO stroke_cov_frac == 0 shortcut!)
+    picked_eff = y_seen | bg_sel_mask
     graph = build_poly_brep_graph_v69(
         polys,
         is_open_arr,
@@ -925,6 +1098,8 @@ def build_page_poly69_cache(
         center_xy=None,
         n_shapes=n_sh,
         ref_x45=ref_x45,
+        rescued=rescued,
+        is_rescue=np.array([id(p) in resc_ids for p in polys], dtype=bool),
     )
     tgts = match_proposals_to_gt(polys, gt_polys, gt_cls_arr, graph["ov_ij"])
     return {
@@ -934,6 +1109,7 @@ def build_page_poly69_cache(
         "bdry_p": graph["bdry_p"].astype(np.int32),
         "bdry_s": graph["bdry_s"].astype(np.int32),
         "bdry_w": graph["bdry_w"],
+        "bdry_m": graph["bdry_m"],
         "int_p": graph["int_p"].astype(np.int32),
         "int_s": graph["int_s"].astype(np.int32),
         "int_w": graph["int_w"],
@@ -954,7 +1130,7 @@ def load_or_build_poly69_cache(
     cache_dir: str | Path | None,
     obj_class_names: list[str] | tuple[str, ...],
     *,
-    max_polys: int = 896,
+    max_polys: int = 1800,
 ) -> dict[str, np.ndarray] | None:
     """Atomic disk-cached wrapper around ``build_page_poly69_cache`` (``<stem>.poly69.npz``)."""
     from .relabel import page_segments_of
@@ -968,7 +1144,8 @@ def load_or_build_poly69_cache(
         try:
             with np.load(c_file, allow_pickle=False) as z:
                 d = {k: z[k] for k in z.files}
-                if d.get("poly_geo") is not None and (len(d["poly_geo"]) == 0 or d["poly_geo"].shape[1] == POLY69_GEO_DIM):
+                # Caches written before the candidate edges (no ``bdry_m``) are rebuilt
+                if d.get("poly_geo") is not None and "bdry_m" in d and (len(d["poly_geo"]) == 0 or d["poly_geo"].shape[1] == POLY69_GEO_DIM):
                     return d
         except (EOFError, OSError, ValueError, zipfile.BadZipFile, zlib.error):
             try:
@@ -980,6 +1157,7 @@ def load_or_build_poly69_cache(
         segs = page_segments_of(z)
         label = z["label"].astype(bool)
         curved = z["op_counts"][:, 1] > 0 if "op_counts" in z.files else np.zeros(len(label), dtype=bool)
+        style = stroke_style_ids({k: z[k] for k in ("width", "stroke_rgb") if k in z.files}, len(label))
         if "meta" in z.files:
             try:
                 m = json.loads(str(z["meta"].item()))
@@ -1004,6 +1182,7 @@ def load_or_build_poly69_cache(
         height=h,
         seed=seed,
         max_polys=max_polys,
+        style=style,
     )
     if c_file is not None:
         c_file.parent.mkdir(parents=True, exist_ok=True)
@@ -1111,12 +1290,16 @@ def decode_v69_objects(
     iou_min: float = 0.30,
     is_open: np.ndarray | None = None,
     pre_kept_idx: np.ndarray | None = None,
+    bdry_m: np.ndarray | None = None,
+    bdry_b: np.ndarray | None = None,
 ) -> list[dict[str, Any]]:
     """Decode ``PolyBRepHeadV69`` two-phase neural outputs directly into closed, overlap-resolved CAD objects.
 
     Uses the dedicated calibrated binary objectness ``fg_probs`` blended with ``1 - p_other`` (when
     available), applies overlap NMS (or respects ``pre_kept_idx`` from Phase 2A when already NMS-resolved),
-    and attaches clean multi-membership foreground boundary strokes & shared-flange strokes.
+    and attaches clean multi-membership foreground boundary strokes & shared-flange strokes. Each object also names
+    how its sides are drawn: ``shared_strokes`` (used by several objects), ``borrowed_strokes`` (a short stretch of a
+    much longer stroke) and ``rescued_strokes`` (strokes Stage 1 missed that closed the outline).
     """
     M = len(polys)
     if M == 0 or cls_probs is None or len(cls_probs) == 0:
@@ -1180,6 +1363,8 @@ def decode_v69_objects(
 
     poly_strokes: dict[int, list[int]] = {}
     stroke_obj_cnt: dict[int, int] = {}
+    resc_s: dict[int, list[int]] = {}
+    borr_s: dict[int, list[int]] = {}
     if bdry_p is not None and bdry_s is not None and len(bdry_p):
         kept_set = set(kept_idx.tolist())
         p_ref = np.asarray(prob, dtype=np.float32) if prob is not None else None
@@ -1189,10 +1374,15 @@ def decode_v69_objects(
         for idx_e, (pm, si) in enumerate(zip(bp_l, bs_l)):
             if pm not in kept_set:
                 continue
-            if p_ref is not None and (si < 0 or si >= len(p_ref) or float(p_ref[si]) < float(bdry_prob_thr)):
+            is_m = bdry_m is not None and bool(bdry_m[idx_e])
+            if not is_m and p_ref is not None and (si < 0 or si >= len(p_ref) or float(p_ref[si]) < float(bdry_prob_thr)):
                 continue
             if bw_arr is not None and float(bw_arr[idx_e]) < 0.03:
                 continue
+            if is_m:
+                resc_s.setdefault(pm, []).append(si)
+            if bdry_b is not None and bool(bdry_b[idx_e]):
+                borr_s.setdefault(pm, []).append(si)
             poly_strokes.setdefault(pm, []).append(si)
             stroke_obj_cnt[si] = stroke_obj_cnt.get(si, 0) + 1
 
@@ -1216,6 +1406,8 @@ def decode_v69_objects(
             "is_open": bool(is_open[m]) if (is_open is not None and m < len(is_open)) else False,
             "strokes": st_list,
             "shared_strokes": sh_list,
+            "borrowed_strokes": borr_s.get(m, []),
+            "rescued_strokes": resc_s.get(m, []),
             "source": "openstroke69_poly",
         })
     return out
@@ -1233,6 +1425,9 @@ __all__ = [
     "POLY69_SCALE_LOG_COLS",
     "compress_poly69_geo_np",
     "propose_closed_polygons_v69",
+    "propose_with_candidate_edges_v69",
+    "rescue_candidate_strokes",
+    "stroke_style_ids",
     "build_poly_brep_graph_v69",
     "build_page_poly69_cache",
     "load_or_build_poly69_cache",

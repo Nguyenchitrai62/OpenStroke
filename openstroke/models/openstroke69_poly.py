@@ -727,6 +727,12 @@ class PolyBRepHeadV69(nn.Module):
         ov_ij = poly_data["p68_ov_ij"].to(dev, non_blocking=True).long()
         ov_f = poly_data["p68_ov_f"].to(dev, non_blocking=True).float()
 
+        # v0.69.2: candidate edges (strokes Stage 1 missed) of rescued faces. Their trunk features are left out of the
+        # pooling and, in training, their score is drawn from one "missed stroke" range for true and junk faces alike,
+        # so the score itself never gives the label away.
+        bm = poly_data.get("p68_bdry_m")
+        bm = bm.to(dev, non_blocking=True).float() if (bm is not None and bm.numel() == bp.numel()) else None
+
         w_dt = self.bdry_proj.weight.dtype
         # Strictly detach Stage-1 trunk so Stage 2 NEVER degrades Stage-1 stroke recall!
         hs_eff = h_stroke.detach().float()
@@ -746,12 +752,22 @@ class PolyBRepHeadV69(nn.Module):
             w_safe = w_tot.clamp(min=1e-6)
             b_has = (w_tot > 1e-4).float()
             hs_b = hs_eff[bs]
-            b_mean.index_add_(0, bp, hs_b * bw[:, None])
-            b_mean = b_mean / w_safe[:, None]
+            if bm is None:
+                b_mean.index_add_(0, bp, hs_b * bw[:, None])
+                b_mean = b_mean / w_safe[:, None]
+            else:
+                bw_h = bw * (1.0 - bm)
+                b_mean.index_add_(0, bp, hs_b * bw_h[:, None])
+                w_h = torch.zeros(M, device=dev, dtype=torch.float32).index_add_(0, bp, bw_h)
+                b_mean = b_mean / w_h.clamp(min=1e-6)[:, None]
+                b_has_h = (w_h > 1e-4).float()
+                hs_b = torch.where(bm[:, None] > 0.5, torch.full_like(hs_b, -1e4), hs_b)
             b_max.scatter_reduce_(0, bp[:, None].expand_as(hs_b), hs_b, reduce="amax", include_self=True)
-            b_max = torch.where(b_has[:, None] > 0.5, b_max, torch.zeros_like(b_max))
+            b_max = torch.where((b_has if bm is None else b_has_h)[:, None] > 0.5, b_max, torch.zeros_like(b_max))
 
             pb = ps_f[bs]
+            if bm is not None and self.training:
+                pb = torch.where(bm > 0.5, 0.35 * torch.rand_like(pb).square(), pb)
             b_pmean.index_add_(0, bp, pb * bw)
             b_pmean = b_pmean / w_safe
             b_p2.index_add_(0, bp, (pb * pb) * bw)
@@ -788,7 +804,10 @@ class PolyBRepHeadV69(nn.Module):
             with torch.no_grad():
                 yc_t = poly_data["p68_y_cls"].to(dev, non_blocking=True).long()
                 # 40% of negative polygons simulate live Stage-1 FP leakage (high boundary prob!)
-                cor_neg = (yc_t == 0) & (torch.rand(M, device=dev) < 0.40)
+                resc = torch.zeros(M, device=dev, dtype=torch.bool)
+                if bm is not None and bm.numel() > 0:
+                    resc = torch.zeros(M, device=dev, dtype=torch.float32).index_add_(0, bp, bm) > 0.5
+                cor_neg = (yc_t == 0) & (torch.rand(M, device=dev) < 0.40) & ~resc
                 if bool(cor_neg.any()):
                     nc = int(cor_neg.sum().item())
                     fp = 0.38 + 0.56 * torch.rand(nc, device=dev)
@@ -804,7 +823,7 @@ class PolyBRepHeadV69(nn.Module):
                     b_pstd[cor_neg] = fsp * 0.5
                     b_phi[cor_neg] = (0.45 + 0.55 * torch.rand(nc, device=dev)).clamp(0.0, 1.0)
                 # 25% of positive polygons simulate weak-prob OOD ducts
-                cor_pos = (yc_t > 0) & (torch.rand(M, device=dev) < 0.25)
+                cor_pos = (yc_t > 0) & (torch.rand(M, device=dev) < 0.25) & ~resc
                 if bool(cor_pos.any()):
                     npc = int(cor_pos.sum().item())
                     fac = 0.45 + 0.45 * torch.rand(npc, device=dev)
@@ -1302,6 +1321,8 @@ class OpenStroke69Poly(OpenStroke66Poly):
             "bdry_p": np.zeros(0, dtype=np.int64),
             "bdry_s": np.zeros(0, dtype=np.int64),
             "bdry_w": np.zeros(0, dtype=np.float32),
+            "bdry_m": np.zeros(0, dtype=np.uint8),
+            "bdry_b": np.zeros(0, dtype=np.uint8),
             "pre_kept_idx": np.zeros(0, dtype=np.int64),
             "obj_class_names": names,
         }
@@ -1312,10 +1333,10 @@ class OpenStroke69Poly(OpenStroke66Poly):
             build_poly_brep_graph_v69,
             decode_v69_objects,
             decode_v69_stage2a_keep,
-            propose_closed_polygons_v69,
+            propose_with_candidate_edges_v69,
         )
 
-        polys, is_open, picked = propose_closed_polygons_v69(
+        polys, is_open, picked, rescued, is_rescue = propose_with_candidate_edges_v69(
             segs,
             prob,
             curved,
@@ -1340,6 +1361,8 @@ class OpenStroke69Poly(OpenStroke66Poly):
             curved,
             center_xy=center_xy,
             n_shapes=len(prob),
+            rescued=rescued,
+            is_rescue=is_rescue,
         )
         dev = next(self.poly_head_v69.parameters()).device
         M = len(polys)
@@ -1350,6 +1373,7 @@ class OpenStroke69Poly(OpenStroke66Poly):
             "p68_bdry_p": torch.from_numpy(graph["bdry_p"]),
             "p68_bdry_s": torch.from_numpy(graph["bdry_s"]),
             "p68_bdry_w": torch.from_numpy(graph["bdry_w"]),
+            "p68_bdry_m": torch.from_numpy(graph["bdry_m"]),
             "p68_int_p": torch.from_numpy(graph["int_p"]),
             "p68_int_s": torch.from_numpy(graph["int_s"]),
             "p68_int_w": torch.from_numpy(graph["int_w"]),
@@ -1419,6 +1443,8 @@ class OpenStroke69Poly(OpenStroke66Poly):
             iou_min=iou_min,
             is_open=is_open,
             pre_kept_idx=keep_2a,
+            bdry_m=graph["bdry_m"],
+            bdry_b=graph["bdry_b"],
         )
         return {
             "objects": objs,
@@ -1433,6 +1459,8 @@ class OpenStroke69Poly(OpenStroke66Poly):
             "bdry_p": graph["bdry_p"],
             "bdry_s": graph["bdry_s"],
             "bdry_w": graph["bdry_w"],
+            "bdry_m": graph["bdry_m"],
+            "bdry_b": graph["bdry_b"],
             "pre_kept_idx": keep_2a,
             "obj_class_names": names,
         }

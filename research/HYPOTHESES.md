@@ -1560,6 +1560,14 @@ One factor on E128, original e12 GT19/5. Preserve the raw IoU >= .50 positive ta
 - Bác bỏ: Val13 raw `Pipe F2 ≤ 0,955`, HOẶC `fitness ≤ 0,934`, HOẶC `doc000164 P < 0,65`, HOẶC trang âm nổ FP `> 500 pt`.
 - Trạng thái: chưa chạy GPU (chờ log Colab `E176` + `all_scores.npz` 153 trang).
 
+## H208 (OpenStroke69-Poly `v0.69.2` / E191 — cạnh ứng viên cho nét bị sót, 2026-12-22, ghi trước GPU; `docs/OPENSTROKE69.md` §3)
+
+- Bằng chứng (F368): object bị sót ≥ 10 % viền chỉ dựng được khối kín ở 13,8 % (IoU ≥ 0,50), object đủ nét 99,3 %.
+- Biến: đề xuất hai lượt (nét cùng kiểu chạm đầu mút làm cạnh ứng viên) + che 4 % nét ở đầu vào khi dựng cache train. Chạy chung E191 với H207; tách
+  bằng cách chấm cùng file điểm có và không có object mang `rescued_strokes`.
+- Đạt: `Val13 POLY50` tăng ≥ 0,005 và object ngoài layer ống ở 0875 tăng ≤ 5. Bác bỏ: `POLY50` không tăng, hoặc object đó tăng > 15.
+- Trạng thái: chưa chạy GPU.
+
 ## H207 (OpenStroke69-Poly / E191 — Mạng B-Rep Đa Giác Khép Kín 2 Pha Thuần Neural: Stage-1 sạch `v66` + `facing_enc` zero-init không `obj_v67` + `detach` tuyệt đối + `76D` CAD/Ink `FEATURES_63` + `20D` chồng lấn phản đối xứng + Pha 2B Tinh chỉnh Đồ thị Sạch `14D` `100 % Neural M5`, 2026-12-20, ghi trước GPU; `docs/OPENSTROKE69.md`)
 
 - Bằng chứng (F366–F367): Đối chứng trực tiếp trên cùng Base-7 lớp `Val13` (`TTA ×1`, `3.276` GT) và `11` trang OOD cho thấy `E190 RAW` (`0,8950`) và `E190 + Micro-Suite@0,50` (`0,9282`) đều dưới `E180 + Micro-Suite@0,50` (`0,9451`) bởi đúng 4 nút thắt đo được: (1) Stage 1 kế thừa vết thương `obj_v67` từ `E189` (`vw_f4af` recall nét tụt `97,51 % [E180] → 93,82 % [E188] → 88,51 % [E189] → 90,71 % [E190]`, trong khi trần proposer trên nét `E180` đạt **`96,40 % R@50 / 95,67 % R@75`**); (2) **`282/436` FP (`64,7 %`)** của `E190 RAW` là mặt nền rác `IoU < 0,10` (mực nội tại `unpicked_ink_in` gấp `2,5×`, `ink_density` gấp `2,3×`) và `51` mặt lồng (`all_ink_in` gấp `2,9×`) do thiếu `FEATURES_63`; (3) **`99` ca nhầm lớp** (`Tee 0,830`, `Elbow vuông 0,588`, `Eccentric 0,867`) do đồ thị `PolyGraphLayer` chạy 1 pha trước NMS bị ô nhiễm và `_taper_and_symmetry` bỏ qua đa giác `> 4` đỉnh; (4) cache thiếu mẫu âm `is_open=True` (`US P14` rò `12/12` `is_open` FP) và proposer suy luận bỏ qua `promote_dash_chains` + `use_f261`.

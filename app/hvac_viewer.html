@@ -1237,6 +1237,8 @@ function showV68Obj(idx) {
     + `<div>Score / IoU</div><div><b>${o.sc.toFixed(3)}</b> · IoU dự đoán <b>${o.iou.toFixed(3)}</b></div>`
     + `<div>Phân bố lớp</div><div>${probParts.join(' · ')}</div>`
     + `<div>Số nét viền / chung</div><div>${(o.st || []).length} nét viền · ${shTxt}</div>`
+    + `<div>Nét mượn / cứu</div><div>${(o.bw || []).length} nét mượn của ống dài · `
+    + ((o.rs || []).length ? `<b style="color:#f472b6">${o.rs.length} nét cứu</b> <span class="muted">(model bỏ sót, dùng để khép khối)</span>` : '0 nét cứu') + `</div>`
     + `<div>Diện tích / Đỉnh</div><div>${(o._area || 0).toFixed(1)} pt² · ${(o.v || []).length} đỉnh</div>`
     + `</div>`;
   $('info').style.display = 'block';
@@ -2142,7 +2144,7 @@ function drawPaneTo(tctx, x0, w, mode, sx, sy) {
           tctx.fill(o._pf);
         }
         tctx.globalAlpha = 0.96;
-        tctx.strokeStyle = col;
+        tctx.strokeStyle = (o.rs && o.rs.length) ? '#f472b6' : col;   // pink outline: closed with a stroke Stage 1 missed
         tctx.lineWidth = lwClosed;
         if (o.open) tctx.setLineDash([dashLen, dashLen * 0.75]);
         tctx.stroke(o._pf);
@@ -2911,7 +2913,7 @@ function exportJSON() {
       counts: v68Counts || {},
       objects: v68Objs.map(o => ({
         id: o.id, class: o.c, score: o.sc, iou: o.iou, p_cls: o.pc, p_other: o.po,
-        is_open: o.open, vertices: o.v, strokes: o.st, shared_strokes: o.sh,
+        is_open: o.open, vertices: o.v, strokes: o.st, shared_strokes: o.sh, borrowed_strokes: o.bw || [], rescued_strokes: o.rs || [],
       })),
     };
   }

@@ -66,6 +66,47 @@ Ký hiệu: `GT5` (5 trang GT Val), `VW8` (8 trang Viewer Val), `Val13` (`GT5 + 
 
 Sơ đồ và bảng từng lớp: mục 7 (cuối file).
 
+### Bổ sung `v0.69.2` trước khi train: cạnh ứng viên cho nét bị sót (F368, H208)
+
+**Bằng chứng (13 trang Val, 3.222 object đo được, nét E188, chưa xét lớp).** Tỉ lệ object mà bước đề xuất dựng được khối kín:
+
+| Ca | Số object | IoU ≥ 0,50 | IoU ≥ 0,75 |
+|---|---:|---:|---:|
+| Chân rẽ mượn cạnh của ống dài | 774 | 0,988 | 0,951 |
+| Object có nét dùng chung | 2.632 | 0,949 | 0,936 |
+| Model sót ≥ 10 % viền | 145 | **0,138** | **0,034** |
+
+Cạnh mượn và nét chung đã ổn. Sót nét thì chưa: `v69` chỉ dựng khối từ nét có điểm ≥ 0,35, thiếu một cạnh bên là không có khối nào để model chọn.
+Đây là nguyên nhân của 140/182 object không dựng được ở IoU 0,75.
+
+**Cơ chế.** Code hình học chỉ đề xuất; giữ khối nào và gán lớp gì do model quyết định từ ảnh và vector.
+
+1. `rescue_candidate_strokes`: nét chưa được chọn, có đầu mút chạm đầu mút của nét đã chọn (≤ 1 pt) và cùng màu, cùng độ dày. Không đọc layer PDF.
+2. `propose_with_candidate_edges_v69`: dựng khối hai lượt. Khối của lượt đầu giữ nguyên và đứng trước; lượt hai chỉ thêm khối mới có ≥ 25 % viền
+   nằm trên nét đã chọn. Mặt nạ `picked` không đổi, nên khối được cứu lộ rõ phần viền chưa được chọn trong đặc trưng.
+3. Cache train: che ngẫu nhiên 4 % nét ống ở **đầu vào** (nhãn giữ nguyên) rồi dựng khối như lúc chạy thật. Kết quả có cả khối đúng bị thiếu cạnh
+   (mẫu dương) và khối rác cùng kiểu nét (mẫu âm khó). Giới hạn cache nâng 896 → 1.800 vì trang dày trước đó không còn mẫu âm nào.
+4. `PolyBRepHeadV69` nhận cờ `bdry_m`: đặc trưng của nét bị sót không vào phần gộp viền; khi train, điểm của nét này lấy cùng một phân phối cho khối
+   đúng và khối rác, để điểm không làm lộ nhãn. Không thêm tham số.
+5. Mỗi object trả thêm `borrowed_strokes` và `rescued_strokes`; viewer vẽ viền hồng cho object được khép nhờ nét cứu.
+
+**Đo sau khi viết code (0 GPU):**
+
+| Nét | Khối ứng viên | IoU ≥ 0,50 | IoU ≥ 0,75 |
+|---|---:|---:|---:|
+| E188 | 3.748 → 4.350 | 0,954 → 0,979 | 0,944 → 0,970 |
+| E180 | 3.948 → 4.600 | 0,971 → 0,985 | 0,965 → 0,978 |
+
+Đây là trần của bước đề xuất, không phải điểm cuối. Chỉ 85/602 khối thêm vào là đúng (E188), model phải học loại phần còn lại.
+
+Bản vẽ lạ (E188, TTA ×1): số khối tăng 27 % / 15 % (VME p2 / p3), 8 % (M-MH), 12 % (0875), 14 % (9062). Theo layer (chỉ dùng để chấm), khối thêm ở
+M-MH gần như đều nằm trên ống (67/69), còn ở 0875 phần lớn nằm ngoài layer ống (95/111). **0875 là trang phải soi kỹ nhất sau train.**
+
+**Sửa kèm:** chặn tràn số khi ép bản đồ ảnh sang fp16 (giá trị bình thường không đổi). Lỗi này làm test train NaN thỉnh thoảng, có sẵn từ `v0.69.0`.
+
+**Giới hạn và hướng kế tiếp.** Hình dạng khối vẫn dựng từ nét vector. Khối nhìn trên ảnh thì đủ mà code không đề xuất được thì model vẫn không cứu
+được. Nếu log E191 cho thấy lỗi còn lại chủ yếu nằm ở khâu đề xuất, version sau để model tự sinh đa giác từ ảnh rồi bám đỉnh vào nét vector.
+
 ## 4. Chỉ số kỳ vọng (ghi TRƯỚC khi train)
 
 - **Chạy chính `E191-poly`:** `model=openstroke69-poly`, nạp ấm từ **`weights=.../OpenStroke66_HVAC/e188_os66_poly_hvac_v104/fold0/best.pt`** (Stage 1 sạch `drop_cad_packing + corridor_v66`, không nhiễm lỗi `obj_v67`), `epochs=20`, `scores=true`, `data=.../e13_v12_obj7_verified` (`201` trang: `188` Train / `13` Val `GT5 + VW8`, `8` lớp động).
@@ -86,6 +127,10 @@ Sơ đồ và bảng từng lớp: mục 7 (cuối file).
   1. Thuần model (`0` HGB, `1` file `.pt`) trên `Val13` đạt **`POLY50 ≥ 0,940`** và **`POLY75 ≥ 0,930`**, `All201 POLY50 ≥ 0,942`, worst page `vw_f4af ≥ 0,860`.
   2. Trên `OOD-6` & `US-HVAC-10`: `0875 EAG ≤ 3` hộp, `US P14 ≤ 2` FP, `US P06 ≥ 180` & `P12 ≥ 280` đa giác khép kín, `UAT_clean` khép kín `100 %` bích chung.
 - **Tiêu chí bác bỏ:** `Val13 POLY50 < 0,925`, HOẶC `POLY75 < 0,915`, HOẶC `vw_f4af` không vượt `0,820`, HOẶC `US P14 > 5 FP` / `0875 EAG > 10` hộp.
+
+- **Riêng cạnh ứng viên (H208, ghi trước khi train):** chấm hai lần trên cùng một file điểm, có và không có object mang `rescued_strokes`.
+  Đạt khi `Val13 POLY50` tăng ≥ 0,005 và số object ngoài layer ống ở 0875 tăng ≤ 5. Bác bỏ khi `POLY50` không tăng, hoặc số object đó tăng > 15;
+  khi đó tắt lượt hai lúc suy luận, không cần train lại.
 
 ## 5. Lệnh
 

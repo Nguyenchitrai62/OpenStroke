@@ -370,7 +370,7 @@ class ImageBranchV66(ImageBranchV57):
                 cad_in = cad_in.contiguous(memory_format=torch.channels_last)
             p = p + self.cad_stem(cad_in, p.shape[-2:])
         if getattr(self, "keep_fpn_map", False):
-            self.last_fpn_info = (p.detach().to(torch.float16), scale, S)
+            self.last_fpn_info = (p.detach().float().clamp(-6.0e4, 6.0e4).to(torch.float16), scale, S)   # no fp16 overflow
         if proj_first and self.proj_fpn.out_features < p.shape[1]:
             pp = _proj_map(p, self.proj_fpn.weight)
             out = out + _sample_mean(pp.float(), grid) + self.proj_fpn.bias.float()
@@ -485,7 +485,7 @@ class ImageBranchV66(ImageBranchV57):
         if self.cad_stem is not None:
             cad_in = torch.cat([w_map, f_map, c_map], dim=1) if self.img_cad_v2 else torch.cat([w_map, f_map], dim=1)
             p = p + self.cad_stem(cad_in.to(p.dtype), p.shape[-2:])
-        fpn_info = (p.detach().to(torch.float16), scale, S)
+        fpn_info = (p.detach().float().clamp(-6.0e4, 6.0e4).to(torch.float16), scale, S)   # no fp16 overflow
 
         hi_info = None
         if self.cad_hi is not None:

@@ -535,6 +535,7 @@ def attach_poly68(
         "bdry_p": pc["bdry_p"][bm].astype(np.int32),
         "bdry_pos": bpos[bm].astype(np.int64),
         "bdry_w": pc["bdry_w"][bm].astype(np.float32),
+        **({"bdry_m": pc["bdry_m"][bm].astype(np.uint8)} if "bdry_m" in pc else {}),   # v69 candidate edges
         "int_p": pc["int_p"][im].astype(np.int32),
         "int_pos": ipos[im].astype(np.int64),
         "int_w": pc["int_w"][im].astype(np.float32),
@@ -571,6 +572,7 @@ def _empty_poly68(geo_dim: int | None = None, ov_dim: int | None = None) -> dict
         "bdry_p": np.zeros(0, dtype=np.int32),
         "bdry_pos": np.zeros(0, dtype=np.int64),
         "bdry_w": np.zeros(0, dtype=np.float32),
+        **({"bdry_m": np.zeros(0, dtype=np.uint8)} if gd >= 76 else {}),
         "int_p": np.zeros(0, dtype=np.int32),
         "int_pos": np.zeros(0, dtype=np.int64),
         "int_w": np.zeros(0, dtype=np.float32),
@@ -630,6 +632,7 @@ def _subset_poly68(p68: dict[str, np.ndarray] | None, keep_p: np.ndarray) -> dic
         "bdry_p": bp[bm],
         "bdry_pos": p68["bdry_pos"][bm].astype(np.int64, copy=True),
         "bdry_w": p68["bdry_w"][bm].copy(),
+        **({"bdry_m": p68["bdry_m"][bm].copy()} if "bdry_m" in p68 else {}),
         "int_p": ip[im],
         "int_pos": p68["int_pos"][im].astype(np.int64, copy=True),
         "int_w": p68["int_w"][im].copy(),
@@ -710,6 +713,11 @@ def _transform_poly68_geo(
                 geo[:, col_i] = np.log1p(np.maximum(0.0, v0 * (s_eff ** exp_p))).astype(np.float32)
 
 
+def _bdry_m(p68: dict[str, np.ndarray]) -> np.ndarray:
+    m = p68.get("bdry_m")
+    return m if m is not None else np.zeros(len(p68["bdry_p"]), dtype=np.uint8)
+
+
 def _concat_poly68(
     a: dict[str, np.ndarray] | None,
     b: dict[str, np.ndarray] | None,
@@ -733,6 +741,7 @@ def _concat_poly68(
             "bdry_p": np.concatenate([a["bdry_p"], b["bdry_p"] + ma], axis=0),
             "bdry_pos": np.concatenate([a["bdry_pos"], b["bdry_pos"]], axis=0),
             "bdry_w": np.concatenate([a["bdry_w"], b["bdry_w"]], axis=0),
+            **({"bdry_m": np.concatenate([_bdry_m(a), _bdry_m(b)], axis=0)} if ("bdry_m" in a or "bdry_m" in b) else {}),
             "int_p": np.concatenate([a["int_p"], b["int_p"] + ma], axis=0),
             "int_pos": np.concatenate([a["int_pos"], b["int_pos"]], axis=0),
             "int_w": np.concatenate([a["int_w"], b["int_w"]], axis=0),
@@ -794,6 +803,8 @@ def _expand_poly68_pos(
             grp_off[1:] = np.cumsum(c_rep[:-1])
         local_k = np.arange(tot_e, dtype=np.int64) - np.repeat(grp_off, c_rep)
         exp_pos = (int(base_pos) + starts_e + local_k).astype(np.int64)
+        if pk == "bdry_p" and "bdry_m" in p68:
+            p68["bdry_m"] = np.concatenate([p68["bdry_m"][~hm], np.repeat(p68["bdry_m"][h_idx], c_rep)])
         p68[pk] = np.concatenate([keep_p, exp_p])
         p68[posk] = np.concatenate([keep_pos, exp_pos])
         p68[wk] = np.concatenate([keep_w, exp_w])
@@ -855,7 +866,7 @@ def poly68_batch(per: list[tuple[list[dict], dict]], centres: list[np.ndarray], 
     from .poly_brep import POLY_ADJ_DIM, POLY_GEO_DIM, POLY_OV_DIM, POLY_ROI_N
 
     geos, rois, bidxs = [], [], []
-    bps, bss, bws = [], [], []
+    bps, bss, bws, bms = [], [], [], []
     ips, iss, iws = [], [], []
     adjs, adjfs = [], []
     ovs, ovfs, yovs = [], [], []
@@ -917,6 +928,7 @@ def poly68_batch(per: list[tuple[list[dict], dict]], centres: list[np.ndarray], 
             bps.append(bp_k + p_off)
             bss.append(btok[b_ok].astype(np.int64) + b_i * n0)
             bws.append(bw_k)
+            bms.append(_bdry_m(p68)[b_ok])
 
         ip_n = o2n[ip0]
         i_ok = (ip_n >= 0) & (itok >= 0)
@@ -963,6 +975,7 @@ def poly68_batch(per: list[tuple[list[dict], dict]], centres: list[np.ndarray], 
         "p68_bdry_p": np.concatenate(bps, axis=0) if bps else np.zeros(0, np.int64),
         "p68_bdry_s": np.concatenate(bss, axis=0) if bss else np.zeros(0, np.int64),
         "p68_bdry_w": np.concatenate(bws, axis=0) if bws else np.zeros(0, np.float32),
+        "p68_bdry_m": np.concatenate(bms, axis=0) if bms else np.zeros(0, np.uint8),
         "p68_int_p": np.concatenate(ips, axis=0) if ips else np.zeros(0, np.int64),
         "p68_int_s": np.concatenate(iss, axis=0) if iss else np.zeros(0, np.int64),
         "p68_int_w": np.concatenate(iws, axis=0) if iws else np.zeros(0, np.float32),
