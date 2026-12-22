@@ -252,6 +252,46 @@ Chênh Val13 với os62: −0,007, khoảng tin cậy 95 % theo trang [−0,020;
     name=e192_os69_poly_hvac_v12
 ```
 
+### Soi toàn bộ 201 trang và bản `v0.69.6` (F372, H210, ghi trước khi train; E192 chạy trên bản này)
+
+**80.764 nhãn, 84.419 object của E191, phân loại không theo tên lớp:**
+
+| Nhãn | Val13 | Train 188 | Nguyên nhân |
+|---|---:|---:|---|
+| Đúng | 94,3 % | 94,1 % | |
+| Có khối, model không giữ | 2,8 % | 2,4 % | điểm nét thấp (F370) và nhãn mâu thuẫn |
+| Sai lớp | 1,2 % | 1,4 % | lớp ít mẫu: Tee 14 %, Eccentric Reducer 9 %, Elbow vuông 6 % (toàn tập) |
+| Phần chọn nét sót nét | 1,4 % | 1,1 % | |
+| Đủ nét, không dựng được khối | 0,3 % | 1,0 % | bước dựng khối tự xóa |
+
+| Object thừa | Val13 | Train 188 |
+|---|---:|---:|
+| Không có nhãn ở đó | 6,3 % | 7,4 % |
+| Mảnh / lệch / gộp nhãn | 0,7 % | 1,4 % |
+
+1. **Nhãn thiếu, không phải model sai, chiếm phần lớn object thừa.** Trong 6.172 object không có nhãn, phần lớn ca xem ảnh (90 ca ngẫu nhiên) là cút, tê, chân rẽ,
+   đoạn ống thật; 3.516 object có điểm lớp ≥ 0,80. Precision đo được vì thế thấp hơn thực tế, nhưng chưa có số chính xác vì chưa ai duyệt.
+2. **Loss đang phạt nặng nhất đúng các ca này.** 3.570 khối trên 141 trang Train được vẽ trọn bằng nét có nhãn mà không có nhãn object. E191 vẫn nhận 18 %; 82 % còn
+   lại nó loại, và ảnh cho thấy loại đúng (khung miệng gió, cổ ống mềm, khe). Bỏ hết nhóm này khỏi train sẽ mất mẫu sai tốt.
+3. **Bước dựng khối xóa khối thật.** 374/564 khối bị mất trên 26 trang là do bước nối mặt bích mỏng (ngưỡng 2,2 pt, viết cho van gió) kéo ống đè lên chân rẽ dày
+   1,2–1,4 pt. Đây là cơ chế khớp với ảnh mất chân rẽ của user. Nhãn có cạnh ngắn < 1 pt chỉ đạt 61 %, 1–2 pt đạt 86 %, từ 2 pt trở lên 95–96 %.
+
+**Rà giả định riêng của HVAC:** 19/20 kiểu hình thử (tam giác, chữ U, sao, tròn, lưới ô, khối lồng nhau, phòng 600 pt) dựng đúng. Bốn chỗ còn gắn cứng, đã sửa:
+
+| Trước | `v0.69.6` |
+|---|---|
+| Bước làm sạch được xóa khối đã vẽ | Hình vẽ gốc đứng trước, bản làm sạch chỉ thêm phương án, model chọn |
+| Đổi số lớp thì bỏ toàn bộ đầu đa giác; đổi tên cùng số lớp thì giữ nghĩa cũ | Chuyển theo tên lớp: lớp trùng tên giữ những gì đã học, lớp mới bắt đầu từ 0, phần hình khối giữ nguyên |
+| Không bao giờ giữ object nằm trong object khác | Đọc từ nhãn Train; nhãn có lồng nhau (≥ 0,5 %) thì để đầu chồng lấn quyết định |
+| Thiếu `obj_class_names` thì không train đa giác | Lấy tên lớp từ file nhãn; báo tên nào có nhãn nhưng không train |
+
+**Loss cho nhãn có thể thiếu (`y = -2`):** khối không có nhãn, được vẽ ≥ 80 % bằng nét có nhãn hoặc có ≥ 15 % viền chạm object có nhãn. Đích vẫn là nền; trọng số giữ 1
+tới khi model tin 0,5 và giảm còn 0,1 ở 0,9. Không sinh nhãn. Ký hiệu đứng riêng và object có nhãn tên khác vẫn phạt đủ.
+
+**Đo không cần GPU (nét E191):** object tìm được ở IoU ≥ 0,50 / 0,75 trên 44 trang Train 0,987 / 0,983 → 0,992 / 0,989 (thêm 3 % khối); trên 9 trang Val 0,981 / 0,972 → 0,983 / 0,974.
+
+**Tiêu chí H210 cho E192 (thêm vào H209):** nhãn có cạnh ngắn 1–2 pt đúng ≥ 0,90 trên toàn tập (E191 0,861); "có khối, không giữ" ≤ 2,0 % ở Val (E191 2,8 %).
+
 Kết quả E192: chưa chạy GPU.
 
 ## 7. Phụ lục: kiến trúc theo lớp

@@ -3052,3 +3052,9 @@ Tăng cường cắt / gộp nét (E139 / H158) đưa vào thẻ OpenStroke39 §
   - Tee tìm được: E191 đúng 85,2 % Val, 94,5 % trên 36 trang Train; mạng nhỏ chỉ đọc hình khối đúng 94,4 % / 99,6 %. Thêm đường đi thẳng `geo_skip` (+17.729 tham số, khởi tạo 0).
   - Bác bỏ giả thuyết "mã hóa đặc trưng làm mất ngưỡng": mã hóa theo ngưỡng hoặc tuyến tính từng đoạn không hơn cách hiện tại.
   - Viewer vẽ viền trong lòng khối, dày tối đa 3 px, để không lấn sang object bên cạnh.
+
+- **F372 — Soi 80.764 nhãn trên 201 trang: điểm yếu chung của `v69` là nhãn thiếu và bước dựng khối tự xóa, không phải riêng Tee / Elbow (2026-12-22, 0 GPU, `v0.69.6`, H210):**
+  - 6.172 object E191 không có nhãn; ảnh ngẫu nhiên cho thấy phần lớn là phụ kiện thật bị sót nhãn. Cần user duyệt trước khi sửa dataset.
+  - Bước nối mặt bích mỏng nuốt khối 1,2–1,4 pt (374/564 khối mất). Nay hình vẽ gốc luôn được giữ làm ứng viên.
+  - Bộ lớp khác: đầu đa giác chuyển theo tên lớp, luật lồng nhau và tên lớp lấy từ nhãn.
+  - Bác bỏ ý "bỏ qua mọi khối không nhãn": 82 % bị E191 loại và loại đúng.

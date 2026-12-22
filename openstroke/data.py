@@ -1500,7 +1500,12 @@ def fg_swap(host: dict, donor: dict, rng: np.random.Generator, cap: int | None =
     if host.get("poly68") is not None or donor.get("poly68") is not None:
         hp = host.get("poly68")
         if hp is not None and len(hp["poly_geo"]):
-            hp_sub = _subset_poly68(hp, np.flatnonzero(hp["y_cls"] == 0))
+            # Host background faces that still have their outline: the host's labelled strokes are gone, and with them the
+            # pieces and unlabelled faces those strokes drew
+            hw = np.bincount(hp["bdry_p"], weights=hp["bdry_w"], minlength=len(hp["poly_geo"])) if len(hp["bdry_p"]) else np.zeros(len(hp["poly_geo"]))
+            here = np.isin(hp["bdry_pos"], host["pos"][keep_h])
+            hk = np.bincount(hp["bdry_p"][here], weights=hp["bdry_w"][here], minlength=len(hw)) if here.any() else np.zeros(len(hw))
+            hp_sub = _subset_poly68(hp, np.flatnonzero((hp["y_cls"] == 0) & (hk >= 0.6 * hw)))
         else:
             hp_sub = _empty_poly_like(hp if hp is not None else donor.get("poly68"))
         dp = donor.get("poly68")

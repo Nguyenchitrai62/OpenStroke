@@ -522,6 +522,61 @@ def _compute_clean_graph_topo_gpu(
 # ---------------------------------------------------------------------------
 
 
+def transfer_poly_classes_v69(
+    state: dict[str, torch.Tensor],
+    src_names: list[str] | tuple[str, ...],
+    dst_names: list[str] | tuple[str, ...],
+    poly_dim: int,
+) -> tuple[dict[str, torch.Tensor], list[str], list[str]]:
+    """Carry a trained polygon head over to another class list, by class NAME -> ``(state, kept names, new names)``.
+
+    Only the rows / columns that belong to one class change: a class present in both lists keeps what it learned wherever it
+    sits, a new class starts from zero evidence. Everything that is not class-specific (outline, image, neighbours, objectness,
+    overlap) is kept as is. Before v0.69.6 another class count threw the whole head away, and another list of the same length
+    kept the old meanings under the new names.
+    """
+    pre = "poly_head_v69."
+    low = {str(n).strip().lower(): i for i, n in enumerate(src_names)}
+    ks, kd, d = len(src_names), len(dst_names), int(poly_dim)
+    src_of = [0] + [low.get(str(n).strip().lower(), -1) for n in dst_names[1:]]
+    kept = [str(n) for n, i in zip(dst_names[1:], src_of[1:]) if i > 0]
+    new = [str(n) for n, i in zip(dst_names[1:], src_of[1:]) if i <= 0]
+
+    def pick(v: torch.Tensor, dim: int, blocks: list[tuple[int, bool]], fill: float = 0.0) -> torch.Tensor:
+        parts, at = [], 0
+        for size, is_cls in blocks:
+            b = v.narrow(dim, at, size)
+            at += size
+            if is_cls:
+                shape = list(v.shape)
+                shape[dim] = 1
+                b = torch.cat([b.narrow(dim, i, 1) if i >= 0 else v.new_full(shape, fill) for i in src_of], dim=dim)
+            parts.append(b)
+        if at < v.shape[dim]:
+            parts.append(v.narrow(dim, at, v.shape[dim] - at))
+        return torch.cat(parts, dim=dim)
+
+    out = dict(state)
+    rows = [(ks, True)]
+    for name in ("cls_head_1.2", "cls_delta_2b.2", "geo_skip.5"):
+        for part in ("weight", "bias"):
+            k = f"{pre}{name}.{part}"
+            if k in out:
+                out[k] = pick(out[k], 0, rows)
+    cols = {
+        "ov_sym_mlp": [(2 * d, False), (ks, True), (ks, True)],      # mean, |diff| | mean probs, |diff| probs | ...
+        "ov_dir_mlp": [(3 * d, False), (ks, True), (ks, True)],      # a, b, a - b | probs of a, of b | ...
+        "clean_in_proj": [(d, False), (ks, True)],                   # node | probs | ...
+    }
+    for name, blocks in cols.items():
+        for part, dim, fill in (("0.weight", 0, 1.0), ("0.bias", 0, 0.0), ("1.weight", 1, 0.0)):
+            k = f"{pre}{name}.{part}"
+            if k in out:
+                out[k] = pick(out[k], dim, blocks, fill)
+    assert kd == len(src_of)
+    return out, kept, new
+
+
 BELIEF_SWAP_POS = 0.15   # share of true objects shown with the stroke evidence of a background face
 BELIEF_SWAP_NEG = 0.30   # share of background faces shown with the stroke evidence of a true object
 
@@ -1100,7 +1155,7 @@ class PolyBRepHeadV69(nn.Module):
                     # Positive objects with 8% random drop (robust to imperfect Phase 2A recall)
                     pos_keep = (yc > 0) & (torch.rand(M, device=dev) >= 0.08)
                     # Realistic Phase-2A FP survivors + random hard negatives so Phase 2B learns delta_fg rejection!
-                    neg_hi = (yc == 0) & (p_fg1 >= 0.25) & (torch.rand(M, device=dev) < 0.60)
+                    neg_hi = ((yc == 0) | (yc == -2)) & (p_fg1 >= 0.25) & (torch.rand(M, device=dev) < 0.60)
                     neg_rnd = (yc == 0) & (torch.rand(M, device=dev) < 0.12)
                     km = pos_keep | neg_hi | neg_rnd
                     if not bool(km.any()):
@@ -1118,7 +1173,9 @@ class PolyBRepHeadV69(nn.Module):
 # ---------------------------------------------------------------------------
 
 
-def _binary_focal_bce(logits: torch.Tensor, targets: torch.Tensor, *, gamma: float = 1.5, pos_w: float = 1.0) -> torch.Tensor:
+def _binary_focal_bce(
+    logits: torch.Tensor, targets: torch.Tensor, *, gamma: float = 1.5, pos_w: float = 1.0, weight: torch.Tensor | None = None
+) -> torch.Tensor:
     if logits.numel() == 0:
         return logits.sum() * 0.0
     lf = logits.float()
@@ -1126,7 +1183,20 @@ def _binary_focal_bce(logits: torch.Tensor, targets: torch.Tensor, *, gamma: flo
     bce = F.binary_cross_entropy_with_logits(lf, tf, reduction="none")
     pt = torch.where(tf > 0.5, torch.sigmoid(lf), 1.0 - torch.sigmoid(lf)).clamp(1e-6, 1.0)
     w = ((1.0 - pt) ** float(gamma)) * torch.where(tf > 0.5, torch.full_like(tf, float(pos_w)), torch.ones_like(tf))
+    if weight is not None:
+        w = w * weight.to(w.dtype)
     return (bce * w).sum() / w.sum().clamp(min=1.0)
+
+
+def _unlabelled_weight(y_cls: torch.Tensor, fg_logit: torch.Tensor, floor: float = 0.1) -> torch.Tensor:
+    """Loss weight per face: 1, except faces whose label may be missing (``y_cls == -2``) that the model already takes for an
+    object. Full weight up to p = 0.5, falling to ``floor`` at p = 0.9. No label is made up: the target stays "background".
+
+    The focal loss did the reverse, it pushed hardest exactly where a confident model disagreed with a missing label, and the
+    head answered by rejecting labelled objects that look the same (2.4 % of all labels, the largest group of misses)."""
+    p = torch.sigmoid(fg_logit.detach().float())
+    w = ((0.9 - p) / 0.4).clamp(float(floor), 1.0)
+    return torch.where(y_cls == -2, w, torch.ones_like(w))
 
 
 def poly_brep_loss_v69(
@@ -1165,20 +1235,21 @@ def poly_brep_loss_v69(
     k_cls = int(cls1.shape[1])
 
     # Phase 2A — 1. Dedicated calibrated binary objectness (0 rare-class distortion!)
-    ok_c = y_cls >= 0
+    ok_c = (y_cls >= 0) | (y_cls == -2)
+    w_u = _unlabelled_weight(y_cls, fg1)
     if bool(ok_c.any()):
-        l_fg1 = _binary_focal_bce(fg1[ok_c], (y_cls[ok_c] > 0).float(), gamma=1.5, pos_w=1.0)
+        l_fg1 = _binary_focal_bce(fg1[ok_c], (y_cls[ok_c] > 0).float(), gamma=1.5, pos_w=1.0, weight=w_u[ok_c])
         # Mild class balancing (max_w=2.5 instead of 4.0) so rare classes sharpen WITHOUT FP bursts!
         l_cls1 = _sqrt_balanced_focal_ce(
             cls1[ok_c], y_cls[ok_c].clamp(0, k_cls - 1), k_cls,
-            min_cls=0, gamma=1.5, w_other=1.0, max_w=2.5, label_smoothing=0.015,
+            min_cls=0, gamma=1.5, w_other=1.0, max_w=2.5, label_smoothing=0.015, weight=w_u[ok_c],
         )
     else:
         l_fg1 = zero_t
         l_cls1 = zero_t
 
     # Phase 2A — 2. Continuous IoU regression across ALL proposals
-    l_iou = F.smooth_l1_loss(iou_p.float(), y_iou.clamp(0.0, 1.0), beta=0.10)
+    l_iou = (F.smooth_l1_loss(iou_p.float(), y_iou.clamp(0.0, 1.0), beta=0.10, reduction="none") * w_u).mean()
 
     # Phase 2A — 3. Antisymmetric overlap resolution CE (1.35x weight on KEEP_BOTH for 3D duct crossings without nesting bias)
     if ov_l.shape[0] > 0 and y_ov.numel() == ov_l.shape[0]:
@@ -1194,12 +1265,13 @@ def poly_brep_loss_v69(
     # Phase 2B — Clean-Graph Residual Refinement Losses (strictly on surviving clean subgraph!)
     if keep_idx.numel() > 0 and cls2.shape[0] == keep_idx.numel():
         yc2 = y_cls[keep_idx]
-        ok2 = yc2 >= 0
+        ok2 = (yc2 >= 0) | (yc2 == -2)
+        w2 = w_u[keep_idx]
         if bool(ok2.any()):
-            l_fg2 = _binary_focal_bce(fg2[ok2], (yc2[ok2] > 0).float(), gamma=1.5, pos_w=1.0)
+            l_fg2 = _binary_focal_bce(fg2[ok2], (yc2[ok2] > 0).float(), gamma=1.5, pos_w=1.0, weight=w2[ok2])
             l_cls2 = _sqrt_balanced_focal_ce(
                 cls2[ok2], yc2[ok2].clamp(0, k_cls - 1), k_cls,
-                min_cls=0, gamma=1.5, w_other=1.0, max_w=2.5, label_smoothing=0.015,
+                min_cls=0, gamma=1.5, w_other=1.0, max_w=2.5, label_smoothing=0.015, weight=w2[ok2],
             )
         else:
             l_fg2 = zero_t
@@ -1216,8 +1288,8 @@ def poly_brep_loss_v69(
         if bool(ok_c.any()):
             l_geo = _sqrt_balanced_focal_ce(
                 geo_l[ok_c, :-1], y_cls[ok_c].clamp(0, k_cls - 1), k_cls,
-                min_cls=0, gamma=1.5, w_other=1.0, max_w=4.0, label_smoothing=0.0,
-            ) + 0.5 * _binary_focal_bce(geo_l[ok_c, -1], (y_cls[ok_c] > 0).float(), gamma=1.5, pos_w=1.0)
+                min_cls=0, gamma=1.5, w_other=1.0, max_w=4.0, label_smoothing=0.0, weight=w_u[ok_c],
+            ) + 0.5 * _binary_focal_bce(geo_l[ok_c, -1], (y_cls[ok_c] > 0).float(), gamma=1.5, pos_w=1.0, weight=w_u[ok_c])
 
     return (
         float(geo_w) * l_geo
@@ -1252,6 +1324,7 @@ class OpenStroke69Poly(OpenStroke66Poly):
         poly_depth_2b: int = 2,
         poly_heads: int = 4,
         poly_geo_skip: bool = False,
+        nested_objects: bool = False,
         **kwargs,
     ):
         super().__init__(*args, **kwargs)
@@ -1314,6 +1387,7 @@ class OpenStroke69Poly(OpenStroke66Poly):
             "poly_depth_2b": int(poly_depth_2b),
             "poly_heads": int(poly_heads),
             "poly_geo_skip": bool(poly_geo_skip),
+            "nested_objects": bool(nested_objects),   # the training labels put objects inside objects: no fixed nesting rule
         })
 
     def _after_belief(self, h: torch.Tensor, logit: torch.Tensor, b: dict, r_links, r_meta) -> torch.Tensor:
@@ -1405,6 +1479,7 @@ class OpenStroke69Poly(OpenStroke66Poly):
             propose_with_candidate_edges_v69,
         )
 
+        nest_guard = not bool(self.config.get("nested_objects", False))
         polys, is_open, picked, rescued, is_rescue = propose_with_candidate_edges_v69(
             segs,
             prob,
@@ -1479,6 +1554,7 @@ class OpenStroke69Poly(OpenStroke66Poly):
                 pre_fg_thr=pre_fg_thr,
                 pre_iou_min=min(iou_min, 0.25),
                 keep_both_thr=keep_both_thr,
+                nest_guard=nest_guard,
             )
 
             # Phase 2B: Clean-Graph Neural Refinement strictly on surviving post-NMS objects!
@@ -1514,8 +1590,10 @@ class OpenStroke69Poly(OpenStroke66Poly):
             pre_kept_idx=keep_2a,
             bdry_m=graph["bdry_m"],
             bdry_b=graph["bdry_b"],
+            nest_guard=nest_guard,
         )
         return {
+            "nest_guard": nest_guard,
             "objects": objs,
             "polys": polys,
             "is_open": is_open,
@@ -1549,5 +1627,6 @@ __all__ = [
     "UnifiedObjectRefinerV69",
     "PolyBRepHeadV69",
     "poly_brep_loss_v69",
+    "transfer_poly_classes_v69",
     "OpenStroke69Poly",
 ]

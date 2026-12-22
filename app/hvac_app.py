@@ -436,6 +436,7 @@ def _pack_v68_objects(
             pre_kept_idx=v68_raw.get("pre_kept_idx"),
             bdry_m=v68_raw.get("bdry_m"),
             bdry_b=v68_raw.get("bdry_b"),
+            nest_guard=bool(v68_raw.get("nest_guard", True)),
         )
     else:
         objs = decode_v68_objects(

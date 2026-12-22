@@ -1203,6 +1203,19 @@ def report_object_labels(pages: dict, say) -> None:
             f"definitions in one run. Without oinst, e.g. {', '.join(unlabelled[:5])}")
 
 
+def dataset_object_names(data: Path, stems: list[str]) -> dict[str, int]:
+    """Object names of the label files with their counts, most frequent first."""
+    from collections import Counter
+
+    c: Counter = Counter()
+    for s in stems:
+        f = Path(data) / "gt" / f"{s}.json"
+        if f.is_file():
+            c.update(str(o.get("shape_name") or "").strip() for o in json.loads(f.read_text(encoding="utf-8")) if len(o.get("vertices") or []) >= 3)
+    c.pop("", None)
+    return dict(c.most_common())
+
+
 def adapt_dataset_heads(args, manifest: dict, pages: dict, say) -> None:
     """Dynamic output-head & minimal two-primitive (`region` vs `line`) adaptation:
     - Infers stroke class count + class_names from the dataset/manifest (binary {0, 1} -> 1-logit sigmoid;
@@ -1326,6 +1339,8 @@ def adapt_dataset_heads(args, manifest: dict, pages: dict, say) -> None:
             default=0,
         )
         n_obj_raw = max(len(mo_names) if mo_names else 0, (max_oc + 1) if max_oc > 0 else 0)
+        if mo_names and getattr(args, "poly_v69", False):
+            n_obj_raw = len(mo_names)   # polygon targets are matched to the labels by name, never by the npz class number
         if "obj_classes" not in explicit or int(getattr(args, "obj_classes", 0) or 0) == 0:
             args.obj_classes = int(n_obj_raw) if n_obj_raw >= 2 else 0
         else:
@@ -1527,6 +1542,18 @@ def main_train(args) -> int:
             p68_classes = list(args.obj_class_names)
         elif isinstance(manifest.get("obj_class_names"), (list, tuple)) and len(manifest["obj_class_names"]) >= 2:
             p68_classes = [str(x) for x in manifest["obj_class_names"]]
+        elif use_p69:
+            found = dataset_object_names(data, [s for s, _, _ in entries])
+            if found:
+                p68_classes = ["other", *found]
+                manifest = {**manifest, "obj_class_names": p68_classes}
+                say(f"objects [v69] manifest names no object classes; taken from the labels: {found}")
+        if use_p69 and p68_classes:
+            from .poly_brep import map_gt_poly_name
+
+            left = {k: n for k, n in dataset_object_names(data, [s for s, _, _ in entries]).items() if map_gt_poly_name(k, p68_classes)[0] <= 0}
+            if left:
+                say(f"objects [v69] labelled but not trained on (background): {left}")
     build_cache(
         data, entries, cache, graph, no_layers, say, workers=2 if args.continuation else None,
         pieces=pieces, poly68_classes=p68_classes, poly_ver=poly_ver,

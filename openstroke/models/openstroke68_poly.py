@@ -633,6 +633,7 @@ def _sqrt_balanced_focal_ce(
     w_other: float = 1.0,
     max_w: float = 4.0,
     label_smoothing: float = 0.0,
+    weight: torch.Tensor | None = None,
 ) -> torch.Tensor:
     """Sync-free sqrt inverse-frequency class-balanced focal cross-entropy.
 
@@ -668,6 +669,8 @@ def _sqrt_balanced_focal_ce(
         cw[fg_start:] = cw[fg_start:] / fg_avg.clamp(min=1e-4)
 
     w_tok = cw[tgt]
+    if weight is not None:
+        w_tok = w_tok * weight.to(w_tok.dtype)
     return (per * w_tok).sum() / w_tok.sum().clamp(min=1.0)
 
 

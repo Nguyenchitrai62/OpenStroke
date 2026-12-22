@@ -73,7 +73,7 @@ from .poly_brep import (
 )
 
 # File tag of the page cache; a new tag makes a run rebuild it in parallel instead of reading an older layout
-POLY69_CACHE_TAG = "poly69s"
+POLY69_CACHE_TAG = "poly69u"
 
 POLY69_CAD63_DIM = len(hf.FEATURES_63)          # 63
 POLY69_EXTRA_DIM = 13
@@ -211,6 +211,30 @@ def _uncovered_shape_mask(segs: PageSegments, pk_idx: np.ndarray, polys: list[Po
     return uncov
 
 
+MIN_FACE_AREA = 1.0   # pt^2, the face builder's own floor
+
+
+def _faces_lost(before: list[Polygon], after: list[Polygon], iou: float = 0.90) -> list[Polygon]:
+    """Faces of ``before`` that no face of ``after`` reproduces (IoU >= ``iou``), each once."""
+    src = [f for f in before if f is not None and f.is_valid and f.area >= MIN_FACE_AREA]
+    if not src:
+        return []
+    seen = {f.wkb for f in after if f is not None}
+    src = [f for f in {f.wkb: f for f in src}.values() if f.wkb not in seen]
+    ref = [f for f in after if f is not None and f.is_valid and f.area > 0]
+    if not src or not ref:
+        return src
+    a, b = np.asarray(src, dtype=object), np.asarray(ref, dtype=object)
+    i, j = shapely.STRtree(b).query(a, predicate="intersects")
+    aa, ab = shapely.area(a), shapely.area(b)
+    near = np.minimum(aa[i], ab[j]) >= iou * np.maximum(aa[i], ab[j])   # areas too different can never reach the IoU
+    i, j = i[near], j[near]
+    ia = shapely.area(shapely.intersection(a[i], b[j]))
+    same = np.zeros(len(a), dtype=bool)
+    same[i[ia >= iou * (aa[i] + ab[j] - ia)]] = True
+    return [f for f, s in zip(src, same.tolist()) if not s]
+
+
 def propose_closed_polygons_v69(
     segs: PageSegments,
     prob: np.ndarray,
@@ -226,8 +250,12 @@ def propose_closed_polygons_v69(
     use_f261: bool = True,
     max_polys: int = 2500,
     timing_out: list[dict[str, Any]] | None = None,
+    keep_drawn_faces: bool = True,
 ) -> tuple[list[Polygon], np.ndarray, np.ndarray]:
     """Propose closed 2D CAD polygons for ``OpenStroke69-Poly``.
+
+    ``keep_drawn_faces``: a clean-up step (seam split, miter merge, thin-flange bridge) may add its version of an outline but
+    never remove the one drawn on the page; which of the two is the object is the model's choice, not a size threshold's.
 
     Returns ``(polys, is_open_bool, picked_bool)`` so ``build_poly_brep_graph_v69`` receives the EXACT
     ``picked`` mask (including promoted dashes & F261 bridges) used to construct the faces!
@@ -276,12 +304,18 @@ def propose_closed_polygons_v69(
     sub_cur = cur[pk_idx]
 
     faces, src, inner, _ = hf.priority_candidates(sub_segs, sub_pk, curved=sub_cur, return_t1_parents=True)
+    unsplit = list(faces)
     faces, src, inner = hf._split_tangent_seams(faces, src, inner, sub_segs, sub_pk, sub_cur)
+    drawn = list(faces)
     if len(faces) >= 2:
         faces, _ = merge_diagonal_miter_candidates(faces)
         faces, _ = bridge_thin_end_flanges(faces, sub_segs, sub_pk, return_ext_seam=False)
+    if keep_drawn_faces:
+        # As drawn first (a near-identical cleaned copy is dropped by the dedup below), then the cleaned and unsplit variants
+        faces = drawn + _faces_lost(faces, drawn)
+        faces += _faces_lost(unsplit, faces)
 
-    polys: list[Polygon] = [f for f in faces if f is not None and f.is_valid and f.area >= 1.5]
+    polys: list[Polygon] = [f for f in faces if f is not None and f.is_valid and f.area >= MIN_FACE_AREA]
     is_open: list[bool] = [False] * len(polys)
 
     if timing_out is not None:
@@ -391,7 +425,7 @@ def propose_closed_polygons_v69(
                 "detail": f"+{n_open_add} ứng viên",
             })
 
-    polys, is_open_arr = _dedup_polygons(polys, is_open, iou_thr=0.90)
+    polys, is_open_arr = _dedup_polygons(polys, is_open, iou_thr=0.90, min_area=MIN_FACE_AREA)
 
     if max_polys > 0 and len(polys) > max_polys:
         areas = np.array([float(p.area) for p in polys], dtype=np.float64)
@@ -1060,6 +1094,40 @@ def background_symbol_faces(
 # ---------------------------------------------------------------------------
 
 
+Y_UNLABELLED = -2   # face target: no label here, although labelled strokes draw it or a labelled object touches it
+
+
+def _unlabelled_faces(
+    polys: list[Polygon], y_cls: np.ndarray, labelled: list[Polygon], segs: PageSegments, y_fg: np.ndarray
+) -> np.ndarray:
+    """Background faces whose label may simply be missing -> bool mask.
+
+    A face with no label of any name on it (targets and the names a run leaves out alike), but drawn at least 80 % by labelled
+    strokes, or sharing at least 15 % of its outline with a labelled object. On the 201 pages most objects E191 "invented"
+    were real fittings of this kind that the annotators had labelled elsewhere and skipped here; but four out of five such
+    faces are rightly empty (grille frames, gaps), so they stay background and only their loss changes: see
+    ``_unlabelled_weight``.
+    """
+    out = np.zeros(len(polys), dtype=bool)
+    cand = np.flatnonzero(y_cls == 0)
+    lab = np.asarray([g for g in labelled if g is not None and not g.is_empty], dtype=object)
+    if not len(cand) or not len(lab):
+        return out
+    f = np.asarray([polys[i] for i in cand.tolist()], dtype=object)
+    tree = shapely.STRtree(lab)
+    i, j = tree.query(f, predicate="dwithin", distance=1.0)
+    on = np.bincount(i, weights=shapely.area(shapely.intersection(f[i], lab[j])), minlength=len(f)) / np.maximum(shapely.area(f), 1e-9)
+    ring = shapely.get_exterior_ring(f)
+    near = shapely.buffer(shapely.get_exterior_ring(lab), 1.0, quad_segs=2)
+    side = np.bincount(i, weights=shapely.length(shapely.intersection(ring[i], near[j])), minlength=len(f)) / np.maximum(shapely.length(ring), 1e-9)
+    free = on < 0.15
+    drawn = np.zeros(len(f))
+    if free.any():
+        drawn[free] = _outline_coverage(f[free].tolist(), segs, y_fg)
+    out[cand[free & ((drawn >= 0.80) | (side >= 0.15))]] = True
+    return out
+
+
 def build_page_poly69_cache(
     segs: PageSegments,
     label: np.ndarray,
@@ -1074,6 +1142,7 @@ def build_page_poly69_cache(
     max_polys: int = 1800,
     style: np.ndarray | None = None,
     miss_frac: float = 0.04,
+    other_labels: list[Polygon] | None = None,
 ) -> dict[str, np.ndarray]:
     """Pre-build page-level 76D B-Rep proposals & exact GT targets ONCE per page (cached in ``*.poly69.npz``).
 
@@ -1203,7 +1272,7 @@ def build_page_poly69_cache(
                 is_open.append(True)
 
     resc_ids = {id(p) for p, r in zip(polys[:n_fg], fg_resc.tolist()) if r}
-    polys, is_open_arr = _dedup_polygons(polys, is_open, iou_thr=0.90)
+    polys, is_open_arr = _dedup_polygons(polys, is_open, iou_thr=0.90, min_area=MIN_FACE_AREA)
     if max_polys > 0 and len(polys) > max_polys:
         tgts_pre = match_proposals_to_gt(polys, gt_polys, gt_cls_arr, np.zeros((0, 2), np.int64))
         pos_i = np.flatnonzero(tgts_pre["y_cls"] > 0)
@@ -1237,6 +1306,8 @@ def build_page_poly69_cache(
         is_rescue=np.array([id(p) in resc_ids for p in polys], dtype=bool),
     )
     tgts = match_proposals_to_gt(polys, gt_polys, gt_cls_arr, graph["ov_ij"])
+    unl = _unlabelled_faces(polys, tgts["y_cls"], [g for g in gt_polys if g is not None] + list(other_labels or []), segs, y_fg)
+    tgts["y_cls"][unl] = Y_UNLABELLED
     return {
         "poly_geo": graph["poly_geo"],
         "poly_roi_world": graph["poly_roi_xy"],
@@ -1306,6 +1377,13 @@ def load_or_build_poly69_cache(
             h = float(segs.seg[:, [1, 3]].max()) if len(segs.seg) else 1000.0
 
     gt = load_gt_polygons(gt_path, obj_class_names)
+    other = []   # labelled objects this run does not train on: known background, never "maybe missing"
+    for o in json.loads(Path(gt_path).read_text(encoding="utf-8")):
+        v = o.get("vertices") or []
+        if len(v) >= 3 and map_gt_poly_name(o.get("shape_name") or "", obj_class_names)[0] <= 0:
+            q = Polygon(np.asarray(v, dtype=np.float64).reshape(-1, 2)).buffer(0)
+            if not q.is_empty:
+                other.append(q)
     seed = sum(ord(ch) * (i + 1) for i, ch in enumerate(stem)) & 0x7FFFFFFF
     out = build_page_poly69_cache(
         segs,
@@ -1319,6 +1397,7 @@ def load_or_build_poly69_cache(
         seed=seed,
         max_polys=max_polys,
         style=style,
+        other_labels=other,
     )
     if c_file is not None:
         c_file.parent.mkdir(parents=True, exist_ok=True)
@@ -1340,6 +1419,24 @@ def load_or_build_poly69_cache(
 # ---------------------------------------------------------------------------
 
 
+def labels_nest(label_sets: list[list[Polygon | None]], ioa: float = 0.82, share: float = 0.005) -> bool:
+    """Do the labelled objects of a dataset sit inside one another often enough (``share``) to count as normal?"""
+    n = nested = 0
+    for gs in label_sets:
+        g = np.asarray([q for q in gs if q is not None and q.area > 0], dtype=object)
+        n += len(g)
+        if len(g) < 2:
+            continue
+        i, j = shapely.STRtree(g).query(g, predicate="intersects")
+        a = shapely.area(g)
+        m = (i != j) & (a[i] <= a[j])
+        i, j = i[m], j[m]
+        inside = np.zeros(len(g), dtype=bool)
+        inside[i[shapely.area(shapely.intersection(g[i], g[j])) >= ioa * a[i]]] = True
+        nested += int(inside.sum())
+    return n > 0 and nested >= share * n
+
+
 def _should_keep_both_v69(
     p_kb: float,
     p_a: float,
@@ -1348,13 +1445,17 @@ def _should_keep_both_v69(
     keep_both_thr: float = 0.45,
     max_ioa: float | None = None,
     open_vs_closed: bool = False,
+    nest_guard: bool = True,
 ) -> bool:
     """Resolve whether an overlapping pair may BOTH survive (true 3D crossing) vs must pick 1 winner.
 
     Across all 80,764 GT objects on 201 pages, 99.95% NEVER nest with ``max_ioa >= 0.82`` inside another
     object, and an ``is_open`` fallback should never remain plastered on top of an already-closed planar face.
+
+    That is a fact about those labels, not about drawings: ``nest_guard=False`` (set from the labels of the training pages, see
+    ``labels_nest``) leaves the choice to the overlap head, for object sets where one object does sit inside another.
     """
-    if max_ioa is not None:
+    if max_ioa is not None and nest_guard:
         if max_ioa >= 0.82:
             return False
         if open_vs_closed and max_ioa >= 0.40:
@@ -1373,6 +1474,7 @@ def decode_v69_stage2a_keep(
     pre_fg_thr: float = 0.28,
     pre_iou_min: float = 0.25,
     keep_both_thr: float = 0.45,
+    nest_guard: bool = True,
 ) -> np.ndarray:
     """Phase-2A survival & antisymmetric overlap NMS returning sorted surviving polygon indices for Phase 2B."""
     M = len(fg_probs_1)
@@ -1395,7 +1497,7 @@ def decode_v69_stage2a_keep(
             p_kb, p_a, p_b = float(ov_p[e, 0]), float(ov_p[e, 1]), float(ov_p[e, 2])
             mioa = float(ov_f[e, 2]) if (ov_f is not None and ov_f.shape[1] > 2) else None
             ovc = bool(is_op[a] != is_op[b]) if is_op is not None else False
-            if _should_keep_both_v69(p_kb, p_a, p_b, keep_both_thr=keep_both_thr, max_ioa=mioa, open_vs_closed=ovc):
+            if _should_keep_both_v69(p_kb, p_a, p_b, keep_both_thr=keep_both_thr, max_ioa=mioa, open_vs_closed=ovc, nest_guard=nest_guard):
                 continue
             if abs(p_a - p_b) >= 0.05:
                 loser = b if p_a > p_b else a
@@ -1428,6 +1530,7 @@ def decode_v69_objects(
     pre_kept_idx: np.ndarray | None = None,
     bdry_m: np.ndarray | None = None,
     bdry_b: np.ndarray | None = None,
+    nest_guard: bool = True,
 ) -> list[dict[str, Any]]:
     """Decode ``PolyBRepHeadV69`` two-phase neural outputs directly into closed, overlap-resolved CAD objects.
 
@@ -1485,7 +1588,7 @@ def decode_v69_objects(
                 ia_ab = float(polys[a].intersection(polys[b]).area)
                 mioa = ia_ab / max(min(float(polys[a].area), float(polys[b].area)), 1e-6)
             ovc = bool(is_op[a] != is_op[b]) if is_op is not None else False
-            if _should_keep_both_v69(p_kb, p_a, p_b, keep_both_thr=keep_both_thr, max_ioa=mioa, open_vs_closed=ovc):
+            if _should_keep_both_v69(p_kb, p_a, p_b, keep_both_thr=keep_both_thr, max_ioa=mioa, open_vs_closed=ovc, nest_guard=nest_guard):
                 continue
             if abs(p_a - p_b) >= 0.05:
                 loser = b if p_a > p_b else a
@@ -1564,6 +1667,7 @@ __all__ = [
     "propose_closed_polygons_v69",
     "propose_with_candidate_edges_v69",
     "background_symbol_faces",
+    "labels_nest",
     "rescue_candidate_strokes",
     "stroke_style_ids",
     "build_poly_brep_graph_v69",

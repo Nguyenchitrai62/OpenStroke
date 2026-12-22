@@ -1522,8 +1522,17 @@ class Trainer:
                 oc_req = max(int(getattr(c, "obj_classes", 0) or 0), 0)
                 if oc_req >= 2 and oc_req != int(cfg.get("obj_classes", 0) or 0):
                     extra["obj_classes"] = oc_req
-                    ck["model"] = {k: v for k, v in ck["model"].items() if not k.startswith("poly_head_v69.")}
                 ocn_req = getattr(c, "obj_class_names", None)
+                src_names = list(cfg.get("obj_class_names") or [])
+                if oc_req >= 2 and ocn_req and any(k.startswith("poly_head_v69.") for k in ck["model"]) and (
+                        [str(x).strip().lower() for x in ocn_req] != [str(x).strip().lower() for x in src_names]):
+                    if src_names:
+                        from ..models.openstroke69_poly import transfer_poly_classes_v69
+
+                        ck["model"], kept_n, new_n = transfer_poly_classes_v69(ck["model"], src_names, list(ocn_req), int(cfg.get("poly_dim", 128) or 128))
+                        self.say(f"classes [v69] head kept from the source run; same name: {kept_n or 'none'}; new: {new_n or 'none'}")
+                    else:
+                        ck["model"] = {k: v for k, v in ck["model"].items() if not k.startswith("poly_head_v69.")}
                 if oc_req >= 2 and ocn_req and list(ocn_req) != list(cfg.get("obj_class_names") or []):
                     extra["obj_class_names"] = list(ocn_req)
                 if any(k.startswith(("obj_refiner_v67.", "poly_head_v68.")) for k in ck["model"]):
@@ -1772,6 +1781,15 @@ class Trainer:
         from ..train import arch_name, describe_arch
         model.config["arch"] = arch_name(model.config)   # the research version (openstroke28 / 29 / 30 / 41) saved in the checkpoint
         ema.module.config["arch"] = model.config["arch"]
+        if getattr(model, "poly_v69", False):
+            from ..poly_brep import csr_to_polygons
+            from ..poly_brep_v69 import labels_nest
+
+            nest = labels_nest([csr_to_polygons(p.gt_poly68["gt_poly_xy"], p.gt_poly68["gt_poly_off"]) for p in train_pages
+                                if getattr(p, "gt_poly68", None)])
+            model.config["nested_objects"] = ema.module.config["nested_objects"] = nest
+            if nest:
+                self.say("objects [v69] training labels nest: an object inside another one is kept when the overlap head says so")
         if fold == 0 or start_epoch == 0:
             self.say(f"model   {describe_arch(model.config)} {nparams / 1e6:.2f}M params, " + json.dumps(model.config))
             if continuation is not None:

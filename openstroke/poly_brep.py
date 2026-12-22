@@ -186,6 +186,7 @@ def _dedup_polygons(
     polys: list[Polygon],
     is_open: list[bool],
     iou_thr: float = 0.90,
+    min_area: float = 1.5,
 ) -> tuple[list[Polygon], np.ndarray]:
     """Deduplicate near-identical polygons (keeping planar closed faces before open-corridor fallbacks)."""
     if len(polys) <= 1:
@@ -201,7 +202,7 @@ def _dedup_polygons(
             p = p.buffer(0)
         if p.geom_type == "MultiPolygon":
             p = max(p.geoms, key=lambda q: q.area)
-        if p.geom_type != "Polygon" or p.area < 1.5:
+        if p.geom_type != "Polygon" or p.area < min_area:
             continue
         pa = float(p.area)
         dup = False

@@ -1560,6 +1560,13 @@ One factor on E128, original e12 GT19/5. Preserve the raw IoU >= .50 positive ta
 - Bác bỏ: Val13 raw `Pipe F2 ≤ 0,955`, HOẶC `fitness ≤ 0,934`, HOẶC `doc000164 P < 0,65`, HOẶC trang âm nổ FP `> 500 pt`.
 - Trạng thái: chưa chạy GPU (chờ log Colab `E176` + `all_scores.npz` 153 trang).
 
+## H210 (OpenStroke69-Poly `v0.69.6` / E192 — code chỉ thêm phương án, loss nhẹ với nhãn có thể thiếu, 2026-12-22, ghi trước GPU; `docs/OPENSTROKE69.md` §6)
+
+- Bằng chứng (F372): 374/564 khối mất do bước nối mặt bích mỏng; 3.570 khối vẽ bằng nét có nhãn nhưng không có nhãn object bị focal loss phạt mạnh nhất.
+- Biến so với H209: `keep_drawn_faces`, `y = -2` với `_unlabelled_weight`, bỏ khối nền mất nét khi ghép trang. Chạy chung một lượt với H209.
+- Đạt: nhãn cạnh ngắn 1–2 pt đúng ≥ 0,90 toàn tập; "có khối, không giữ" ≤ 2,0 % Val. Bác bỏ: cả hai không hơn E191 (0,861; 2,8 %).
+- Trạng thái: chưa chạy GPU.
+
 ## H209 (OpenStroke69-Poly `v0.69.5` / E192 — ký hiệu thật làm mẫu nền và đổi bằng chứng nét khi train, 2026-12-22, ghi trước GPU; `docs/OPENSTROKE69.md` §6)
 
 - Bằng chứng (F369, F370): E191 loại oan object trùng khít nhãn vì điểm nét thấp, và nhận ký hiệu lục giác có điểm nét cao là cút.

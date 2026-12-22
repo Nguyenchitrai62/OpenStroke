@@ -461,9 +461,11 @@ def test_zero_shortcut_cache_v69(tmp_path: Path):
     neg = yc == 0
     pos = yc > 0
     assert pos.any() and neg.any()
-    # Col 18 in FEATURES_63 is stroke_cov_frac; negatives MUST NOT collapse to 0!
-    neg_cov = c["poly_geo"][neg, 18]
-    assert float(np.median(neg_cov)) > 0.30, f"Zero-shortcut violated: median neg stroke_cov_frac={float(np.median(neg_cov))}"
+    # Negatives are drawn by picked strokes exactly like positives (read by name: column 18, used before, is a neighbour count)
+    from openstroke.hvac_faces import FEATURES_63
+
+    neg_cov = c["poly_geo"][neg, list(FEATURES_63).index("stroke_cov_frac")]
+    assert float(np.median(neg_cov)) > 0.90, f"Zero-shortcut violated: median neg stroke_cov_frac={float(np.median(neg_cov))}"
     assert np.isfinite(c["poly_geo"]).all()
     assert np.isfinite(c["ov_feat"]).all()
     assert np.isfinite(c["adj_feat"]).all()
@@ -1070,3 +1072,135 @@ def test_v695_outline_skip_starts_at_parity_and_learns_its_own_shape():
         b2["p68_geo"][1:] += 0.5
         new(b2)
     assert torch.allclose(g0[0], new.last_poly_v69["geo_logits"][0]) and not torch.allclose(g0[1:], new.last_poly_v69["geo_logits"][1:])
+
+
+# ---------------------------------------------------------------------------
+# v0.69.6: nothing specific to one trade decides what the model gets to see (F372)
+# ---------------------------------------------------------------------------
+
+
+def _ring_lines(pts):
+    return [(*a, *b) for a, b in zip(pts, pts[1:] + pts[:1])]
+
+
+def _iou_with(polys, pts):
+    from shapely.geometry import Polygon
+
+    g = Polygon(pts)
+    return max((p.intersection(g).area / p.union(g).area for p in polys), default=0.0)
+
+
+def test_v696_thin_drawn_face_is_never_absorbed():
+    """A 1.4 pt collar between a duct and a wall is fully drawn and picked; the thin-flange bridge used to stretch the duct over
+    it and the collar was never proposed (374 of 564 lost outlines on 26 pages)."""
+    from openstroke.poly_brep_v69 import propose_closed_polygons_v69
+
+    collar = [(0, 0), (1.4, 2), (1.4, 14), (0, 14)]
+    duct = [(1.4, 2), (60, 2), (60, 14), (1.4, 14)]
+    wall = [(-30, -80), (0, -80), (0, 80), (-30, 80)]
+    lines = _ring_lines(wall) + _ring_lines(duct) + [(0, 0, 1.4, 2), (1.4, 14, 0, 14)]
+    segs = _segs_from_lines(lines)
+    n = len(lines)
+    polys, _, _ = propose_closed_polygons_v69(segs, np.full(n, 0.95), np.zeros(n, bool), use_promote_dash=False)
+    for g in (collar, duct, wall):
+        assert _iou_with(polys, g) > 0.95
+
+
+@pytest.mark.parametrize("name,pts", [
+    ("triangle", [(0, 0), (24, 0), (8, 18)]),
+    ("U", [(0, 0), (40, 0), (40, 40), (30, 40), (30, 10), (10, 10), (10, 40), (0, 40)]),
+    ("star", [(20 * np.cos(i * np.pi / 5) * (1 if i % 2 == 0 else 0.4), 20 * np.sin(i * np.pi / 5) * (1 if i % 2 == 0 else 0.4)) for i in range(10)]),
+    ("circle", [(12 * np.cos(t), 12 * np.sin(t)) for t in np.arange(32) * np.pi / 16]),
+])
+def test_v696_shapes_of_other_trades_are_proposed(name, pts):
+    from openstroke.poly_brep_v69 import propose_closed_polygons_v69
+
+    pts = [(float(x) + 100, float(y) + 100) for x, y in pts]
+    lines = _ring_lines(pts)
+    polys, _, _ = propose_closed_polygons_v69(_segs_from_lines(lines), np.full(len(lines), 0.95), np.zeros(len(lines), bool), use_promote_dash=False)
+    assert _iou_with(polys, pts) > 0.95, name
+
+
+def test_v696_missing_label_is_flagged_not_a_known_other_object():
+    """Same outline three times: no label -> flagged; labelled under a name the run leaves out -> plain background; far away and
+    drawn by background strokes -> plain background."""
+    from shapely.geometry import box
+
+    from openstroke.poly_brep_v69 import _unlabelled_faces
+
+    lines, fg = [], []
+    for x, y, f in ((0, 0, 1), (40, 0, 1), (200, 0, 1), (400, 0, 0)):
+        q = _ring_lines([(x, y), (x + 40, y), (x + 40, y + 12), (x, y + 12)])
+        lines += q
+        fg += [bool(f)] * 4
+    faces = [box(0, 0, 40, 12), box(40, 0, 80, 12), box(200, 0, 240, 12), box(400, 0, 440, 12)]
+    y = np.array([1, 0, 0, 0])
+    m = _unlabelled_faces(faces, y, [faces[0], faces[2]], _segs_from_lines(lines), np.array(fg))
+    assert m.tolist() == [False, True, False, False]
+
+
+def test_v696_unlabelled_loss_backs_off_only_when_confident():
+    from openstroke.models.openstroke69_poly import _binary_focal_bce, _unlabelled_weight
+
+    y = torch.tensor([0, -2, -2, -2, 3])
+    fg = torch.tensor([4.0, -1.0, 0.0, 4.0, -4.0], requires_grad=True)
+    w = _unlabelled_weight(y, fg)
+    assert torch.allclose(w, torch.tensor([1.0, 1.0, 1.0, 0.1, 1.0]))
+    _binary_focal_bce(fg, (y > 0).float(), weight=w).backward()
+    assert fg.grad[0] > 5 * fg.grad[3] > 0      # still background, but no longer the loudest voice
+
+
+def test_v696_head_moves_to_another_class_list_by_name():
+    """A run with other classes keeps the trained head: a class with the same name keeps its logits wherever it sits, new
+    names start empty, and outline / objectness are untouched."""
+    from openstroke.models import from_config, load_weights
+    from openstroke.models.openstroke69_poly import transfer_poly_classes_v69
+
+    b = collate([window(_synthetic_page_v69()[0], 0, 64)], topo_mode="uni")
+    torch.manual_seed(0)
+    base = _tiny_v69_model(obj_classes=8, obj_class_names=_OBJ8_NAMES, image_branch=False)
+    src = from_config({**base.config, "poly_geo_skip": True}).eval()
+    torch.nn.init.normal_(src.poly_head_v69.geo_skip[-1].weight, std=0.1)
+    dst_names = ["other", "Valve", "Tee", "Duct", "Room"]
+    sd, kept, new = transfer_poly_classes_v69(src.state_dict(), _OBJ8_NAMES, dst_names, src.config["poly_dim"])
+    assert kept == ["Tee", "Duct"] and new == ["Valve", "Room"]
+    dst = from_config({**src.config, "obj_classes": 5, "obj_class_names": dst_names})
+    load_weights(dst, sd)                                                           # strict: every tensor has its place
+    dst.eval()
+    with torch.no_grad():
+        src(b), dst(b)
+    a, d = src.last_poly_v69, dst.last_poly_v69
+    old = {n: i for i, n in enumerate(_OBJ8_NAMES)}
+    for n in ("other", "Tee", "Duct"):
+        assert torch.allclose(a["cls_logits_1"][:, old[n]], d["cls_logits_1"][:, dst_names.index(n)], atol=1e-5)
+    assert torch.allclose(a["fg_logit_1"], d["fg_logit_1"], atol=1e-5) and torch.allclose(a["iou_pred"], d["iou_pred"], atol=1e-5)
+    same, _, _ = transfer_poly_classes_v69(src.state_dict(), _OBJ8_NAMES, _OBJ8_NAMES, src.config["poly_dim"])
+    assert all(torch.equal(v, same[k]) for k, v in src.state_dict().items())
+
+
+def test_v696_nesting_rule_comes_from_the_labels(tmp_path):
+    from shapely.geometry import box
+
+    from openstroke.models import from_config
+    from openstroke.poly_brep_v69 import decode_v69_objects, labels_nest
+    from openstroke.train import dataset_object_names
+
+    room, pump = box(0, 0, 100, 60), box(20, 20, 50, 40)
+    flat = [[box(30 * i, 0, 30 * i + 25, 10) for i in range(300)]]
+    assert labels_nest([[room, pump]]) and not labels_nest(flat) and not labels_nest([])
+    cls = np.array([[0.02, 0.95, 0.03], [0.02, 0.03, 0.95]])
+    kw = dict(ov_feat=np.array([[0.1, 1.0, 1.0]]), pre_kept_idx=None)
+    args = ([room, pump], cls, np.array([0.98, 0.97]), np.array([0.9, 0.9]), np.array([[0, 1]]), np.array([[0.9, 0.05, 0.05]]), ["other", "Room", "Pump"])
+    assert len(decode_v69_objects(*args, **kw)) == 1
+    assert {o["shape_name"] for o in decode_v69_objects(*args, **kw, nest_guard=False)} == {"Room", "Pump"}
+    m = _tiny_v69_model(obj_classes=3, obj_class_names=["other", "Room", "Pump"], image_branch=False)
+    assert m.config["nested_objects"] is False
+    assert from_config({**m.config, "nested_objects": True}).config["nested_objects"] is True              # survives the checkpoint
+
+    import json
+
+    (tmp_path / "gt").mkdir()
+    v = [[0, 0], [1, 0], [1, 1]]
+    (tmp_path / "gt" / "a.json").write_text(json.dumps([{"shape_name": "Pump", "vertices": v}, {"shape_name": "Room", "vertices": v},
+                                                        {"shape_name": "Pump", "vertices": v}]), encoding="utf-8")
+    assert dataset_object_names(tmp_path, ["a", "missing"]) == {"Pump": 2, "Room": 1}
