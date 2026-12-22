@@ -426,6 +426,7 @@ def _pack_v68_objects(
             v68_raw.get("ov_ij"),
             v68_raw.get("ov_probs"),
             names,
+            ov_feat=v68_raw.get("ov_feat"),
             bdry_p=v68_raw.get("bdry_p"),
             bdry_s=v68_raw.get("bdry_s"),
             bdry_w=v68_raw.get("bdry_w"),

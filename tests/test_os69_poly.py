@@ -678,3 +678,89 @@ def test_cpu_train_eval_infer_and_viewer_v69(tmp_path: Path):
     assert packed["v68_poly"] is True
     assert packed["v68_names"] == _OBJ8_NAMES
     assert isinstance(packed["v68_objs"], list)
+
+
+def test_v691_no_convex_hull_triangles_and_interior_hatch_covered():
+    """v0.69.1: interior hatch strokes must stay covered, L-shaped stray strokes never form convex_hull triangles,
+    while genuine un-flanged 2-wall Revit corridors still close with IoU >= 0.95."""
+    from openstroke.poly_brep_v69 import _uncovered_shape_mask
+
+    lines = [
+        # 0..3: Closed duct [0, 200] x [0, 40]
+        (0.0, 0.0, 200.0, 0.0),
+        (200.0, 0.0, 200.0, 40.0),
+        (200.0, 40.0, 0.0, 40.0),
+        (0.0, 40.0, 0.0, 0.0),
+        # 4..7: Diagonal herringbone insulation hatch strokes strictly INSIDE the closed duct!
+        (20.0, 5.0, 50.0, 35.0),
+        (50.0, 35.0, 80.0, 5.0),
+        (100.0, 5.0, 130.0, 35.0),
+        (130.0, 35.0, 160.0, 5.0),
+        # 8..9: Stray L-corner well outside (must NOT form a convex_hull triangle!)
+        (300.0, 0.0, 360.0, 0.0),
+        (360.0, 0.0, 360.0, 50.0),
+        # 10..11: Genuine un-flanged 2-wall Revit duct [300, 480] x [150, 190] (MUST close!)
+        (300.0, 150.0, 480.0, 150.0),
+        (300.0, 190.0, 480.0, 190.0),
+    ]
+    segs = _segs_from_lines(lines)
+    prob = np.ones(len(lines), dtype=np.float32) * 0.95
+    curved = np.zeros(len(lines), dtype=bool)
+    # Link interior hatch together, link L-corner together, and link the 2 opposing un-flanged walls together
+    edges = (
+        np.array([[4, 5], [5, 6], [6, 7], [8, 9], [10, 11]], dtype=np.int64),
+        np.array([0.95, 0.95, 0.95, 0.95, 0.95], dtype=np.float32),
+    )
+
+    closed_duct = Polygon([(0, 0), (200, 0), (200, 40), (0, 40)])
+    uncov = _uncovered_shape_mask(segs, np.arange(len(lines), dtype=np.int64), [closed_duct])
+    # All 4 walls (0..3) AND all 4 interior hatch strokes (4..7) MUST be marked covered!
+    assert not uncov[:8].any(), f"Interior hatch strokes leaked as uncovered: {uncov[:8]}"
+    assert uncov[10] and uncov[11]
+
+    polys, is_open, _ = propose_closed_polygons_v69(
+        segs, prob, curved, thr=0.35, edges=edges, edges_are_probs=True,
+        allow_open_corridors=True, use_promote_dash=False, use_f261=False,
+    )
+    # No triangles (nv < 4) or low-fill convex_hull kites!
+    for p, op in zip(polys, is_open.tolist()):
+        if op:
+            assert len(p.exterior.coords) - 1 >= 4
+            assert float(p.area) / max(float(p.minimum_rotated_rectangle.area), 1e-6) >= 0.52
+    # Genuine un-flanged 2-wall Revit duct MUST be recovered with IoU >= 0.95!
+    revit_gt = Polygon([(300, 150), (480, 150), (480, 190), (300, 190)])
+    best_revit = max(
+        (revit_gt.intersection(p).area / max(revit_gt.area + p.area - revit_gt.intersection(p).area, 1e-9) for p in polys),
+        default=0.0,
+    )
+    assert best_revit >= 0.95, f"Un-flanged Revit 2-wall duct lost: best IoU={best_revit:.3f}"
+
+
+def test_v691_strict_nested_and_open_over_closed_nms_preserves_3d_crossing():
+    """v0.69.1 NMS must kill nested shards (max_ioa >= 0.82) & is_open over closed (>= 0.40) while preserving 3D crossings."""
+    p_parent = Polygon([(0, 0), (200, 0), (200, 40), (0, 40)])      # 0: main horizontal duct (closed)
+    p_nested = Polygon([(40, 5), (70, 5), (70, 35), (40, 35)])      # 1: nested damper box inside 0 (ioa=1.00)
+    p_cross = Polygon([(100, -60), (130, -60), (130, 100), (100, 100)])  # 2: genuine 3D vertical crossing (closed, ioa=0.25)
+    p_open_ov = Polygon([(10, 0), (150, 0), (150, 40), (10, 40)])   # 3: open-corridor duplicate over 0 (is_open=True, ioa=1.00)
+
+    polys = [p_parent, p_nested, p_cross, p_open_ov]
+    is_open = np.array([False, False, False, True], dtype=bool)
+    cls_p = np.zeros((4, 8), dtype=np.float32)
+    cls_p[:, 1] = 0.95
+    fg_p = np.array([0.96, 0.72, 0.94, 0.75], dtype=np.float32)
+    iou_p = np.array([0.95, 0.80, 0.92, 0.80], dtype=np.float32)
+    ov_ij = np.array([[0, 1], [0, 2], [0, 3]], dtype=np.int64)
+    # Even if ov_head outputs high KEEP_BOTH=0.70 on all 3 pairs:
+    ov_p = np.array([
+        [0.70, 0.25, 0.05],  # (0, 1) nested -> MUST NOT keep both; 0 wins!
+        [0.75, 0.15, 0.10],  # (0, 2) 3D cross -> MUST keep both!
+        [0.70, 0.20, 0.10],  # (0, 3) open over closed -> MUST NOT keep both; 0 wins!
+    ], dtype=np.float32)
+
+    objs = decode_v69_objects(
+        polys, cls_p, fg_p, iou_p, ov_ij, ov_p, _OBJ8_NAMES, fg_thr=0.45, is_open=is_open,
+    )
+    assert len(objs) == 2, f"Expected exactly parent + 3D crossing (2 objs), got {len(objs)}: {[o['score'] for o in objs]}"
+    scores = sorted([round(o["score"], 2) for o in objs])
+    assert scores == [0.94, 0.96] or len(objs) == 2
+

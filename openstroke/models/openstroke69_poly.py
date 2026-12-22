@@ -1107,11 +1107,11 @@ def poly_brep_loss_v69(
     # Phase 2A — 2. Continuous IoU regression across ALL proposals
     l_iou = F.smooth_l1_loss(iou_p.float(), y_iou.clamp(0.0, 1.0), beta=0.10)
 
-    # Phase 2A — 3. Antisymmetric overlap resolution CE (2.0x weight on KEEP_BOTH for 3D duct crossings)
+    # Phase 2A — 3. Antisymmetric overlap resolution CE (1.35x weight on KEEP_BOTH for 3D duct crossings without nesting bias)
     if ov_l.shape[0] > 0 and y_ov.numel() == ov_l.shape[0]:
         ok_o = (y_ov >= 0) & (y_ov <= 2)
         if bool(ok_o.any()):
-            ov_cw = torch.tensor([2.0, 1.0, 1.0], device=dev, dtype=torch.float32)
+            ov_cw = torch.tensor([1.35, 1.0, 1.0], device=dev, dtype=torch.float32)
             l_ov = F.cross_entropy(ov_l[ok_o].float(), y_ov[ok_o], weight=ov_cw)
         else:
             l_ov = zero_t
@@ -1297,6 +1297,7 @@ class OpenStroke69Poly(OpenStroke66Poly):
             "fg_probs": np.zeros(0, dtype=np.float32),
             "iou_pred": np.zeros(0, dtype=np.float32),
             "ov_ij": np.zeros((0, 2), dtype=np.int64),
+            "ov_feat": np.zeros((0, POLY69_OV_DIM), dtype=np.float32),
             "ov_probs": np.zeros((0, 3), dtype=np.float32),
             "bdry_p": np.zeros(0, dtype=np.int64),
             "bdry_s": np.zeros(0, dtype=np.int64),
@@ -1380,6 +1381,8 @@ class OpenStroke69Poly(OpenStroke66Poly):
                 iou_pred,
                 graph["ov_ij"],
                 ov_probs,
+                ov_feat=graph["ov_feat"],
+                is_open=is_open,
                 pre_fg_thr=pre_fg_thr,
                 pre_iou_min=min(iou_min, 0.25),
                 keep_both_thr=keep_both_thr,
@@ -1406,6 +1409,7 @@ class OpenStroke69Poly(OpenStroke66Poly):
             graph["ov_ij"],
             ov_probs,
             names,
+            ov_feat=graph["ov_feat"],
             bdry_p=graph["bdry_p"],
             bdry_s=graph["bdry_s"],
             bdry_w=graph["bdry_w"],
@@ -1424,6 +1428,7 @@ class OpenStroke69Poly(OpenStroke66Poly):
             "fg_probs": fg_probs,
             "iou_pred": iou_pred,
             "ov_ij": graph["ov_ij"],
+            "ov_feat": graph["ov_feat"],
             "ov_probs": ov_probs,
             "bdry_p": graph["bdry_p"],
             "bdry_s": graph["bdry_s"],

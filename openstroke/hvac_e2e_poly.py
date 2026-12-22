@@ -210,7 +210,7 @@ def _dedup_pts(pts: np.ndarray, tol: float = 0.25) -> np.ndarray:
     return pts[keep]
 
 
-def _try_concentric_elbow(seg_xy: np.ndarray, min_area: float = 1.5) -> Polygon | None:
+def _try_concentric_elbow(seg_xy: np.ndarray, min_area: float = 1.5, *, strict_walls: bool = False) -> Polygon | None:
     """Reconstruct an un-flanged curved Elbow from concentric outer + inner arc walls."""
     if len(seg_xy) < 2:
         return None
@@ -257,6 +257,10 @@ def _try_concentric_elbow(seg_xy: np.ndarray, min_area: float = 1.5) -> Polygon 
                     ring = np.concatenate([o_ord, i_ord[::-1] if d_same <= d_flip else i_ord], axis=0)
                     poly = _largest_poly(Polygon(ring))
                     if poly is not None and poly.area >= min_area:
+                        if strict_walls:
+                            mrr_a = max(float(poly.minimum_rotated_rectangle.area), 1e-6)
+                            if float(poly.area) / mrr_a < 0.42 or len(poly.exterior.coords) - 1 < 4:
+                                return None
                         return poly
 
     r_mid = 0.5 * (r_min + r_max)
@@ -270,10 +274,16 @@ def _try_concentric_elbow(seg_xy: np.ndarray, min_area: float = 1.5) -> Polygon 
     d_flip = float(np.hypot(*(o_ord[-1] - i_ord[0])) + np.hypot(*(o_ord[0] - i_ord[-1])))
     ring = np.concatenate([o_ord, i_ord[::-1] if d_same <= d_flip else i_ord], axis=0)
     poly = _largest_poly(Polygon(ring))
-    return poly if (poly is not None and poly.area >= min_area) else None
+    if poly is None or poly.area < min_area:
+        return None
+    if strict_walls:
+        mrr_a = max(float(poly.minimum_rotated_rectangle.area), 1e-6)
+        if float(poly.area) / mrr_a < 0.42 or len(poly.exterior.coords) - 1 < 4:
+            return None
+    return poly
 
 
-def _try_open_corridor(seg_xy: np.ndarray, min_area: float = 1.5) -> Polygon | None:
+def _try_open_corridor(seg_xy: np.ndarray, min_area: float = 1.5, *, strict_walls: bool = False) -> Polygon | None:
     """Reconstruct an un-flanged 2-wall Duct / Reducer / Chân rẽ by principal-axis wall stitching."""
     if len(seg_xy) < 2:
         return None
@@ -292,6 +302,12 @@ def _try_open_corridor(seg_xy: np.ndarray, min_area: float = 1.5) -> Polygon | N
     u = eigvecs[:, 1]
     v = np.array([-u[1], u[0]], dtype=np.float64)
 
+    if strict_walls:
+        # Require majority of stroke ink to align with corridor axis (rejects diagonal/perpendicular hatch clouds)
+        align_frac = float(lv[np.abs(dv @ u) >= 0.70].sum()) / max(float(lv.sum()), 1e-6)
+        if align_frac < 0.55:
+            return None
+
     # Project segment midpoints onto transverse axis v
     mids = 0.5 * (sv[:, 0] + sv[:, 1])
     mv = mids @ v
@@ -308,6 +324,8 @@ def _try_open_corridor(seg_xy: np.ndarray, min_area: float = 1.5) -> Polygon | N
         top_pts = sv[is_top].reshape(-1, 2)
         bot_pts = sv[is_bot].reshape(-1, 2)
     else:
+        if strict_walls:
+            return None
         pts = sv.reshape(-1, 2)
         pv = pts @ v
         pv_mid = 0.5 * (float(pv.min()) + float(pv.max()))
@@ -317,6 +335,19 @@ def _try_open_corridor(seg_xy: np.ndarray, min_area: float = 1.5) -> Polygon | N
     if len(top_pts) < 2 or len(bot_pts) < 2:
         return None
 
+    if strict_walls:
+        # Both opposing walls must have real length AND genuinely face each other longitudinally (no triangles/bowties!)
+        tu = top_pts @ u
+        bu = bot_pts @ u
+        span_t = float(tu.max() - tu.min())
+        span_b = float(bu.max() - bu.min())
+        min_sp, max_sp = min(span_t, span_b), max(span_t, span_b)
+        if min_sp < 3.0 or min_sp < 0.35 * max_sp:
+            return None
+        ov_u = min(float(tu.max()), float(bu.max())) - max(float(tu.min()), float(bu.min()))
+        if ov_u < 0.30 * min_sp:
+            return None
+
     top_ord = _dedup_pts(top_pts[np.argsort(top_pts @ u)], tol=0.25)
     bot_ord = _dedup_pts(bot_pts[np.argsort(-(bot_pts @ u))], tol=0.25)
     if len(top_ord) < 2 or len(bot_ord) < 2:
@@ -324,7 +355,16 @@ def _try_open_corridor(seg_xy: np.ndarray, min_area: float = 1.5) -> Polygon | N
 
     ring = np.concatenate([top_ord, bot_ord], axis=0)
     poly = _largest_poly(Polygon(ring))
-    return poly if (poly is not None and poly.area >= min_area) else None
+    if poly is None or poly.area < min_area:
+        return None
+    if strict_walls:
+        if len(poly.exterior.coords) - 1 < 4:
+            return None
+        mrr_a = max(float(poly.minimum_rotated_rectangle.area), 1e-6)
+        conv_a = max(float(poly.convex_hull.area), 1e-6)
+        if float(poly.area) / mrr_a < 0.58 or float(poly.area) / conv_a < 0.80:
+            return None
+    return poly
 
 
 def build_object_polygon(
@@ -334,6 +374,8 @@ def build_object_polygon(
     is_curved: bool = False,
     snap_tol: float = 1.0,
     min_area: float = 1.5,
+    allow_convex_hull: bool = True,
+    strict_walls: bool = False,
 ) -> Polygon | None:
     """Construct one clean Shapely ``Polygon`` strictly from one object's segments ``(S, 2, 2)``."""
     s = np.asarray(seg_xy, dtype=np.float64).reshape(-1, 2, 2)
@@ -349,17 +391,17 @@ def build_object_polygon(
     nm = str(shape_name or "").lower()
     want_arc = (is_curved or ("elbow" in nm and "vuông" not in nm and "vuong" not in nm))
     if want_arc:
-        poly = _try_concentric_elbow(s, min_area=min_area)
+        poly = _try_concentric_elbow(s, min_area=min_area, strict_walls=strict_walls)
         if poly is not None:
             return poly
 
     # 3. Un-flanged open 2-wall straight / tapered corridor (Duct, Reducer, Chân rẽ)
-    poly = _try_open_corridor(s, min_area=min_area)
+    poly = _try_open_corridor(s, min_area=min_area, strict_walls=strict_walls)
     if poly is not None:
         return poly
 
-    # 4. Fallback for complex multi-branch Tee / 3-way un-flanged fittings
-    if len(s) >= 2:
+    # 4. Optional fallback for legacy callers (disabled in OpenStroke69-Poly to prevent convex_hull triangles/kites!)
+    if allow_convex_hull and len(s) >= 2:
         lines = [LineString([s[i, 0], s[i, 1]]) for i in range(len(s)) if np.hypot(*(s[i, 1] - s[i, 0])) > 1e-4]
         if len(lines) >= 2:
             hull = _largest_poly(MultiLineString(lines).convex_hull)
