@@ -25,21 +25,21 @@ Một kiến trúc dùng cho hai loại bài toán: **khối 2D** (đối tượ
 
 ## Kiến trúc tổng quan
 
-Khoảng 17,6 triệu tham số. Hai nhánh `-poly` / `-line` dùng chung bộ mã hóa, nhánh ảnh và thân mạng; các khối chỉ có ở `-line` được ghi rõ trên sơ đồ.
+Khoảng 17,6 triệu tham số. Hai nhánh `-poly` / `-line` dùng chung bộ mã hóa nét, nhánh ảnh và backbone; các khối chỉ có ở `-line` được ghi rõ trên sơ đồ.
 
 ```mermaid
 flowchart TB
-  IN[/"Đầu vào vector (không đọc layer): N nét × (47 đặc trưng + 16 điểm) + đồ thị tiếp xúc"/]
-  RN["Nhánh ảnh mượn: ResNet18-FPN (ImageNet, 11,17M)"]
-  CAD["Nhánh ảnh CAD: lấy mẫu dọc nét và tại đầu mút thật"]
-  TRUNK["Tầng 1 · Thân mạng: PTv3 U-Net + GAT × 4 + ngữ cảnh kiểu nét"]
-  S1["Đầu ra tầng 1: logit z0 + ái lực cặp nét a_ij"]
-  REF_POLY["Tầng 2 (-poly): tinh chỉnh niềm tin lặp 6 bước"]
-  REF_LINE["Tầng 2 (-line): tinh chỉnh niềm tin, chống nhấn chìm nút nhiều nhánh"]
-  DASH["Cầu nối nét đứt (-line, 0 tham số): thẳng hàng, khe ≤ 42 pt"]
-  OBJ_POLY["Tầng 3 (-poly): gom đối tượng · 25,7K"]
-  OBJ_LINE["Tầng 3 (-line): gom đối tượng 25,8K + đồng thuận lớp 6,6K"]
-  OUT[/"Đầu ra raw: xác suất / lớp từng nét + liên kết cùng đối tượng"/]
+  IN[/"Đầu vào vector (không đọc layer): N nét × (47 đặc trưng + 16 điểm lấy mẫu) + đồ thị nét chạm nhau"/]
+  RN["Nhánh ảnh pretrained: ResNet18-FPN (ImageNet, 11,17M)"]
+  CAD["Nhánh ảnh CAD: đọc ảnh dọc từng nét và tại hai đầu nét"]
+  TRUNK["Tầng 1 · Backbone: PTv3 U-Net + Graph Attention × 4 + ngữ cảnh kiểu nét"]
+  S1["Đầu ra tầng 1: điểm từng nét + điểm liên kết (affinity) giữa hai nét kề nhau"]
+  REF_POLY["Tầng 2 (-poly): tinh chỉnh điểm lặp 6 bước theo nét kề (iterative refinement)"]
+  REF_LINE["Tầng 2 (-line): tinh chỉnh điểm lặp, giữ tín hiệu tại nút giao nhiều nhánh"]
+  DASH["Nối nét đứt (-line, không có tham số học): nối các đoạn thẳng hàng cách nhau ≤ 42 pt"]
+  OBJ_POLY["Tầng 3 (-poly): gom nét thành đối tượng · 25,7K tham số"]
+  OBJ_LINE["Tầng 3 (-line): gom nét thành đối tượng 25,8K + thống nhất lớp trong đối tượng 6,6K"]
+  OUT[/"Đầu ra raw: xác suất / lớp từng nét + xác suất hai nét cùng đối tượng"/]
 
   IN --> RN
   IN --> CAD
@@ -61,17 +61,17 @@ flowchart TB
   class IN,OUT io
 ```
 
-Xanh dương: phần mượn (pretrained ImageNet, BSD-3-Clause). Xanh lá: thân tự viết. Cam: các khối hướng đối tượng. Xám: vào / ra. Nét đứt: tín hiệu phụ.
+Xanh dương: phần pretrained có sẵn (ImageNet, BSD-3-Clause). Xanh lá: phần tự viết. Cam: các khối gom đối tượng. Xám: vào / ra. Nét đứt: tín hiệu phụ.
 
-- **Tầng 1:** bộ mã hóa nét (MLP hình học + PathConv1D dọc đường cong) → PTv3 U-Net (dims 64 → 256, attention cửa sổ trên chuỗi nét) → GAT có đặc trưng cạnh × 4 trên đồ thị tiếp xúc (nối đầu mút, khe nét đứt, giao chữ T), cộng ngữ cảnh mẫu CAD lặp lại và kiểu nét toàn trang; nhánh `-line` thêm cổng vùng.
-- **Tầng 2:** truyền tin dọc các nét nối nhau theo trọng số ái lực a_ij, tách kênh cùng / khác kiểu nét, để cứu nét bị sót và dập nét lạc.
-- **Tầng 3:** chấm "cùng đối tượng" cho từng cặp nét (đọc thêm ảnh phân giải cao tại khe hở), gom cụm bằng thành phần liên thông trên GPU, chấm điểm cụm rồi phản hồi (khởi tạo 0) về logit từng nét. Nhánh `-line` có thêm đồng thuận lớp theo đối tượng.
+- **Tầng 1 (backbone):** mã hóa từng nét (MLP trên đặc trưng hình học + Conv1D chạy dọc các điểm lấy mẫu của đường cong) → PTv3 U-Net (Point Transformer V3; 64 → 256 kênh, attention trong từng cửa sổ gồm các nét nằm gần nhau) → 4 lớp Graph Attention (GAT) trên đồ thị nét chạm nhau (nối đầu mút, cách nhau một khe nét đứt, hoặc giao chữ T). Model còn nhận thêm hai loại ngữ cảnh: các cụm hình CAD lặp lại giống hệt nhau trên trang (thường là ký hiệu, không phải đối tượng) và thống kê kiểu nét của cả trang. Nhánh `-line` thêm cổng vùng (region gate) để tắt nguyên vùng không có đối tượng.
+- **Tầng 2 (refinement):** mỗi nét cập nhật lại điểm của mình dựa trên các nét chạm nó; nét kề càng có điểm liên kết (affinity) cao thì ảnh hưởng càng lớn. Nét cùng kiểu và khác kiểu (màu, độ dày, nét đứt) đi qua hai kênh riêng. Mục đích: kéo lại nét bị bỏ sót nằm liền với đối tượng và hạ điểm nét lẻ bị bắt nhầm.
+- **Tầng 3 (object grouping):** chấm xác suất "cùng đối tượng" cho từng cặp nét kề (đọc thêm ảnh độ phân giải cao tại chỗ hở), gom nét thành cụm bằng thành phần liên thông (connected components) trên GPU, chấm điểm từng cụm rồi đưa điểm cụm ngược về điểm từng nét. Khối này khởi tạo bằng 0 nên lúc mới thêm vào không làm đổi kết quả của bản trước. Nhánh `-line` thêm bước thống nhất lớp: các nét trong cùng một đối tượng được kéo về cùng một lớp.
 
 | Phần | `openstroke62-poly` | `openstroke63-line` (3 lớp) | Nguồn |
 |---|---:|---:|---|
 | Nhánh ảnh ResNet18 | 11.166.912 (63,5 %) | 11.166.912 (63,4 %) | Mượn (ImageNet, BSD-3-Clause) |
-| Bộ mã hóa nét, CAD stem + FPN, thân mạng, tầng 2 | 6.391.569 | 6.418.658 | Tự viết |
-| Tầng 3 (+ đồng thuận lớp ở `-line`) | 25.686 | 32.402 | Tự viết |
+| Mã hóa nét, nhánh ảnh CAD, backbone, tầng 2 | 6.391.569 | 6.418.658 | Tự viết |
+| Tầng 3 (+ thống nhất lớp ở `-line`) | 25.686 | 32.402 | Tự viết |
 | **Tổng** | **17.584.167** | **17.617.972** | 36,5 – 36,6 % tự viết |
 
 Hai nhánh còn khác nhau ở loss: nhánh `-line` có thêm cổng vùng và loss tách hai câu hỏi "có phải đối tượng không" / "thuộc lớp nào"; nhánh `-poly` có thêm loss bắt đối tượng đủ cạnh (xem [Đọc log khi train](#đọc-log-khi-train)). Bảng từng lớp, tham số và bằng chứng của mỗi khối nằm trong thẻ kiến trúc ở `docs/`.
@@ -82,7 +82,7 @@ Hai nhánh còn khác nhau ở loss: nhánh `-line` có thêm cổng vùng và l
 
 | Trường hợp | Kiến trúc | Thước đo | Tập Train | Tập Val | Tập Test (OOD) |
 |---|---|---|---|---|---|
-| Ống gió (khối 2D, nhị phân) | `openstroke62-poly` | Đa giác khớp IoU ≥ 50 % | **94,65 %** (188 trang) | **94,64 %** (13 trang, TTA ×8); IoU ≥ 75 %: 93,97 %; F2 nét raw 95,6 % | 8 bản vẽ: 0 đối tượng nhiễu trên 4 bản vẽ đối chứng, 0 nhiễu trên bản vẽ dày lưới miệng gió; 9/10 tuyến ống nét đứt rất nhỏ khi bật kéo chuỗi |
+| Ống gió (khối 2D, nhị phân) | `openstroke62-poly` | Đa giác khớp IoU ≥ 50 % | **94,65 %** (188 trang) | **94,64 %** (13 trang, TTA ×8); IoU ≥ 75 %: 93,97 %; F2 nét raw 95,6 % | 8 bản vẽ: 0 đối tượng nhiễu trên 4 bản vẽ đối chứng, 0 nhiễu trên bản vẽ dày lưới miệng gió; 9/10 tuyến ống vẽ bằng nét đứt rất nhỏ được bắt đủ khi bật bước nối chuỗi nét đứt ở hậu kỳ |
 | Ống chữa cháy (tuyến 1D, 3 lớp) | `openstroke63-line` | F2 tuyến ống theo chiều dài | **98,47 %** (121 trang) | **95,16 %** (13 trang, TTA ×8); F2 nét raw 95,87 % | 99,9 – 100 % tuyến ống, 0 nhiễu nền; tập âm 31/31 trang không có hệ ống: sạch hoàn toàn |
 | Ống cấp thoát nước (tuyến 1D, nhị phân) | `openstroke64-line` *(đang thử nghiệm)* | F2 tuyến ống theo chiều dài | F2 nét raw 89,4 % (634 trang); sau hậu kỳ chưa chấm | 79,7 % (39 trang, TTA ×8, ngưỡng 0,20); F2 nét raw 77,7 %; 6/6 trang âm sạch | Chưa chạy |
 
@@ -180,9 +180,9 @@ Mỗi cột là **loss trung bình từ đầu epoch, chưa nhân trọng số**
 | `bce` | Binary Cross-Entropy | Nét này có thuộc đối tượng không? Nét dài có trọng số lớn hơn; bỏ sót nét đối tượng bị phạt nặng hơn | cả hai |
 | `lovasz` | Lovász loss | Tập nét model chọn trùng tập nét đúng bao nhiêu (xấp xỉ 1 − IoU theo chiều dài) | cả hai |
 | `pipe` / `role` | ống / vai trò | Có phải đối tượng không / thuộc lớp nào. Chỉ hiện khi có từ 3 lớp; đã nằm trong `bce` và `lovasz`. Nhầm lớp không kéo điểm "là đối tượng" xuống | `-line` |
-| `pg` | Page Gate | Vùng đang xét có đối tượng nào không? Dập nguyên vùng không có đối tượng | `-line` |
-| `fgb` | Foreground Boundary | Hai nét chạm nhau có cùng thuộc đối tượng không? Chặn tin lan sang nét nền nằm sát | `-line` |
-| `s1` | Stage-1 | Thân mạng (tầng 1) tự nhận ra đối tượng được chưa. Bằng `bce + lovasz` chấm ở tầng 1, nên luôn lớn hơn từng cột | cả hai |
+| `pg` | Page Gate | Vùng đang xét có đối tượng nào không? Tắt nguyên vùng không có đối tượng | `-line` |
+| `fgb` | Foreground Boundary | Hai nét chạm nhau có cùng thuộc đối tượng không? Không để điểm của nét đối tượng lan sang nét nền nằm sát | `-line` |
+| `s1` | Stage-1 | Backbone (tầng 1) tự nhận ra đối tượng được chưa. Bằng `bce + lovasz` chấm ở tầng 1, nên luôn lớn hơn từng cột | cả hai |
 | `aff` | Affinity | Hai nét kề nhau có nên nối với nhau không, kể cả khi khác màu hay độ dày | cả hai |
 | `oc` | Object Completeness | Đối tượng có bị thiếu cạnh không? Phạt nét yếu nhất của mỗi đối tượng | `-poly` |
 | `obj<N>` | Object-centric loss (`N` = phiên bản kiến trúc) | Gom nét thành đối tượng có đúng không: hai nét có cùng đối tượng không, cụm có khớp đối tượng thật không, và bài tập khôi phục đối tượng bị xóa bớt nét | cả hai |
@@ -222,8 +222,8 @@ python -m openstroke.endpoint best_deploy.pt                         # endpoint 
 - Nhiều trang tốn ít RAM: `model.predict("pages/", stream=True)`. Chỉ cần xác suất nét: `include_groups=False, include_edges=False`.
 - **Checkpoint:** một file `.pt` tự mang kiến trúc, trọng số EMA, danh sách đặc trưng, cỡ cửa sổ, ngưỡng tham khảo và TTA. Code lệch bộ đặc trưng thì báo lỗi ngay, không trả số sai.
 - **Hậu kỳ** (không cần PyTorch, chạy tách khỏi `predict`):
-  - Khối 2D: `openstroke.hvac_micro` (`micro_2m`) dựng đa giác; `openstroke.obj_groups.promote_dash_chains` kéo chuỗi nét đứt rất nhỏ khi có liên kết `r.edges`.
-  - Tuyến 1D: `openstroke.line_decoder` (`decode_fire_network`) dựng tuyến, tách ống song song, đặt nút giao và phụ kiện, nắn lớp theo cả tuyến.
+  - Khối 2D: `openstroke.hvac_micro` (`micro_2m`) dựng đa giác; `openstroke.obj_groups.promote_dash_chains` gom lại các chuỗi nét đứt rất nhỏ dựa trên liên kết `r.edges`.
+  - Tuyến 1D: `openstroke.line_decoder` (`decode_fire_network`) dựng tuyến, tách ống song song, đặt nút giao và phụ kiện, thống nhất lớp dọc cả tuyến.
   - Xuất gói hậu kỳ độc lập cho module sản phẩm: `python tools/export_duct_post.py --profile duct` hoặc `--profile fire`.
   - Hậu kỳ hiện được tinh chỉnh cho các trường hợp đã làm; bài toán mới có thể dùng thẳng `r.prob` + `r.edges` hoặc viết hậu kỳ riêng.
 
