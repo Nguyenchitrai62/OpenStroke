@@ -225,6 +225,7 @@ python -m openstroke.endpoint best_deploy.pt                         # endpoint 
 - **Hậu kỳ** (không cần PyTorch, chạy tách khỏi `predict`):
   - Khối 2D: `openstroke.hvac_micro` (`micro_2m`) dựng đa giác; `openstroke.obj_groups.promote_dash_chains` gom lại các chuỗi nét đứt rất nhỏ dựa trên liên kết `r.edges`.
   - Tuyến 1D: `openstroke.line_decoder` (`decode_fire_network`) dựng tuyến, tách ống song song, đặt nút giao và phụ kiện, thống nhất lớp dọc cả tuyến.
+  - Thang máng cáp / busway: hệ `TRAY` trong app (`phu_kien_thang_mang/`) nhận diện co, tê, côn thu bằng luật hình học. Cần model phân lớp nét có lớp `cable_tray`, `thang_mang_cap` hoặc `busway`. Đang thử nghiệm, chưa chấm độ chính xác.
   - Hậu kỳ hiện được tinh chỉnh cho các trường hợp đã làm; bài toán mới có thể dùng thẳng `r.prob` + `r.edges` hoặc viết hậu kỳ riêng.
 
 ## Tốc độ và `compile`
@@ -274,6 +275,7 @@ OMP_NUM_THREADS=1 python -m pytest -q tests
 |---|---|
 | `openstroke/` | Thư viện: `infer.py` (`OpenStroke`), `results.py`, `endpoint.py`, `models/`, `engine/` (train), `cli.py` |
 | `openstroke/hvac_micro.py`, `obj_groups.py`, `line_decoder.py` | Hậu kỳ (không cần PyTorch): dựng đa giác khối và tuyến 1D |
+| `phu_kien_thang_mang/` | Hậu kỳ phụ kiện thang máng cáp / busway (co, tê, côn thu), dùng trong app |
 | `docs/` | Thẻ kiến trúc từng phiên bản và chuẩn đánh giá |
 | `tools/` | Trích payload từ PDF (`extract_payload.py`) |
 | `app/`, `run_app.bat` | App xem và thử model (nét, đối tượng raw, kết quả hậu kỳ) |

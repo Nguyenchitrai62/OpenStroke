@@ -16,7 +16,7 @@ license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md", "LICENSES/*"]   # shipped 
 dependencies = [
     "numpy",
     "scipy",
-    "shapely>=2.0",
+    "shapely>=2.1",
     "scikit-learn",        # hvac_faces.joblib face classifier
 ]
 

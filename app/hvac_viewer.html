@@ -69,7 +69,7 @@ details.tech .kv{margin-top:6px;padding:7px 9px;background:var(--card);border:1p
 .views label{border:1px solid transparent;border-radius:6px;padding:5px 4px;cursor:pointer;display:flex;justify-content:center;align-items:center;font-weight:600;font-size:11.5px;color:var(--muted);transition:all .12s;text-align:center}
 .views label:has(input:checked){background:var(--card-hi);border-color:var(--line2);color:var(--accent-h);box-shadow:0 1px 3px rgba(0,0,0,.22)}
 .views input{display:none}
-.post-opts{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:9px;background:var(--bg);padding:3px;border-radius:9px;border:1px solid var(--line)}
+.post-opts{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-bottom:9px;background:var(--bg);padding:3px;border-radius:9px;border:1px solid var(--line)}
 .post-opts label{border:1px solid transparent;border-radius:6px;padding:5px 2px;cursor:pointer;display:flex;justify-content:center;align-items:center;font-weight:600;font-size:11.5px;color:var(--muted);transition:all .12s}
 .post-opts label:has(input:checked){background:var(--card-hi);border-color:var(--line2);color:var(--accent-h);box-shadow:0 1px 3px rgba(0,0,0,.22)}
 .post-opts input{display:none}
@@ -221,6 +221,7 @@ html.light .pg img{filter:none}
       <label><input type="radio" name="postsys" value="hvac"><span>HVAC</span></label>
       <label><input type="radio" name="postsys" value="fire"><span>FIRE</span></label>
       <label><input type="radio" name="postsys" value="plumbing"><span>PLUMB</span></label>
+      <label title="Thang máng cáp / busway: nhận diện phụ kiện co, tê (chữ T, chữ thập, chữ Y), côn thu trên nét cable_tray / busway của model"><input type="radio" name="postsys" value="tray"><span>TRAY</span></label>
     </div>
     <div id="hvac-eng-wrap" hidden>
       <div class="xs muted" style="font-weight:700;margin-bottom:5px;text-transform:uppercase;letter-spacing:.04em">Chọn bộ hậu kỳ HVAC (đổi ngay không chạy lại model nét)</div>
@@ -240,7 +241,7 @@ html.light .pg img{filter:none}
       </div>
     </div>
     <div id="postrow" class="row" style="margin-bottom:8px"><button id="runlogic" disabled style="width:100%">Chạy lại hậu kỳ</button></div>
-    <div id="logicinfo" class="small muted">Chọn hệ hậu kỳ (<b>HVAC</b> / <b>FIRE</b> / <b>PLUMB</b>) để dựng object và xem chi tiết thời gian Model vs Logic.</div>
+    <div id="logicinfo" class="small muted">Chọn hệ hậu kỳ (<b>HVAC</b> / <b>FIRE</b> / <b>PLUMB</b> / <b>TRAY</b>) để dựng object và xem chi tiết thời gian Model vs Logic.</div>
   </div>
   <div class="sec" id="sec-v67-raw" hidden>
     <div class="sec-h"><h3>Object Raw từ Model</h3><span class="eng-tag e2e">0 HẬU KỲ</span></div>
@@ -353,7 +354,14 @@ const HVAC_COL_LIGHT = {Duct: '#e6194b', Elbow: '#2e9e44', 'Elbow vuông': '#008
 let HVAC_COL = darkMode ? HVAC_COL_DARK : HVAC_COL_LIGHT;
 const FIT_COL = {Elbow: '#4ade80', Tee: '#c084fc', Cross: '#fb923c'};
 const PALETTE = ['#fb7185', '#60a5fa', '#4ade80', '#fbbf24', '#c084fc', '#22d3ee', '#f472b6', '#a3e635', '#fb923c', '#818cf8', '#2dd4bf', '#f87171'];
-const SYS_NAME = {hvac: 'HVAC', fire: 'FIRE', plumbing: 'PLUMBING', none: 'Không'};
+const SYS_NAME = {hvac: 'HVAC', fire: 'FIRE', plumbing: 'PLUMBING', tray: 'TRAY', none: 'Không'};
+// TRAY (phụ kiện thang máng cáp / busway): màu theo PDF Vector AI Studio; busway cùng màu, đậm hơn (cả 2 giao diện)
+const TRAY_COL = {
+  'co': '#0078ff', 'tê': '#e600a0', 'côn thu': '#ff8c00', 'cần xem': '#dc0000', 'đi trên đi dưới': '#7800ff',
+  'co busway': '#0047a3', 'tê busway': '#99006b', 'côn thu busway': '#b35f00', 'cần xem busway': '#8f0000', 'đi trên đi dưới busway': '#4b00a0',
+};
+Object.assign(HVAC_COL_DARK, TRAY_COL);
+Object.assign(HVAC_COL_LIGHT, TRAY_COL);
 
 function applyTheme(isDark, redraw = true) {
   darkMode = !!isDark;
@@ -444,8 +452,8 @@ function syncUI() {
   $('lbl-raw').textContent = isMultiCls ? `Vector (${nFg})` : 'Vector';
   const ps = S.postSys;
   $('lbl-post').textContent = ps === 'none' ? 'Hậu kỳ' : SYS_NAME[ps];
-  $('lbl-polys').textContent = (ps === 'fire' || ps === 'plumbing') ? 'Hiện phụ kiện (Elbow / Tee / Cross)' : 'Tô vùng object hậu kỳ';
-  $('lbl-objstr').textContent = (ps === 'fire' || ps === 'plumbing') ? 'Hiện nét gốc thuộc tuyến' : 'Hiện nét gốc gán theo object';
+  $('lbl-polys').textContent = (ps === 'fire' || ps === 'plumbing') ? 'Hiện phụ kiện (Elbow / Tee / Cross)' : ps === 'tray' ? 'Tô vùng phụ kiện' : 'Tô vùng object hậu kỳ';
+  $('lbl-objstr').textContent = (ps === 'fire' || ps === 'plumbing') ? 'Hiện nét gốc thuộc tuyến' : ps === 'tray' ? 'Hiện nét gốc của phụ kiện' : 'Hiện nét gốc gán theo object';
   // OpenStroke67-Poly & OpenStroke68-Poly run directly from the neural model (no legacy HGB post-processing)
   const rawOnly = isV67Obj || isV68Poly;
   $('sec-post').hidden = rawOnly;
@@ -1466,7 +1474,7 @@ function setLogic(l) {
   }
   if (!l.micro_stages) S.microStage = 'final';
   if (l.kind === 'none') {
-    $('logicinfo').innerHTML = `<div class="muted">Chọn <b>HVAC</b>, <b>FIRE</b> hoặc <b>PLUMB</b> ở trên để chạy hậu kỳ.</div>` + renderTimingCard(l);
+    $('logicinfo').innerHTML = `<div class="muted">Chọn <b>HVAC</b>, <b>FIRE</b>, <b>PLUMB</b> hoặc <b>TRAY</b> ở trên để chạy hậu kỳ.</div>` + renderTimingCard(l);
     staleNote(); syncStageBar(); updatePaneLabels(); refresh();
     return;
   }
@@ -1563,10 +1571,13 @@ function setLogic(l) {
     const col = postClsCol(n, false, idx);
     return `<div class="cls-row"><span class="cls-name"><i class="cls-sw" style="background:${col}"></i>${esc(n)}</span><b>${c}</b></div>`;
   }).join('');
-  const engShort = ENG_SHORT[l.engine] || (l.end2end ? 'Thuần model' : 'HVAC');
-  $('logicinfo').innerHTML = `<div class="res-head"><b>${l.objects} object</b><span class="res-pill">${esc(engShort)} · ${l.thr.toFixed(2)}</span></div>`
-    + (rows ? `<div class="cls-grid">${rows}</div>` : '<div class="muted" style="margin-top:6px">Không có object nào.</div>')
-    + renderTimingCard(l);
+  const isTray = l.system === 'tray';
+  const engShort = ENG_SHORT[l.engine] || (l.end2end ? 'Thuần model' : (SYS_NAME[l.system] || 'HVAC'));
+  // TRAY: mỗi lớp model (thang / busway) đếm riêng; ghi số nét và chế độ đếm (item / cắt mảnh) để biết vì sao ra kết quả đó
+  const trayNote = isTray ? (l.tray_lop || []).map(t => `<div class="muted" style="margin-top:4px;font-size:11.5px">${esc(t.name)}: ${t.n_net.toLocaleString()} nét · đếm ${esc(t.che_do === 'item' ? 'theo item' : t.che_do === 'cat_manh' ? 'cắt mảnh' : t.che_do)}${t.so_khe != null ? ` · bỏ ${t.so_khe} dải khe` : ''}${t.mo_ho ? ` · ${t.mo_ho} chỗ bó song song chưa rõ cặp (cần xem)` : ''}</div>`).join('') : '';
+  $('logicinfo').innerHTML = `<div class="res-head"><b>${l.objects} ${isTray ? 'phụ kiện' : 'object'}</b><span class="res-pill">${esc(engShort)} · ${l.thr.toFixed(2)}</span></div>`
+    + (rows ? `<div class="cls-grid">${rows}</div>` : `<div class="muted" style="margin-top:6px">${isTray ? 'Không có phụ kiện nào (hoặc không có nét cable_tray / busway trên ngưỡng).' : 'Không có object nào.'}</div>`)
+    + trayNote + renderTimingCard(l);
   staleNote(); syncStageBar(); updatePaneLabels(); refresh();
 }
 
@@ -1584,7 +1595,7 @@ async function runLogic(switchToPost = false) {
     updatePaneLabels(); refresh();
   }
   try {
-    const res = await api('/api/logic', {method: 'POST', body: JSON.stringify({job: R.id, thr: S.thr, system: targetSys, hvac_engine: targetEng})});
+    const res = await api('/api/logic', {method: 'POST', body: JSON.stringify({job: R.id, thr: S.thr, system: targetSys, hvac_engine: S.hvacEng})});
     postPending = false;
     setLogic(res);
     if (S.postSys === 'none' && S.view === 'post') setView('raw');
@@ -1642,7 +1653,7 @@ function updatePaneLabels() {
   pr.textContent = !hasPostReady()
     ? (postPending ? `Đang chạy hậu kỳ ${sysTag}… (tạm hiện Vector model)` : 'Hậu kỳ · chưa chọn hệ')
     : isLineLogic() ? `Hậu kỳ ${sysTag} · ${L.objects} tuyến, ${L.fittings_count || 0} phụ kiện`
-    : `Hậu kỳ ${sysTag}${engTag}${stTag} · ${L.objects} object`;
+    : `Hậu kỳ ${sysTag}${engTag}${stTag} · ${L.objects} ${L.system === 'tray' ? 'phụ kiện' : 'object'}`;
 }
 function fit() {
   if (!R) return;
@@ -2704,7 +2715,8 @@ function showObject(i) {
   const dnRow = Array.isArray(o.dn) && o.dn.length ? `<div>Kích thước (DN)</div><div><b>${esc(o.dn.join(', '))}</b></div>` : '';
   const pipeRow = o.pipe_id != null ? `<div>Tuyến (pipe_id)</div><div>#${esc(String(o.pipe_id))}</div>` : '';
   const nameRow = o.name && o.name !== o.c ? `<div>Tên chi tiết</div><div>${esc(o.name)}</div>` : '';
-  $('info').innerHTML = `<div class="kv"><div>Object</div><div><b style="color:${HVAC_COL[o.c] || '#555'}">${esc(o.name || o.c)}</b> #${i}</div>${nameRow}${dnRow}${pipeRow}${scoreRow}
+  const noteRow = o.note ? `<div>Ghi chú</div><div>${esc(o.note)}</div>` : '';   // TRAY: lý do module phụ kiện đưa ra
+  $('info').innerHTML = `<div class="kv"><div>Object</div><div><b style="color:${HVAC_COL[o.c] || '#555'}">${esc(o.name || o.c)}</b> #${i}</div>${nameRow}${noteRow}${dnRow}${pipeRow}${scoreRow}
     <div>Khung bao</div><div>${w.toFixed(0)} × ${h.toFixed(0)} pt</div><div>Số nét</div><div>${o.strokes.length}</div>
     <div>Xác suất nét TB</div><div>${lm ? (pm / lm).toFixed(3) : '–'}</div></div>`;
   $('info').style.display = 'block';

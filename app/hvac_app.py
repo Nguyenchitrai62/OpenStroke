@@ -916,6 +916,54 @@ def _grown(v) -> list:
     return _grown_many([v])[0]
 
 
+def _run_tray(job: dict, doc: dict, thr: float) -> dict:
+    """Hệ hậu kỳ TRAY: nhận diện phụ kiện thang máng cáp / busway (co, tê, côn thu) bằng module phu_kien_thang_mang
+    (như PDF Vector AI Studio) trên các nét model gán cable_tray / thang_mang_cap / busway với p >= ngưỡng.
+    Kết quả cùng dạng hậu kỳ HVAC (đa giác + đoạn nét theo phụ kiện) để viewer vẽ, chọn, lọc lớp và xuất như các hệ khác."""
+    import phu_kien_app
+
+    d = job["data"]
+    t0 = time.perf_counter()
+    names = list(d.get("class_names") or [])
+    cp = d.get("cls_prob")
+    if cp is None or len(names) < 2 or not any(n in phu_kien_app.LOP_PHU_KIEN for n in names):
+        raise RuntimeError(f"Model không có lớp {' / '.join(phu_kien_app.LOP_PHU_KIEN)} để nhận diện phụ kiện "
+                           f"(lớp của model: {', '.join(names) or 'không tên'})")
+    cp = np.asarray(cp)
+    fg = 1 + np.argmax(cp[:, 1:], axis=1)
+    sel = d["prob"] >= thr
+    class_shapes = {n: np.flatnonzero(sel & (fg == c)).tolist() for c, n in enumerate(names)
+                    if c > 0 and n in phu_kien_app.LOP_PHU_KIEN}
+    stages = []
+    t_b = time.perf_counter()
+    if "pk_bang" not in job:   # bảng nét kiểu Studio của trang: dựng một lần cho mỗi trang
+        from openstroke.sources import load_payload
+
+        job["pk_bang"] = phu_kien_app.bang_net(load_payload(d["payload"]), len(d["prob"]), d.get("parent_index"))
+        stages.append({"stage": "Bảng nét kiểu Studio (item, layer)", "kind": "logic",
+                       "ms": round((time.perf_counter() - t_b) * 1000.0, 2), "detail": f"{len(job['pk_bang']['kieu'])} nét"})
+    t_pk = time.perf_counter()
+    r = phu_kien_app.hau_ky(job["pk_bang"], class_shapes, d["segs"].seg, d["segs"].owner)
+    che_do = ", ".join(f"{l['name']}: {l['che_do']}" for l in r["lop"]) or "không có nét thang / busway"
+    stages.append({"stage": "Nhận diện phụ kiện (phu_kien_thang_mang)", "kind": "logic",
+                   "ms": round((time.perf_counter() - t_pk) * 1000.0, 2), "detail": f"{len(r['polys'])} phụ kiện · {che_do}"})
+    grown = _grown_many([p["v"] for p in r["polys"]])
+    for p, gv in zip(r["polys"], grown):
+        p["g"] = gv
+    tot_s = time.perf_counter() - t0
+    timing = _build_timing_summary(stages, tot_s)
+    _log_post_timing(doc["name"], job["page"], "TRAY (phụ kiện thang máng)", thr, f"{len(r['polys'])} phụ kiện", timing)
+    return {
+        "system": "tray", "engine_label": "Phụ kiện thang máng / busway · ghép vách theo co", "thr": thr,
+        "how": "phu_kien",
+        "selected": int(sum(len(v) for v in class_shapes.values())), "objects": len(r["polys"]), "texts": 0,
+        "counts": r["counts"], "tray_lop": r["lop"], "classes": r["classes"],
+        "cls": b64(r["cls"].astype(np.int8)), "inst": b64(r["inst"].astype(np.int32)),
+        "sinst": b64(r["sinst"].astype(np.int32)), "scls": b64(r["scls"].astype(np.int8)),
+        "polys": r["polys"], "micro_stages": None, "seconds": round(tot_s, 2), "timing": timing,
+    }
+
+
 def run_logic(job: dict, thr: float, how: str = "style", refine_shapes: bool = True, faces: bool = True, legacy: bool = False,
               must: bool = False, system: str | None = None, hvac_engine: str | None = None) -> dict:
     """Run user-selected post-processing pipeline on the raw stroke predictions of the page.
@@ -949,6 +997,8 @@ def run_logic(job: dict, thr: float, how: str = "style", refine_shapes: bool = T
             "seconds": 0.0,
             "timing": None,
         }
+    if eff_sys == "tray":
+        return _run_tray(job, doc, thr)
     if eff_sys in ("fire", "plumbing"):
         from openstroke.line_decoder import decode_fire_network
 

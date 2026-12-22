@@ -1,0 +1,20 @@
+[project]
+name = "phu-kien-thang-mang"
+version = "0.1.0"
+description = "Đếm phụ kiện thang máng cáp (co, tee, chữ thập, côn thu) từ nét vector bản vẽ PDF"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.24", "shapely>=2.1"]
+
+[project.optional-dependencies]
+pdf = ["pymupdf>=1.23"]            # đọc nét từ file PDF
+ve = ["pymupdf>=1.23", "pillow"]   # vẽ ảnh kiểm tra
+
+[project.scripts]
+phu-kien-thang-mang = "phu_kien_thang_mang.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["phu_kien_thang_mang*"]

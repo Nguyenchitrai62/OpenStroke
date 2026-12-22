@@ -40,7 +40,7 @@ ALLOW = ["openstroke", "tests",
          *[f"docs/OPENSTROKE{n}.md" for n in ARCH_CARDS],
          *[f"docs/OPENSTROKE{n}_POLY.md" for n in POLY_CARDS],
          *[f"docs/OPENSTROKE{n}_LINE.md" for n in LINE_CARDS],
-         "app/hvac_app.py", "app/hvac_viewer.html", "run_app.bat", "tools/extract_payload.py", "tools/run_hvac_logic.py",
+         "app/hvac_app.py", "app/hvac_viewer.html", "app/phu_kien_app.py", "phu_kien_thang_mang", "run_app.bat", "tools/extract_payload.py", "tools/run_hvac_logic.py",
          "pyproject.toml"]                              # internal company repo: no licence files (user 2026-11-17)
 RETIRED = ["LICENSE", "LICENSES", "THIRD_PARTY_NOTICES.md",
            *[f"docs/OPENSTROKE{n}.md" for n in range(51, 60)]]   # paths of older layouts / pre-split cards to remove from GitLab when present
@@ -323,7 +323,7 @@ def next_version(kind, dry_run):
         VERSION_FILE.write_text(VERSION_RE.sub(f'__version__ = "{tag}"', text, count=1), encoding="utf-8")
         run(["git", "add", str(VERSION_FILE)])
         subprocess.run(["git", "commit", "-q", "-F", "-"], cwd=ROOT, check=True, text=True,
-                       input=f"Version {tag}\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n")
+                       input=f"Version {tag}\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n")
     return new
 
 
@@ -435,7 +435,7 @@ def main():
         run(["git", "clean", "-qfdX"], cwd=CHECKOUT)
     whl = build_wheel(CHECKOUT)
     print(f"   product wheel {whl.name} ({whl.stat().st_size / 1024:.0f} KB) kept in {LOCAL_WHEELS}", flush=True)
-    msg = f"chore(release): {tag}\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n"   # Conventional Commits (team rule)
+    msg = f"chore(release): {tag}\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n"   # Conventional Commits (team rule)
     subprocess.run(["git", "commit", "-q", "-F", "-"], cwd=CHECKOUT, input=msg, text=True, check=True)
     # Atomic dual-push: only push GitHub + GitLab AFTER all tests and wheel build passed!
     push_env = {"OPENSTROKE_PUSH_ALL": "1"}
