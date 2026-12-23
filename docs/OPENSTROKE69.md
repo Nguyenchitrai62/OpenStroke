@@ -332,7 +332,22 @@ Mốc trên cùng 13 trang Val v13 (POLY50 / POLY75): E191 0,9413 / 0,9353 (P 0,
 ```
 
 Kết quả E193 (log Colab, best epoch 8): POLY50 Val **0,951** (GT 0,957, Viewer 0,947), POLY75 0,946, recall 0,953, Tee 1,000 / 0,974. Vùng xám của H211: hơn E191 0,010, còn thiếu 0,004 so với
-mốc 0,955. Object dư dồn vào một bản vẽ Viewer (F380). Chưa chấm bản vẽ Mỹ và 0875.
+mốc 0,955.
+
+Chấm từ `all_scores.npz`, nhãn v13, so cùng cách với E191 (F381):
+
+| | E191 | E193 |
+|---|---:|---:|
+| Val 13 trang, POLY50 / POLY75 | 0,9413 / 0,9353 | **0,9515 / 0,9464** |
+| Train 188 trang | 0,9389 / 0,9335 | 0,9556 / 0,9517 |
+| Toàn bộ 201 trang | 0,9390 / 0,9336 | 0,9554 / 0,9514 |
+| Val: precision / recall | 0,973 / 0,934 | 0,943 / 0,954 |
+| US P14 (không có ống gió), số object sai | 42 (cùng code mới) | 8 |
+| US P06 | 281 | 258 |
+| 0875, tổng / trên nền | 917 / 2 | 961 / 3 |
+
+Đạt: recall, Tee, Eccentric Reducer (0,953), P06, 0875. Chưa đạt: POLY50, POLY75, P14 ≤ 5. Không chạm tiêu chí bác bỏ. Trên P13 hết nhận phòng thành ống; trên P15 bắt được
+tuyến ống E191 bỏ qua (xem ảnh, chưa có nhãn).
 
 ## 7. Phụ lục: kiến trúc theo lớp
 

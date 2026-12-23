@@ -1603,4 +1603,4 @@ Val đã được user duyệt nhãn thiếu (`e13_v13_val_verified`). E192 vẫ
 - Mốc Val13 trên nhãn v13: E191 0,9413 / 0,9353; os62 + hậu kỳ 0,9552 / 0,9489.
 - Đạt: POLY50 ≥ 0,955, POLY75 ≥ 0,949, recall Val ≥ 0,950, Tee ≥ 0,93, Eccentric Reducer ≥ 0,95; US P14 ≤ 5, US P06 ≥ 250, 0875 ≤ 5 object trên nền.
 - Bác bỏ: POLY50 < 0,945 hoặc US P14 > 15.
-- Trạng thái: chưa chạy GPU.
+- Kết quả (E193, F381): vùng xám. POLY50 0,9515, POLY75 0,9464, recall 0,954, Tee 0,982, Eccentric Reducer 0,953, US P14 8, US P06 258, 0875 3 trên nền.

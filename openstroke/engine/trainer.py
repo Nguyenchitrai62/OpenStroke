@@ -3061,6 +3061,7 @@ class Trainer:
     def _profile_tick(self, prof, step_idx: int, n_steps: int, device):
         """``OPENSTROKE_PROFILE_STEPS=N``: profile optimizer steps 4 .. 3+N of the first epoch (after warm-up / compile)
         and print the ops that take the most GPU (or CPU) time. Off by default; only measures, changes no math."""
+        import torch
         from torch.profiler import ProfilerActivity, profile
 
         if prof is False:

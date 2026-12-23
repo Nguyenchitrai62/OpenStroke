@@ -3104,3 +3104,10 @@ Tăng cường cắt / gộp nét (E139 / H158) đưa vào thẻ OpenStroke39 §
 - **F380 — E193 (train trên nhãn v13): POLY50 Val 0,951, hơn E191 0,941, chưa tới mốc 0,955 (2026-12-23, H211, theo log; chưa có `all_scores.npz`):**
   - Best epoch 8, sau đó chững (0,9510 → 0,9498). GT 0,957, Viewer 0,947; POLY75 0,946. Tee 1,000 / 0,974 (E191 0,861 gộp), Elbow vuông GT 0,806, Viewer 0,440.
   - 100 trong 144 object dư của Viewer nằm ở 2 trang của một bản vẽ (`vw_e241de8b8f63`, P 0,759; E191 và os62 ở đó ≥ 0,97). Cần soi trước khi kết luận sai model hay thiếu nhãn.
+
+- **F381 — E193 chấm đủ 201 trang và bản vẽ lạ: điểm còn thiếu chủ yếu do nhãn không nhất quán, không phải học thuộc (2026-12-23, 0 GPU, H211 vùng xám):**
+  - Val 0,9515, Train 0,9556: hai tập gần bằng nhau. os62 + hậu kỳ trên Val 0,9552, nên E193 chưa hơn trên Val; trên 5 trang Mỹ P06, P07, P09, P10, P13, os62 ra 13 object, E193 ra 500.
+  - 91 object dư của `vw_e241` đều là Duct, 77 là ô van có gạch chéo giữa chân rẽ và ống mềm. Trong dataset có 3.774 ô nhỏ có gạch chéo được gán Duct. E191 chưa đề xuất các ô này
+    nên user chưa được hỏi. Bỏ bản vẽ này, Val là 0,9544; nếu gán 77 ô, khoảng 0,957 (mốc os62 cũng phải chấm lại).
+  - Val sót 130 object: 76 đã dựng được khối nhưng model loại, 54 không dựng được (33 do nét điểm thấp). Object không được giữ nhiều nhất là Duct ngắn cạnh ống mềm / van.
+  - Lỗi thật của model: đoạn ống bị cắt riêng ở chỗ hai ống giao nhau (24/171 object dư ở Val, 28 % ở mẫu 63 trang Train); Elbow vuông Val 0,628 (38 nhãn).
