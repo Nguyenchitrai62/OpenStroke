@@ -3120,3 +3120,6 @@ Tăng cường cắt / gộp nét (E139 / H158) đưa vào thẻ OpenStroke39 §
   - Đánh dấu cần xem khi `score < 0,75` hoặc `p_cls < 0,80`: 11,6 % object, bắt 89 % lỗi, phần còn lại đúng 99,3 % (Train 10,4 %, 68 %, 98,1 %). Sai lớp thì lớp thứ hai đúng 81 %.
   - Object sót đã dựng khối: điểm 0,2–0,3 nhưng độ khớp hình dự đoán gần 0 nên bị chặn. Mức ≥ 0,20 chỉ ra 56/66 cái trên 11 trang, kèm 446 khối sai (267 ở `vw_e241`). Nét thừa ngoài object chỉ ra 27/130.
   - Bản vẽ lạ chưa có nhãn nên các mức review trên chưa được kiểm ở đó.
+  - **Luật một con số (user đề xuất: lấy lớp cao nhất), chấm 201 trang / 87.621 object:** bỏ khi `other` cao nhất hoặc lớp cao nhất < 0,20 cho POLY50 0,9543 (đang dùng 0,9554), Val 0,9513 (0,9515).
+    584 object bị bỏ thêm, 35 % là đúng; mức 0,20 hầu như không có object nào. Cảnh báo ở < 0,50 chỉ bắt 19 % lỗi; ở < 0,80 bắt 69 % (Val 89 %) với 10,3 % object phải xem, bằng luật hai điểm.
+    Chọn: giữ `score ≥ 0,45`, cảnh báo theo riêng `p_cls`: < 0,50 đỏ, 0,50–0,80 vàng. US P14: 6/8 object sai có `p_cls ≥ 0,80`, không bị cảnh báo.
