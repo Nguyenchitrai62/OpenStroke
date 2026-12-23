@@ -1591,3 +1591,16 @@ One factor on E128, original e12 GT19/5. Preserve the raw IoU >= .50 positive ta
 - Bác bỏ: `Val13 POLY50 < 0,925`, HOẶC `POLY75 < 0,915`, HOẶC `vw_f4af < 0,820`, HOẶC `US P14 > 5 FP` / `0875 EAG > 10`.
 - Kết quả (E191, F369): **bác bỏ** theo tiêu chí US P14 (40 object sai, ngưỡng > 5). Val13 POLY50 0,938 / POLY75 0,932, All201 0,932; mạnh hơn os62 và os66 trên phần lớn trang Mỹ.
 
+### Bổ sung cho H209 / H210 (2026-12-23, trước khi có kết quả E192, F374)
+
+Val đã được user duyệt nhãn thiếu (`e13_v13_val_verified`). E192 vẫn train trên v12, nhưng chấm thêm trên nhãn mới: tiêu chí Val đổi từ
+≥ 0,945 (v12) sang **≥ 0,955 POLY50 (v13)**, mức os62 + hậu kỳ đạt trên cùng nhãn. E191 làm mốc: 0,9419. Các tiêu chí khác giữ nguyên.
+
+## H211 (OpenStroke69-Poly `v0.69.6` / E193 — train trên nhãn đã bổ sung `e13_v13_missing_labels`, 2026-12-23, ghi trước GPU; `docs/OPENSTROKE69.md` §6)
+
+- Bằng chứng (F372–F377): khoảng 6.200 object model tìm ra không có nhãn, phần lớn là thật; nhãn cũ lẫn Chân rẽ với Eccentric Reducer.
+- Biến duy nhất so với E192: dữ liệu (5.708 object thêm, 945 nhãn đổi lớp). Mạng, loss, khởi tạo (`best.pt` E191), 12 epoch giữ nguyên.
+- Mốc Val13 trên nhãn v13: E191 0,9413 / 0,9353; os62 + hậu kỳ 0,9552 / 0,9489.
+- Đạt: POLY50 ≥ 0,955, POLY75 ≥ 0,949, recall Val ≥ 0,950, Tee ≥ 0,93, Eccentric Reducer ≥ 0,95; US P14 ≤ 5, US P06 ≥ 250, 0875 ≤ 5 object trên nền.
+- Bác bỏ: POLY50 < 0,945 hoặc US P14 > 15.
+- Trạng thái: chưa chạy GPU.

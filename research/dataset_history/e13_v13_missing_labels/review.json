@@ -1,0 +1,2962 @@
+{
+ "made": "2026-12-23T11:28:11",
+ "sections": [
+  {
+   "title": "Ca bạn đã duyệt nhưng mâu thuẫn",
+   "note": "7 ca, quyết định cũ còn nguyên tới khi bạn chọn lại",
+   "cards": [
+    {
+     "ask": "Dải ngắn trên tuyến ống: bạn chọn Concentric Reducer, nhưng hình cùng kiểu trên trang này bạn chọn Duct",
+     "members": [
+      "vw_93193faf50bf_p0002#065"
+     ],
+     "since": "2026-12-23T11:28:11",
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Concentric Reducer",
+       "choice": "yes",
+       "class": "Concentric Reducer"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Dải ngắn trên tuyến ống: bạn chọn Concentric Reducer, nhưng hình cùng kiểu trên trang này bạn chọn Duct",
+     "members": [
+      "vw_93193faf50bf_p0002#076"
+     ],
+     "since": "2026-12-23T11:28:11",
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Concentric Reducer",
+       "choice": "yes",
+       "class": "Concentric Reducer"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Dải ngắn trên tuyến ống: bạn chọn Concentric Reducer, nhưng hình cùng kiểu trên trang này bạn chọn Duct",
+     "members": [
+      "vw_93193faf50bf_p0002#102"
+     ],
+     "since": "2026-12-23T11:28:11",
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Concentric Reducer",
+       "choice": "yes",
+       "class": "Concentric Reducer"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Ô chéo X ở đầu ống: bạn chọn Concentric Reducer, hình cùng kiểu bạn chọn Duct",
+     "members": [
+      "vw_93193faf50bf_p0002#103"
+     ],
+     "since": "2026-12-23T11:28:11",
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Concentric Reducer",
+       "choice": "yes",
+       "class": "Concentric Reducer"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Bạn chọn Eccentric Reducer. Đầu to áp vào khối rộng hơn, theo logic là Chân rẽ",
+     "members": [
+      "vw_4b5e45b25899_p0004#119"
+     ],
+     "since": "2026-12-23T11:28:11",
+     "options": [
+      {
+       "label": "Chân rẽ",
+       "choice": "yes",
+       "class": "Chân rẽ"
+      },
+      {
+       "label": "Eccentric Reducer",
+       "choice": "yes",
+       "class": "Eccentric Reducer"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Chân rẽ"
+      }
+     ]
+    },
+    {
+     "ask": "Bạn chọn Eccentric Reducer. Đầu to áp vào khối rộng hơn, theo logic là Chân rẽ",
+     "members": [
+      "vw_4b5e45b25899_p0004#123"
+     ],
+     "since": "2026-12-23T11:28:11",
+     "options": [
+      {
+       "label": "Chân rẽ",
+       "choice": "yes",
+       "class": "Chân rẽ"
+      },
+      {
+       "label": "Eccentric Reducer",
+       "choice": "yes",
+       "class": "Eccentric Reducer"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Chân rẽ"
+      }
+     ]
+    },
+    {
+     "ask": "Bạn chọn Eccentric Reducer. Đầu to áp vào khối rộng hơn, theo logic là Chân rẽ",
+     "members": [
+      "vw_4b5e45b25899_p0004#125"
+     ],
+     "since": "2026-12-23T11:28:11",
+     "options": [
+      {
+       "label": "Chân rẽ",
+       "choice": "yes",
+       "class": "Chân rẽ"
+      },
+      {
+       "label": "Eccentric Reducer",
+       "choice": "yes",
+       "class": "Eccentric Reducer"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Chân rẽ"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Mỗi thẻ là một nhóm cùng kiểu",
+   "note": "6 câu hỏi",
+   "cards": [
+    {
+     "ask": "Côn đối xứng áp vào hông hộp gió gạch chéo: Chân rẽ hay Concentric Reducer?",
+     "members": [
+      "vw_4f98ad567537_p0001#012",
+      "vw_2e1940c76803_p0002#008",
+      "vw_301c05b4c792_p0003#057",
+      "vw_301c05b4c792_p0003#059",
+      "vw_301c05b4c792_p0003#062",
+      "vw_301c05b4c792_p0003#063",
+      "vw_301c05b4c792_p0003#065",
+      "vw_301c05b4c792_p0003#068",
+      "vw_301c05b4c792_p0003#073",
+      "vw_301c05b4c792_p0003#052",
+      "vw_301c05b4c792_p0003#055",
+      "vw_301c05b4c792_p0003#070",
+      "vw_4f98ad567537_p0001#009",
+      "vw_4f98ad567537_p0001#010",
+      "vw_4f98ad567537_p0001#011",
+      "vw_301c05b4c792_p0003#053",
+      "vw_301c05b4c792_p0003#058",
+      "vw_301c05b4c792_p0003#060",
+      "vw_301c05b4c792_p0003#064",
+      "vw_301c05b4c792_p0003#069"
+     ],
+     "options": [
+      {
+       "label": "Chân rẽ",
+       "choice": "yes",
+       "class": "Chân rẽ"
+      },
+      {
+       "label": "Concentric Reducer",
+       "choice": "yes",
+       "class": "Concentric Reducer"
+      },
+      {
+       "label": "Không gán",
+       "choice": "no",
+       "class": "Chân rẽ"
+      }
+     ]
+    },
+    {
+     "ask": "Côn lệch nối ống mềm với đầu hộp gió gạch chéo: Chân rẽ hay Eccentric Reducer?",
+     "members": [
+      "vw_4b5e45b25899_p0003#120",
+      "vw_aaff15c4d4ce_p0001#065",
+      "vw_aaff15c4d4ce_p0001#072",
+      "vw_4b5e45b25899_p0003#126",
+      "vw_aaff15c4d4ce_p0001#061",
+      "vw_aaff15c4d4ce_p0001#062",
+      "vw_aaff15c4d4ce_p0001#063",
+      "vw_aaff15c4d4ce_p0001#064",
+      "vw_aaff15c4d4ce_p0001#066",
+      "vw_aaff15c4d4ce_p0001#070",
+      "vw_aaff15c4d4ce_p0001#028",
+      "vw_aaff15c4d4ce_p0001#067"
+     ],
+     "options": [
+      {
+       "label": "Chân rẽ",
+       "choice": "yes",
+       "class": "Chân rẽ"
+      },
+      {
+       "label": "Eccentric Reducer",
+       "choice": "yes",
+       "class": "Eccentric Reducer"
+      },
+      {
+       "label": "Không gán",
+       "choice": "no",
+       "class": "Chân rẽ"
+      }
+     ]
+    },
+    {
+     "ask": "Hộp có nét gập ở cuối ống (ống đi lên hoặc xuống): gán là ống hay bỏ?",
+     "members": [
+      "doc000190_p0001_gt119#055",
+      "doc000190_p0001_gt119#062",
+      "doc000190_p0001_gt119#058",
+      "doc000190_p0001_gt119#061",
+      "doc000190_p0001_gt119#081",
+      "doc000190_p0001_gt119#047",
+      "doc000190_p0001_gt119#049",
+      "doc000190_p0001_gt119#051",
+      "doc000190_p0001_gt119#052",
+      "doc000190_p0001_gt119#054",
+      "doc000190_p0001_gt119#063",
+      "vw_c70d07729a31_p0004#058",
+      "vw_4cb13f59873d_p0004#051",
+      "vw_4cb13f59873d_p0004#053",
+      "vw_fcdf240ef63c_p0001#028"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Bỏ, không gán",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Hộp miệng gió ở cuối ống: gán là Duct hay bỏ?",
+     "members": [
+      "doc000190_p0001_gt119#078",
+      "vw_ca584c447697_p0002#007",
+      "vw_ca584c447697_p0002#008",
+      "vw_ca584c447697_p0002#009",
+      "vw_ecc8f8a7bda3_p0002#012",
+      "vw_8778863db056_p0004#042",
+      "vw_1e5465ae868d_p0001#038",
+      "vw_c75bc3f30f61_p0004#014",
+      "vw_c75bc3f30f61_p0004#015",
+      "vw_c75bc3f30f61_p0004#017",
+      "doc000190_p0001_gt119#056",
+      "vw_c75bc3f30f61_p0004#013"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Bỏ, không gán",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Ô chéo X ở miệng thông gió cuối ống: gán là Duct hay bỏ?",
+     "members": [
+      "doc000194_p0001_gt121#008",
+      "doc000194_p0001_gt121#010",
+      "doc000194_p0001_gt121#011",
+      "doc000194_p0001_gt121#015",
+      "doc000194_p0001_gt121#021",
+      "doc000214_p0006_gt130#001",
+      "doc000214_p0009_gt130#001",
+      "doc000214_p0006_gt130#003",
+      "vw_1f643c5a4f2e_p0003#031",
+      "vw_1f643c5a4f2e_p0004#030",
+      "vw_1f643c5a4f2e_p0001#043",
+      "doc000214_p0002_gt130#001",
+      "doc000214_p0003_gt130#001",
+      "doc000214_p0004_gt130#001",
+      "doc000214_p0007_gt130#001",
+      "vw_c94d81468c35_p0004#010",
+      "vw_ca584c447697_p0002#006"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Bỏ, không gán",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Hộp nhỏ gần buồng thang, có miệng gió: gán là Duct hay bỏ?",
+     "members": [
+      "vw_2e2e2e35210e_p0001#023",
+      "vw_2e2e2e35210e_p0004#012",
+      "vw_2e2e2e35210e_p0001#014",
+      "vw_2e2e2e35210e_p0004#011",
+      "vw_2e2e2e35210e_p0004#013",
+      "vw_06605a55a6fc_p0004#047",
+      "vw_06605a55a6fc_p0003#042",
+      "vw_06605a55a6fc_p0002#067",
+      "vw_06605a55a6fc_p0004#052",
+      "vw_06605a55a6fc_p0004#065",
+      "vw_d71a65facbdc_p0001#024",
+      "vw_d71a65facbdc_p0001#026",
+      "vw_d71a65facbdc_p0001#029",
+      "vw_efdd657787fb_p0003#024",
+      "vw_d71a65facbdc_p0001#028",
+      "vw_d71a65facbdc_p0001#031",
+      "vw_d71a65facbdc_p0001#032"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Bỏ, không gán",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Nhãn có sẵn nghi sai lớp",
+   "note": "",
+   "cards": [
+    {
+     "ask": "Nhãn Val đang ghi Eccentric Reducer, hình giống Chân rẽ. Đổi không?",
+     "members": [
+      "doc000187_p0001_gt117@L243",
+      "vw_e3fe1f60a5ca_p0002@L111",
+      "vw_e3fe1f60a5ca_p0002@L195",
+      "vw_e241de8b8f63_p0001@L38",
+      "vw_e241de8b8f63_p0002@L13"
+     ],
+     "options": [
+      {
+       "label": "Đổi thành Chân rẽ",
+       "choice": "yes",
+       "class": "Chân rẽ"
+      },
+      {
+       "label": "Giữ nguyên",
+       "choice": "no",
+       "class": "Chân rẽ"
+      }
+     ]
+    },
+    {
+     "ask": "Nhãn Val đang ghi Chân rẽ, hình giống Concentric Reducer. Đổi không?",
+     "members": [
+      "vw_2f3d386b8610_p0004@L10",
+      "vw_2f3d386b8610_p0004@L11"
+     ],
+     "options": [
+      {
+       "label": "Đổi thành Concentric Reducer",
+       "choice": "yes",
+       "class": "Concentric Reducer"
+      },
+      {
+       "label": "Giữ nguyên",
+       "choice": "no",
+       "class": "Concentric Reducer"
+      }
+     ]
+    },
+    {
+     "ask": "Nhãn đang ghi Elbow, hình giống Tee (ba nhánh). Đổi không?",
+     "members": [
+      "vw_c94d81468c35_p0002@L266"
+     ],
+     "options": [
+      {
+       "label": "Đổi thành Tee",
+       "choice": "yes",
+       "class": "Tee"
+      },
+      {
+       "label": "Giữ nguyên",
+       "choice": "no",
+       "class": "Tee"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Ca tôi không chắc",
+   "note": "134 thẻ, nhóm nhiều hình trước",
+   "cards": [
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_15d266bf7499_p0002#076",
+      "vw_ca7c2d339ffc_p0004#051",
+      "vw_8778863db056_p0003#048",
+      "vw_8778863db056_p0004#040",
+      "vw_15d266bf7499_p0001#046",
+      "vw_ca7c2d339ffc_p0003#048",
+      "vw_1e5465ae868d_p0001#036",
+      "vw_ca7c2d339ffc_p0002#048",
+      "vw_ca7c2d339ffc_p0001#041",
+      "vw_15d266bf7499_p0004#048"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_7cbdb0730b5c_p0004#040",
+      "vw_816f47c192a7_p0001#032",
+      "vw_6f3f707eff13_p0002#024",
+      "vw_7cbdb0730b5c_p0001#039",
+      "vw_7cbdb0730b5c_p0002#023",
+      "vw_34f18e15566b_p0004#028",
+      "vw_34f18e15566b_p0001#016"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_4cd825322a27_p0002#024",
+      "vw_d71a65facbdc_p0001#018",
+      "vw_d71a65facbdc_p0001#019",
+      "vw_d71a65facbdc_p0001#020",
+      "vw_d71a65facbdc_p0001#021"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_d2dff61c3b3b_p0004#038",
+      "vw_1f643c5a4f2e_p0002#030",
+      "vw_d2dff61c3b3b_p0003#029",
+      "vw_d2dff61c3b3b_p0001#034",
+      "vw_d2dff61c3b3b_p0002#033"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_ca7c2d339ffc_p0004#056",
+      "vw_15d266bf7499_p0001#054",
+      "vw_ca7c2d339ffc_p0003#058",
+      "vw_ca7c2d339ffc_p0001#051",
+      "vw_15d266bf7499_p0004#057"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_06605a55a6fc_p0003#073",
+      "vw_06605a55a6fc_p0002#069",
+      "vw_2e2e2e35210e_p0002#038",
+      "vw_2e2e2e35210e_p0001#019",
+      "vw_2e2e2e35210e_p0001#020"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_2e2e2e35210e_p0004#009",
+      "vw_2e2e2e35210e_p0002#031",
+      "vw_2e2e2e35210e_p0003#026",
+      "vw_2e2e2e35210e_p0001#013"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_d2dff61c3b3b_p0004#033",
+      "vw_d2dff61c3b3b_p0003#027",
+      "vw_d2dff61c3b3b_p0001#029",
+      "vw_d2dff61c3b3b_p0002#028"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_d2dff61c3b3b_p0001#028",
+      "vw_d2dff61c3b3b_p0001#030",
+      "vw_d2dff61c3b3b_p0002#027",
+      "vw_d2dff61c3b3b_p0002#030"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_e4b9770b0915_p0004#028",
+      "vw_e4b9770b0915_p0004#030",
+      "vw_aaff15c4d4ce_p0003#011",
+      "vw_aaff15c4d4ce_p0003#013"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_c70d07729a31_p0004#031",
+      "vw_c70d07729a31_p0004#034",
+      "vw_c70d07729a31_p0004#035",
+      "vw_c70d07729a31_p0004#036"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_455966a3dbbe_p0001#019",
+      "vw_0b52e76afb2b_p0001#026",
+      "vw_0b52e76afb2b_p0001#027",
+      "vw_54cec3616b91_p0001#020"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_840236ba53f1_p0002#083",
+      "vw_840236ba53f1_p0003#082",
+      "vw_840236ba53f1_p0004#069",
+      "vw_b896e6fe5f8c_p0002#049"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_840236ba53f1_p0002#144",
+      "vw_840236ba53f1_p0003#132",
+      "vw_840236ba53f1_p0004#108"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_d2dff61c3b3b_p0003#026",
+      "vw_d2dff61c3b3b_p0001#027",
+      "vw_d2dff61c3b3b_p0002#026"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_840236ba53f1_p0002#159",
+      "vw_840236ba53f1_p0004#119",
+      "vw_840236ba53f1_p0004#121"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_2e2e2e35210e_p0002#037",
+      "vw_2e2e2e35210e_p0001#018",
+      "vw_2e2e2e35210e_p0001#021"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_06605a55a6fc_p0004#067",
+      "vw_06605a55a6fc_p0003#079",
+      "vw_06605a55a6fc_p0002#072"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_840236ba53f1_p0002#080",
+      "vw_840236ba53f1_p0003#084",
+      "vw_b896e6fe5f8c_p0002#050"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_840236ba53f1_p0002#094",
+      "vw_840236ba53f1_p0003#100",
+      "vw_840236ba53f1_p0004#080"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_455966a3dbbe_p0001#011",
+      "vw_0b52e76afb2b_p0003#016"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_840236ba53f1_p0002#059",
+      "vw_840236ba53f1_p0004#106"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_ca584c447697_p0002#012",
+      "vw_ca584c447697_p0002#013"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_840236ba53f1_p0002#068",
+      "vw_840236ba53f1_p0004#052"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_840236ba53f1_p0002#065",
+      "vw_840236ba53f1_p0003#064"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_2e2e2e35210e_p0002#034",
+      "vw_2e2e2e35210e_p0001#016"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_1f643c5a4f2e_p0002#032",
+      "vw_7f29763200c7_p0004#050"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_2e2e2e35210e_p0001#015",
+      "vw_2e2e2e35210e_p0001#017"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_aaff15c4d4ce_p0001#060",
+      "vw_4cb13f59873d_p0004#050"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_fd26ed90b9b8_p0002#007",
+      "vw_fd26ed90b9b8_p0002#008"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_93e7a2864059_p0004#098",
+      "vw_2926977210d5_p0001#039"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_840236ba53f1_p0002#155",
+      "vw_840236ba53f1_p0003#141"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_2e1940c76803_p0001#073",
+      "vw_2e1940c76803_p0002#009"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_7cbdb0730b5c_p0004#048",
+      "vw_816f47c192a7_p0001#035"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_06605a55a6fc_p0004#045",
+      "vw_06605a55a6fc_p0003#052"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Elbow không?",
+     "members": [
+      "vw_840236ba53f1_p0002#087",
+      "vw_840236ba53f1_p0003#081"
+     ],
+     "options": [
+      {
+       "label": "Elbow",
+       "choice": "yes",
+       "class": "Elbow"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Elbow"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_b478c1c92ee4_p0001#070",
+      "vw_b478c1c92ee4_p0004#026"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_8b9da4f16d4b_p0002#033",
+      "vw_8b9da4f16d4b_p0003#035"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_85299d1f0249_p0002#019",
+      "vw_85299d1f0249_p0002#020"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_06605a55a6fc_p0004#048",
+      "vw_2e2e2e35210e_p0004#007"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_840236ba53f1_p0003#146",
+      "vw_840236ba53f1_p0004#125"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Elbow vuông không?",
+     "members": [
+      "vw_1f643c5a4f2e_p0003#035",
+      "vw_1f643c5a4f2e_p0004#033"
+     ],
+     "options": [
+      {
+       "label": "Elbow vuông",
+       "choice": "yes",
+       "class": "Elbow vuông"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Elbow vuông"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Concentric Reducer không?",
+     "members": [
+      "doc000190_p0001_gt119#057",
+      "doc000190_p0001_gt119#080"
+     ],
+     "options": [
+      {
+       "label": "Concentric Reducer",
+       "choice": "yes",
+       "class": "Concentric Reducer"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Concentric Reducer"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_b478c1c92ee4_p0004#001"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_b478c1c92ee4_p0001#060"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_455966a3dbbe_p0004#003"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_27a3f5c395d2_p0004#066"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_d71a65facbdc_p0001#017"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_c94d81468c35_p0002#012"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_530810364d51_p0001#022"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Chân rẽ không?",
+     "members": [
+      "vw_840236ba53f1_p0004#025"
+     ],
+     "options": [
+      {
+       "label": "Chân rẽ",
+       "choice": "yes",
+       "class": "Chân rẽ"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Chân rẽ"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_68b136a48889_p0003#012"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Chân rẽ không?",
+     "members": [
+      "vw_ae80130b5a55_p0004#007"
+     ],
+     "options": [
+      {
+       "label": "Chân rẽ",
+       "choice": "yes",
+       "class": "Chân rẽ"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Chân rẽ"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_06605a55a6fc_p0003#067"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Eccentric Reducer không?",
+     "members": [
+      "vw_7f29763200c7_p0004#024"
+     ],
+     "options": [
+      {
+       "label": "Eccentric Reducer",
+       "choice": "yes",
+       "class": "Eccentric Reducer"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Eccentric Reducer"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_93193faf50bf_p0004#092"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_98c2b1a31a4f_p0004#038"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_27a3f5c395d2_p0004#072"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_761df3463b48_p0003#009"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_c94d81468c35_p0002#062"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Eccentric Reducer không?",
+     "members": [
+      "vw_e4b9770b0915_p0004#055"
+     ],
+     "options": [
+      {
+       "label": "Eccentric Reducer",
+       "choice": "yes",
+       "class": "Eccentric Reducer"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Eccentric Reducer"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_c94d81468c35_p0002#063"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_9ff2d1164e98_p0004#024"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_98c2b1a31a4f_p0004#132"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_2926977210d5_p0001#037"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_fcdf240ef63c_p0004#016"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Concentric Reducer không?",
+     "members": [
+      "vw_c94d81468c35_p0002#028"
+     ],
+     "options": [
+      {
+       "label": "Concentric Reducer",
+       "choice": "yes",
+       "class": "Concentric Reducer"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Concentric Reducer"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Eccentric Reducer không?",
+     "members": [
+      "vw_4cb13f59873d_p0001#068"
+     ],
+     "options": [
+      {
+       "label": "Eccentric Reducer",
+       "choice": "yes",
+       "class": "Eccentric Reducer"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Eccentric Reducer"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_aaff15c4d4ce_p0003#010"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_fcdf240ef63c_p0003#024"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_fcdf240ef63c_p0004#009"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_c94d81468c35_p0004#007"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_b896e6fe5f8c_p0002#028"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_4cb13f59873d_p0001#052"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_93e7a2864059_p0004#034"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_b478c1c92ee4_p0001#043"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_93193faf50bf_p0004#037"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_7f29763200c7_p0002#018"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_98c2b1a31a4f_p0004#049"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_efdd657787fb_p0003#023"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_fcdf240ef63c_p0003#026"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_9b29e35c6d32_p0004#020"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_ecc8f8a7bda3_p0004#007"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_98c2b1a31a4f_p0004#135"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_06605a55a6fc_p0002#043"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_ecc8f8a7bda3_p0004#008"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "doc000195_p0001_gt122#004"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_d71a65facbdc_p0001#010"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_c94d81468c35_p0001#018"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_2e2e2e35210e_p0003#029"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_7f29763200c7_p0003#053"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_300ed388bf48_p0004#072"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_27a3f5c395d2_p0004#035"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_840236ba53f1_p0004#115"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_b90d37bb2bba_p0002#026"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Eccentric Reducer không?",
+     "members": [
+      "vw_840236ba53f1_p0002#151"
+     ],
+     "options": [
+      {
+       "label": "Eccentric Reducer",
+       "choice": "yes",
+       "class": "Eccentric Reducer"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Eccentric Reducer"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_ecc8f8a7bda3_p0003#008"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_27a3f5c395d2_p0004#036"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "doc000190_p0001_gt119#037"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_2e1940c76803_p0001#037"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_fcdf240ef63c_p0004#017"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_9ff2d1164e98_p0004#013"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_300ed388bf48_p0004#074"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_2e1940c76803_p0002#007"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_840236ba53f1_p0002#070"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_7f29763200c7_p0002#022"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_7f29763200c7_p0002#023"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_ecc8f8a7bda3_p0004#011"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_7f29763200c7_p0002#024"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_9ff2d1164e98_p0004#014"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_fcdf240ef63c_p0004#018"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_2926977210d5_p0003#030"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_27a3f5c395d2_p0001#069"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_300ed388bf48_p0004#042"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Elbow không?",
+     "members": [
+      "vw_c94d81468c35_p0002#036"
+     ],
+     "options": [
+      {
+       "label": "Elbow",
+       "choice": "yes",
+       "class": "Elbow"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Elbow"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Elbow vuông không?",
+     "members": [
+      "vw_93193faf50bf_p0004#049"
+     ],
+     "options": [
+      {
+       "label": "Elbow vuông",
+       "choice": "yes",
+       "class": "Elbow vuông"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Elbow vuông"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_4cd825322a27_p0002#007"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_27a3f5c395d2_p0004#075"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_fcdf240ef63c_p0004#020"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_4cd825322a27_p0002#027"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_761df3463b48_p0003#005"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_fcdf240ef63c_p0001#024"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_0fdabe46be32_p0001#013"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_98c2b1a31a4f_p0004#139"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_27a3f5c395d2_p0004#077"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_aaff15c4d4ce_p0003#015"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_06605a55a6fc_p0004#063"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_93193faf50bf_p0003#034"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Elbow không?",
+     "members": [
+      "vw_300ed388bf48_p0004#044"
+     ],
+     "options": [
+      {
+       "label": "Elbow",
+       "choice": "yes",
+       "class": "Elbow"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Elbow"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_300ed388bf48_p0004#076"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "doc000183_p0001_gt170#007"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_9062c1c3cb08_p0001#004"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_b478c1c92ee4_p0001#051"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    },
+    {
+     "ask": "Đây có phải Duct không?",
+     "members": [
+      "vw_840236ba53f1_p0003#075"
+     ],
+     "options": [
+      {
+       "label": "Duct",
+       "choice": "yes",
+       "class": "Duct"
+      },
+      {
+       "label": "Không phải ống",
+       "choice": "no",
+       "class": "Duct"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

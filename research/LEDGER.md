@@ -3058,3 +3058,34 @@ Tăng cường cắt / gộp nét (E139 / H158) đưa vào thẻ OpenStroke39 §
   - Bước nối mặt bích mỏng nuốt khối 1,2–1,4 pt (374/564 khối mất). Nay hình vẽ gốc luôn được giữ làm ứng viên.
   - Bộ lớp khác: đầu đa giác chuyển theo tên lớp, luật lồng nhau và tên lớp lấy từ nhãn.
   - Bác bỏ ý "bỏ qua mọi khối không nhãn": 82 % bị E191 loại và loại đúng.
+
+- **F373 — Trang duyệt object nghi thiếu nhãn (2026-12-23, 0 GPU):** 6.241 ca (Val 280, trong đó 69 ca chỉ os62 tìm ra; Train 5.961), đang chờ user duyệt.
+  - Công cụ `tools/review_missing_labels.py`, nguồn và quyết định ở `research/dataset_history/e13_v13_missing_labels/`. Bản chuẩn vẫn là `e13_v12_obj7_verified`.
+  - Khi có v13 phải chấm lại model cũ và mới trên cùng nhãn mới.
+
+- **F374 — User duyệt xong Val: thêm 227 nhãn, mốc Val phải đạt đổi từ 0,945 thành 0,955 (2026-12-23, 0 GPU):**
+  - 280 ca Val: 227 đúng, 27 không phải, 26 không rõ. Nhóm "nối nhãn, model chắc" đúng 60 / 60. Bản nhãn `datasets/e13_v13_val_verified` (Train y hệt v12, 0 lệch).
+  - Chấm lại trên nhãn mới, 13 trang, POLY50 / POLY75: E191 0,9419 / 0,9359 (P 0,974 R 0,934); os62 + hậu kỳ **0,9546 / 0,9483** (P 0,971 R 0,951). Chênh −0,012, CI 95 % [−0,026; +0,000].
+  - Phần lớn "object thừa" cũ là đúng (P của E191 0,919 → 0,974). Điểm yếu thật của E191 là bỏ sót và ba lớp Elbow vuông 0,56, Tee 0,86, Concentric Reducer 0,926.
+  - 26 ca không rõ để không nhãn: 22 hộp nằm trên tuyến ống cạnh chữ VAV, một ô nhỏ cuối ống, 3 ô nhỏ trên nhánh tròn. Bỏ qua chúng khi chấm chỉ đổi 0,0005–0,0013.
+  - Giới hạn: ca duyệt chỉ đến từ E191 và os62, object cả hai cùng sót thì vẫn chưa có nhãn. Số trên v13 không so được với số trên v12.
+
+- **F375 — Nhãn cũ lẫn Chân rẽ với Eccentric Reducer; user chốt cách phân biệt (2026-12-23, 0 GPU):**
+  - Luật user xác nhận: đầu to áp vào hông khối rộng hơn (thân ống, hộp gió gạch chéo) là Chân rẽ; khớp vừa đầu ống cùng bề rộng là Reducer.
+  - `tools/taper_class.py` đo luật này trên nét vẽ, thêm dấu vuông sang tròn (hai nét từ hai góc gặp nhau giữa cạnh đối diện) là Concentric Reducer. Trên 456 ca user đã đánh đúng: khớp lớp 450, model khớp 423, không làm sai thêm ca nào.
+  - Chỉ dùng để điền sẵn trang duyệt: 342 ca chưa duyệt đổi lớp gợi ý; 957 nhãn cũ nghi sai lớp vào mục "Nhãn cũ" chờ user xác nhận. Không dùng khi train hay suy luận.
+
+- **F376 — User giao agent tự quyết các ca rõ, chỉ duyệt ca đáng ngờ (2026-12-23, 0 GPU):**
+  - Tự nhận khi: giống hình các nhãn có sẵn cùng lớp, hoặc phụ kiện nối vào mạng ống có điểm ≥ 0,5, hoặc ống nối vào mạng có điểm ≥ 0,8. Trên các ca user đã duyệt, luật này đúng 465 / 469.
+  - 1.517 ca còn lại agent xem hình theo 1.157 kiểu: nhận 862 ca, để trống 306 ca, hỏi user 316 ca gom thành 143 thẻ.
+  - Phát hiện: nhiều phụ kiện ba nhánh bị E191 gọi là Elbow, đã đổi thành Tee. Các ca user từ chối không có hình nào giống nhãn có sẵn (so độ giống > 0,9), trừ một ca.
+  - Quyết định của agent nằm riêng ở `auto_decisions.json`; quyết định của user luôn thắng.
+
+- **F377 — Dataset HVAC mới `e13_v13_missing_labels`, dùng cho mọi run HVAC từ nay (2026-12-23, 0 GPU, H211):**
+  - Từ `e13_v12_obj7_verified`: thêm 5.708 object (Val 227), đổi lớp 945 nhãn, thêm 9.057 nét. 179/201 trang đổi, 0 lệch `gt` và `.npz`, fold y hệt v12.
+  - User quyết 942 ca, agent 6.257 ca (`auto_decisions.json`, mỗi ca có lý do). 398 ca để trống, gồm 66 ca hỏi hai lần mà user không biết là gì.
+  - Đối chiếu câu trả lời cuối của user với phần agent quyết: côn lệch cùng bề rộng với đầu hộp gió là Eccentric Reducer, 12 ca được sửa theo. Hình chữ nhật có dấu vuông-tròn: 2.037 / 2.037 nhãn cũ
+    và 53 ca user duyệt đều là Concentric Reducer; riêng 2 nhãn Val user chọn giữ Chân rẽ, trái nhóm này, đã theo user.
+  - Trên 12 trang, 363 object thêm vào sinh thêm 380 khối đích cho đầu đa giác, nên nhãn mới tới được phần cần học.
+  - Mốc Val13 trên nhãn v13: E191 0,9413 / 0,9353; os62 + hậu kỳ 0,9552 / 0,9489; chênh −0,013, CI 95 % [−0,026; −0,001]. E191 kém rõ ở Tee 0,861 (os62 0,967) và Elbow vuông 0,562 (0,714).
+  - Giới hạn: phần agent tự nhận đúng 465 / 469 trên ca user đã duyệt, nên có thể sai khoảng 1 %. User cho biết không chuyên BIM MEP và đoán ống theo phụ kiện bên cạnh. Lưu vết: `research/dataset_history/e13_v13_missing_labels/`.

@@ -294,6 +294,45 @@ tới khi model tin 0,5 và giảm còn 0,1 ở 0,9. Không sinh nhãn. Ký hi�
 
 Kết quả E192: chưa chạy GPU.
 
+### Dữ liệu v13 và E193 (F377, H211, ghi trước khi train)
+
+**Bằng chứng (F372–F376).** Khoảng 6.200 object E191 tìm ra không có nhãn, phần lớn là ống và phụ kiện thật. Loss phạt model đúng ở các ca đó. Nhãn cũ còn lẫn Chân rẽ với
+Eccentric Reducer, và một số phụ kiện ba nhánh từng bị gọi là Elbow.
+
+**Cơ chế.** Chỉ đổi nhãn, không đổi mạng, loss hay lịch train: 5.708 object được thêm và 945 nhãn cũ đổi lớp theo luật user xác nhận. Vì vậy chênh lệch giữa E192 và E193
+đo đúng tác dụng của nhãn.
+
+**E193:** công thức E192 (`v0.69.6`), khởi tạo từ `best.pt` của E191, 12 epoch, dữ liệu `e13_v13_missing_labels`. Chưa chạy E192 thì chạy thẳng E193.
+
+Mốc trên cùng 13 trang Val v13 (POLY50 / POLY75): E191 0,9413 / 0,9353 (P 0,973 R 0,934), os62 + hậu kỳ 0,9552 / 0,9489 (P 0,972 R 0,951).
+
+- **Đạt (H211):** Val13 POLY50 ≥ 0,955 và POLY75 ≥ 0,949; recall Val ≥ 0,950 (E191 0,934); Tee ≥ 0,93 (E191 0,861, os62 0,967); Eccentric Reducer ≥ 0,95 (E191 0,951).
+- **Bác bỏ:** Val13 POLY50 < 0,945, hoặc US P14 > 15 object.
+- Tiêu chí ngoài Val của H209 giữ nguyên: US P14 ≤ 5, US P06 ≥ 250, 0875 có ≤ 5 object trên nền.
+- Số trên v13 không so với số trên v12. Mốc cũ đã chấm lại trên cùng nhãn.
+
+```bash
+!pip install --force-reinstall --no-deps "git+https://github.com/Nguyenchitrai62/OpenStroke.git@main"
+```
+
+```bash
+!unzip -qo /content/drive/MyDrive/Dataset/openstroke_hvac_e13_v13_missing_labels_data.zip -d /content/hvac_v13
+```
+
+```bash
+!openstroke train \
+    data=/content/hvac_v13/e13_v13_missing_labels \
+    model=openstroke69-poly \
+    weights=/content/drive/MyDrive/Train/OpenStroke69_HVAC/e191_os69_poly_hvac_v122/fold0/best.pt \
+    epochs=12 \
+    scores=true \
+    cache=/content/hvac_v13/cache \
+    project=/content/drive/MyDrive/Train/OpenStroke69_HVAC \
+    name=e193_os69_poly_hvac_v13
+```
+
+Kết quả E193: chưa chạy GPU.
+
 ## 7. Phụ lục: kiến trúc theo lớp
 
 ### Luồng dữ liệu

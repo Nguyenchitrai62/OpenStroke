@@ -1,0 +1,1303 @@
+{
+ "dataset": "e13_v12_obj7_verified",
+ "items": {
+  "doc000180_p0001_gt114#001": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:54:47"
+  },
+  "doc000180_p0001_gt114#002": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:54:50"
+  },
+  "doc000180_p0001_gt114#003": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:54:51"
+  },
+  "doc000180_p0001_gt114#008": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:56:28"
+  },
+  "doc000180_p0001_gt114#009": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:56:24"
+  },
+  "doc000180_p0001_gt114#013": {
+   "choice": "no",
+   "class": "Duct",
+   "at": "2026-12-23T09:56:34"
+  },
+  "doc000180_p0001_gt114#014": {
+   "choice": "no",
+   "class": "Duct",
+   "at": "2026-12-23T09:56:32"
+  },
+  "doc000180_p0001_gt114#024": {
+   "choice": "no",
+   "class": "Duct",
+   "at": "2026-12-23T09:56:59"
+  },
+  "doc000180_p0001_gt114#032": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:57:08"
+  },
+  "doc000180_p0001_gt114#033": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:57:19"
+  },
+  "doc000180_p0001_gt114#034": {
+   "choice": "no",
+   "class": "Duct",
+   "at": "2026-12-23T09:57:18"
+  },
+  "doc000180_p0001_gt114#035": {
+   "choice": "yes",
+   "class": "Elbow",
+   "at": "2026-12-23T09:57:10"
+  },
+  "doc000187_p0001_gt117#001": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:43:26"
+  },
+  "doc000187_p0001_gt117#002": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:43:32"
+  },
+  "doc000187_p0001_gt117#003": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:43:33"
+  },
+  "doc000187_p0001_gt117#004": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:43:37"
+  },
+  "doc000187_p0001_gt117#005": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:43:39"
+  },
+  "doc000187_p0001_gt117#006": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:43:39"
+  },
+  "doc000187_p0001_gt117#007": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:43:46"
+  },
+  "doc000187_p0001_gt117#008": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:43:47"
+  },
+  "doc000187_p0001_gt117#009": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:43:48"
+  },
+  "doc000187_p0001_gt117#010": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:43:59"
+  },
+  "doc000187_p0001_gt117#011": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:44:01"
+  },
+  "doc000187_p0001_gt117#012": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:44:02"
+  },
+  "doc000187_p0001_gt117#013": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:44:02"
+  },
+  "doc000187_p0001_gt117#014": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:44:05"
+  },
+  "doc000187_p0001_gt117#015": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:44:06"
+  },
+  "doc000187_p0001_gt117#016": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:44:09"
+  },
+  "doc000187_p0001_gt117#017": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:44:10"
+  },
+  "doc000187_p0001_gt117#018": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:44:11"
+  },
+  "doc000187_p0001_gt117#019": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:44:12"
+  },
+  "doc000187_p0001_gt117#020": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:44:14"
+  },
+  "doc000187_p0001_gt117#021": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:44:16"
+  },
+  "doc000187_p0001_gt117#022": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:44:18"
+  },
+  "doc000187_p0001_gt117#023": {
+   "choice": "yes",
+   "class": "Elbow",
+   "at": "2026-12-23T09:44:20"
+  },
+  "doc000187_p0001_gt117#024": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:44:21"
+  },
+  "doc000187_p0001_gt117#025": {
+   "choice": "no",
+   "class": "Elbow",
+   "at": "2026-12-23T09:44:33"
+  },
+  "doc000189_p0001_gt118#001": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:58:03"
+  },
+  "doc000189_p0001_gt118#002": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:58:04"
+  },
+  "doc000189_p0001_gt118#003": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:58:06"
+  },
+  "doc000189_p0001_gt118#004": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:58:08"
+  },
+  "doc000189_p0001_gt118#005": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:58:09"
+  },
+  "doc000189_p0001_gt118#006": {
+   "choice": "yes",
+   "class": "Elbow",
+   "at": "2026-12-23T09:58:11"
+  },
+  "doc000189_p0001_gt118#007": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:58:12"
+  },
+  "doc000189_p0001_gt118#008": {
+   "choice": "yes",
+   "class": "Chân rẽ",
+   "at": "2026-12-23T09:58:14"
+  },
+  "doc000189_p0001_gt118#009": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:58:16"
+  },
+  "doc000189_p0001_gt118#010": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:58:17"
+  },
+  "doc000189_p0001_gt118#011": {
+   "choice": "yes",
+   "class": "Chân rẽ",
+   "at": "2026-12-23T09:58:20"
+  },
+  "doc000189_p0001_gt118#012": {
+   "choice": "yes",
+   "class": "Chân rẽ",
+   "at": "2026-12-23T09:58:30"
+  },
+  "doc000189_p0001_gt118#013": {
+   "choice": "yes",
+   "class": "Chân rẽ",
+   "at": "2026-12-23T09:58:45"
+  },
+  "doc000189_p0001_gt118#014": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:58:48"
+  },
+  "doc000189_p0001_gt118#015": {
+   "choice": "yes",
+   "class": "Elbow",
+   "at": "2026-12-23T09:59:00"
+  },
+  "doc000189_p0001_gt118#016": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:59:01"
+  },
+  "doc000189_p0001_gt118#017": {
+   "choice": "yes",
+   "class": "Elbow",
+   "at": "2026-12-23T09:59:03"
+  },
+  "doc000189_p0001_gt118#018": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:59:05"
+  },
+  "doc000189_p0001_gt118#019": {
+   "choice": "yes",
+   "class": "Elbow",
+   "at": "2026-12-23T09:59:06"
+  },
+  "doc000189_p0001_gt118#020": {
+   "choice": "yes",
+   "class": "Chân rẽ",
+   "at": "2026-12-23T09:59:07"
+  },
+  "doc000189_p0001_gt118#021": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:59:09"
+  },
+  "doc000189_p0001_gt118#022": {
+   "choice": "yes",
+   "class": "Elbow",
+   "at": "2026-12-23T09:59:10"
+  },
+  "doc000189_p0001_gt118#023": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:59:11"
+  },
+  "doc000189_p0001_gt118#024": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:59:13"
+  },
+  "doc000189_p0001_gt118#025": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:59:15"
+  },
+  "doc000189_p0001_gt118#026": {
+   "choice": "no",
+   "class": "Duct",
+   "at": "2026-12-23T09:59:20"
+  },
+  "doc000189_p0001_gt118#027": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:59:23"
+  },
+  "doc000189_p0001_gt118#028": {
+   "choice": "yes",
+   "class": "Eccentric Reducer",
+   "at": "2026-12-23T09:59:25"
+  },
+  "doc000189_p0001_gt118#029": {
+   "choice": "yes",
+   "class": "Chân rẽ",
+   "at": "2026-12-23T09:59:27"
+  },
+  "doc000189_p0001_gt118#030": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:59:38"
+  },
+  "doc000200_p0001_gt126#001": {
+   "choice": "yes",
+   "class": "Elbow",
+   "at": "2026-12-23T09:53:13"
+  },
+  "doc000200_p0001_gt126#002": {
+   "choice": "yes",
+   "class": "Elbow",
+   "at": "2026-12-23T09:53:15"
+  },
+  "doc000200_p0001_gt126#003": {
+   "choice": "yes",
+   "class": "Elbow",
+   "at": "2026-12-23T09:53:15"
+  },
+  "doc000200_p0001_gt126#004": {
+   "choice": "yes",
+   "class": "Elbow",
+   "at": "2026-12-23T09:53:15"
+  },
+  "doc000200_p0001_gt126#005": {
+   "choice": "yes",
+   "class": "Elbow",
+   "at": "2026-12-23T09:53:15"
+  },
+  "doc000200_p0001_gt126#006": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:53:22"
+  },
+  "doc000200_p0001_gt126#007": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:53:22"
+  },
+  "doc000200_p0001_gt126#008": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:53:23"
+  },
+  "doc000200_p0001_gt126#009": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:53:25"
+  },
+  "doc000200_p0001_gt126#010": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:53:26"
+  },
+  "doc000200_p0001_gt126#011": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:53:28"
+  },
+  "doc000200_p0001_gt126#012": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:53:38"
+  },
+  "doc000200_p0001_gt126#013": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:53:40"
+  },
+  "doc000200_p0001_gt126#014": {
+   "choice": "yes",
+   "class": "Elbow",
+   "at": "2026-12-23T09:53:42"
+  },
+  "doc000200_p0001_gt126#015": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:53:45"
+  },
+  "doc000200_p0001_gt126#016": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:53:47"
+  },
+  "doc000200_p0001_gt126#017": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:53:48"
+  },
+  "doc000200_p0001_gt126#018": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:53:50"
+  },
+  "doc000200_p0001_gt126#019": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:53:55"
+  },
+  "doc000200_p0001_gt126#020": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:53:56"
+  },
+  "doc000200_p0001_gt126#021": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:53:58"
+  },
+  "doc000200_p0001_gt126#022": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:54:00"
+  },
+  "doc000200_p0001_gt126#023": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:54:02"
+  },
+  "doc000201_p0001_gt127#001": {
+   "choice": "yes",
+   "class": "Chân rẽ",
+   "at": "2026-12-23T09:44:55"
+  },
+  "doc000201_p0001_gt127#002": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:44:55"
+  },
+  "doc000201_p0001_gt127#003": {
+   "choice": "yes",
+   "class": "Elbow",
+   "at": "2026-12-23T09:44:55"
+  },
+  "doc000201_p0001_gt127#004": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:44:55"
+  },
+  "doc000201_p0001_gt127#005": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:44:55"
+  },
+  "doc000201_p0001_gt127#006": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:44:55"
+  },
+  "doc000201_p0001_gt127#007": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:44:55"
+  },
+  "doc000201_p0001_gt127#008": {
+   "choice": "yes",
+   "class": "Eccentric Reducer",
+   "at": "2026-12-23T09:45:02"
+  },
+  "doc000201_p0001_gt127#009": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:45:03"
+  },
+  "doc000201_p0001_gt127#010": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:45:03"
+  },
+  "doc000201_p0001_gt127#011": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:45:06"
+  },
+  "doc000201_p0001_gt127#012": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:45:08"
+  },
+  "doc000201_p0001_gt127#013": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:45:11"
+  },
+  "doc000201_p0001_gt127#014": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:45:12"
+  },
+  "doc000201_p0001_gt127#015": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:45:14"
+  },
+  "doc000201_p0001_gt127#016": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:45:15"
+  },
+  "doc000201_p0001_gt127#017": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:45:24"
+  },
+  "doc000201_p0001_gt127#018": {
+   "choice": "no",
+   "class": "Duct",
+   "at": "2026-12-23T09:45:35"
+  },
+  "doc000201_p0001_gt127#019": {
+   "choice": "no",
+   "class": "Duct",
+   "at": "2026-12-23T09:45:58"
+  },
+  "doc000201_p0001_gt127#020": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:46:02"
+  },
+  "doc000201_p0001_gt127#021": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:46:15"
+  },
+  "doc000201_p0001_gt127#022": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:46:17"
+  },
+  "doc000201_p0001_gt127#023": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:46:50"
+  },
+  "doc000201_p0001_gt127#024": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:46:48"
+  },
+  "doc000201_p0001_gt127#025": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:46:54"
+  },
+  "doc000201_p0001_gt127#026": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:46:55"
+  },
+  "doc000201_p0001_gt127#027": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:46:59"
+  },
+  "doc000201_p0001_gt127#028": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:47:08"
+  },
+  "doc000201_p0001_gt127#029": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:47:12"
+  },
+  "doc000201_p0001_gt127#030": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:47:22"
+  },
+  "doc000201_p0001_gt127#031": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:47:28"
+  },
+  "doc000201_p0001_gt127#032": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:47:29"
+  },
+  "doc000201_p0001_gt127#033": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:47:30"
+  },
+  "doc000201_p0001_gt127#034": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:47:31"
+  },
+  "doc000201_p0001_gt127#035": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:47:33"
+  },
+  "doc000201_p0001_gt127#036": {
+   "choice": "yes",
+   "class": "Chân rẽ",
+   "at": "2026-12-23T09:47:49"
+  },
+  "doc000201_p0001_gt127#037": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:47:53"
+  },
+  "vw_2f3d386b8610_p0004#001": {
+   "choice": "yes",
+   "class": "Chân rẽ",
+   "at": "2026-12-23T09:51:00"
+  },
+  "vw_2f3d386b8610_p0004#002": {
+   "choice": "yes",
+   "class": "Chân rẽ",
+   "at": "2026-12-23T09:51:00"
+  },
+  "vw_2f3d386b8610_p0004#003": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:51:00"
+  },
+  "vw_2f3d386b8610_p0004#004": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:51:00"
+  },
+  "vw_2f3d386b8610_p0004#005": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:51:00"
+  },
+  "vw_2f3d386b8610_p0004#006": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:51:00"
+  },
+  "vw_2f3d386b8610_p0004#007": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:51:03"
+  },
+  "vw_2f3d386b8610_p0004#008": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:51:03"
+  },
+  "vw_2f3d386b8610_p0004#009": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:51:03"
+  },
+  "vw_2f3d386b8610_p0004#010": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:51:03"
+  },
+  "vw_2f3d386b8610_p0004#011": {
+   "choice": "no",
+   "class": "Duct",
+   "at": "2026-12-23T09:51:25"
+  },
+  "vw_2f3d386b8610_p0004#012": {
+   "choice": "no",
+   "class": "Duct",
+   "at": "2026-12-23T09:51:30"
+  },
+  "vw_2f3d386b8610_p0004#013": {
+   "choice": "no",
+   "class": "Duct",
+   "at": "2026-12-23T09:51:36"
+  },
+  "vw_2f3d386b8610_p0004#014": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:52:40"
+  },
+  "vw_2f3d386b8610_p0004#015": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:52:42"
+  },
+  "vw_2f3d386b8610_p0004#016": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:52:44"
+  },
+  "vw_2f3d386b8610_p0004#017": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:52:45"
+  },
+  "vw_2f3d386b8610_p0004#018": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:52:54"
+  },
+  "vw_2f3d386b8610_p0004#019": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:52:56"
+  },
+  "vw_2f3d386b8610_p0004#020": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:52:57"
+  },
+  "vw_2f3d386b8610_p0004#021": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:52:58"
+  },
+  "vw_2f3d386b8610_p0004#022": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:53:00"
+  },
+  "vw_2f3d386b8610_p0004#023": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:53:01"
+  },
+  "vw_579f78f50745_p0002#001": {
+   "choice": "yes",
+   "class": "Chân rẽ",
+   "at": "2026-12-23T09:54:19"
+  },
+  "vw_579f78f50745_p0002#002": {
+   "choice": "yes",
+   "class": "Chân rẽ",
+   "at": "2026-12-23T09:54:19"
+  },
+  "vw_579f78f50745_p0002#003": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:54:19"
+  },
+  "vw_579f78f50745_p0002#004": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:54:19"
+  },
+  "vw_579f78f50745_p0002#005": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:54:19"
+  },
+  "vw_579f78f50745_p0002#006": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:54:27"
+  },
+  "vw_579f78f50745_p0002#007": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:54:27"
+  },
+  "vw_579f78f50745_p0002#008": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:54:27"
+  },
+  "vw_579f78f50745_p0002#009": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:54:27"
+  },
+  "vw_579f78f50745_p0002#010": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:54:27"
+  },
+  "vw_579f78f50745_p0002#011": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:54:27"
+  },
+  "vw_579f78f50745_p0002#012": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:54:27"
+  },
+  "vw_579f78f50745_p0002#013": {
+   "choice": "no",
+   "class": "Duct",
+   "at": "2026-12-23T09:54:37"
+  },
+  "vw_579f78f50745_p0002#014": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:54:40"
+  },
+  "vw_579f78f50745_p0002#015": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:54:41"
+  },
+  "vw_579f78f50745_p0002#016": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:54:41"
+  },
+  "vw_62b1ac808de5_p0002#001": {
+   "choice": "no",
+   "class": "Duct",
+   "at": "2026-12-23T10:00:18"
+  },
+  "vw_62b1ac808de5_p0002#002": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T10:00:21"
+  },
+  "vw_62b1ac808de5_p0002#003": {
+   "choice": "no",
+   "class": "Duct",
+   "at": "2026-12-23T10:00:24"
+  },
+  "vw_62b1ac808de5_p0002#004": {
+   "choice": "no",
+   "class": "Duct",
+   "at": "2026-12-23T10:00:25"
+  },
+  "vw_62b1ac808de5_p0003#001": {
+   "choice": "yes",
+   "class": "Chân rẽ",
+   "at": "2026-12-23T09:57:38"
+  },
+  "vw_62b1ac808de5_p0003#002": {
+   "choice": "yes",
+   "class": "Chân rẽ",
+   "at": "2026-12-23T09:57:39"
+  },
+  "vw_62b1ac808de5_p0003#003": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:57:40"
+  },
+  "vw_62b1ac808de5_p0003#004": {
+   "choice": "no",
+   "class": "Duct",
+   "at": "2026-12-23T09:57:43"
+  },
+  "vw_62b1ac808de5_p0003#005": {
+   "choice": "no",
+   "class": "Duct",
+   "at": "2026-12-23T09:57:44"
+  },
+  "vw_62b1ac808de5_p0003#006": {
+   "choice": "no",
+   "class": "Duct",
+   "at": "2026-12-23T09:57:46"
+  },
+  "vw_62b1ac808de5_p0003#007": {
+   "choice": "no",
+   "class": "Duct",
+   "at": "2026-12-23T09:57:47"
+  },
+  "vw_62b1ac808de5_p0003#008": {
+   "choice": "no",
+   "class": "Duct",
+   "at": "2026-12-23T09:57:50"
+  },
+  "vw_e241de8b8f63_p0001#001": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:57:26"
+  },
+  "vw_e241de8b8f63_p0001#002": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:57:27"
+  },
+  "vw_e241de8b8f63_p0001#003": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:57:29"
+  },
+  "vw_e241de8b8f63_p0001#004": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:57:30"
+  },
+  "vw_e241de8b8f63_p0001#005": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:57:30"
+  },
+  "vw_e241de8b8f63_p0001#006": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:57:30"
+  },
+  "vw_e241de8b8f63_p0001#007": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:57:30"
+  },
+  "vw_e241de8b8f63_p0001#008": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:57:30"
+  },
+  "vw_e241de8b8f63_p0001#009": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:57:30"
+  },
+  "vw_e241de8b8f63_p0001#010": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:57:30"
+  },
+  "vw_e241de8b8f63_p0001#011": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:57:30"
+  },
+  "vw_e241de8b8f63_p0001#012": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:57:30"
+  },
+  "vw_e241de8b8f63_p0002#001": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:59:48"
+  },
+  "vw_e241de8b8f63_p0002#002": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:59:51"
+  },
+  "vw_e241de8b8f63_p0002#003": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:59:53"
+  },
+  "vw_e241de8b8f63_p0002#004": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:59:54"
+  },
+  "vw_e241de8b8f63_p0002#005": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:59:55"
+  },
+  "vw_e241de8b8f63_p0002#006": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:59:57"
+  },
+  "vw_e241de8b8f63_p0002#007": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:59:58"
+  },
+  "vw_e241de8b8f63_p0002#008": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:59:59"
+  },
+  "vw_e241de8b8f63_p0002#009": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T10:00:00"
+  },
+  "vw_e241de8b8f63_p0002#012": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T10:00:10"
+  },
+  "vw_e3fe1f60a5ca_p0002#001": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:48:03"
+  },
+  "vw_e3fe1f60a5ca_p0002#002": {
+   "choice": "yes",
+   "class": "Chân rẽ",
+   "at": "2026-12-23T09:48:03"
+  },
+  "vw_e3fe1f60a5ca_p0002#003": {
+   "choice": "yes",
+   "class": "Chân rẽ",
+   "at": "2026-12-23T09:48:04"
+  },
+  "vw_e3fe1f60a5ca_p0002#004": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:48:04"
+  },
+  "vw_e3fe1f60a5ca_p0002#005": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:48:06"
+  },
+  "vw_e3fe1f60a5ca_p0002#006": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:48:10"
+  },
+  "vw_e3fe1f60a5ca_p0002#007": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:48:23"
+  },
+  "vw_e3fe1f60a5ca_p0002#008": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:48:33"
+  },
+  "vw_e3fe1f60a5ca_p0002#009": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:48:35"
+  },
+  "vw_e3fe1f60a5ca_p0002#010": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:48:38"
+  },
+  "vw_e3fe1f60a5ca_p0002#011": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:48:38"
+  },
+  "vw_e3fe1f60a5ca_p0002#012": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:48:41"
+  },
+  "vw_e3fe1f60a5ca_p0002#013": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:48:43"
+  },
+  "vw_e3fe1f60a5ca_p0002#014": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:48:46"
+  },
+  "vw_e3fe1f60a5ca_p0002#015": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:48:47"
+  },
+  "vw_e3fe1f60a5ca_p0002#016": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:48:48"
+  },
+  "vw_e3fe1f60a5ca_p0002#017": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:48:51"
+  },
+  "vw_e3fe1f60a5ca_p0002#018": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:48:55"
+  },
+  "vw_e3fe1f60a5ca_p0002#019": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:48:56"
+  },
+  "vw_e3fe1f60a5ca_p0002#020": {
+   "choice": "no",
+   "class": "Duct",
+   "at": "2026-12-23T09:48:59"
+  },
+  "vw_e3fe1f60a5ca_p0002#021": {
+   "choice": "no",
+   "class": "Duct",
+   "at": "2026-12-23T09:49:05"
+  },
+  "vw_e3fe1f60a5ca_p0002#022": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:49:49"
+  },
+  "vw_e3fe1f60a5ca_p0002#023": {
+   "choice": "no",
+   "class": "Duct",
+   "at": "2026-12-23T09:49:13"
+  },
+  "vw_e3fe1f60a5ca_p0002#024": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:49:16"
+  },
+  "vw_e3fe1f60a5ca_p0002#025": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:49:34"
+  },
+  "vw_e3fe1f60a5ca_p0002#026": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:49:52"
+  },
+  "vw_e3fe1f60a5ca_p0002#027": {
+   "choice": "no",
+   "class": "Duct",
+   "at": "2026-12-23T09:49:56"
+  },
+  "vw_e3fe1f60a5ca_p0002#028": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:50:00"
+  },
+  "vw_e3fe1f60a5ca_p0002#029": {
+   "choice": "no",
+   "class": "Duct",
+   "at": "2026-12-23T09:50:03"
+  },
+  "vw_e3fe1f60a5ca_p0002#030": {
+   "choice": "no",
+   "class": "Duct",
+   "at": "2026-12-23T09:50:05"
+  },
+  "vw_e3fe1f60a5ca_p0002#031": {
+   "choice": "no",
+   "class": "Duct",
+   "at": "2026-12-23T09:50:39"
+  },
+  "vw_f4afa52daee9_p0004#001": {
+   "choice": "yes",
+   "class": "Chân rẽ",
+   "at": "2026-12-23T09:42:23"
+  },
+  "vw_f4afa52daee9_p0004#002": {
+   "choice": "yes",
+   "class": "Chân rẽ",
+   "at": "2026-12-23T09:42:23"
+  },
+  "vw_f4afa52daee9_p0004#003": {
+   "choice": "yes",
+   "class": "Chân rẽ",
+   "at": "2026-12-23T09:42:25"
+  },
+  "vw_f4afa52daee9_p0004#004": {
+   "choice": "yes",
+   "class": "Chân rẽ",
+   "at": "2026-12-23T09:42:25"
+  },
+  "vw_f4afa52daee9_p0004#005": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:42:29"
+  },
+  "vw_f4afa52daee9_p0004#006": {
+   "choice": "yes",
+   "class": "Chân rẽ",
+   "at": "2026-12-23T09:42:30"
+  },
+  "vw_f4afa52daee9_p0004#007": {
+   "choice": "yes",
+   "class": "Chân rẽ",
+   "at": "2026-12-23T09:42:38"
+  },
+  "vw_f4afa52daee9_p0004#008": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:42:38"
+  },
+  "vw_f4afa52daee9_p0004#009": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:42:39"
+  },
+  "vw_f4afa52daee9_p0004#010": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:42:40"
+  },
+  "vw_f4afa52daee9_p0004#011": {
+   "choice": "yes",
+   "class": "Chân rẽ",
+   "at": "2026-12-23T09:42:43"
+  },
+  "vw_f4afa52daee9_p0004#012": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:42:43"
+  },
+  "vw_f4afa52daee9_p0004#013": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:42:45"
+  },
+  "vw_f4afa52daee9_p0004#014": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:42:47"
+  },
+  "vw_f4afa52daee9_p0004#015": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:42:48"
+  },
+  "vw_f4afa52daee9_p0004#016": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:42:52"
+  },
+  "vw_f4afa52daee9_p0004#017": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:42:53"
+  },
+  "vw_f4afa52daee9_p0004#018": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:42:54"
+  },
+  "vw_f4afa52daee9_p0004#019": {
+   "choice": "yes",
+   "class": "Concentric Reducer",
+   "at": "2026-12-23T09:43:06"
+  },
+  "vw_f4afa52daee9_p0004#020": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:43:08"
+  },
+  "vw_f4afa52daee9_p0004#021": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:43:08"
+  },
+  "vw_f4afa52daee9_p0004#022": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:43:15"
+  },
+  "vw_f4afa52daee9_p0004#023": {
+   "choice": "yes",
+   "class": "Duct",
+   "at": "2026-12-23T09:43:22"
+  }
+ },
+ "unsure": [
+  "doc000180_p0001_gt114#004",
+  "doc000180_p0001_gt114#005",
+  "doc000180_p0001_gt114#006",
+  "doc000180_p0001_gt114#007",
+  "doc000180_p0001_gt114#010",
+  "doc000180_p0001_gt114#011",
+  "doc000180_p0001_gt114#012",
+  "doc000180_p0001_gt114#015",
+  "doc000180_p0001_gt114#016",
+  "doc000180_p0001_gt114#017",
+  "doc000180_p0001_gt114#018",
+  "doc000180_p0001_gt114#019",
+  "doc000180_p0001_gt114#020",
+  "doc000180_p0001_gt114#021",
+  "doc000180_p0001_gt114#022",
+  "doc000180_p0001_gt114#023",
+  "doc000180_p0001_gt114#025",
+  "doc000180_p0001_gt114#026",
+  "doc000180_p0001_gt114#027",
+  "doc000180_p0001_gt114#028",
+  "doc000180_p0001_gt114#029",
+  "doc000180_p0001_gt114#030",
+  "doc000180_p0001_gt114#031",
+  "vw_e241de8b8f63_p0002#010",
+  "vw_e241de8b8f63_p0002#011",
+  "vw_e241de8b8f63_p0002#013"
+ ]
+}
