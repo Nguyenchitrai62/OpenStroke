@@ -961,7 +961,7 @@ def _run_tray(job: dict, doc: dict, thr: float) -> dict:
         "counts": r["counts"], "tray_lop": r["lop"], "classes": r["classes"],
         "cls": b64(r["cls"].astype(np.int8)), "inst": b64(r["inst"].astype(np.int32)),
         "sinst": b64(r["sinst"].astype(np.int32)), "scls": b64(r["scls"].astype(np.int8)),
-        "body": b64(r["body"]), "body_names": r["body_names"],
+        "body": b64(r["body"]), "body_cls": b64(r["body_cls"]), "body_names": r["body_names"],
         "polys": r["polys"], "micro_stages": None, "seconds": round(tot_s, 2), "timing": timing,
     }
 

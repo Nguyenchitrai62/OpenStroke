@@ -1045,7 +1045,8 @@ function buildSpatialIndex(r, ghost, hasMc, nFg) {
   return {SP, S_SPAN, S_META, S_ORIG, nCh, chStart, chEnd, chX0, chY0, chX1, chY1, chMaxSpan, chMinBgBin, chMaxBin, chClsMask};
 }
 
-function buildSegChunkSet(segIdx) {
+const segP = () => P;
+function buildSegChunkSet(segIdx, P = segP()) {   // P: toạ độ đoạn (mặc định nét của trang)
   const m = segIdx.length;
   if (!m || !R) return {SP: new Float32Array(0), nCh: 0, chStart: new Int32Array(0), chEnd: new Int32Array(0), chX0: new Float32Array(0), chY0: new Float32Array(0), chX1: new Float32Array(0), chY1: new Float32Array(0), total: 0};
   const nCells = GRID * GRID;
@@ -1546,12 +1547,12 @@ function setLogic(l) {
   for (const [n, arr] of Object.entries(segByCls)) objChunks[n] = buildSegChunkSet(arr);
   bodyChunks = null;
   if (l.body) {   // TRAY: vách máng ngoài phụ kiện, tô màu riêng để thấy cả tuyến
-    const bd = dec(l.body, Int8Array), by = {};
-    for (let k = 0; k < R.m; k++) if (bd[k] > 0) (by[l.body_names[bd[k]]] || (by[l.body_names[bd[k]]] = [])).push(k);
+    const bs = dec(l.body, Float32Array), bc = dec(l.body_cls, Int8Array), by = {};   // đã cắt tại mép phụ kiện
+    for (let k = 0; k < bc.length; k++) (by[l.body_names[bc[k]]] || (by[l.body_names[bc[k]]] = [])).push(k);
     bodyChunks = {}; L.bodyLen = {};
     for (const [n, arr] of Object.entries(by)) {
-      bodyChunks[n] = buildSegChunkSet(arr);
-      L.bodyLen[n] = arr.reduce((t, k) => t + Math.hypot(P[4 * k + 2] - P[4 * k], P[4 * k + 3] - P[4 * k + 1]), 0);
+      bodyChunks[n] = buildSegChunkSet(arr, bs);
+      L.bodyLen[n] = arr.reduce((t, k) => t + Math.hypot(bs[4 * k + 2] - bs[4 * k], bs[4 * k + 3] - bs[4 * k + 1]), 0);
     }
   }
 

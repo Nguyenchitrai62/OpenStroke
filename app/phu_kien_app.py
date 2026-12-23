@@ -164,7 +164,7 @@ def hau_ky(bang: dict, class_shapes: dict[str, list[int]], seg: np.ndarray, owne
     seg (m, 4) / owner (m,): mọi đoạn thẳng của trang và shape model của nó (PageSegments).
     Trả về classes, polys, counts, lop (số đếm theo lớp model), cls / inst (theo shape), sinst / scls (theo đoạn), seconds.
     Đoạn nét thuộc phụ kiện: đoạn của shape thang / busway đã chọn, trung điểm nằm trong vùng phụ kiện (vùng nhỏ nhất thắng).
-    Đoạn còn lại của các shape đó là thân máng: ``body`` (theo đoạn, 0 = không) trỏ vào ``body_names``."""
+    Phần nét nằm ngoài mọi phụ kiện là thân máng: ``body`` (k, 4) đã cắt đúng tại mép phụ kiện, ``body_cls`` trỏ vào ``body_names``."""
     import shapely
 
     class_shapes = {k: v for k, v in (class_shapes or {}).items() if k in LOP_PHU_KIEN and len(v)}
@@ -217,9 +217,17 @@ def hau_ky(bang: dict, class_shapes: dict[str, list[int]], seg: np.ndarray, owne
     loai = np.zeros(n_shape, np.int8)
     for ten, idx in class_shapes.items():
         loai[np.asarray(idx, np.int64)] = 2 if ten == "busway" else 1
-    body = np.where(sinst < 0, loai[owner], 0).astype(np.int8)
+    ln = shapely.linestrings(seg[ung].reshape(-1, 2, 2))
+    vung = [shapely.Polygon(p["v"]).buffer(0.15) for p in polys if len(p["v"]) >= 3 and not p["c"].startswith("đi trên")]
+    if vung and len(ln):
+        ln = shapely.difference(ln, shapely.unary_union(vung))
+    manh, chu = shapely.get_parts(ln, return_index=True)
+    dai = shapely.length(manh) > 0.05
+    manh, chu = manh[dai], chu[dai]
+    body = shapely.get_coordinates(manh).reshape(-1, 4).astype(np.float32)
+    body_cls = loai[owner[ung[chu]]] if len(chu) else np.zeros(0, np.int8)
     return {"classes": classes, "polys": polys, "counts": counts, "lop": res["lop"], "cls": cls, "inst": inst,
-            "sinst": sinst, "scls": scls, "body": body, "body_names": body_names, "seconds": res["seconds"]}
+            "sinst": sinst, "scls": scls, "body": body, "body_cls": body_cls, "body_names": body_names, "seconds": res["seconds"]}
 
 
 def _json_default(o):

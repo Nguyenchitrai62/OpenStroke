@@ -332,6 +332,17 @@ def dem_phu_kien_theo_item(S, net, item, ket_qua_cu: KetQua | None = None,
             da_lap.update(ks.tolist())
         hong_k = [k for k in hong_k if k not in da_lap]
         le_k = [k for k in le_k if k not in da_lap]
+    # 1 mảnh vẽ 2 lần chồng khít (cùng layer): giữ 1, không thì mảnh bên cạnh có 2 cửa trùng nhau và thành tê
+    if len(manh) > 1:
+        td = shapely.STRtree(manh)
+        lap = set()
+        for i_, j_ in zip(*td.query(manh, predicate="intersects")):
+            if i_ < j_ and i_ not in lap and lop_cad[i_] == lop_cad[j_] \
+                    and manh[i_].intersection(manh[j_]).area > 0.98 * max(manh[i_].area, manh[j_].area):
+                lap.add(int(j_))
+        if lap:
+            manh, cua_item, ma_doan, lop_cad = ([x for k_, x in enumerate(v_) if k_ not in lap]
+                                                for v_ in (manh, cua_item, ma_doan, lop_cad))
     mat = np.array(manh, dtype=object)
     hinh = [_hinh(p) for p in mat]
     r_in = shapely.length(shapely.maximum_inscribed_circle(mat, 0.05))
@@ -411,6 +422,14 @@ def dem_phu_kien_theo_item(S, net, item, ket_qua_cu: KetQua | None = None,
             if ke[a] & ke[b]:
                 cua[a] = [x for x in cua[a] if x[3] != b]
                 cua[b] = [x for x in cua[b] if x[3] != a]
+
+    # 2 mảnh vẽ đè nhau cùng giáp 1 miệng (ống vẽ luồn dưới tê): 2 cửa trùng chỗ, trùng hướng là 1 cửa
+    for i_, c_ in cua.items():
+        giu_c = []
+        for x in sorted(c_, key=lambda x: -x[1]):
+            if all(np.hypot(*(x[0] - y[0])) > 0.5 * x[1] or float(x[2] @ y[2]) < 0.95 for y in giu_c):
+                giu_c.append(x)
+        cua[i_] = giu_c
 
     # ống thẳng có nhánh cắm vào hông: mỗi cụm nhánh là 1 phụ kiện tại chỗ rẽ. Ống chính còn chạy qua chỗ rẽ về
     # phía nào (dù đầu đó nối tiếp hay cụt) thì phía đó là 1 cửa -> qua cả 2 phía = tê, rẽ ngay ở đầu ống = co.

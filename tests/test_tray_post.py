@@ -116,11 +116,62 @@ def test_viewer_offers_tray():
 
 
 def test_tray_walls_outside_the_fittings_are_returned_for_the_viewer(tmp_path):
-    """The run between fittings keeps its own colour: every selected segment is either on a fitting or on the body."""
+    """The run between fittings keeps its own colour; walls are cut exactly at the fitting outline, so nothing is left bare."""
+    import shapely
+
     res = _run(_job(tmp_path, [(1, [_shape(w) for w in ELBOW]), (2, [_shape((300, 300, 500, 300)), _shape((300, 310, 500, 310))]),
                                (0, [_shape((300, 400, 500, 400))])]))
-    body, sinst = _arr(res, "body", np.int8), _arr(res, "sinst", np.int32)
+    body, cls = _arr(res, "body", np.float32).reshape(-1, 4), _arr(res, "body_cls", np.int8)
     assert res["body_names"][1:] == ["thân máng", "thân busway"]
-    assert not ((body > 0) & (sinst >= 0)).any()
-    assert (body == 2).sum() == 2 and body[-1] == 0
-    assert ((body == 1) | (sinst >= 0))[:4].all()
+    assert (cls == 2).sum() == 2 and len(body) == len(cls)
+    fit = shapely.unary_union([shapely.Polygon(p["v"]) for p in res["polys"]])
+    green = shapely.unary_union(shapely.linestrings(body[cls == 1].reshape(-1, 2, 2)))
+    assert green.intersection(fit.buffer(-0.05)).length < 1e-3
+    walls = shapely.unary_union(shapely.linestrings(np.array(ELBOW, float).reshape(-1, 2, 2)))
+    assert walls.difference(fit.buffer(0.2)).difference(green.buffer(0.05)).length < 1e-3
+
+
+# ------------------------------------------------------------------ outlines from the drawn strokes (theo_mat)
+JOINTED_TEE = [(0, 0, 0, 100), (10, 0, 10, 35), (10, 35, 20, 45), (20, 45, 26, 45), (26, 45, 26, 55), (26, 55, 20, 55), (20, 55, 10, 65),
+               (10, 65, 10, 100), (0, 28, 10, 28), (0, 72, 10, 72), (0, 0, 10, 0), (0, 100, 10, 100)]
+
+
+def test_tee_outline_follows_the_strokes_and_an_unconnected_branch_counts(tmp_path):
+    """Branch capped at once (nothing attached): still a tee, and its outline is the drawn one between the two joint lines."""
+    import shapely
+
+    res = _run(_job(tmp_path, [(1, [_shape(w) for w in JOINTED_TEE])]))
+    assert res["counts"] == {"tê": 1}
+    want = shapely.Polygon([(0, 28), (10, 28), (10, 35), (20, 45), (26, 45), (26, 55), (20, 55), (10, 65), (10, 72), (0, 72)])
+    got = shapely.Polygon(res["polys"][0]["v"])
+    assert got.symmetric_difference(want).area < 0.02 * want.area
+
+
+def _box(cx, cy, u, length, w=10):
+    u = np.asarray(u, float) / np.hypot(*u)
+    n = np.array([-u[1], u[0]]) * w / 2
+    p = np.array([cx, cy], float)
+    q = p + u * length
+    c = [p + n, q + n, q - n, p - n]
+    return [_shape((*c[i], *c[(i + 1) % 4])) for i in range(4)]
+
+
+def test_two_straight_runs_meeting_at_an_angle_are_an_elbow(tmp_path):
+    a = np.radians(30)
+    runs = _box(200, 200, (-1, 0), 100) + _box(200, 200, (np.cos(a), np.sin(a)), 100)
+    res = _run(_job(tmp_path, [(1, runs)]))
+    assert res["counts"].get("co") == 1 and "tê" not in res["counts"]
+
+
+def test_crossing_runs_and_slanted_cuts_are_not_fittings():
+    hvac_app._run_tray   # the app puts the module on sys.path
+    import phu_kien_app
+
+    phu_kien_app._mod()
+    from phu_kien_thang_mang.theo_mat import tinh_chinh
+
+    def seg(*boxes):
+        return np.array([it for b in boxes for s in b for it in [(*s["items"][0][1], *s["items"][0][2])]], float)
+
+    cross = seg(_box(100, 200, (1, 0), 200), _box(200, 100, (0.2, 1), 200))
+    assert tinh_chinh([], cross, np.arange(len(cross)), [10.0]) == []

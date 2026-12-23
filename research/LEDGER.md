@@ -3089,3 +3089,8 @@ Tăng cường cắt / gộp nét (E139 / H158) đưa vào thẻ OpenStroke39 §
   - Trên 12 trang, 363 object thêm vào sinh thêm 380 khối đích cho đầu đa giác, nên nhãn mới tới được phần cần học.
   - Mốc Val13 trên nhãn v13: E191 0,9413 / 0,9353; os62 + hậu kỳ 0,9552 / 0,9489; chênh −0,013, CI 95 % [−0,026; −0,001]. E191 kém rõ ở Tee 0,861 (os62 0,967) và Elbow vuông 0,562 (0,714).
   - Giới hạn: phần agent tự nhận đúng 465 / 469 trên ca user đã duyệt, nên có thể sai khoảng 1 %. User cho biết không chuyên BIM MEP và đoán ống theo phụ kiện bên cạnh. Lưu vết: `research/dataset_history/e13_v13_missing_labels/`.
+
+- **F378 — Hậu kỳ TRAY dựng hình phụ kiện từ nét thật (2026-12-23, 0 GPU, `phu_kien_thang_mang/theo_mat.py`):**
+  - Lỗi có sẵn ở nhánh gốc (code gốc và bản đưa vào main cho kết quả y hệt): khi item không khép được thì vùng là bao lồi ước lượng nới 0,8 pt; tê có nhánh chờ và chỗ 2 ống thẳng gãy góc bị sót.
+  - Sửa: đan nét thành mặt khép kín, lấy viền thật và đếm cửa trên mặt đó. 6 trang thật: trang tầng hầm 10 tê + 6 co + 1 cần xem → 12 tê + 10 co, hai trang tầng điển hình mỗi trang thêm 1 tê.
+  - Còn lại: vạch nối model bỏ sót làm tê và côn thu liền kề bị gộp một. Dừng ở đây theo user (2026-12-23): ưu tiên model poly trả thẳng object, không đầu tư thêm hậu kỳ.

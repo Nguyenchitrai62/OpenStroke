@@ -38,6 +38,7 @@ import phu_kien_thang_mang as pk
 from phu_kien_thang_mang import cat_manh as cm
 from phu_kien_thang_mang import hinh_hoc as hh
 from phu_kien_thang_mang import nguong as NG
+from phu_kien_thang_mang.theo_mat import tinh_chinh
 from phu_kien_thang_mang.tuyen import doan_tuyen
 
 GOC_RE = 5.0          # 2 dải lệch hướng >= 5°: chỗ rẽ (cung co chia 6 khúc lệch nhau ~15°)
@@ -456,5 +457,6 @@ def dem_theo_co(S0, net0, S, net, dau, item0=None, item=None, S_khac=None, layer
     with che_do_co(np.vstack([S0, S]), it) as ctx:
         cu = pk.dem_phu_kien(S0, net=net0)               # hàm cũ: chỗ bản cắt mảnh không cắt được thì lấy của hàm này
         kq, phu = cm.dem_phu_kien_cat_manh(S, net, dau, ket_qua_cu=cu, S_khac=S_khac, item=item, layer=layer)
+        kq.nut = tinh_chinh(kq.nut, S, net, kq.rong_trang)     # viền thật của phụ kiện, phụ kiện có nhánh chờ, chỗ gãy góc
         them = {"so_khe": int(ctx.get("so_khe", 0)), "mo_ho": danh_dau_mo_ho(kq.nut, ctx.get("mo_ho"))}
     return kq, phu, them
