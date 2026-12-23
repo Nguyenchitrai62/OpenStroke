@@ -4,13 +4,15 @@
 
 The npz has the layout of ``val_scores.npz`` (``<stem>`` float16 probabilities of the page's kept tokens, ``<stem>__index`` their
 shape ids) plus ``__meta`` (JSON: each page's fold and split as the run saw it, the run's val fold, threshold, TTA). Same windows,
-stride and TTA as the run's final val, so the val pages reproduce ``val_scores.npz``. Train pages were seen by the model: their
+stride as the run's final val. Train pages were seen by the model: their
 scores are optimistic and serve only to fit post-processing; conclusions stay on the val pages.
 """
 from __future__ import annotations
 
 import json
 import time
+from collections import deque
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -76,7 +78,38 @@ def score_all(model: Path, data: Path, out: Path | None = None, folds: Path | No
     entries = entries[:limit]
     parts = out.with_name(out.name + ".parts")
     parts.mkdir(parents=True, exist_ok=True)
+    from .engine.poly_pool import PolyPool, keep_links
+
     t0 = time.time()
+    pool = PolyPool()
+    reader, writer = ThreadPoolExecutor(1), ThreadPoolExecutor(1)   # the next page is read, and finished ones written, behind the model
+    writes = []
+
+    def read(k):
+        stem, _, mode = entries[k]
+        if k >= len(entries) or (parts / f"{stem}.npz").exists():
+            return None
+        q = load_page(data, stem, mode, cache, graph=graph, no_layers=no_layers, pieces=getattr(m, "piece", None) is not None)
+        q.npz_path = str(data / f"{stem}.npz")
+        return q
+
+    def write(f, **kw):
+        tmp = f.with_name(f.name + ".tmp.npz")
+        np.savez(tmp, **kw)
+        tmp.replace(f)
+
+    def settle(n_left: int) -> None:
+        """Finish pages in order until ``n_left`` wait for their polygons."""
+        while len(waiting) > n_left:
+            i, stem, split_, p, sc, op, h, e, job, extra, t1 = waiting.popleft()
+            if job is not None or use_poly_v68:
+                objs = pool.finish(job, m, p, sc, op, h, e, dev)["objects"]
+                arrays[f"{stem}__v68_objs"] = extra["v68_objs"] = np.frombuffer(json.dumps(objs, ensure_ascii=False).encode("utf-8"), np.uint8)
+            writes.append(writer.submit(write, parts / f"{stem}.npz", score=arrays[stem], index=p.index, tta=tta, graph=str(graph), **extra))
+            log(f"[{i + 1}/{len(entries)}] {stem} {split_} {len(p)} shapes ({time.time() - t0:.0f}s)")
+
+    waiting: deque = deque()
+    ahead = None
     for i, (stem, fold, mode) in enumerate(entries):
         page_split = "val" if fold in val_folds else "train"
         f = parts / f"{stem}.npz"
@@ -113,8 +146,11 @@ def score_all(model: Path, data: Path, out: Path | None = None, folds: Path | No
                             arrays[f"{stem}__{opt_k}"] = z[opt_k]
                     meta["pages"][stem] = {"fold": int(fold), "split": page_split, "mode": mode, "shapes": int(len(z["index"]))}
                     continue
-        p = load_page(data, stem, mode, cache, graph=graph, no_layers=no_layers, pieces=getattr(m, "piece", None) is not None)
-        p.npz_path = str(data / f"{stem}.npz")
+        p = ahead[1].result() if ahead is not None and ahead[0] == i else None
+        if p is None:
+            p = load_page(data, stem, mode, cache, graph=graph, no_layers=no_layers, pieces=getattr(m, "piece", None) is not None)
+            p.npz_path = str(data / f"{stem}.npz")
+        ahead = (i + 1, reader.submit(read, i + 1)) if i + 1 < len(entries) else None
         t1 = time.time()
         pc_out = [] if (getattr(m, "obj_mlp", None) is not None or use_obj_v67) else None
         e_out = [] if use_edge else None
@@ -137,8 +173,9 @@ def score_all(model: Path, data: Path, out: Path | None = None, folds: Path | No
                 op[:, :c] = pc_out[0][:, :c].astype(np.float16)
                 arrays[f"{stem}__oprob"] = extra["oprob"] = op
         if e_out:   # OpenStroke30 / F169: same-object logit per linked stroke pair (payload shape ids)
-            arrays[f"{stem}__eij"] = extra["eij"] = p.index[e_out[0][0]].astype(np.int32)
-            arrays[f"{stem}__elog"] = extra["elog"] = e_out[0][1].astype(np.float16)
+            e_k, z_k = keep_links(sc, *e_out[0])   # the file keeps the links of candidate strokes; everything below uses all of them
+            arrays[f"{stem}__eij"] = extra["eij"] = p.index[e_k].astype(np.int32)
+            arrays[f"{stem}__elog"] = extra["elog"] = z_k.astype(np.float16)
         if c_out:   # OpenStroke46: multi-class FIRE stroke probabilities (other, main, branch)
             arrays[f"{stem}__cls_prob"] = extra["cls_prob"] = c_out[0].astype(np.float16)
         if g_out:   # OpenStroke41+: GroupClsHead cluster ids & 8-class probabilities for LIVE HVAC postproc
@@ -152,20 +189,20 @@ def score_all(model: Path, data: Path, out: Path | None = None, folds: Path | No
             arrays[f"{stem}__ginst"] = extra["ginst"] = inst_g.astype(np.int32)
             arrays[f"{stem}__gcids"] = extra["gcids"] = cids_g.astype(np.int32)
             arrays[f"{stem}__gcprobs"] = extra["gcprobs"] = cprobs_g.astype(np.float16)
-        if use_poly_v68 and h_out:
-            from .engine.trainer import run_poly_v68_page
-
-            v68_r = run_poly_v68_page(
-                m, p, sc, pc_out[0] if pc_out else None, h_out[0], e_out[0] if e_out else None, dev,
-            )
-            v68_json = np.frombuffer(json.dumps(v68_r["objects"], ensure_ascii=False).encode("utf-8"), np.uint8)
-            arrays[f"{stem}__v68_objs"] = extra["v68_objs"] = v68_json
-        np.savez(f, score=arrays[stem], index=p.index, tta=tta, graph=str(graph), **extra)
         meta["pages"][stem] = {"fold": int(fold), "split": page_split, "mode": mode, "shapes": int(len(p))}
-        log(f"[{i + 1}/{len(entries)}] {stem} {page_split} {len(p)} shapes, model {time.time() - t1:.0f}s ({time.time() - t0:.0f}s)")
+        esc = e_out[0] if e_out else None
+        waiting.append((i, stem, page_split, p, sc, pc_out[0] if pc_out else None, h_out[0] if h_out else None, esc,
+                        pool.submit(m, p, sc, esc) if use_poly_v68 else None, extra, t1))
+        settle(2 * pool.workers if use_poly_v68 and pool.workers > 1 else 0)
+    settle(0)
+    for w in writes:
+        w.result()
+    reader.shutdown()
+    writer.shutdown()
+    pool.close()
     arrays["__meta"] = np.frombuffer(json.dumps(meta).encode("utf-8"), np.uint8)
     np.savez_compressed(out, **arrays)
-    log(f"saved {out} ({out.stat().st_size / 1e6:.1f} MB, {len(entries)} pages, TTA x{tta})")
+    log(f"saved {out} ({out.stat().st_size / 1e6:.1f} MB, {len(entries)} pages, TTA x{tta}, {time.time() - t0:.0f}s)")
     return out
 
 

@@ -111,20 +111,21 @@ OS51_OPTIONAL_PREFIXES = (
     "belief_refiner.",
 )
 
-#: F284: environment switch for activation recompute of the per-link blocks during training ("0" | "light" | "1" | "auto").
+#: F284: environment switch for activation recompute during training ("0" | "light" | "1" | "max" | "auto"). "max" also recomputes the
+#: image branch, the trunk blocks, the object-link encoder and the polygon layers: 16 GB GPUs (Kaggle T4), same math, slower.
 GRAD_CKPT_ENV = "OPENSTROKE_GRAD_CKPT"
 _AUTO_GRAD_CKPT: str | None = None
 
 
 def set_auto_grad_ckpt(mode: str | None) -> None:
-    """Set Trainer-resolved automatic grad-checkpoint mode (``"0"``, ``"light"``, ``"1"``, or ``None``).
+    """Set Trainer-resolved automatic grad-checkpoint mode (``"0"``, ``"light"``, ``"1"``, ``"max"``, or ``None``).
     An explicit ``OPENSTROKE_GRAD_CKPT`` env var (anything other than empty/``"auto"``) always takes precedence."""
     global _AUTO_GRAD_CKPT
     _AUTO_GRAD_CKPT = None if mode is None else str(mode).strip().lower()
 
 
 def effective_grad_ckpt() -> str:
-    """Return active gradient-checkpointing mode in ``{"0", "light", "1"}``."""
+    """Return active gradient-checkpointing mode in ``{"0", "light", "1", "max"}``."""
     raw = os.environ.get(GRAD_CKPT_ENV, "").strip().lower()
     if raw in ("0", "off", "false", "none"):
         return "0"
@@ -132,7 +133,9 @@ def effective_grad_ckpt() -> str:
         return "light"
     if raw in ("1", "on", "true", "full"):
         return "1"
-    if _AUTO_GRAD_CKPT in ("0", "light", "1"):
+    if raw == "max":
+        return "max"
+    if _AUTO_GRAD_CKPT in ("0", "light", "1", "max"):
         return _AUTO_GRAD_CKPT
     return "1"
 
@@ -158,6 +161,8 @@ def resolve_grad_ckpt(
         return "light", None
     if raw in ("1", "on", "true", "full"):
         return "1", None
+    if raw == "max":
+        return "max", None
     if gpu_mem_gb is None or int(window) < 32768:
         return "1", None
     mem = float(gpu_mem_gb)
@@ -167,6 +172,8 @@ def resolve_grad_ckpt(
         return "0", f"auto grad_ckpt=0 ({mem:.1f} GiB VRAM, micro_batch={mb}): skipping graph recompute (~35-45% faster, exact math)"
     if base_gb + 4.1 * mb + 14.0 <= mem:
         return "light", f"auto grad_ckpt=light ({mem:.1f} GiB VRAM, micro_batch={mb}): keeping 4x GAT in VRAM (~25-30% faster, exact math)"
+    if base_gb > mem:   # one dense window does not fit with "1" (Tesla T4, 14.6 GiB: out of memory at step 5)
+        return "max", f"auto grad_ckpt=max ({mem:.1f} GiB VRAM, micro_batch={mb}): recomputing image, trunk and object blocks (exact math)"
     return "1", None
 
 
@@ -179,6 +186,11 @@ def grad_ckpt_gat_on(module: nn.Module) -> bool:
     """``OPENSTROKE_GRAD_CKPT=light``: keep the GraphAttention activations (the dearest block to recompute, 4.1 GiB / dense window)
     and recompute only EdgeGatedDiffusion and the OpenStroke51/52 blocks; trades ~16 GiB per batch of 4 for speed."""
     return grad_ckpt_on(module) and effective_grad_ckpt() != "light"
+
+
+def grad_ckpt_max_on(module: nn.Module) -> bool:
+    """``max``: recompute the blocks that ``1`` keeps (image branch, trunk, object links, polygon layers)."""
+    return grad_ckpt_on(module) and effective_grad_ckpt() == "max"
 
 
 def maybe_checkpoint(on: bool, fn, *args, **kwargs):
@@ -1647,8 +1659,9 @@ class OpenStroke51(OpenStroke48):
         mae = b.get("mae") if self.mask_token is not None else None
         if mae is not None:
             h = torch.where(mae[..., None], self.mask_token.to(h.dtype), h)
+        ck_max = grad_ckpt_max_on(self)
         if self.img is not None:
-            h = h + self.img(b).to(h.dtype)
+            h = h + maybe_checkpoint(ck_max, self.img, b).to(h.dtype)
         t_feat = None
         if self.topo_mlp is not None:
             t_feat = b.get("topo_feat")
@@ -1683,8 +1696,8 @@ class OpenStroke51(OpenStroke48):
             for blk in self.enc[l]:
                 k = self._order_idx(b, l, bi)
                 perm = b[f"perm{l}"][:, k]
-                h = blk(
-                    h, pos, mask, perm,
+                h = maybe_checkpoint(
+                    ck_max, blk, h, pos, mask, perm,
                     grp if l == 0 else None, g if l == 0 else None, n_grp if l == 0 else None,
                     all_valid=av, id_perm=(l == 0 and k == 0), patch_info=sdpa_splits.get((l, k)),
                 )
@@ -1701,8 +1714,8 @@ class OpenStroke51(OpenStroke48):
             for blk in self.dec[l]:
                 k = self._order_idx(b, l, bi)
                 perm = b[f"perm{l}"][:, k]
-                h = blk(
-                    h, pos, mask, perm,
+                h = maybe_checkpoint(
+                    ck_max, blk, h, pos, mask, perm,
                     grp if l == 0 else None, g if l == 0 else None, n_grp if l == 0 else None,
                     all_valid=av, id_perm=(l == 0 and k == 0), patch_info=sdpa_splits.get((l, k)),
                 )

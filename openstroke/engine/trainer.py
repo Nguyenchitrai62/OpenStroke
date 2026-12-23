@@ -26,6 +26,7 @@ from ..gpu_batch import build_batch
 from ..metrics import length_counts, per_page, prf, sweep
 from .console import VAL_HEAD, EpochBar, dur, table, val_row
 from .async_save import AsyncWriter
+from .poly_pool import PolyPool, keep_links
 from .ema import ModelEMA
 from .report import append_results, plot_results
 
@@ -173,6 +174,14 @@ def _worker_init_fn(_worker_id: int) -> None:
 
 def to_device(b, device):
     return {k: v.to(device, non_blocking=True) for k, v in b.items()}
+
+
+def _update_scale(scaler) -> None:
+    """``GradScaler.update`` after a skipped step; when an OOM left no gradient at all there is nothing to update from."""
+    try:
+        scaler.update()
+    except AssertionError:
+        pass
 
 
 def _effective_dtype(model, amp_dtype):
@@ -760,6 +769,7 @@ def run_poly_v68_page(
     keep_both_thr: float = 0.45,
     iou_min: float = 0.30,
     max_polys: int | None = None,
+    proposals: tuple | None = None,
 ) -> dict:
     """Run ``OpenStroke68Poly`` or ``OpenStroke69Poly`` Stage-2 closed-polygon B-Rep head on ONE full page (0 HGB).
 
@@ -858,6 +868,7 @@ def run_poly_v68_page(
             keep_both_thr=keep_both_thr,
             iou_min=iou_min,
             max_polys=eff_max_polys,
+            proposals=proposals,
         )
     return model.predict_poly_v68(
         torch.from_numpy(h_full),
@@ -1385,6 +1396,9 @@ def layer_loss(logits, b):
 
 
 class Trainer:
+    ranks = None       # engine.multi_gpu.Ranks while a fold trains on several GPUs
+    poly_pool = None   # engine.poly_pool.PolyPool, started by the first validation that needs it
+
     def __init__(self, cfg, log, say, pdf_by_stem=None):
         self.cfg, self.log, self.say = cfg, log, say
         self.pdf_by_stem = pdf_by_stem
@@ -1676,12 +1690,54 @@ class Trainer:
         model.config = {**model.config, "ribbon_canon": bool(getattr(self.cfg, "ribbon_canon", False))}
         return model
 
+    def _plan_ranks(self) -> list[str]:
+        """Devices to train on in parallel (engine.multi_gpu); [] = this process alone."""
+        from . import multi_gpu
+
+        c = self.cfg
+        ids = multi_gpu.train_devices(c)
+        if len(ids) < 2:
+            return []
+        if "," not in str(c.device) and len(set(multi_gpu.gpu_models())) != 1:
+            self.say(f"the {len(ids)} GPUs are not the same model: training on cuda:{ids[0]} (device=0,1 uses them anyway)")
+            return []
+        why = multi_gpu.unsupported(c)
+        if why:
+            self.say(f"{why} trains on one GPU: using cuda:{ids[0]} of {ids}")
+            return []
+        world = multi_gpu.usable_world(c.batch, len(ids))
+        if world < len(ids):
+            self.say(f"batch={c.batch} splits evenly over {world} of {len(ids)} GPUs")
+        return [f"cuda:{i}" for i in ids[:world]] if world > 1 else []
+
     def run_fold(self, fold, n_folds, train_pages, val_pages, out: Path, init=None):
+        """One fold, on every GPU of ``device`` (rank 0 is this process)."""
+        fold_args = (fold, n_folds, train_pages, val_pages, out, init)
+        devices = self._plan_ranks()
+        if not devices:
+            return self._run_fold(*fold_args)
+        from . import multi_gpu
+
+        self.say(f"training on {len(devices)} GPUs ({', '.join(devices)}), one process each")
+        group = multi_gpu.start(self, devices, fold_args, out)
+        self.ranks, failed = group.ranks, True
+        try:
+            result = self._run_fold(*fold_args)
+            failed = False
+            return result
+        finally:
+            self.ranks = None
+            group.close(failed)
+
+    def _run_fold(self, fold, n_folds, train_pages, val_pages, out: Path, init=None):
         import torch
 
         from ..models import loss as loss_fn
+        from . import multi_gpu
 
         c = self.cfg
+        ranks = self.ranks   # None on one GPU; ranks above 0 train only: no validation, no files
+        world, main = (ranks.world, ranks.main) if ranks else (1, True)
         out.mkdir(parents=True, exist_ok=True)
         device, amp_dtype, amp = self._device()
         torch.manual_seed(c.seed + fold)
@@ -1690,7 +1746,7 @@ class Trainer:
         if steps_note:
             self.say(steps_note)
         # checkpoints are snapshotted to CPU then written by a background thread (same files; OPENSTROKE_ASYNC_SAVE=0 writes inline)
-        writer = AsyncWriter(enabled=os.environ.get("OPENSTROKE_ASYNC_SAVE", "1") != "0")
+        writer = AsyncWriter(enabled=os.environ.get("OPENSTROKE_ASYNC_SAVE", "1") != "0") if main else multi_gpu.NullWriter()
         last = out / "last.pt"
         hard_pairs = getattr(c, "hard_pairs", False)
         recoverable = getattr(c, "region_recoverable", False)
@@ -1758,6 +1814,9 @@ class Trainer:
                     torch.cuda.set_rng_state(ck["cuda_rng"].cpu(), device)
             start_epoch, it, best, best_epoch = ck["epoch"] + 1, ck["iter"], ck["best"], ck["best_epoch"]
             self.say(f"resume  fold {fold} from epoch {start_epoch + 1} (best F2 {best:.4f} at epoch {best_epoch + 1})")
+        if ranks:
+            ranks.sync_model(model)
+            torch.manual_seed(c.seed + fold + 7919 * ranks.rank)   # same weights, different dropout per GPU
         trained_key = (False, -1.0)
         trained_epoch = None
         hard_baseline = None
@@ -1838,14 +1897,16 @@ class Trainer:
             if device.type == "cuda" else None
         )
         micro_batch, accum, vram_note = resolve_micro_batch(
-            c.batch,
+            c.batch // world,
             getattr(c, "grad_accum", "auto"),
             gpu_mem_gb,
             window=c.window,
             has_image=getattr(model, "img", None) is not None,
         )
-        eff_batch = micro_batch * accum
-        if vram_note:
+        eff_batch = micro_batch * accum * world
+        if world > 1:
+            self.say(f"batch   {eff_batch} windows per step = {world} GPUs x micro_batch={micro_batch} x grad_accum={accum}")
+        elif vram_note:
             self.say(vram_note)
         elif accum > 1:
             self.say(f"grad_accum={accum}: micro_batch={micro_batch} x {accum} (effective batch={eff_batch})")
@@ -1856,9 +1917,11 @@ class Trainer:
         if gc_note:
             self.say(gc_note)
 
+        oom_tries = range(4)   # one per step down of the recompute level, plus the final attempt
+
         def _step_down_grad_ckpt(where: str) -> bool:
             cur = effective_grad_ckpt()
-            nxt = "light" if cur == "0" else ("1" if cur == "light" else None)
+            nxt = {"0": "light", "light": "1", "1": "max"}.get(cur)
             if nxt is None:
                 return False
             set_auto_grad_ckpt(nxt)
@@ -1890,12 +1953,14 @@ class Trainer:
 
         t_mode = topo_mode_of(model)
         col_fn = raw_items if gpu_batch else (partial(collate, topo_mode=t_mode) if t_mode else collate)
-        dl = torch.utils.data.DataLoader(ds, batch_size=micro_batch, shuffle=False, num_workers=c.workers,
+        n_workers = c.workers if world == 1 or not c.workers else max(1, min(c.workers, (os.cpu_count() or 2) // world))
+        dl = torch.utils.data.DataLoader(ds, batch_size=micro_batch, shuffle=False, num_workers=n_workers,
+                                         sampler=multi_gpu.rank_indices(len(ds), micro_batch, ranks.rank, world) if ranks else None,
                                          collate_fn=col_fn,
                                          pin_memory=device.type == "cuda" and not gpu_batch,
-                                         persistent_workers=c.workers > 0,
-                                         worker_init_fn=_worker_init_fn if c.workers > 0 else None,
-                                         prefetch_factor=4 if c.workers else None)
+                                         persistent_workers=n_workers > 0,
+                                         worker_init_fn=_worker_init_fn if n_workers > 0 else None,
+                                         prefetch_factor=4 if n_workers else None)
         if fold == 0 or start_epoch == 0:
             t_note = f" + topo({t_mode}) in workers" if (t_mode and not gpu_batch) else ""
             self.say(f"batches built on {'the GPU (gpu_batch)' if gpu_batch else 'CPU workers' + t_note}")
@@ -2139,6 +2204,8 @@ class Trainer:
         b = logits = total = parts = vscores = ev = pv = gv = cv = None
         for epoch in range(start_epoch, c.epochs):
             ds.epoch = epoch
+            if ranks:
+                ranks.sync_model(model)   # the ranks take equal steps; this only removes rounding differences
             if continuation is None:
                 model.train()
             else:
@@ -2183,7 +2250,7 @@ class Trainer:
                     and getattr(model, "_openstroke_plan", None) is None
                     and not getattr(model, "_openstroke_compiled", False)
                 ):
-                    from ..gpu import COMPILE_ENV, benchmark_compile_os48_49, plan_for
+                    from ..gpu import COMPILE_ENV, Plan, benchmark_compile_os48_49, plan_for
                     from ..models.image_branch import set_image_channels_last
 
                     cpu_rng = torch.random.get_rng_state()
@@ -2197,9 +2264,16 @@ class Trainer:
                         return z_t.detach()
 
                     try:
-                        for _oom_try in range(3):
+                        for _oom_try in oom_tries:
+                            if not main:   # measured once, on rank 0
+                                tr_plan = Plan(*ranks.broadcast(None))
+                                set_image_channels_last(model, tr_plan.channels_last)
+                                model._openstroke_plan = tr_plan
+                                break
                             try:
                                 tr_plan = plan_for(model, device, fn=_bench_train_step, amp=True, train=True, verbose=True)
+                                if ranks:
+                                    ranks.broadcast((tr_plan.dtype, tr_plan.channels_last, tr_plan.source))
                                 break
                             except torch.cuda.OutOfMemoryError:
                                 if not _step_down_grad_ckpt("plan_for warmup"):
@@ -2221,6 +2295,8 @@ class Trainer:
                         compile_mode = getattr(c, "compile", "auto")
                     if str(compile_mode).strip().lower() == "auto" and ((c.epochs - start_epoch) < 3 or c.steps < 20):
                         compile_mode = "off"
+                    if not main:
+                        compile_mode = "on" if ranks.broadcast(None) else "off"
 
                     def _bench_compile_step():
                         model.zero_grad(set_to_none=True)
@@ -2238,9 +2314,11 @@ class Trainer:
                         train=True,
                         say=self.say,
                     )
+                    if ranks and main:
+                        ranks.broadcast(bool(getattr(model, "_openstroke_compiled", False)))
                     opt.zero_grad(set_to_none=True)
                 oom_skipped = False
-                for _oom_try in range(3):
+                for _oom_try in oom_tries:
                     try:
                         with torch.autocast(device_type=device.type, dtype=amp_dtype, enabled=amp):
                             logits = model(b)
@@ -2265,6 +2343,8 @@ class Trainer:
                 if oom_skipped:
                     cycle_finite_t = torch.zeros((), device=device, dtype=torch.bool)
                     if is_step := ((bi + 1) % accum == 0) or (bi + 1 == n_dl):
+                        if ranks:   # the other GPUs are waiting for this step
+                            ranks.average_grads(model.parameters(), cycle_finite_t)
                         bad += 1
                         opt.zero_grad(set_to_none=True)
                         it += 1
@@ -2451,12 +2531,14 @@ class Trainer:
                 cycle_regions += regions
                 if not is_step:
                     continue
-                scaler.unscale_(opt)
+                scaler.unscale_(opt)   # before averaging: each GPU keeps its own fp16 loss scale
+                if ranks:
+                    cycle_finite_t = ranks.average_grads(model.parameters(), cycle_finite_t)
                 gn = torch.nn.utils.clip_grad_norm_(model.parameters(), c.clip)
                 if not bool(cycle_finite_t & torch.isfinite(gn)):
                     bad += 1
                     opt.zero_grad(set_to_none=True)
-                    scaler.update()
+                    _update_scale(scaler)
                     it += 1
                     step_idx += 1
                     cycle_finite_t = torch.ones((), device=device, dtype=torch.bool)
@@ -2469,7 +2551,8 @@ class Trainer:
                     continue
                 scaler.step(opt)
                 scaler.update()
-                ema.update(model)
+                if main:
+                    ema.update(model)
                 opt.zero_grad(set_to_none=True)
                 epoch_pairs += cycle_pairs
                 epoch_recovered += cycle_recovered
@@ -2502,9 +2585,12 @@ class Trainer:
             sums = {k: float(v) for k, v in sums_t.items()}
             shapes = int(shapes_t)
             dt = time.time() - t0
+            mem_gb = torch.cuda.max_memory_allocated() / 2**30 if device.type == "cuda" else 0.0
+            if ranks:
+                sums, shapes, mem_gb = ranks.reduce_epoch(sums, shapes, mem_gb, device)
             rec = {"epoch": epoch + 1, "lr": opt.param_groups[0]["lr"], "epoch_s": round(dt, 1),
                    "shapes_s": round(shapes / max(dt, 1e-9)),
-                   "max_mem_gb": round(torch.cuda.max_memory_allocated() / 2**30, 1) if device.type == "cuda" else ""}
+                   "max_mem_gb": round(mem_gb, 1) if device.type == "cuda" else ""}
             rec.update({f"{k}_loss": round(v / max(n, 1), 5) for k, v in sums.items()})
             if bad:
                 self.say(f"WARNING: {bad} non-finite steps skipped in epoch {epoch + 1}")
@@ -2692,10 +2778,14 @@ class Trainer:
             writer.save({"model": clean_state_dict(model), "ema": ema.state_dict(), "opt": opt.state_dict(), "scaler": scaler.state_dict(), **rng, "epoch": epoch,
                          "iter": it, "best": best, "best_epoch": best_epoch, "config": model.config, "args": vars(c)}, last)
             history.append(rec)
-            append_results(out, rec)
-            plot_results(out)
+            if main:
+                append_results(out, rec)
+                plot_results(out)
             self.log(f"epoch {epoch + 1}: " + json.dumps(rec))
-            if mae_ratio <= 0 and c.patience and best_epoch >= 0 and epoch - best_epoch >= c.patience:
+            stop = bool(mae_ratio <= 0 and c.patience and best_epoch >= 0 and epoch - best_epoch >= c.patience)
+            if ranks:
+                stop = ranks.broadcast(stop)
+            if stop:
                 self.say(f"Stopping early: no better val score (F2, x class accuracy with a class head) for {c.patience} epochs (best {best:.4f} at epoch "
                          f"{best_epoch + 1}).")
                 break
@@ -2703,6 +2793,8 @@ class Trainer:
             chosen = f"epoch {trained_epoch}" if trained_epoch is not None else "none (no successful paired steps)"
             self.say(f"Hard-pair pilot GT gate {'PASS' if best_epoch >= 0 else 'not met'}; "
                      f"best trained checkpoint {chosen}, best.pt epoch {best_epoch + 1}")
+        if not main:
+            return None
         writer.close()   # every checkpoint of the fold is on disk before finish_fold reads best.pt / last.pt
         # Free training GPU memory (model + EMA + AdamW states + DataLoader workers) before finish_fold runs TTA x8
         set_auto_grad_ckpt(None)
@@ -2725,6 +2817,7 @@ class Trainer:
         from ..models import from_config, load_weights
 
         c = self.cfg
+        t_end = time.time()
         result = {"fold": fold, "val": [p.stem for p in val_pages], "params": nparams, "best_f2": best,
                   "best_epoch": best_epoch + 1, "epochs_trained": epochs_trained}
         if getattr(c, "hard_pairs", False):
@@ -2740,9 +2833,10 @@ class Trainer:
         from ..models.image_branch import fuse_image_branch
 
         fuse_image_branch(m, channels_last=True)
-        tta = 8 if c.tta else 1
-        has_v67_cls = getattr(m, "obj_refiner_v67", None) is not None and int(getattr(m, "obj_classes", 0)) >= 2
         has_v68_poly = getattr(m, "poly_head_v68", None) is not None or getattr(m, "poly_head_v69", None) is not None
+        # closed-polygon models are used with one view (app, deploy): eight views cost a minute and moved POLY50 by < 0.001
+        tta = 8 if c.tta and not (has_v68_poly and "tta" not in (getattr(c, "_explicit", None) or ())) else 1
+        has_v67_cls = getattr(m, "obj_refiner_v67", None) is not None and int(getattr(m, "obj_classes", 0)) >= 2
         lscores = [] if getattr(m, "layer_mlp", None) is not None else None
         oscores = [] if (getattr(m, "obj_mlp", None) is not None or has_v67_cls) else None
         hscores_v68 = [] if has_v68_poly else None
@@ -2792,7 +2886,8 @@ class Trainer:
                     objs[f"{p.stem}__oprob"] = pc[:, :N_CLASSES].astype(np.float16)
                     objs[f"{p.stem}__ooff"] = pc[:, N_CLASSES:].astype(np.float32)
         if escores:   # OpenStroke30 / F169: same-object logit of every linked stroke pair, as payload shape ids
-            for p, (e, z) in zip(val_pages, escores):
+            for p, s, (e, z) in zip(val_pages, scores, escores):
+                e, z = keep_links(s, e, z)
                 objs[f"{p.stem}__eij"] = p.index[e].astype(np.int32)
                 objs[f"{p.stem}__elog"] = z.astype(np.float16)
         gdecoded = self._decode_groups(m, val_pages, scores, thr, escores, gscores, device) if gscores else None
@@ -2881,7 +2976,8 @@ class Trainer:
                     for p, cp in zip(val_pages, l_cs):
                         l_objs[f"{p.stem}__cls_prob"] = cp.astype(np.float16)
                 if l_es:
-                    for p, (e, z) in zip(val_pages, l_es):
+                    for p, s, (e, z) in zip(val_pages, l_scores, l_es):
+                        e, z = keep_links(s, e, z)
                         l_objs[f"{p.stem}__eij"] = p.index[e].astype(np.int32)
                         l_objs[f"{p.stem}__elog"] = z.astype(np.float16)
                 l_gdec = self._decode_groups(ml, val_pages, l_scores, l_thr, l_es, l_gs, device) if l_gs else None
@@ -2957,6 +3053,9 @@ class Trainer:
             from ..replay_regions import report
 
             report(Path(c.data), out / "val_scores.npz", say=self.say, folds=Path(c.folds) if c.folds else None)
+        if self.poly_pool is not None:
+            self.poly_pool.close()
+        self.say(f"final validation and files: {dur(time.time() - t_end)}")
         return result
 
     def _profile_tick(self, prof, step_idx: int, n_steps: int, device):
@@ -2982,6 +3081,13 @@ class Trainer:
                      + prof.key_averages().table(sort_by=key, row_limit=25, max_name_column_width=60))
             return False   # done for this run
         return prof
+
+    def _poly_pages(self, model, pages, scores, oscores, hscores, escores, device) -> list[dict | None]:
+        """Closed-polygon objects of every page with labelled polygons (None for the others)."""
+        has = [bool(getattr(p, "gt_poly68", None)) and len(p.gt_poly68.get("gt_poly_cls", ())) > 0 for p in pages]
+        if self.poly_pool is None:
+            self.poly_pool = PolyPool()
+        return self.poly_pool.run(model, [p if h else None for p, h in zip(pages, has)], scores, oscores, hscores, escores, device)
 
     @staticmethod
     def _decode_groups(model, val_pages, scores, thr, escores, gscores, device):
@@ -3034,14 +3140,10 @@ class Trainer:
             from ..poly_brep import csr_to_polygons, eval_poly_v68_counts
 
             p50_map, p75_map = {}, {}
-            for i, p in enumerate(val_pages):
-                gtp = getattr(p, "gt_poly68", None)
-                if not gtp or not len(gtp.get("gt_poly_cls", ())):
+            for p, res_p in zip(val_pages, self._poly_pages(gmodel, val_pages, scores, oscores_v67, hscores_v68, escores, device)):
+                if res_p is None:
                     continue
-                res_p = run_poly_v68_page(
-                    gmodel, p, scores[i], oscores_v67[i] if oscores_v67 else None,
-                    hscores_v68[i], escores[i] if escores else None, device,
-                )
+                gtp = p.gt_poly68
                 gp_list = csr_to_polygons(gtp["gt_poly_xy"], gtp["gt_poly_off"])
                 c50, c75, _ = eval_poly_v68_counts(
                     res_p["objects"], gp_list, gtp["gt_poly_cls"], gtp.get("gt_poly_any_red"), obj_class_names,
@@ -3089,6 +3191,7 @@ class Trainer:
         cls_gt, cls_vw = {}, {}
         v67_cls_gt, v67_cls_vw = {}, {}
         v68_cls_gt, v68_cls_vw = {}, {}
+        poly_res = None
         npz_by_stem: dict[str, Path] = {}
         data_dir = Path(self.cfg.data) if getattr(self.cfg, "data", None) else None
         if data_dir is not None and any(getattr(p, "mode", "hvac") in ("fire", "plumbing") for p in val_pages):
@@ -3131,10 +3234,9 @@ class Trainer:
                     from ..poly_brep import csr_to_polygons, eval_poly_v68_counts
 
                     bc68 = v68_cls_vw if oe.group_of(p.stem) == "Viewer" else v68_cls_gt
-                    res_p = run_poly_v68_page(
-                        gmodel, p, scores[i], oscores_v67[i] if oscores_v67 is not None else None,
-                        hscores_v68[i], escores[i] if escores else None, device,
-                    )
+                    if poly_res is None:
+                        poly_res = self._poly_pages(gmodel, val_pages, scores, oscores_v67, hscores_v68, escores, device)
+                    res_p = poly_res[i]
                     gp_list = csr_to_polygons(gtp["gt_poly_xy"], gtp["gt_poly_off"])
                     c50, c75, _ = eval_poly_v68_counts(
                         res_p["objects"], gp_list, gtp["gt_poly_cls"], gtp.get("gt_poly_any_red"), obj_class_names, by_class=bc68,

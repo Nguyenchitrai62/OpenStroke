@@ -982,6 +982,28 @@ SLIVER_ASPECT = 6.0   # long side / height: a gap between two objects is long an
 SLIVER_W = 2.0   # pt of mean thickness (area / long side): a 3-corner region this thin (a fitting's edge not quite on the duct's end line) is a gap, not an object
 
 
+def geometry_threads() -> int:
+    """Threads for batched GEOS calls (they release the GIL). ``OPENSTROKE_GEOM_THREADS=1`` in worker processes that share the cores."""
+    import os
+
+    v = os.environ.get("OPENSTROKE_GEOM_THREADS", "")
+    return max(1, int(v)) if v.isdigit() else min(8, os.cpu_count() or 1)
+
+
+def pair_measure(measure, a: np.ndarray, b: np.ndarray, min_pairs: int = 200) -> np.ndarray:
+    """``measure(shapely.intersection(a, b))`` of paired geometries, split over threads. Same values as one call per pair."""
+    import shapely
+
+    n, n_w = len(a), geometry_threads()
+    if n < min_pairs or n_w < 2:
+        return measure(shapely.intersection(a, b)) if n else np.zeros(0)
+    from concurrent.futures import ThreadPoolExecutor
+
+    step = max(64, -(-n // (4 * n_w)))   # pairs differ a lot in cost: more pieces than threads
+    with ThreadPoolExecutor(max_workers=n_w) as ex:
+        return np.concatenate(list(ex.map(lambda i: measure(shapely.intersection(a[i:i + step], b[i:i + step])), range(0, n, step))))
+
+
 def _fast_inter_area(
     arr_a: np.ndarray,
     arr_b: np.ndarray,
@@ -1019,7 +1041,7 @@ def _fast_inter_area(
     part = ~cov
     if part.any():
         rem_p = rem[part]
-        out[rem_p] = shapely.area(shapely.intersection(ga[part], gb[part]))
+        out[rem_p] = pair_measure(shapely.area, ga[part], gb[part])
     return out
 
 
@@ -2360,7 +2382,7 @@ def _covered_line_inter_len(
         pi_g = pi_r[gen]
         n_gen = len(gen_idx)
         if n_gen >= 4000:
-            n_w = min(6, os.cpu_count() or 4)
+            n_w = min(6, geometry_threads())
             chunks = [slice(i * n_gen // n_w, (i + 1) * n_gen // n_w) for i in range(n_w)]
 
             def _chunk_inter(sl: slice) -> np.ndarray:

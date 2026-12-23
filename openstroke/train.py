@@ -510,7 +510,8 @@ def add_args(ap) -> None:
     a("--parallel", type=int, default=1,
       help="run up to N folds at once, one process each on the same GPU (same results as one by one)")
     a("--child", type=int, default=None, help=argparse.SUPPRESS)  # internal: one fold of a parallel run
-    a("--device", default="auto")
+    a("--device", default="auto", help="auto: every GPU of the machine | 0: one GPU | 0,1: these GPUs | cpu; "
+      "batch = windows per forward pass over all of them")
     # loss
     a("--pos-weight", type=float, default=2.0)
     a("--poly", type=float, default=0.0, help="E49: Poly-1 weight on BCE, rewards a correct answer as it grows more confident")
@@ -1360,6 +1361,7 @@ def adapt_dataset_heads(args, manifest: dict, pages: dict, say) -> None:
 
 def main_train(args) -> int:
     os.environ.setdefault("OMP_NUM_THREADS", "1")
+    os.environ.setdefault("PYTORCH_NVML_BASED_CUDA_CHECK", "1")   # asking for the GPU must not start CUDA before engine.multi_gpu forks
     if getattr(args, "child", None) is not None:
         args = _child_args(args)
     if not hasattr(args, "arch"):

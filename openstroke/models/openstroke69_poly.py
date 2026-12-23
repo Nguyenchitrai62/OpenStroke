@@ -44,7 +44,7 @@ import torch.nn.functional as F
 from .image_branch import FPN_DIM
 from .openstroke2 import flat_links
 from .openstroke48 import _init_weights, _zero_linear
-from .openstroke51 import exact_endpoints_from_pts, shiloach_vishkin_cc
+from .openstroke51 import exact_endpoints_from_pts, grad_ckpt_max_on, maybe_checkpoint, shiloach_vishkin_cc
 from .openstroke63_obj import gpu_same_style_dash_links, object_centric_loss_v63
 from .openstroke64_obj import _build_full_polylines_v64, _closest_endpoints_v64
 from .openstroke65_obj import _junction_and_pair_v65
@@ -289,8 +289,6 @@ class UnifiedObjectRefinerV69(UnifiedObjectRefinerV66):
                 [torch.log1p(torch.minimum(di, dj)) / 3.0, torch.log1p(torch.maximum(di, dj)) / 3.0], dim=-1
             )
 
-            ui, uj = h_e[gi].float(), h_e[gj].float()
-            cos_ij = (emb[gi] * emb[gj]).sum(dim=-1, keepdim=True)
             flags5 = torch.stack(
                 [
                     same_l1.float(),
@@ -301,22 +299,27 @@ class UnifiedObjectRefinerV69(UnifiedObjectRefinerV66):
                 ],
                 dim=-1,
             )
-            e_in = torch.cat(
-                [0.5 * (ui + uj), (ui - uj).abs(), cos_ij, flags5, geo10, gap_f, r_ext_e, r_gl1_e, deg2, aff1_e, es_f],
-                dim=-1,
-            )
-            e_hid = self.edge_enc(e_in.to(w_dt)).float()
-            e_hid = e_hid + self.junc_enc(junc_pair12.to(w_dt)).float()
-            e_hid = e_hid + self.facing_enc(face_feat6.to(w_dt)).float() * is_facing.float()[:, None]
 
-            node_sum = torch.zeros((BN, self.edge_ctx_dim), device=dev, dtype=torch.float32)
-            node_sum.index_add_(0, gi, e_hid)
-            node_sum.index_add_(0, gj, e_hid)
-            nbr_i = ((node_sum[gi] - e_hid) / (di - 1.0).clamp(min=1.0)[:, None]) * (di > 1.5).float()[:, None]
-            nbr_j = ((node_sum[gj] - e_hid) / (dj - 1.0).clamp(min=1.0)[:, None]) * (dj > 1.5).float()[:, None]
-            ctx_in = torch.cat([e_hid, 0.5 * (nbr_i + nbr_j), (nbr_i - nbr_j).abs()], dim=-1)
+            def link_logits(h_e, emb, gap_f, es_f):   # the widest tensors of this block: one row per link
+                ui, uj = h_e[gi].float(), h_e[gj].float()
+                cos_ij = (emb[gi] * emb[gj]).sum(dim=-1, keepdim=True)
+                e_in = torch.cat(
+                    [0.5 * (ui + uj), (ui - uj).abs(), cos_ij, flags5, geo10, gap_f, r_ext_e, r_gl1_e, deg2, aff1_e, es_f],
+                    dim=-1,
+                )
+                e_hid = self.edge_enc(e_in.to(w_dt)).float()
+                e_hid = e_hid + self.junc_enc(junc_pair12.to(w_dt)).float()
+                e_hid = e_hid + self.facing_enc(face_feat6.to(w_dt)).float() * is_facing.float()[:, None]
 
-            same_obj_logit = self.edge_mlp(ctx_in.to(w_dt)).float().squeeze(-1)
+                node_sum = torch.zeros((BN, self.edge_ctx_dim), device=dev, dtype=torch.float32)
+                node_sum.index_add_(0, gi, e_hid)
+                node_sum.index_add_(0, gj, e_hid)
+                nbr_i = ((node_sum[gi] - e_hid) / (di - 1.0).clamp(min=1.0)[:, None]) * (di > 1.5).float()[:, None]
+                nbr_j = ((node_sum[gj] - e_hid) / (dj - 1.0).clamp(min=1.0)[:, None]) * (dj > 1.5).float()[:, None]
+                ctx_in = torch.cat([e_hid, 0.5 * (nbr_i + nbr_j), (nbr_i - nbr_j).abs()], dim=-1)
+                return self.edge_mlp(ctx_in.to(w_dt)).float().squeeze(-1)
+
+            same_obj_logit = maybe_checkpoint(grad_ckpt_max_on(self), link_logits, h_e, emb, gap_f, es_f)
             same_p = torch.sigmoid(same_obj_logit.detach())
         else:
             same_l1 = torch.zeros(0, device=dev, dtype=torch.bool)
@@ -982,7 +985,7 @@ class PolyBRepHeadV69(nn.Module):
         e_all = torch.cat(emb_parts, dim=0)
 
         for layer in self.layers_2a:
-            u = layer(u, src_all, dst_all, e_all, b_idx, max(int(n_batch), 1))
+            u = maybe_checkpoint(grad_ckpt_max_on(self), layer, u, src_all, dst_all, e_all, b_idx, max(int(n_batch), 1))
 
         u_2a = self.norm_2a(u.to(w_dt)).float()
         fg_logit_1 = self.fg_head_1(u_2a.to(w_dt)).float().squeeze(-1)
@@ -1120,7 +1123,7 @@ class PolyBRepHeadV69(nn.Module):
             e_c = self.clean_self_emb.float().expand(Mc, -1)
 
         for layer in self.layers_2b:
-            h = layer(h, src_c, dst_c, e_c, b_c, max(int(n_batch), 1))
+            h = maybe_checkpoint(grad_ckpt_max_on(self), layer, h, src_c, dst_c, e_c, b_c, max(int(n_batch), 1))
 
         h_fin = self.norm_2b(h.to(w_dt)).float()
         delta_cls = self.cls_delta_2b(h_fin.to(w_dt)).float()
@@ -1442,6 +1445,7 @@ class OpenStroke69Poly(OpenStroke66Poly):
         keep_both_thr: float = 0.45,
         iou_min: float = 0.30,
         max_polys: int = 2500,
+        proposals: tuple | None = None,
     ) -> dict[str, Any]:
         """Run full Two-Phase ``OpenStroke69-Poly`` closed-polygon extraction + Phase 2A + Phase 2B on one page.
 
@@ -1480,34 +1484,36 @@ class OpenStroke69Poly(OpenStroke66Poly):
         )
 
         nest_guard = not bool(self.config.get("nested_objects", False))
-        polys, is_open, picked, rescued, is_rescue = propose_with_candidate_edges_v69(
-            segs,
-            prob,
-            curved,
-            thr=prop_thr,
-            edges=edges,
-            edges_are_probs=edges_are_probs,
-            length=length,
-            attrs=attrs,
-            allow_open_corridors=True,
-            use_promote_dash=True,
-            use_f261=True,
-            max_polys=max_polys,
-        )
+        if proposals is not None:   # built in a worker process (engine.poly_pool)
+            polys, is_open, graph = proposals
+        else:
+            polys, is_open, picked, rescued, is_rescue = propose_with_candidate_edges_v69(
+                segs,
+                prob,
+                curved,
+                thr=prop_thr,
+                edges=edges,
+                edges_are_probs=edges_are_probs,
+                length=length,
+                attrs=attrs,
+                allow_open_corridors=True,
+                use_promote_dash=True,
+                use_f261=True,
+                max_polys=max_polys,
+            )
+            graph = None if not polys else build_poly_brep_graph_v69(
+                polys,
+                is_open,
+                segs,
+                picked,
+                curved,
+                center_xy=center_xy,
+                n_shapes=len(prob),
+                rescued=rescued,
+                is_rescue=is_rescue,
+            )
         if not polys:
             return empty
-
-        graph = build_poly_brep_graph_v69(
-            polys,
-            is_open,
-            segs,
-            picked,
-            curved,
-            center_xy=center_xy,
-            n_shapes=len(prob),
-            rescued=rescued,
-            is_rescue=is_rescue,
-        )
         dev = next(self.poly_head_v69.parameters()).device
         M = len(polys)
         poly_t = {

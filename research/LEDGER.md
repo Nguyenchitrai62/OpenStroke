@@ -3094,3 +3094,13 @@ Tăng cường cắt / gộp nét (E139 / H158) đưa vào thẻ OpenStroke39 §
   - Lỗi có sẵn ở nhánh gốc (code gốc và bản đưa vào main cho kết quả y hệt): khi item không khép được thì vùng là bao lồi ước lượng nới 0,8 pt; tê có nhánh chờ và chỗ 2 ống thẳng gãy góc bị sót.
   - Sửa: đan nét thành mặt khép kín, lấy viền thật và đếm cửa trên mặt đó. 6 trang thật: trang tầng hầm 10 tê + 6 co + 1 cần xem → 12 tê + 10 co, hai trang tầng điển hình mỗi trang thêm 1 tê.
   - Còn lại: vạch nối model bỏ sót làm tê và côn thu liền kề bị gộp một. Dừng ở đây theo user (2026-12-23): ưu tiên model poly trả thẳng object, không đầu tư thêm hậu kỳ.
+
+- **F379 — Phần sau train và chấm 201 trang chậm vì dựng khối đa giác trên một nhân CPU, không phải vì mạng (2026-12-23, `v0.69.7`):**
+  - E191 trên G4: sau epoch cuối mất khoảng 19 phút; chấm 201 trang 819 s. Thời gian đi theo số object: trang 38.798 nét, 1.846 khối mất 12 s; trang 124.690 nét mất 1 s. Dựng khối + đồ thị trang đó: 17,7 s trên một nhân.
+  - Sửa: dựng khối nhiều trang song song (`engine/poly_pool.py`), nạp trang kế và ghi file ở luồng nền, gộp phép giao hình học theo lô. Object, điểm nét giống hệt bản cũ trên 3 trang chạy trọn đường; khối và đồ thị giống hệt trên 8 trang.
+  - `all_scores.npz` 1,26 GB vì 94 % là liên kết giữa các nét; nay chỉ giữ liên kết có ít nhất một nét điểm ≥ 0,003. Model đa giác chấm cuối bằng TTA ×1 như app (×8 đổi POLY50 < 0,001).
+  - Chưa đo lại trên G4. Bác bỏ ý chỉ chạy lượt hai ở mạng ống có nét ứng viên: gần như mạng nào cũng có.
+
+- **F380 — E193 (train trên nhãn v13): POLY50 Val 0,951, hơn E191 0,941, chưa tới mốc 0,955 (2026-12-23, H211, theo log; chưa có `all_scores.npz`):**
+  - Best epoch 8, sau đó chững (0,9510 → 0,9498). GT 0,957, Viewer 0,947; POLY75 0,946. Tee 1,000 / 0,974 (E191 0,861 gộp), Elbow vuông GT 0,806, Viewer 0,440.
+  - 100 trong 144 object dư của Viewer nằm ở 2 trang của một bản vẽ (`vw_e241de8b8f63`, P 0,759; E191 và os62 ở đó ≥ 0,97). Cần soi trước khi kết luận sai model hay thiếu nhãn.

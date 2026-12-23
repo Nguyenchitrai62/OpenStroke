@@ -604,6 +604,7 @@ def test_cpu_train_eval_infer_and_viewer_v69(tmp_path: Path):
     from openstroke.models.openstroke63_obj import object_centric_loss_v63
     from openstroke.models.openstroke65_obj import spatial_region_gate_loss_v65
 
+    torch.manual_seed(0)
     page, segs, _, _ = _synthetic_page_v69()
     m = _tiny_v69_model(obj_classes=8, obj_class_names=_OBJ8_NAMES, image_branch=True)
     m.train()
@@ -1204,3 +1205,74 @@ def test_v696_nesting_rule_comes_from_the_labels(tmp_path):
     (tmp_path / "gt" / "a.json").write_text(json.dumps([{"shape_name": "Pump", "vertices": v}, {"shape_name": "Room", "vertices": v},
                                                         {"shape_name": "Pump", "vertices": v}]), encoding="utf-8")
     assert dataset_object_names(tmp_path, ["a", "missing"]) == {"Pump": 2, "Room": 1}
+
+
+def test_grad_ckpt_max_same_loss_and_gradients_with_fewer_saved_tensors(monkeypatch):
+    """16 GB GPUs: recomputing the image branch, trunk, links and polygon layers changes nothing but the memory held for backward."""
+    from openstroke.models.openstroke51 import resolve_grad_ckpt, set_auto_grad_ckpt
+
+    monkeypatch.delenv("OPENSTROKE_GRAD_CKPT", raising=False)
+    assert resolve_grad_ckpt(14.6, 1, window=65536, env_val="")[0] == "max"      # Tesla T4
+    assert resolve_grad_ckpt(22.5, 1, window=65536, env_val="")[0] == "1"        # 24 GB
+
+    page, *_ = _synthetic_page_v69()
+    torch.manual_seed(0)
+    m = _tiny_v69_model(obj_classes=8, obj_class_names=_OBJ8_NAMES, image_branch=True).train()
+    with torch.no_grad():   # the zero-init heads would hide a wrong gradient
+        for p in m.parameters():
+            p.add_(0.01 * torch.randn_like(p))
+    b = collate([window(page, 0, 64)], topo_mode="uni")
+    runs = {}
+    try:
+        for mode in ("1", "max"):
+            set_auto_grad_ckpt(mode)
+            torch.manual_seed(1)
+            m.zero_grad(set_to_none=True)
+            held = {}
+
+            def pack(t, held=held):
+                held[t.untyped_storage().data_ptr()] = t.untyped_storage().nbytes()
+                return t
+
+            with torch.autograd.graph.saved_tensors_hooks(pack, lambda t: t):
+                loss = m(b).float().square().mean() + poly_brep_loss_v69(m.last_poly_v69, b) + m.last_obj_v66["edge_logit"].square().mean()
+                size = sum(held.values())
+            loss.backward()
+            runs[mode] = (float(loss), {k: p.grad.clone() for k, p in m.named_parameters() if p.grad is not None}, size)
+    finally:
+        set_auto_grad_ckpt(None)
+    (l1, g1, s1), (l2, g2, s2) = runs["1"], runs["max"]
+    assert l1 == pytest.approx(l2, abs=1e-6) and g1.keys() == g2.keys()
+    assert max(float((g1[k] - g2[k]).abs().max()) for k in g1) < 1e-4
+    assert s2 < 0.6 * s1, (s1, s2)
+
+
+def test_poly_pool_same_objects_as_one_page_at_a_time(tmp_path):
+    """Faces proposed in worker processes, scored here: the objects of ``run_poly_v68_page``, in page order; ``None`` pages stay ``None``."""
+    from openstroke.engine.poly_pool import PolyPool, keep_links
+    from openstroke.engine.trainer import predict_page, run_poly_v68_page
+
+    page, segs, *_ = _synthetic_page_v69()
+    n = len(page)
+    f = tmp_path / "p.npz"
+    np.savez(f, segments=segs.seg, shape_offsets=segs.shape_offsets, op_counts=np.tile([1, 0, 0, 0], (n, 1)), width=np.ones(n, np.float32),
+             stroke_rgb=np.zeros((n, 3), np.float32), type_code=np.zeros(n, np.int8))
+    page.npz_path = str(f)
+    torch.manual_seed(0)
+    m = _tiny_v69_model(obj_classes=8, obj_class_names=_OBJ8_NAMES, image_branch=True).eval()
+    h, e = [], []
+    predict_page(m, page, 64, torch.device("cpu"), batch=1, tta=1, edge_out=e, h_out=h)
+    p = np.where(page.label > 0, 0.9, 0.001).astype(np.float32)   # the drawn ducts, so that faces exist
+    one = run_poly_v68_page(m, page, p, None, h[0], e[0] if e else None, "cpu", fg_thr=0.0, iou_min=0.0)
+    assert len(one["polys"]) >= 2
+    pool = PolyPool(workers=2)
+    try:
+        got = pool.run(m, [page, None, page], [p, p, p], None, h * 3, e * 3 if e else None, "cpu")
+    finally:
+        pool.close()
+    assert got[1] is None
+    for r in (got[0], got[2]):
+        assert all(a.equals_exact(b, 0) for a, b in zip(r["polys"], one["polys"])) and len(r["polys"]) == len(one["polys"])
+        np.testing.assert_array_equal(r["fg_probs"], one["fg_probs"])
+    pairs, z = np.array([[0, 1], [1, 2], [2, 3]]), np.array([1.0, 2.0, 3.0])
+    assert keep_links(np.array([0.5, 0.0, 0.0, 0.0]), pairs, z)[1].tolist() == [1.0]

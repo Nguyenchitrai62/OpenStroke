@@ -331,7 +331,8 @@ Mốc trên cùng 13 trang Val v13 (POLY50 / POLY75): E191 0,9413 / 0,9353 (P 0,
     name=e193_os69_poly_hvac_v13
 ```
 
-Kết quả E193: chưa chạy GPU.
+Kết quả E193 (log Colab, best epoch 8): POLY50 Val **0,951** (GT 0,957, Viewer 0,947), POLY75 0,946, recall 0,953, Tee 1,000 / 0,974. Vùng xám của H211: hơn E191 0,010, còn thiếu 0,004 so với
+mốc 0,955. Object dư dồn vào một bản vẽ Viewer (F380). Chưa chấm bản vẽ Mỹ và 0875.
 
 ## 7. Phụ lục: kiến trúc theo lớp
 

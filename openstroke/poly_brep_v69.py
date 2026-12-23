@@ -45,6 +45,7 @@ import shapely
 from shapely.geometry import MultiLineString, Polygon
 
 from . import hvac_faces as hf
+from .hvac_faces import pair_measure
 from .geometry import PageSegments
 from .hvac_e2e_poly import _verts2, build_object_polygon
 from .hvac_micro import (
@@ -549,8 +550,11 @@ def _outline_coverage(polys: list[Polygon], segs: PageSegments, mask: np.ndarray
     tree = shapely.STRtree(bufs)
     rings = shapely.get_exterior_ring(np.asarray(polys, dtype=object))
     qi, qs = tree.query(rings, predicate="intersects")
-    for i in np.unique(qi).tolist():
-        cov[i] = shapely.length(shapely.intersection(rings[i], shapely.union_all(bufs[qs[qi == i]])))
+    order = np.argsort(qi, kind="stable")
+    qi, qs = qi[order], qs[order]
+    ids, at = np.unique(qi, return_index=True)
+    joined = np.array([shapely.union_all(g) for g in np.split(bufs[qs], at[1:])] if len(ids) else [], dtype=object)
+    cov[ids] = pair_measure(shapely.length, rings[ids], joined)
     return cov / np.maximum(shapely.length(rings), 1e-6)
 
 
@@ -770,10 +774,10 @@ def build_poly_brep_graph_v69(
                     q_p, q_s = q_p[order_b], q_s[order_b]
                     up_b, sp_b = np.unique(q_p, return_index=True)
                     ep_b = np.r_[sp_b[1:], len(q_p)]
+                    inter_b = pair_measure(shapely.length, s_lines[q_s], ext_bufs[q_p])
                     for pi, a, b in zip(up_b.tolist(), sp_b.tolist(), ep_b.tolist()):
                         cand_s = q_s[a:b]
-                        eb = ext_bufs[pi]
-                        inter_l = shapely.length(shapely.intersection(s_lines[cand_s], eb))
+                        inter_l = inter_b[a:b]
                         hit_m = (inter_l >= 0.25 * sl_sub[cand_s]) | (inter_l >= 1.0)
                         if not hit_m.any():
                             continue
@@ -807,10 +811,10 @@ def build_poly_brep_graph_v69(
                         qi_p, qi_s = qi_p[order_i], qi_s[order_i]
                         up_i, sp_i = np.unique(qi_p, return_index=True)
                         ep_i = np.r_[sp_i[1:], len(qi_p)]
+                        inter_i = pair_measure(shapely.length, s_lines[qi_s], inners[qi_p])
                         for pi, a, b in zip(up_i.tolist(), sp_i.tolist(), ep_i.tolist()):
                             cand_s = qi_s[a:b]
-                            inn = inners[pi]
-                            inter_l = shapely.length(shapely.intersection(s_lines[cand_s], inn))
+                            inter_l = inter_i[a:b]
                             hit_m = inter_l >= 0.35
                             if not hit_m.any():
                                 continue
@@ -853,12 +857,12 @@ def build_poly_brep_graph_v69(
         # Pre-collect pairwise overlap areas to compute exact Orphan-Parent remainder coverage (`rem_cov`)!
         ov_raw: list[tuple[int, int, float, float, float, float, float]] = []
         ov_partners: dict[int, list[int]] = {}
-        for a, b in zip(pa_u.tolist(), pb_u.tolist()):
-            ia = float(polys[a].intersection(polys[b]).area)
+        inter_ab = pair_measure(shapely.area, poly_arr[pa_u], poly_arr[pb_u]).tolist()
+        shared_ab = pair_measure(shapely.length, ext_rings[pa_u], ext_ebufs[pb_u]).tolist()
+        for a, b, ia, sh_l in zip(pa_u.tolist(), pb_u.tolist(), inter_ab, shared_ab):
             ioa_a = ia / max(areas[a], 1e-9)
             ioa_b = ia / max(areas[b], 1e-9)
             max_ioa = max(ioa_a, ioa_b)
-            sh_l = float(ext_rings[a].intersection(ext_ebufs[b]).length)
             ax_cos = abs(float(axes[a] @ axes[b]))
 
             if max_ioa >= 0.15:
@@ -918,8 +922,8 @@ def build_poly_brep_graph_v69(
                 if rem_geom.is_empty or rem_geom.area <= 1.0:
                     return 1.0
                 cov_a = 0.0
-                for k in others[:8]:
-                    cov_a += float(rem_geom.intersection(polys[k]).area)
+                for v in shapely.area(shapely.intersection(rem_geom, poly_arr[others[:8]])).tolist():
+                    cov_a += v
                 return float(min(1.0, cov_a / max(float(rem_geom.area), 1e-6)))
 
             rc_a = _rem_cov(a, b, ia) if (ioa_b >= 0.55 and areas[a] > 1.15 * areas[b]) else 0.0
