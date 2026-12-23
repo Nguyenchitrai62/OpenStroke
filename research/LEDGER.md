@@ -3111,3 +3111,12 @@ Tăng cường cắt / gộp nét (E139 / H158) đưa vào thẻ OpenStroke39 §
     nên user chưa được hỏi. Bỏ bản vẽ này, Val là 0,9544; nếu gán 77 ô, khoảng 0,957 (mốc os62 cũng phải chấm lại).
   - Val sót 130 object: 76 đã dựng được khối nhưng model loại, 54 không dựng được (33 do nét điểm thấp). Object không được giữ nhiều nhất là Duct ngắn cạnh ống mềm / van.
   - Lỗi thật của model: đoạn ống bị cắt riêng ở chỗ hai ống giao nhau (24/171 object dư ở Val, 28 % ở mẫu 63 trang Train); Elbow vuông Val 0,628 (38 nhãn).
+
+- **F382 — Hai ngưỡng của v69 và điểm tin cậy để review (2026-12-23, 0 GPU, E193, CPU TTA ×1, Val 13 trang + 4 bản vẽ lạ):**
+  - Ngưỡng nét khi dựng khối (`prop_thr`) 0,15 / 0,25 / 0,35 / 0,50 / 0,65: POLY50 0,9514 / 0,9512 / 0,9502 / 0,9489 / 0,9440. US P06 ở 0,20 được 305 object (0,35: 258), US P14 13 object sai (0,35: 8).
+    Giữ 0,35. Ô "Ngưỡng lọc nét" trên app không đổi giá trị này.
+  - Ngưỡng object (`fg_thr`) 0,25–0,65: 0,9512 – 0,9499, ngang nhau; 0,75 còn 0,9398. Hạ 0,45 → 0,25 chỉ thêm 8 object: object sót không nằm ngay dưới ngưỡng.
+  - Đúng hình theo điểm: 0,45–0,55 18 %, 0,55–0,65 22 %, 0,65–0,75 66 %, 0,75–0,85 90 %, ≥ 0,85 gần 100 %.
+  - Đánh dấu cần xem khi `score < 0,75` hoặc `p_cls < 0,80`: 11,6 % object, bắt 89 % lỗi, phần còn lại đúng 99,3 % (Train 10,4 %, 68 %, 98,1 %). Sai lớp thì lớp thứ hai đúng 81 %.
+  - Object sót đã dựng khối: điểm 0,2–0,3 nhưng độ khớp hình dự đoán gần 0 nên bị chặn. Mức ≥ 0,20 chỉ ra 56/66 cái trên 11 trang, kèm 446 khối sai (267 ở `vw_e241`). Nét thừa ngoài object chỉ ra 27/130.
+  - Bản vẽ lạ chưa có nhãn nên các mức review trên chưa được kiểm ở đó.
