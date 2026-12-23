@@ -359,6 +359,7 @@ const SYS_NAME = {hvac: 'HVAC', fire: 'FIRE', plumbing: 'PLUMBING', tray: 'TRAY'
 const TRAY_COL = {
   'co': '#0078ff', 'tê': '#e600a0', 'côn thu': '#ff8c00', 'cần xem': '#dc0000', 'đi trên đi dưới': '#7800ff',
   'co busway': '#0047a3', 'tê busway': '#99006b', 'côn thu busway': '#b35f00', 'cần xem busway': '#8f0000', 'đi trên đi dưới busway': '#4b00a0',
+  'thân máng': '#22c55e', 'thân busway': '#15a39a',   // vách thang máng / busway ngoài phụ kiện
 };
 Object.assign(HVAC_COL_DARK, TRAY_COL);
 Object.assign(HVAC_COL_LIGHT, TRAY_COL);
@@ -391,7 +392,7 @@ const SETTLE_MS = 85, SUBPX_BG = 0.35, MAX_OV = 1600, LIVE_WORK_INIT = 14000;
 let doc = null, R = null, P = null, off = null, prob = null, len = null, layer = null, owner = null, bins = null;
 let fgcls = null, cprob = null;
 let SI = null, H = null;
-let L = null, logicVer = 0, postPending = false, objChunks = null, polysByCls = null, clipPolys = null, linesByCls = null, fittingsByCls = null;
+let L = null, logicVer = 0, postPending = false, objChunks = null, polysByCls = null, clipPolys = null, linesByCls = null, fittingsByCls = null, bodyChunks = null;
 let raster = null, rasterBmp = null, rasterWant = false, rasterVer = 0, sel = -1, selObj = -1, selLine = -1, selStageItem = null;
 let isObjModel = false, isV67Obj = false, isV68Poly = false, isV69Poly = false, isMultiCls = false, modelClasses = null, modelObjClasses = null;
 const hiddenCls = new Set();
@@ -1376,7 +1377,7 @@ async function refreshRawObjects() {
 function load(r) {
   if (rasterBmp && rasterBmp.close) { try { rasterBmp.close(); } catch (_) {} }
   R = r; sel = -1; selObj = -1; selLine = -1; selStageItem = null; S.microStage = 'final';
-  L = null; objChunks = null; polysByCls = null; clipPolys = null; linesByCls = null; fittingsByCls = null;
+  L = null; objChunks = null; polysByCls = null; clipPolys = null; linesByCls = null; fittingsByCls = null; bodyChunks = null;
   fgcls = null; cprob = null; hiddenCls.clear();
   raster = null; rasterBmp = null; rasterVer++;
   snap = null; overview.raw = null; overview.post = null;
@@ -1464,7 +1465,7 @@ function vertsBBox(v) {
 }
 
 function setLogic(l) {
-  L = null; objChunks = null; polysByCls = null; clipPolys = null; linesByCls = null; fittingsByCls = null;
+  L = null; objChunks = null; polysByCls = null; clipPolys = null; linesByCls = null; fittingsByCls = null; bodyChunks = null;
   selObj = -1; selLine = -1; selStageItem = null; overview.post = null; logicVer++;
   if (!l) { S.microStage = 'final'; $('logicinfo').innerHTML = '<span class="muted">Đang xử lý…</span>'; syncStageBar(); updatePaneLabels(); refresh(); return; }
   if (l.error) { S.microStage = 'final'; $('logicinfo').innerHTML = `<span class="err">Lỗi: ${esc(l.error)}</span>`; syncStageBar(); updatePaneLabels(); refresh(); return; }
@@ -1543,6 +1544,16 @@ function setLogic(l) {
   }
   objChunks = {};
   for (const [n, arr] of Object.entries(segByCls)) objChunks[n] = buildSegChunkSet(arr);
+  bodyChunks = null;
+  if (l.body) {   // TRAY: vách máng ngoài phụ kiện, tô màu riêng để thấy cả tuyến
+    const bd = dec(l.body, Int8Array), by = {};
+    for (let k = 0; k < R.m; k++) if (bd[k] > 0) (by[l.body_names[bd[k]]] || (by[l.body_names[bd[k]]] = [])).push(k);
+    bodyChunks = {}; L.bodyLen = {};
+    for (const [n, arr] of Object.entries(by)) {
+      bodyChunks[n] = buildSegChunkSet(arr);
+      L.bodyLen[n] = arr.reduce((t, k) => t + Math.hypot(P[4 * k + 2] - P[4 * k], P[4 * k + 3] - P[4 * k + 1]), 0);
+    }
+  }
 
   polysByCls = {}; clipPolys = [];
   for (const o of l.polys || []) {
@@ -1591,7 +1602,7 @@ async function runLogic(switchToPost = false) {
   postPending = targetSys !== 'none';
   $('runlogic').disabled = true; $('postbusy').dataset.busy = 1; $('postbusy').textContent = postPending ? 'đang chạy…' : '';
   if (postPending && (!L || L.system !== targetSys || (targetSys === 'hvac' && L.engine !== targetEng))) {
-    L = null; objChunks = null; polysByCls = null; clipPolys = null; linesByCls = null; fittingsByCls = null;
+    L = null; objChunks = null; polysByCls = null; clipPolys = null; linesByCls = null; fittingsByCls = null; bodyChunks = null;
     overview.post = null; logicVer++;
     const engTxt = targetSys === 'hvac' ? ` (${ENG_SHORT[targetEng] || targetEng})` : '';
     $('logicinfo').innerHTML = `<span class="muted">Đang chạy hậu kỳ ${esc(SYS_NAME[targetSys])}${esc(engTxt)}…</span>`;
@@ -1776,6 +1787,7 @@ function estimateVisibleWork(pw, H, sp) {
       if (objChunks && $('objstr').checked) work += estimateChunkMapWork(objChunks, vx0, vy0, vx1, vy1);
     } else {
       const showPolys = !!(polysByCls && $('polys').checked);
+      if (bodyChunks) work += estimateChunkMapWork(bodyChunks, vx0, vy0, vx1, vy1);
       if (showPolys) {
         for (const [n, arr] of Object.entries(polysByCls)) {
           if (hiddenCls.has(n)) continue;
@@ -2080,6 +2092,11 @@ function drawPaneTo(tctx, x0, w, mode, sx, sy) {
         drawMicroStageTo(tctx, vx0, vy0, vx1, vy1, polyStroke);
       } else {
       const showPolys = !!(polysByCls && $('polys').checked);
+      if (bodyChunks) {
+        for (const [n, cs] of Object.entries(bodyChunks)) {
+          if (!hiddenCls.has(n)) strokeChunkSet(tctx, cs, vx0, vy0, vx1, vy1, HVAC_COL[n] || '#22c55e', bold, 0.95);
+        }
+      }
       if (showPolys) {
         tctx.lineCap = 'round'; tctx.lineJoin = 'round';
         for (const [n, list] of Object.entries(polysByCls)) {
@@ -2540,6 +2557,7 @@ function renderClassFilters(rawStats, totFg) {
         const k = name.startsWith('khác') ? 'khác' : name;
         addItem(k, name, postClsCol(k, false, idx), `${cnt}`);
       });
+      for (const [n, v] of Object.entries(L.bodyLen || {})) addItem(n, n, HVAC_COL[n], `${Math.round(v).toLocaleString()} pt`);
     }
   }
 

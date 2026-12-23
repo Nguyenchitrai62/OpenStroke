@@ -163,7 +163,8 @@ def hau_ky(bang: dict, class_shapes: dict[str, list[int]], seg: np.ndarray, owne
 
     seg (m, 4) / owner (m,): mọi đoạn thẳng của trang và shape model của nó (PageSegments).
     Trả về classes, polys, counts, lop (số đếm theo lớp model), cls / inst (theo shape), sinst / scls (theo đoạn), seconds.
-    Đoạn nét thuộc phụ kiện: đoạn của shape thang / busway đã chọn, trung điểm nằm trong vùng phụ kiện (vùng nhỏ nhất thắng)."""
+    Đoạn nét thuộc phụ kiện: đoạn của shape thang / busway đã chọn, trung điểm nằm trong vùng phụ kiện (vùng nhỏ nhất thắng).
+    Đoạn còn lại của các shape đó là thân máng: ``body`` (theo đoạn, 0 = không) trỏ vào ``body_names``."""
     import shapely
 
     class_shapes = {k: v for k, v in (class_shapes or {}).items() if k in LOP_PHU_KIEN and len(v)}
@@ -212,8 +213,13 @@ def hau_ky(bang: dict, class_shapes: dict[str, list[int]], seg: np.ndarray, owne
         for (s, k), _ in sorted(zip(map(tuple, u), cnt), key=lambda t: t[1]):
             inst[s] = k
             cls[s] = ci[polys[k]["c"]]
+    body_names = ["", "thân máng", "thân busway"]
+    loai = np.zeros(n_shape, np.int8)
+    for ten, idx in class_shapes.items():
+        loai[np.asarray(idx, np.int64)] = 2 if ten == "busway" else 1
+    body = np.where(sinst < 0, loai[owner], 0).astype(np.int8)
     return {"classes": classes, "polys": polys, "counts": counts, "lop": res["lop"], "cls": cls, "inst": inst,
-            "sinst": sinst, "scls": scls, "seconds": res["seconds"]}
+            "sinst": sinst, "scls": scls, "body": body, "body_names": body_names, "seconds": res["seconds"]}
 
 
 def _json_default(o):

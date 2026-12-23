@@ -113,3 +113,14 @@ def test_run_logic_dispatches_tray(tmp_path, monkeypatch):
 def test_viewer_offers_tray():
     html = (ROOT / "app" / "hvac_viewer.html").read_text(encoding="utf-8")
     assert 'name="postsys" value="tray"' in html
+
+
+def test_tray_walls_outside_the_fittings_are_returned_for_the_viewer(tmp_path):
+    """The run between fittings keeps its own colour: every selected segment is either on a fitting or on the body."""
+    res = _run(_job(tmp_path, [(1, [_shape(w) for w in ELBOW]), (2, [_shape((300, 300, 500, 300)), _shape((300, 310, 500, 310))]),
+                               (0, [_shape((300, 400, 500, 400))])]))
+    body, sinst = _arr(res, "body", np.int8), _arr(res, "sinst", np.int32)
+    assert res["body_names"][1:] == ["thân máng", "thân busway"]
+    assert not ((body > 0) & (sinst >= 0)).any()
+    assert (body == 2).sum() == 2 and body[-1] == 0
+    assert ((body == 1) | (sinst >= 0))[:4].all()
