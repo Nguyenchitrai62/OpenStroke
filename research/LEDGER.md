@@ -3123,3 +3123,7 @@ Tăng cường cắt / gộp nét (E139 / H158) đưa vào thẻ OpenStroke39 §
   - **Luật một con số (user đề xuất: lấy lớp cao nhất), chấm 201 trang / 87.621 object:** bỏ khi `other` cao nhất hoặc lớp cao nhất < 0,20 cho POLY50 0,9543 (đang dùng 0,9554), Val 0,9513 (0,9515).
     584 object bị bỏ thêm, 35 % là đúng; mức 0,20 hầu như không có object nào. Cảnh báo ở < 0,50 chỉ bắt 19 % lỗi; ở < 0,80 bắt 69 % (Val 89 %) với 10,3 % object phải xem, bằng luật hai điểm.
     Chọn: giữ `score ≥ 0,45`, cảnh báo theo riêng `p_cls`: < 0,50 đỏ, 0,50–0,80 vàng. US P14: 6/8 object sai có `p_cls ≥ 0,80`, không bị cảnh báo.
+  - **Chốt khi có bước review (thay câu "Giữ 0,35" ở trên): `prop_thr` 0,20, bỏ ngưỡng object của người dùng, một mức cảnh báo `p_cls < 0,80`.** POLY50 sau khi người dùng sửa đúng mọi object bị cảnh báo:
+    Val 13 trang 0,05 / 0,10 / 0,15 / 0,20 / 0,25 / 0,35 / 0,50 = 0,9754 / 0,9733 / 0,9724 / 0,9710 / 0,9702 / 0,9682 / 0,9660; 7 trang Train cao nhất ở 0,20 (0,9791). Trước review các mức ngang nhau (0,950–0,953).
+    So với 0,35 + ngưỡng object 0,45: 0,9670 → 0,9710, object sót 130 → 116, số phải xem 31 → 36 mỗi trang. Không xuống dưới 0,20 vì US P13 có tường thành object không bị cảnh báo.
+    Ở 0,20 tỉ lệ cảnh báo US P06 / P13 / P14 là 50 / 58 / 54 %, 0875 8 %; 201 trang trung vị 9 % (đo ở 0,35): báo cả trang khi ≥ 25 %. Chưa đổi mặc định trong code.
