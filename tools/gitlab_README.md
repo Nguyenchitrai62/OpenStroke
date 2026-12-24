@@ -4,7 +4,7 @@ Model vector đọc **lệnh vẽ của một trang PDF bản vẽ CAD** (hình 
 
 Một kiến trúc dùng cho hai loại bài toán: **khối 2D** (đối tượng có diện tích, viền khép kín) và **tuyến 1D** (đường chạy dài có nhánh). Bộ môn nào, lớp nào là do dữ liệu train quyết định. Ống gió, ống chữa cháy, ống cấp thoát nước bên dưới chỉ là các trường hợp đã làm.
 
-- Model chỉ trả kết quả raw. Dựng đối tượng hoàn chỉnh (đa giác khối, tuyến ống và phụ kiện) là bước hậu kỳ riêng, không chạy trong `predict`.
+- Model khối đời mới (từ `openstroke68-poly`) trả thẳng đối tượng khép kín ở `r.objects`. Các model khác trả kết quả raw từng nét; dựng đối tượng hoàn chỉnh (đa giác khối, tuyến ống và phụ kiện) là bước hậu kỳ riêng, không chạy trong `predict`.
 - Cú pháp train / predict giống YOLO / OpenOBB.
 - Không phụ thuộc Ultralytics, không import PyMuPDF (AGPL); chỉ dùng thành phần MIT / BSD-3-Clause / Apache-2.0.
 
@@ -202,8 +202,9 @@ from openstroke import OpenStroke
 
 model = OpenStroke("best_deploy.pt")      # nạp một lần: tự gộp Conv + BN, AMP và channels_last trên GPU
 model.warmup()                            # tùy chọn, làm ấm khi service khởi động
-for r in model.predict(payload):          # dict, file .json / .json.gz, thư mục, glob hoặc list
-    r.prob          # (N,) xác suất từng shape theo đúng thứ tự payload["shapes"]
+for r in model.predict(payload, prop_thr=0.20):   # dict, bytes, file .json / .json.gz, thư mục, glob hoặc list
+    r.objects       # đối tượng khép kín của model khối đời mới (từ openstroke68-poly), hoặc None
+    r.prob          # (N,) xác suất từng shape (N tính sau khi tách shape ghép)
     r.cls_prob      # (N, K) xác suất từng lớp, hoặc None với model nhị phân
     r.class_names   # tên lớp lưu trong checkpoint
     r.valid         # (N,) shape có hình học được chấm (shape rỗng = False)
@@ -212,6 +213,21 @@ for r in model.predict(payload):          # dict, file .json / .json.gz, thư m�
     r.speed         # {"preprocess": ms, "inference": ms, "postprocess": ms}
     r.to_dict(compact=True)                # dict gọn để trả qua HTTP; Results.from_dict(...) để đọc lại
 ```
+
+Tham số hay dùng của `predict`:
+
+| Tham số | Mặc định | Ý nghĩa |
+|---|---|---|
+| `prop_thr` | `None` (= 0,20) | **Ngưỡng nét khi dựng `r.objects`**: nét có xác suất từ mức này mới được dùng để dựng đối tượng. Cần bản mới hơn 0.69.8 |
+| `tta` | `1` | Số hướng xoay / lật chấm rồi lấy trung bình (1 – 8). Triển khai dùng 1 |
+| `include_edges` | `True` | Trả liên kết giữa các cặp nét. Đặt `False` khi chỉ cần `r.objects` hoặc `r.prob`: kết quả nhẹ hơn nhiều |
+| `stream` | `False` | Trả từng trang một, tốn ít RAM khi có nhiều trang |
+
+**Ngưỡng nên dùng với model trả `r.objects`:** `prop_thr=0.20`; đối tượng có `p_cls < 0.80` thì đưa người dùng xem lại, gợi ý sẵn lớp thứ hai (`top2_name`); từ 25 % đối tượng của trang bị như vậy thì nhắc rà cả trang. `r.threshold` chỉ là ngưỡng lúc train, không ảnh hưởng `r.objects`.
+
+**Dựng API:** API phải nhận `prop_thr` và chuyển xuống `predict(..., prop_thr=prop_thr)`; không làm vậy thì mọi client bị khoá ở mức mặc định của gói đang cài.
+
+➜ Đủ mọi tham số, định dạng `r.objects`, mã API mẫu, cách đổi chỉ số nét về shape gốc và các lỗi hay gặp: **[docs/INFERENCE.md](docs/INFERENCE.md)**.
 
 ```bash
 openstroke predict model=best_deploy.pt source=pages/ save=true      # lưu .npz raw mỗi trang

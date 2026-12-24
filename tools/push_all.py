@@ -36,7 +36,7 @@ CHECKOUT = ROOT / ".gitlab_export"                     # persistent working clon
 ARCH_CARDS = [28, 29, 30, 31, 34, 41, 44, 45, 46, 47, 48, 49, 50, 61, 62, 63, 64, 65, 66, 67, 68, 69]          # shared unified research cards
 POLY_CARDS = [51, 52, 53, 54, 55, 56, 57, 58, 59, 60]                                  # 2D polygon/block track (-poly)
 LINE_CARDS = [58, 59, 60]                                                              # 1D pipe/wire track (-line)
-ALLOW = ["openstroke", "tests",
+ALLOW = ["openstroke", "tests", "docs/INFERENCE.md",
          *[f"docs/OPENSTROKE{n}.md" for n in ARCH_CARDS],
          *[f"docs/OPENSTROKE{n}_POLY.md" for n in POLY_CARDS],
          *[f"docs/OPENSTROKE{n}_LINE.md" for n in LINE_CARDS],
