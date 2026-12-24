@@ -58,7 +58,7 @@ Trả về `list[Results]`, mỗi trang một phần tử, kể cả khi chỉ c
 | Tham số | Mặc định | Ý nghĩa |
 |---|---|---|
 | `source` | bắt buộc | dict một trang, `bytes` (JSON hoặc HVC1, nén hay không), đường dẫn `.json` / `.json.gz` / `.hvc1.zst` / `.hvc1.gz`, thư mục, glob, hoặc list trộn các loại trên |
-| `prop_thr` | `None` | Ngưỡng nét khi dựng đối tượng, 0 – 1. `None` = mức mặc định của model (0,20). Chỉ có tác dụng với model trả `r.objects`; model khác bỏ qua |
+| `prop_thr` | `None` | Ngưỡng nét khi dựng đối tượng, 0 – 1. `None` = mức mặc định của model: 0,20 với `openstroke69-poly`, 0,25 với `openstroke68-poly`. Model khối đời cũ hơn và mọi model `-line` chỉ chấm nét: truyền vào không báo lỗi nhưng không có tác dụng, đặt ngưỡng ở `r.selected(nguong)` hoặc ở hậu kỳ |
 | `tta` | `1` | Số hướng xoay / lật chấm rồi lấy trung bình (1 – 8). Thời gian tăng gần theo số này. Triển khai dùng 1 |
 | `include_edges` | `True` | Trả liên kết "cùng đối tượng" giữa các cặp nét. Rất nặng với trang lớn: đặt `False` nếu chỉ dùng `r.objects` hoặc `r.prob` |
 | `include_groups` | `True` | Trả cụm nét của model đời cũ có đầu cụm. Model mới không có, đặt gì cũng được |
