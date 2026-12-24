@@ -42,6 +42,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 from .image_branch import FPN_DIM
+from .lean import light_recompute
 from .openstroke2 import flat_links
 from .openstroke48 import _init_weights, _zero_linear
 from .openstroke51 import exact_endpoints_from_pts, grad_ckpt_max_on, maybe_checkpoint, shiloach_vishkin_cc
@@ -319,7 +320,7 @@ class UnifiedObjectRefinerV69(UnifiedObjectRefinerV66):
                 ctx_in = torch.cat([e_hid, 0.5 * (nbr_i + nbr_j), (nbr_i - nbr_j).abs()], dim=-1)
                 return self.edge_mlp(ctx_in.to(w_dt)).float().squeeze(-1)
 
-            same_obj_logit = maybe_checkpoint(grad_ckpt_max_on(self), link_logits, h_e, emb, gap_f, es_f)
+            same_obj_logit = light_recompute(self, link_logits, h_e, emb, gap_f, es_f)
             same_p = torch.sigmoid(same_obj_logit.detach())
         else:
             same_l1 = torch.zeros(0, device=dev, dtype=torch.bool)

@@ -52,6 +52,7 @@ from torch.utils.checkpoint import checkpoint as _checkpoint
 from ..data import FILL, HAS_FILL, HAS_STROKE, LEVEL_CELLS, LOG_WIDTH, STROKE, TYPE_COLS
 from ..features import FEATURE_NAMES
 from .image_branch import FPN_DIM, _proj_map, _sample_ep, _sample_mean, render, render_multi
+from .lean import attn_values, edge_dot, light_recompute, node_edge_dot, pool_node_edge, scatter_sum
 from .openstroke2 import (
     _init_weights,
     compute_graph_topo,
@@ -713,14 +714,14 @@ class GraphAttentionV51(GraphAttentionV48):
                 s_ij[s0:s1] = si_c
                 s_ji[s0:s1] = sj_c
         else:
-            s_ij = (q[i0] * k[j0]).sum(-1).float() * inv_sq + eb0
-            s_ji = (q[j0] * k[i0]).sum(-1).float() * inv_sq + eb0
+            s_ij = edge_dot(q, k, i0, j0).float() * inv_sq + eb0
+            s_ji = edge_dot(q, k, j0, i0).float() * inv_sq + eb0
             if eb_dir is not None:
                 s_ij = s_ij + eb_dir
                 s_ji = s_ji - eb_dir
             if qe_n is not None:
-                s_ij = s_ij + (qe_n[i0] * ke_e).sum(-1) * 0.5
-                s_ji = s_ji + (qe_n[j0] * ke_e).sum(-1) * 0.5
+                s_ij = s_ij + node_edge_dot(qe_n, ke_e, i0) * 0.5
+                s_ji = s_ji + node_edge_dot(qe_n, ke_e, j0) * 0.5
 
         if i_both is None:
             i_both = torch.cat([i0, j0])
@@ -730,17 +731,14 @@ class GraphAttentionV51(GraphAttentionV48):
         )
         a_ij_f = torch.exp(s_ij - smax[i0])
         a_ji_f = torch.exp(s_ji - smax[j0])
-        den = torch.zeros(BN, self.h, device=h.device, dtype=a_ij_f.dtype)
-        den.index_add_(0, i0, a_ij_f)
-        den.index_add_(0, j0, a_ji_f)
-        den = den.clamp(min=1e-9)
+        den = scatter_sum(torch.cat([a_ij_f, a_ji_f]), i_both, BN).clamp(min=1e-9)
         a_ij_n = a_ij_f / den[i0]
         a_ji_n = a_ji_f / den[j0]
         a_ij = a_ij_n.to(v.dtype)
         a_ji = a_ji_n.to(v.dtype)
 
-        agg = torch.zeros(BN, self.h, self.dh, device=h.device, dtype=v.dtype)
         if cpu_chunk:
+            agg = torch.zeros(BN, self.h, self.dh, device=h.device, dtype=v.dtype)
             for s0 in range(0, E, 32768):
                 s1 = min(s0 + 32768, E)
                 ia, ja = i0[s0:s1], j0[s0:s1]
@@ -750,10 +748,7 @@ class GraphAttentionV51(GraphAttentionV48):
                 agg.index_add_(0, ia, (v[ja] + ev_ij).view(-1, self.h, self.dh) * a_ij[s0:s1, :, None])
                 agg.index_add_(0, ja, (v[ia] + ev_ji).view(-1, self.h, self.dh) * a_ji[s0:s1, :, None])
         else:
-            ev_ij = ev0 + ev_dir if ev_dir is not None else ev0
-            ev_ji = ev0 - ev_dir if ev_dir is not None else ev0
-            agg.index_add_(0, i0, (v[j0] + ev_ij).view(-1, self.h, self.dh) * a_ij[..., None])
-            agg.index_add_(0, j0, (v[i0] + ev_ji).view(-1, self.h, self.dh) * a_ji[..., None])
+            agg = attn_values(v, ev0, ev_dir, a_ij, a_ji, i0, j0)
 
         m = b["mask0"][..., None].to(h.dtype)
         h = h + self.out(agg.reshape(BN, C)).reshape(B, N, C).to(h.dtype) * m
@@ -789,26 +784,28 @@ def _segmented_attn_pool(
     n_slots: int,
     dst: torch.Tensor,
     score: torch.Tensor,
-    val: torch.Tensor,
+    node: torch.Tensor,
+    edge: torch.Tensor,
+    src: torch.Tensor,
+    eid: torch.Tensor,
 ) -> tuple[torch.Tensor, torch.Tensor]:
-    """Sync-free segmented softmax pooling over ``n_slots`` buckets (runs cleanly in float32).
+    """Sync-free segmented softmax pooling of the values ``node[src] + edge[eid]`` over ``n_slots`` buckets (float32).
 
     Returns ``(pooled (n_slots, D) float32, has_any (n_slots,) float32 in {0, 1})``.
     """
-    D = val.shape[-1]
-    dev = val.device
+    D = node.shape[-1]
+    dev = node.device
     if dst.numel() == 0:
         return torch.zeros((n_slots, D), device=dev, dtype=torch.float32), torch.zeros(n_slots, device=dev, dtype=torch.float32)
     sf = score.float()
-    vf = val.float()
     smax = torch.full((n_slots,), -1e4, device=dev, dtype=torch.float32).scatter_reduce(
         0, dst, sf, reduce="amax", include_self=True
     )
     w = torch.exp((sf - smax[dst]).clamp(-20.0, 0.0))
-    den = torch.zeros(n_slots, device=dev, dtype=torch.float32).index_add_(0, dst, w)
+    den = scatter_sum(w, dst, n_slots)
     has_any = (den > 1e-8).float()
     alpha = w / den[dst].clamp(min=1e-9)
-    out = torch.zeros((n_slots, D), device=dev, dtype=torch.float32).index_add_(0, dst, vf * alpha[:, None])
+    out = pool_node_edge(node, edge, alpha, src, eid, dst, n_slots)
     return out, has_any
 
 
@@ -887,19 +884,15 @@ class Layer1EndpointBlock(nn.Module):
 
             s_ij = (qs[is_e] * (ks[js_e] + kg)).sum(-1) * inv_sq
             s_ji = (qs[js_e] * (ks[is_e] + kg)).sum(-1) * inv_sq
-            v_ij = ms[js_e] + gs
-            v_ji = ms[is_e] + gs
-
-            ie0, ie1 = i_end0[same_ep_idx], i_end1[same_ep_idx]
-            je0, je1 = j_end0[same_ep_idx], j_end1[same_ep_idx]
+            ie0, ie1, je0, je1 = (
+                torch.nonzero(m[same_ep_idx], as_tuple=False).flatten() for m in (i_end0, i_end1, j_end0, j_end1)
+            )
             dst_parts = [2 * is_e[ie0], 2 * is_e[ie1] + 1, 2 * js_e[je0], 2 * js_e[je1] + 1]
             sc_parts = [s_ij[ie0], s_ij[ie1], s_ji[je0], s_ji[je1]]
-            vl_parts = [v_ij[ie0], v_ij[ie1], v_ji[je0], v_ji[je1]]
+            src = torch.cat([js_e[ie0], js_e[ie1], is_e[je0], is_e[je1]])
+            eid = torch.cat([ie0, ie1, je0, je1])
             m_2end, has_2end = _segmented_attn_pool(
-                2 * BN,
-                torch.cat(dst_parts, dim=0),
-                torch.cat(sc_parts, dim=0),
-                torch.cat(vl_parts, dim=0),
+                2 * BN, torch.cat(dst_parts, dim=0), torch.cat(sc_parts, dim=0), ms, gs, src, eid
             )
             m0 = m_2end[0::2]
             m1 = m_2end[1::2]
@@ -935,7 +928,9 @@ class Layer1EndpointBlock(nn.Module):
                 BN,
                 torch.cat([ic_e, jc_e], dim=0),
                 torch.cat([sc_ij, sc_ji], dim=0),
-                torch.cat([mc[jc_e] + gc, mc[ic_e] + gc], dim=0),
+                mc, gc,
+                torch.cat([jc_e, ic_e], dim=0),
+                torch.arange(len(ic_e), device=h.device).repeat(2),
             )
             has_cross = has_cross[:, None]
         else:
@@ -1095,9 +1090,12 @@ class Layer1AffinityNet(nn.Module):
                 ein = torch.cat([mi + mj, (mi - mj).abs(), mi * mj, g6[s0:s1], ge[s0:s1], gl[s0:s1], ke[s0:s1]], dim=-1)
                 aff_logit[s0:s1] = self.aff_mlp(ein).squeeze(-1).float()
         else:
-            mi, mj = morph[i0], morph[j0]
-            ein = torch.cat([mi + mj, (mi - mj).abs(), mi * mj, g6, ge, gl, ke], dim=-1)
-            aff_logit = self.aff_mlp(ein).squeeze(-1).float()
+            def score(morph, ke):
+                mi, mj = morph.index_select(0, i0), morph.index_select(0, j0)
+                ein = torch.cat([mi + mj, (mi - mj).abs(), mi * mj, g6, ge, gl, ke], dim=-1)
+                return self.aff_mlp(ein).squeeze(-1).float()
+
+            aff_logit = light_recompute(self, score, morph, ke)
 
         a_ij = torch.sigmoid(aff_logit)
         return morph, aff_logit, a_ij

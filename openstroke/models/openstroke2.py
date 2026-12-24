@@ -30,6 +30,7 @@ from ..features import FEATURE_NAMES
 DIR_COS_I, DIR_SIN_I, LOG_LEN_I = DIR_COS, DIR_SIN, FEATURE_NAMES.index("log_len")
 from ..layernames import N_BUCKETS
 from ..model import LayerPool
+from .lean import light_recompute
 
 
 def gather_tokens(x: torch.Tensor, idx: torch.Tensor) -> torch.Tensor:
@@ -778,8 +779,12 @@ class ShapeEncoder(nn.Module):
         scale = pts.flatten(2).abs().amax(-1, keepdim=True).clamp(min=1e-3)  # (B, N, 1)
         p = pts / scale[..., None]
         t = self.t.to(pts.dtype).view(1, 1, P, 1).expand(B, N, P, 1)
-        h = self.point(torch.cat([p, t, torch.log1p(scale)[..., None].expand(B, N, P, 1)], -1))
-        g = torch.cat([h.amax(2), h.mean(2)], -1)
+
+        def pooled(q):
+            h = self.point(q)
+            return torch.cat([h.amax(2), h.mean(2)], -1)
+
+        g = light_recompute(self, pooled, torch.cat([p, t, torch.log1p(scale)[..., None].expand(B, N, P, 1)], -1))
         return self.fuse(torch.cat([g, self.feat(x_norm)], -1))
 
 

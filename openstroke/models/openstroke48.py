@@ -43,6 +43,7 @@ import torch.nn.functional as F
 from ..data import FILL, HAS_FILL, HAS_STROKE, LEVEL_CELLS, LOG_WIDTH, STROKE, TYPE_COLS
 from ..features import FEATURE_NAMES
 from .image_branch import FPN_DIM, ImageBranch, _proj_map, _sample_ep, _sample_mean, render, render_multi
+from .lean import exchange, light_recompute
 from .openstroke2 import (
     DIR_COS_I,
     DIR_SIN_I,
@@ -217,9 +218,9 @@ class BidirectionalPathEncoder(nn.Module):
         else:
             chunk = 65536
         if N <= chunk:
-            out = self._encode_chunk(pts)
+            out = light_recompute(self, self._encode_chunk, pts)
         else:
-            out = torch.cat([self._encode_chunk(pts[:, s:s + chunk]) for s in range(0, N, chunk)], dim=1)
+            out = torch.cat([light_recompute(self, self._encode_chunk, pts[:, s:s + chunk]) for s in range(0, N, chunk)], dim=1)
         return out * mask[..., None].to(out.dtype)
 
 
@@ -1131,10 +1132,7 @@ class EdgeGatedDiffusion(nn.Module):
         az0 = alpha * z0
         z = z0
         for _ in range(self.steps):
-            agg = torch.zeros_like(z)
-            agg.index_add_(0, i0, z[j0] * w_ij)
-            agg.index_add_(0, j0, z[i0] * w_ji)
-            z = one_m_a * agg + az0
+            z = one_m_a * exchange(z, w_ij, w_ji, i0, j0) + az0
 
         upd = self.out_proj(z.reshape(BN, self.diff_dim).to(self.out_proj.weight.dtype)).reshape(B, N, C)
         return h + upd.to(h.dtype) * b["mask0"][..., None].to(h.dtype)

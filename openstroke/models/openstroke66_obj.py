@@ -46,6 +46,7 @@ import torch.nn.functional as F
 from ..data import FILL, HAS_FILL, HAS_STROKE, LOG_WIDTH, STROKE
 from ..features import FEATURE_NAMES
 from .image_branch import FPN_DIM, _proj_map, _sample_ep, _sample_mean, render, render_multi
+from .lean import light_recompute
 from .openstroke2 import compute_graph_topo, flat_links, topo_mode_of
 from .openstroke48 import StyleAndGlobalVirtualContext, _init_weights, _zero_linear
 from .openstroke51 import _FRAC_C_I, exact_endpoints_from_pts, shiloach_vishkin_cc
@@ -274,10 +275,11 @@ class CorridorContextV66(nn.Module):
 
         k_idx = self._station_indices(P)
         if N <= self.chunk:
-            out = self._probe_chunk(feat_levels, xy0, pts, scale, S, k_idx)
+            out = light_recompute(self, self._probe_chunk, feat_levels, xy0, pts, scale, S, k_idx)
         else:
             parts = [
-                self._probe_chunk(feat_levels, xy0[:, s0:s0 + self.chunk], pts[:, s0:s0 + self.chunk], scale, S, k_idx)
+                light_recompute(self, self._probe_chunk, feat_levels, xy0[:, s0:s0 + self.chunk], pts[:, s0:s0 + self.chunk],
+                                scale, S, k_idx)
                 for s0 in range(0, N, self.chunk)
             ]
             out = torch.cat(parts, dim=1)
