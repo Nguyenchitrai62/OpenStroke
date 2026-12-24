@@ -1,0 +1,200 @@
+"""Do toc do va VRAM cua mot buoc train va mot luot infer tren GPU cua may nay. Chay duoc tren ca ban cu lan ban moi de so.
+
+    python tools/do_toc_do.py                                   # ban ve gia lap, trong so ngau nhien: khong can du lieu
+    python tools/do_toc_do.py --ckpt best.pt --data <dataset>   # trang that va trong so that
+    python tools/do_toc_do.py --shapes 20000 --modes 0,1,max    # GPU nho
+
+Moi dong: che do tinh lai (grad_ckpt), kieu so, giay moi cua so, VRAM dinh, loss. Ket qua ghi them vao do_toc_do.json.
+"""
+
+import argparse
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+import numpy as np  # noqa: E402
+import torch  # noqa: E402
+
+from openstroke import gpu  # noqa: E402
+from openstroke import models as M  # noqa: E402
+from openstroke.data import collate, load_page, window  # noqa: E402
+
+#: openstroke69-poly as trained (every other switch follows from these)
+CONFIG = Path(__file__).with_name("do_toc_do_config.json")
+
+
+def drawing(n: int, seed: int = 0, w: float = 2400.0, h: float = 1700.0) -> dict:
+    """A made-up HVAC sheet with ``n`` shapes: ducts (pairs of walls and flanges), hatches, dashed axes, letters, curves."""
+    rng = np.random.default_rng(seed)
+    segs, off, width, rgb, label, inst = [], [0], [], [], [], []
+
+    def add(s, lw, c, y=0, obj=-1):
+        segs.extend(s)
+        off.append(len(segs))
+        width.append(lw), rgb.append(c), label.append(y), inst.append(obj)
+
+    k = 0
+    while len(off) - 1 < n:
+        x, y = rng.uniform(0, w), rng.uniform(0, h)
+        r = rng.random()
+        if r < 0.06:                                      # a duct run: walls + flanges between pieces
+            flip, d, x0 = rng.random() < 0.5, rng.uniform(8, 40), x
+            f = (lambda a, b, c, e: (b, a, e, c)) if flip else (lambda a, b, c, e: (a, b, c, e))
+            for _ in range(int(rng.integers(3, 12))):
+                x1 = x0 + rng.uniform(15, 90)
+                for s in ((x0, y, x1, y), (x0, y + d, x1, y + d), (x1, y, x1, y + d)):
+                    add([f(*s)], 0.5, (0.0, 0.0, 1.0), 1, k)
+                x0, k = x1, k + 1
+        elif r < 0.10:                                    # hatch
+            for i in range(int(rng.integers(20, 90))):
+                add([(x + 3 * i, y, x + 3 * i + 30, y + 30)], 0.1, (0.6, 0.6, 0.6))
+        elif r < 0.20:                                    # dashed line
+            for i in range(int(rng.integers(8, 40))):
+                add([(x + 9 * i, y, x + 9 * i + 6, y)], 0.25, (0.3, 0.3, 0.3))
+        elif r < 0.75:                                    # a word: letters are short polylines
+            for i in range(int(rng.integers(3, 14))):
+                p = np.c_[x + 5 * i + rng.uniform(0, 4, 5), y + rng.uniform(0, 7, 5)]
+                add([(*p[j], *p[j + 1]) for j in range(4)], 0.18, (0.0, 0.0, 0.0))
+        else:                                             # walls and long lines
+            L = rng.exponential(80)
+            add([(x, y, x + L, y) if rng.random() < 0.5 else (x, y, x, y + L)], rng.choice([0.13, 0.25, 0.7]), (0.0, 0.0, 0.0))
+    n = len(off) - 1
+    seg, off = np.asarray(segs, np.float32), np.asarray(off, np.int64)
+    ln = np.add.reduceat(np.hypot(seg[:, 2] - seg[:, 0], seg[:, 3] - seg[:, 1]), off[:-1]).astype(np.float32)
+    cnt = np.diff(off)
+    oinst, lab = np.asarray(inst, np.int64), np.asarray(label, np.uint8)
+    lo = np.minimum(seg[:, :2], seg[:, 2:])
+    hi = np.maximum(seg[:, :2], seg[:, 2:])
+    bbox = np.c_[np.minimum.reduceat(lo, off[:-1]), np.maximum.reduceat(hi, off[:-1])]
+    one, zero = np.ones(n, np.float32), np.zeros(n, np.uint8)
+    return dict(meta=json.dumps({"stem": "gia_lap", "mode": "hvac", "page_width": w, "page_height": h}), label=lab, length=ln, segments=seg,
+                shape_offsets=off, layer_id=np.zeros(n, np.int32), layer_names=np.array([""]), type_code=np.zeros(n, np.int8),
+                stroke_rgb=np.asarray(rgb, np.float32), fill_rgb=np.full((n, 3), np.nan, np.float32), width=np.asarray(width, np.float32),
+                stroke_opacity=one, fill_opacity=one * np.nan, close_path=zero, even_odd=zero, dashed=zero, seqno=np.arange(n),
+                op_counts=np.c_[cnt, np.zeros((n, 3), int)].astype(np.int32), bbox=bbox.astype(np.float32), ocls=lab.astype(np.int8),
+                oinst=oinst.astype(np.int32), octr=np.zeros((n, 2), np.float32))
+
+
+def windows(a) -> list[dict]:
+    tmp = Path(tempfile.mkdtemp(prefix="do_toc_do_"))
+    if a.data:
+        data, recs = Path(a.data), json.loads((Path(a.data) / "manifest.json").read_text(encoding="utf-8"))["records"]
+        stems = sorted(r["stem"] for r in recs if r.get("status", "ok") == "ok")
+        stems = stems[:: max(1, len(stems) // a.windows)][: a.windows]
+    else:
+        data, stems = tmp, [f"gia_lap_{i}" for i in range(a.windows)]
+        for i, s in enumerate(stems):
+            np.savez(tmp / f"{s}.npz", **drawing(a.shapes, seed=i))
+    out = []
+    for s in stems:
+        page = load_page(data, s, "hvac", tmp / "cache", graph="contact", no_layers=True, pieces=False)
+        start = max(0, (len(page) - a.shapes) // 2)
+        out.append(collate([window(page, start, a.shapes)], topo_mode="uni"))
+        print(f"cua so {s}: {int(out[-1]['mask0'].sum()):,} net, {int(out[-1]['emask'].sum()):,} lien ket", flush=True)
+    return out
+
+
+def total_loss(model, z, b):
+    from openstroke.models.openstroke60_poly import l1_affinity_loss_v60_poly
+    from openstroke.models.openstroke66_obj import object_centric_loss_v63
+
+    t = M.loss("openstroke69-poly", z, b, 2.9, 0.5, 1.0)[0]
+    t = t + 0.35 * M.loss("openstroke69-poly", model.last_stage1_logit, b, 2.9, 0.5, 1.0)[0]
+    t = t + 0.2 * l1_affinity_loss_v60_poly(model.last_l1_affinity, b, z0=model.last_stage1_logit)
+    if "oinst" in b and getattr(model, "last_obj_v66", None):
+        t = t + object_centric_loss_v63(model.obj_refiner_v66, model.last_obj_v66, b)
+    return t
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--ckpt"), ap.add_argument("--data"), ap.add_argument("--device", default="cuda:0")
+    ap.add_argument("--shapes", type=int, default=65536), ap.add_argument("--windows", type=int, default=2)
+    ap.add_argument("--modes", default="0,light,1,max"), ap.add_argument("--amp", default="auto,fp32")
+    ap.add_argument("--runs", type=int, default=5), ap.add_argument("--out", default="do_toc_do.json"), ap.add_argument("--name")
+    a = ap.parse_args()
+    dev = torch.device(a.device)
+    cuda = dev.type == "cuda"
+    if cuda and not torch.cuda.is_available():
+        raise SystemExit("PyTorch tren may nay khong thay GPU: cai ban PyTorch co CUDA, hoac them --device cpu --shapes 8000")
+    gpu.configure(dev, train=True)
+    sync = (lambda: torch.cuda.synchronize(dev)) if cuda else (lambda: None)
+    name = a.name or subprocess.run(["git", "log", "-1", "--format=%h"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    card = f"{torch.cuda.get_device_name(dev)} {torch.cuda.get_device_properties(dev).total_memory / 2**30:.1f} GB" if cuda else "CPU"
+    print(f"ban {name} | {card} | torch {torch.__version__}", flush=True)
+
+    ck = torch.load(a.ckpt, map_location="cpu", weights_only=False) if a.ckpt else None
+    torch.manual_seed(0)
+    model = M.from_config(ck["config"] if ck else json.loads(CONFIG.read_text(encoding="utf-8")))
+    if ck:
+        model.load_state_dict(ck["model"])
+    model.to(dev)
+    bs = [{k: v.to(dev) if torch.is_tensor(v) else v for k, v in b.items()} for b in windows(a)]
+    auto = gpu.amp_dtype(dev, train=True) if cuda else None
+    kinds = list(dict.fromkeys(auto if k == "auto" else None for k in a.amp.split(",")))
+    rows, ref = [], {}
+
+    def timed(kind, mode, dtype, fn):
+        row = {"ban": name, "gpu": card, "viec": kind, "grad_ckpt": mode, "kieu_so": gpu.dtype_name(dtype)}
+        try:
+            for i in range(2):                          # warm up: kernels, allocator
+                fn(bs[i % len(bs)])
+            if cuda:
+                torch.cuda.reset_peak_memory_stats(dev)
+            ts, val = [], None
+            for i in range(a.runs * len(bs)):
+                sync()
+                t = time.perf_counter()
+                val = fn(bs[i % len(bs)])
+                sync()
+                ts.append(time.perf_counter() - t)
+            row.update(giay=round(float(np.median(ts)), 4), vram_gb=round(torch.cuda.max_memory_allocated(dev) / 2**30, 2) if cuda else None,
+                       giu_cho_gb=round(torch.cuda.max_memory_reserved(dev) / 2**30, 2) if cuda else None, ket_qua=val)
+        except torch.OutOfMemoryError:
+            row.update(giay=None, vram_gb="het VRAM")
+        model.zero_grad(set_to_none=True)
+        if cuda:
+            torch.cuda.empty_cache()
+        rows.append(row)
+        print("  ".join(f"{k}={v}" for k, v in row.items() if k not in ("ban", "gpu")), flush=True)
+
+    for dtype in kinds:
+        ctx = lambda dtype=dtype: torch.autocast(dev.type, dtype=dtype or torch.float32, enabled=dtype is not None)  # noqa: E731
+        for mode in a.modes.split(","):
+            os.environ["OPENSTROKE_GRAD_CKPT"] = mode
+            model.train()
+
+            def step(b):
+                torch.manual_seed(1)
+                model.zero_grad(set_to_none=True)
+                with ctx():
+                    loss = total_loss(model, model(b), b)
+                loss.backward()
+                return round(float(loss.detach()), 6)
+
+            timed("train", mode, dtype, step)
+        model.eval()
+
+        def infer(b, dtype=dtype):
+            with torch.inference_mode(), ctx():
+                p = torch.sigmoid(model(b).float())
+            key = id(b)
+            if dtype is None:
+                ref[key] = p
+            return float(p.mean()) if torch.isfinite(p).all() else "KHONG HUU HAN"
+
+        timed("infer", "-", dtype, infer)
+    old = json.loads(Path(a.out).read_text(encoding="utf-8")) if Path(a.out).exists() else []
+    Path(a.out).write_text(json.dumps(old + rows, indent=1, ensure_ascii=False), encoding="utf-8")
+    print("da ghi", Path(a.out).resolve())
+
+
+if __name__ == "__main__":
+    main()

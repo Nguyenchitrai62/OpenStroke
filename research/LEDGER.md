@@ -3145,3 +3145,11 @@ Tăng cường cắt / gộp nét (E139 / H158) đưa vào thẻ OpenStroke39 §
   - CPU 8 luồng, cũ và mới chạy xen kẽ (giây): infer cũ @0,35 5,05 / 8,92 / 26,9 / 122,3; mới @0,35 5,13 / 8,90 / 27,6 / 125,2; mới @0,20 5,28 / 9,79 / 30,7 / 127,3; nửa đầu + nửa sau @0,20
     4,17+1,16 / 5,17+4,62 / 26,4+2,1 / 113,5+11,5, tổng lệch +2,1 / +1,7 / −7,3 / −1,8 % so với infer đầy đủ. Giữ thêm 130–200 MB cho trang đang mở; hệ thống thật không giữ.
   - `strokes` của object tính theo ngưỡng dựng khối (trước đây cắt ở 0,25, sẽ thiếu nét khi dựng ở 0,20).
+
+- **F385 — Bớt khoảng một nửa bộ nhớ train mà giá trị không đổi; fp16 hỏng vì đúng một phép cộng (2026-12-25, 0 GPU, E193, user giao tối ưu toàn diện):**
+  - Autograd giữ bản sao bảng nút theo từng liên kết, và `index_add_` giữ cả tensor nguồn. Viết lượt ngược bằng tay (`models/lean.py`), tính lại các MLP nhỏ:
+    cửa sổ 67.540 nét, 399.005 liên kết từ 10,45 xuống 5,50 GiB (bf16, `grad_ckpt=0`). Logit, loss trùng tuyệt đối, gradient lệch bằng nhiễu của hai lần chạy code cũ.
+  - T4 và RTX 20xx chạy fp32 vì `SpatialRegionGateV65` cộng chiều dài cả cửa sổ vượt 65.504. Cộng riêng phép đó ở fp32 dưới fp16; bf16 không đổi.
+  - Khâu dựng cửa sổ trên CPU không phải nút thắt ở T4: trung bình 0,6 s một cửa sổ, GPU bận 93–100 % (log ngày 23/12).
+  - Chưa đo trên GPU. Việc sau: chạy `tools/do_toc_do.py` trên laptop và Kaggle, rồi hạ ngưỡng VRAM của `resolve_grad_ckpt` / `resolve_micro_batch` theo số thật.
+    Chi tiết: `docs/TRAINING_PERFORMANCE.md`.

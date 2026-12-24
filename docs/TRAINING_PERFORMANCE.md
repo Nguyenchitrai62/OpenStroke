@@ -46,3 +46,46 @@ console không gọi scalar formatter khi không in, timer không đổi RNG. Bu
 Chưa đo tốc độ hoặc accuracy train thực trên GPU. Kỳ vọng thực nghiệm: median steady-state batch nhanh hơn >=15%; nếu <5%, dùng timing để chọn nút thắt tiếp theo. Không đổi tiêu chí accuracy hay recipe để đạt tốc độ.
 
 Main đồng thời có OpenStroke13/E93 (11aef87). Đã giữ nguyên graph_decode/seeded, graph_edge_pos_weight, graph_pool và các đường chấm mới khi ghép tối ưu training; không đưa prototype val/infer của phiên tối ưu này vào main.
+
+---
+
+# Bớt VRAM và chạy được fp16 — F385 (2026-12-25, `openstroke69-poly`, chưa đo trên GPU)
+
+## Nguyên nhân tìm được
+
+1. **Bản sao theo cạnh.** `z[j] * w` giữ `z[j]` cho lượt lan truyền ngược (một dòng mỗi liên kết), dù bảng nút `z` và chỉ số `j` đã có sẵn.
+   `index_add_` còn giữ cả tensor nguồn chỉ để nhớ kích thước. Khối khuếch tán 8 bước giữ 1,1 GiB mỗi cửa sổ, mỗi khối GAT 0,67 GiB.
+2. **MLP trên từng điểm, từng liên kết** giữ tensor rất rộng nhưng tính lại rất rẻ (bộ mã hoá điểm, đường nét, hành lang, liên kết).
+3. **Một phép cộng dồn tràn fp16.** `SpatialRegionGateV65` cộng chiều dài nét của cả cửa sổ, vượt 65.504. Bộ tự chọn kiểu số thấy đầu ra hỏng nên bỏ fp16:
+   T4 và RTX 20xx phải chạy toàn bộ model ở fp32 (log T4 ngày 23/12 chỉ có `fp32+NCHW`).
+
+## Đã sửa
+
+- `openstroke/models/lean.py`: các phép trên cạnh có lượt lan truyền ngược viết tay, giữ bảng nút và chỉ số rồi lấy lại khi cần; `light_recompute` cho các MLP nhỏ.
+  Dùng trong `GraphAttentionV51`, `EdgeGatedDiffusion`, `Layer1EndpointBlock`, `Layer1AffinityNet`, `UnifiedObjectRefinerV69`, `ShapeEncoder`,
+  `BidirectionalPathEncoder`, `CorridorContextV66`. `OPENSTROKE_LEAN=0` tắt để đối chiếu. Suy luận không đi đường này.
+- Khối đầu mút: 4 lần đồng bộ GPU → CPU thay cho 16.
+- `_sum_cells`: chỉ dưới fp16 thì cộng ở fp32. bf16 và fp32 không đổi.
+
+## Số đo (CPU, cửa sổ train thật, trọng số E193, đủ loss của trainer)
+
+| Cửa sổ | Chế độ | Bộ nhớ giữ cho lượt ngược | Thời gian lượt xuôi + ngược |
+|---|---|---|---|
+| 67.540 nét, 399.005 liên kết (bf16) | `0`, cũ → bước đầu của bản mới | 10,45 → 5,50 GiB | |
+| 34.725 nét, 376.585 liên kết (fp32) | `0`, cũ | hết RAM (máy 32 GB) | |
+| | `0`, mới | 7,44 GiB | 16,4 s |
+| | `1`, cũ → mới | 7,93 → 5,36 GiB | 17,3 → 17,5 s |
+| | `max`, cũ → mới | 1,93 → 0,87 GiB | 20,4 → 20,4 s |
+
+- Logit và loss trùng tuyệt đối. Gradient lệch tương đối 0,8–1,1e-7, bằng mức lệch giữa hai lần chạy cùng một code cũ (0,8e-7).
+- Suy luận 3 trang (45.023, 73.577, 146.656 nét): xác suất trùng tuyệt đối, thời gian trên CPU như cũ.
+- fp16: cửa sổ trước đây ra đầu ra hỏng nay hữu hạn, giá trị lớn nhất trong model khoảng 400.
+
+**Chưa đo**: tốc độ và VRAM đỉnh trên GPU, train trọn vẹn, điểm Val sau khi train. Ngưỡng tự chọn `grad_ckpt` / `micro_batch` theo VRAM **chưa hạ**, vì phải có
+VRAM đỉnh thật; tới lúc đó GPU 16–48 GB vẫn chọn chế độ chậm như cũ trừ khi đặt `OPENSTROKE_GRAD_CKPT`.
+
+## Đo trên GPU
+
+    python tools/do_toc_do.py --out do_toc_do.json
+
+Bộ đo dùng bản vẽ giả lập nên không cần dataset. Chạy ở bản này, rồi chép `tools/do_toc_do.py` và `tools/do_toc_do_config.json` sang bản cũ và chạy lại để so.

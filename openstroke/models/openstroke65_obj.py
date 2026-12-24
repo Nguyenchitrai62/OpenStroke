@@ -108,6 +108,16 @@ OS65_NEW_PARAM_PREFIXES = (
 # ---------------------------------------------------------------------------
 
 
+def _sum_cells(w: torch.Tensor, x: torch.Tensor) -> torch.Tensor:
+    """``sum_n w[b, n, k] * x[b, n, c]``. A sum over a whole window (lengths in pt) passes 65,504, the largest fp16 number: this one
+    overflow made GPUs without bf16 (T4, RTX 20xx) run the entire model in fp32. fp16 autocast sums it in fp32; bf16 and fp32 unchanged."""
+    dev = w.device.type
+    if torch.is_autocast_enabled(dev) and torch.get_autocast_dtype(dev) == torch.float16:
+        with torch.autocast(dev, enabled=False):
+            return torch.einsum("bnk,bnc->bkc", w.float(), x.float())
+    return torch.einsum("bnk,bnc->bkc", w, x)
+
+
 class SpatialRegionGateV65(nn.Module):
     """Smooth, tie-free, 100% `D_4`-equivariant 4x4 spatial region gate (~17.7K zero-init params).
 
@@ -189,7 +199,7 @@ class SpatialRegionGateV65(nn.Module):
 
             # Length-weighted D_4-invariant spatial cell descriptors (B, 16, 7)
             feats5 = torch.stack([abs_c2, abs_s2, is_c, is_f, lw], dim=-1)  # (B, N, 5)
-            cell_f5 = torch.einsum("bnk,bnf->bkf", wL, feats5) * inv_len[:, :, None]
+            cell_f5 = _sum_cells(wL, feats5) * inv_len[:, :, None]
             cell_g7 = torch.cat(
                 [
                     (torch.log1p(cell_cnt) / 8.0)[..., None],
@@ -200,7 +210,7 @@ class SpatialRegionGateV65(nn.Module):
             )  # (B, 16, 7)
 
         hn = self.norm_in(h).float() * mf[:, :, None]
-        cell_h = torch.einsum("bnk,bnc->bkc", w, hn) / cell_cnt.clamp(min=1e-4)[:, :, None]  # (B, 16, C)
+        cell_h = _sum_cells(w, hn) / cell_cnt.clamp(min=1e-4)[:, :, None]  # (B, 16, C)
 
         w_dt = self.reg_in[0].weight.dtype
         r_tok = self.reg_in(torch.cat([cell_h, cell_g7], dim=-1).to(w_dt))  # (B, 16, reg_dim)
