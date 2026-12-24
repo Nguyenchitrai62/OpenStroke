@@ -109,7 +109,7 @@ Mỗi đối tượng trong `r.objects`:
 | Khoá | Nội dung |
 |---|---|
 | `shape_name`, `class_id` | Lớp được chọn |
-| `vertices` | Đa giác khép kín, pt, gốc trên bên trái, không lặp lại điểm đầu |
+| `vertices` | Đa giác khép kín, pt, gốc trên bên trái, không lặp lại điểm đầu. Các đối tượng có thể chồng lên nhau: ống ở hai cao độ vẽ đè nhau thì cả hai đều được trả |
 | `p_cls` | Độ chắc của lớp được chọn. Dùng để cảnh báo |
 | `top2_name`, `top2_p` | Lớp có khả năng thứ hai. Khi model sai lớp thì khoảng 4/5 trường hợp lớp này là đúng, nên đưa làm gợi ý sửa nhanh |
 | `score`, `p_other` | Độ chắc đây là đối tượng thật, và phần bù của nó |

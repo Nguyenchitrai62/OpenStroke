@@ -255,6 +255,10 @@ html.light .pg img{filter:none}
     <div class="sec-h"><h3>Ngưỡng lọc nét</h3><span id="rawcount" class="muted xs"></span></div>
     <div class="row"><span class="small muted">Ngưỡng p ≥</span><input id="thrn" type="number" min="0.01" max="0.99" step="0.01" value="0.50"></div>
     <input id="thr" type="range" min="0.01" max="0.99" step="0.01" value="0.50">
+    <div id="v68-build-wrap" hidden style="margin-top:8px">
+      <button id="v68build" disabled style="width:100%">Dựng lại object</button>
+      <div id="v68buildinfo" class="xs muted" style="margin-top:5px"></div>
+    </div>
     <div id="v67-oth-wrap" hidden style="margin-top:9px;padding-top:9px;border-top:1px solid var(--line)">
       <div class="sec-h" style="margin-bottom:5px"><h3>Ngưỡng loại nền (other)</h3><span id="v67busy" class="xs muted"></span></div>
       <div class="row"><span class="small muted">Giữ nếu p_other &lt;</span><input id="othn" type="number" min="0.05" max="0.99" step="0.05" value="0.75"></div>
@@ -462,6 +466,7 @@ function syncUI() {
   $('sec-v68-raw').hidden = !isV68Poly;
   $('v67-oth-wrap').hidden = !isV67Obj || isV68Poly;
   $('v68-fg-wrap').hidden = !isV68Poly;
+  $('v68-build-wrap').hidden = !isV68Poly;
   $('view-radios').hidden = rawOnly;
   $('v67-modes').hidden = !isV67Obj || isV68Poly;
   $('v68-modes').hidden = !isV68Poly;
@@ -1147,6 +1152,7 @@ function applyV68Objects(src) {
   v68Ms = src.v68_ms != null ? +src.v68_ms : 0;
   $('v68fg').value = v68FgThr; $('v68fgn').value = v68FgThr.toFixed(2);
   $('v68suf').checked = v68Suffix;
+  v68BuildNote();
   const raw = Array.isArray(src.v68_objs) ? src.v68_objs : [];
   for (let i = 0; i < raw.length; i++) {
     const o = raw[i];
@@ -1191,6 +1197,41 @@ async function refreshV68Objects() {
   } finally {
     v68Busy = false;
     if ($('v68busy').textContent === 'đang cập nhật…') $('v68busy').textContent = '';
+  }
+}
+
+// Objects are built from the strokes p >= R.v68_prop_thr; the slider alone only filters the strokes drawn
+function v68BuildNote() {
+  const b = $('v68build'), n = $('v68buildinfo'), at = R && R.v68_poly ? R.v68_prop_thr : null;
+  if (b.dataset.busy) return;
+  const stale = at != null && Math.abs(at - S.thr) > 1e-6;
+  b.disabled = !stale; b.classList.toggle('pri', stale);
+  b.textContent = stale ? `Dựng lại object ở ${S.thr.toFixed(2)}` : 'Dựng lại object';
+  if (at == null) { n.textContent = 'Kéo ngưỡng rồi bấm để dựng lại object của trang đang mở.'; return; }
+  const r = R.rebuild;
+  n.innerHTML = stale ? `Object đang hiện vẫn dựng ở <b>${at.toFixed(2)}</b>`
+    : `Object dựng ở <b>${at.toFixed(2)}</b>` + (r ? ` · thêm <b>${r.added}</b>, bớt <b>${r.removed}</b> · ${r.seconds.toFixed(1)}s${r.full ? ' (chạy lại cả trang)' : ''}` : '');
+}
+
+async function rebuildV68() {
+  const b = $('v68build');
+  if (!R || !R.v68_poly || v68Busy || b.dataset.busy) return;
+  const page = R, thr = S.thr;
+  v68Busy = true; b.dataset.busy = 1; b.disabled = true; b.textContent = 'Đang dựng lại object…';
+  let err = '';
+  try {
+    const res = await api('/api/v68_rebuild', {method: 'POST', body: JSON.stringify({job: page.id, thr, fg_thr: v68FgThr, with_suffix: v68Suffix})});
+    if (R === page) {   // another page may have been opened meanwhile
+      Object.assign(R, res);
+      applyV68Objects(res);
+      overview.raw = null; snap = null; lastFilterSig = '';
+      syncVmodeBar(); refresh();
+    }
+  } catch (e) { err = String(e.message || e); }
+  finally {
+    v68Busy = false; delete b.dataset.busy;
+    v68BuildNote();
+    if (err) $('v68buildinfo').textContent = err;
   }
 }
 
@@ -2634,7 +2675,7 @@ function refresh() {
   updatePaneLabels();
   schedule();
 }
-function setThr(v) { S.thr = Math.max(0.01, Math.min(0.99, Math.round(+v * 100) / 100)); $('thr').value = S.thr; $('thrn').value = S.thr.toFixed(2); staleNote(); refresh(); }
+function setThr(v) { S.thr = Math.max(0.01, Math.min(0.99, Math.round(+v * 100) / 100)); $('thr').value = S.thr; $('thrn').value = S.thr.toFixed(2); staleNote(); v68BuildNote(); refresh(); }
 function setOtherThr(v) {
   S.otherThr = Math.max(0.05, Math.min(0.99, Math.round(+v * 100) / 100));
   $('oth').value = S.otherThr; $('othn').value = S.otherThr.toFixed(2);
@@ -2937,6 +2978,7 @@ function exportJSON() {
                strokes: hasMc ? {threshold: S.thr, classes: R.class_names, selected: idx, by_class: byClass} : {threshold: S.thr, selected: idx}};
   if (hasV68Raw()) {
     out.objects_v68 = {
+      stroke_thr: R.v68_prop_thr,
       fg_thr: v68FgThr,
       with_suffix: v68Suffix,
       shared_strokes_count: v68SharedN,
@@ -2994,6 +3036,7 @@ $('thrn').onchange = () => { setThr($('thrn').value); if (hasV67Raw()) refreshRa
 $('oth').oninput = () => setOtherThr($('oth').value);
 $('oth').onchange = () => { setOtherThr($('oth').value); if (hasV67Raw()) refreshRawObjects(); };
 $('othn').onchange = () => { setOtherThr($('othn').value); if (hasV67Raw()) refreshRawObjects(); };
+$('v68build').onclick = rebuildV68;
 $('v68fg').oninput = () => setV68FgThr($('v68fg').value);
 $('v68fg').onchange = () => { setV68FgThr($('v68fg').value); if (hasV68Raw()) refreshV68Objects(); };
 $('v68fgn').onchange = () => { setV68FgThr($('v68fgn').value); if (hasV68Raw()) refreshV68Objects(); };

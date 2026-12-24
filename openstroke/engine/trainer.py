@@ -751,7 +751,7 @@ def class_accuracy(pages, obj_out) -> tuple[float, dict]:
     return float(hit.sum() / max(tot.sum(), 1e-9)), per
 
 
-def run_poly_v68_page(
+def poly_page_inputs(
     model,
     page: Page,
     prob_page: np.ndarray,
@@ -764,26 +764,17 @@ def run_poly_v68_page(
     curved: np.ndarray | None = None,
     n_shapes: int | None = None,
     attrs: dict | None = None,
-    prop_thr: float | None = None,
-    fg_thr: float = 0.45,
-    keep_both_thr: float = 0.45,
-    iou_min: float = 0.30,
-    max_polys: int | None = None,
-    proposals: tuple | None = None,
-) -> dict:
-    """Run ``OpenStroke68Poly`` or ``OpenStroke69Poly`` Stage-2 closed-polygon B-Rep head on ONE full page (0 HGB).
+) -> dict | None:
+    """Everything the closed-polygon head reads from the stroke pass of ONE page; nothing in it depends on a threshold.
 
-    Shared by live Val ``POLY50``/``POLY75`` evaluation (``trainer.py``), deployment inference (``infer.py``),
-    and ``score_all.py``. Lazily caches ``(segs, curved, n_shapes)`` (and lightweight ``attrs`` for v69) on ``page``.
+    ``run_poly_inputs`` turns it into objects and never changes it, so one stroke pass can be followed by any number of
+    object passes (the test viewer rebuilds the objects at another stroke threshold). None: no head or an empty page.
     """
     import torch
 
     is_v69 = getattr(model, "poly_head_v69", None) is not None
     if (not is_v69 and getattr(model, "poly_head_v68", None) is None) or len(page) == 0:
-        return {"objects": [], "polys": [], "obj_class_names": list(model.config.get("obj_class_names") or [])}
-
-    eff_prop_thr = float(prop_thr) if prop_thr is not None else (0.35 if is_v69 else 0.25)
-    eff_max_polys = int(max_polys) if max_polys is not None else (2500 if is_v69 else 1200)
+        return None
 
     if segs is None:
         cached_s = getattr(page, "_v68_segs_cache", None)
@@ -799,7 +790,7 @@ def run_poly_v68_page(
             page._v68_segs_cache = cached_s
             page._v69_attrs_cache = attrs_l if len(attrs_l) == 3 else None
         if cached_s is None:
-            return {"objects": [], "polys": [], "obj_class_names": list(model.config.get("obj_class_names") or [])}
+            return None
         segs, curved, n_shapes = cached_s
     if attrs is None and is_v69:
         attrs = getattr(page, "_v69_attrs_cache", None)
@@ -849,44 +840,76 @@ def run_poly_v68_page(
     else:
         hi_info = fpn_info = None
 
-    len_full = segs.shape_length().astype(np.float64)
-    if is_v69:
+    return {
+        "h_stroke": torch.from_numpy(h_full),
+        "prob": prob_full,
+        "oprob": oprob_full,
+        "hi_info": hi_info,
+        "fpn_info": fpn_info,
+        "segs": segs,
+        "curved": curved,
+        "center_xy": center_xy,
+        "edges": edges_full,
+        "length": segs.shape_length().astype(np.float64),
+        "attrs": attrs,
+    }
+
+
+def run_poly_inputs(
+    model,
+    inputs: dict | None,
+    *,
+    prop_thr: float | None = None,
+    fg_thr: float = 0.45,
+    keep_both_thr: float = 0.45,
+    iou_min: float = 0.30,
+    max_polys: int | None = None,
+    proposals: tuple | None = None,
+) -> dict:
+    """Closed objects of one page from ``poly_page_inputs``: build the faces of strokes ``p >= prop_thr``, then score them."""
+    if inputs is None:
+        return {"objects": [], "polys": [], "obj_class_names": list(model.config.get("obj_class_names") or [])}
+    x = inputs
+    if getattr(model, "poly_head_v69", None) is not None:
         return model.predict_poly_v69(
-            torch.from_numpy(h_full),
-            prob_full,
-            hi_info,
-            fpn_info,
-            segs,
-            curved,
-            center_xy=center_xy,
-            edges=edges_full,
-            edges_are_probs=True,
-            length=len_full,
-            attrs=attrs,
-            prop_thr=eff_prop_thr,
-            fg_thr=fg_thr,
-            keep_both_thr=keep_both_thr,
-            iou_min=iou_min,
-            max_polys=eff_max_polys,
-            proposals=proposals,
+            x["h_stroke"], x["prob"], x["hi_info"], x["fpn_info"], x["segs"], x["curved"],
+            center_xy=x["center_xy"], edges=x["edges"], edges_are_probs=True, length=x["length"], attrs=x["attrs"],
+            prop_thr=prop_thr,
+            fg_thr=fg_thr, keep_both_thr=keep_both_thr, iou_min=iou_min,
+            max_polys=int(max_polys) if max_polys is not None else 2500, proposals=proposals,
         )
     return model.predict_poly_v68(
-        torch.from_numpy(h_full),
-        prob_full,
-        oprob_full,
-        hi_info,
-        fpn_info,
-        segs,
-        curved,
-        center_xy=center_xy,
-        edges=edges_full,
-        length=len_full,
-        prop_thr=eff_prop_thr,
-        fg_thr=fg_thr,
-        keep_both_thr=keep_both_thr,
-        iou_min=iou_min,
-        max_polys=eff_max_polys,
+        x["h_stroke"], x["prob"], x["oprob"], x["hi_info"], x["fpn_info"], x["segs"], x["curved"],
+        center_xy=x["center_xy"], edges=x["edges"], length=x["length"],
+        prop_thr=float(prop_thr) if prop_thr is not None else 0.25,
+        fg_thr=fg_thr, keep_both_thr=keep_both_thr, iou_min=iou_min,
+        max_polys=int(max_polys) if max_polys is not None else 1200,
     )
+
+
+def run_poly_v68_page(
+    model,
+    page: Page,
+    prob_page: np.ndarray,
+    oprob_page: np.ndarray | None,
+    h_info: dict | None,
+    escore: tuple[np.ndarray, np.ndarray] | None,
+    device,
+    *,
+    segs=None,
+    curved: np.ndarray | None = None,
+    n_shapes: int | None = None,
+    attrs: dict | None = None,
+    **kw,
+) -> dict:
+    """Run the ``OpenStroke68Poly`` / ``OpenStroke69Poly`` closed-polygon B-Rep head on ONE full page (0 HGB).
+
+    Shared by live Val ``POLY50``/``POLY75`` evaluation (``trainer.py``) and ``score_all.py``; ``infer.py`` calls the same two
+    steps. ``kw``: the thresholds and ``proposals`` of ``run_poly_inputs``.
+    """
+    inputs = poly_page_inputs(model, page, prob_page, oprob_page, h_info, escore, device, segs=segs, curved=curved,
+                              n_shapes=n_shapes, attrs=attrs)
+    return run_poly_inputs(model, inputs, **kw)
 
 
 def evaluate(model, pages, cfg, device, amp_dtype, tta=1, layer_out: list | None = None, obj_out: list | None = None,

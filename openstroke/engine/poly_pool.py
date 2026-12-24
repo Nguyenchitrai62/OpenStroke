@@ -87,13 +87,15 @@ class PolyPool:
                 os.environ.setdefault(k, "1")
             # spawn: the parent already runs CUDA and threads, which a fork would copy half-way
             self._ex = ProcessPoolExecutor(self.workers, mp_context=mp.get_context("spawn"), initializer=_start_worker)
+        from ..poly_brep_v69 import POLY69_PROP_THR
+
         pairs = link_p = None
         if escore is not None and len(escore[0]):
             pairs = np.asarray(escore[0], np.int32)
             link_p = (1.0 / (1.0 + np.exp(-np.clip(np.asarray(escore[1], np.float64), -20.0, 20.0)))).astype(np.float32)
         xy = np.asarray(page.xy, np.float64)
         return self._ex.submit(_job, str(page.npz_path), np.asarray(page.index), np.asarray(prob, np.float32), pairs, link_p,
-                               (xy.min(axis=0) + xy.max(axis=0)) * 0.5, 0.35, 2500)
+                               (xy.min(axis=0) + xy.max(axis=0)) * 0.5, POLY69_PROP_THR, 2500)
 
     def finish(self, job: Future | None, model, page, prob, oprob, h_info, escore, device) -> dict:
         from .trainer import run_poly_v68_page

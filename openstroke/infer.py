@@ -20,6 +20,7 @@ import sys
 import tempfile
 import time
 import warnings
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -365,6 +366,33 @@ def _load_checkpoint_into_model(ck_path: Path, dev, *, fuse: bool = True, channe
     return model, meta
 
 
+@dataclass
+class PolyState:
+    """What the stroke pass of one page leaves for the closed-polygon head (``OpenStroke.build_objects``); never modified."""
+
+    inputs: dict[str, Any] | None
+    dedup_keep: np.ndarray | None = None
+
+    @property
+    def nbytes(self) -> int:
+        """Memory the state keeps alive (arrays and tensors, GPU ones included)."""
+        seen, total, todo = set(), 0, [self.inputs, self.dedup_keep]
+        while todo:
+            v = todo.pop()
+            if v is None or id(v) in seen:
+                continue
+            seen.add(id(v))
+            if isinstance(v, dict):
+                todo.extend(v.values())
+            elif isinstance(v, (tuple, list)):
+                todo.extend(v)
+            elif hasattr(v, "nbytes"):
+                total += int(v.nbytes)
+            elif hasattr(v, "__dict__"):
+                todo.extend(vars(v).values())
+        return total
+
+
 class OpenStroke:
     """OpenOBB-style deployment & training entry point for OpenStroke vector models.
 
@@ -636,6 +664,8 @@ class OpenStroke:
         canonicalize: bool = True,
         on_stage=None,
         save_dir: Path | None = None,
+        prop_thr: float | None = None,
+        keep_state: bool = False,
     ) -> Results:
         import torch
 
@@ -847,12 +877,12 @@ class OpenStroke:
 
         # OpenStroke68-Poly (F365): end-to-end closed-polygon B-Rep head directly inside model inference (0 HGB!)
         if has_poly_v68 and len(page):
-            from .engine.trainer import run_poly_v68_page
+            from .engine.trainer import poly_page_inputs
             from .relabel import page_segments_of
 
             segs_eff = page_segments_of(arrays_in)
             cur_eff = (arrays_in["op_counts"][:, 1] > 0) if "op_counts" in arrays_in else np.zeros(n_eff, dtype=bool)
-            v68_res = run_poly_v68_page(
+            inputs = poly_page_inputs(
                 self.model,
                 page,
                 prob[page.index],
@@ -865,17 +895,12 @@ class OpenStroke:
                 n_shapes=n_eff,
                 attrs=arrays_in,
             )
-            if dedup_keep is not None:
-                dk = dedup_keep
-                for o in v68_res["objects"]:
-                    for sk in ("strokes", "shared_strokes", "borrowed_strokes", "rescued_strokes"):
-                        if o.get(sk):
-                            o[sk] = [int(dk[s]) for s in o[sk] if 0 <= int(s) < len(dk)]
-                bs_arr = v68_res.get("bdry_s")
-                if bs_arr is not None and len(bs_arr):
-                    v68_res["bdry_s"] = dk[np.clip(bs_arr, 0, len(dk) - 1)]
+            state = PolyState(inputs, dedup_keep)
+            v68_res = self.build_objects(state, prop_thr)
             extra["objects_v68"] = v68_res["objects"]
             extra["poly_v68_raw"] = v68_res
+            if keep_state:
+                extra["poly_state"] = state
 
         # OpenStroke66-Poly (F361): scatter deduplicated compact predictions losslessly back to full len(canon_shapes)
         if dedup_keep is not None and dedup_map is not None:
@@ -933,6 +958,26 @@ class OpenStroke:
             extra=extra,
         )
 
+    def build_objects(self, state: "PolyState", prop_thr: float | None = None) -> dict[str, Any]:
+        """The object half of a prediction: faces of the strokes ``p >= prop_thr``, scored by the network.
+
+        ``_predict_one`` itself ends with this call, so a kept ``state`` (``keep_state=True`` -> ``extra["poly_state"]``) gives
+        exactly the objects of a full prediction at another ``prop_thr`` without scoring the strokes again.
+        """
+        from .engine.trainer import run_poly_inputs
+
+        res = run_poly_inputs(self.model, state.inputs, prop_thr=prop_thr)
+        dk = state.dedup_keep
+        if dk is not None:   # stroke numbers of the page without its coincident copies -> numbers in the payload
+            for o in res["objects"]:
+                for sk in ("strokes", "shared_strokes", "borrowed_strokes", "rescued_strokes"):
+                    if o.get(sk):
+                        o[sk] = [int(dk[s]) for s in o[sk] if 0 <= int(s) < len(dk)]
+            bs_arr = res.get("bdry_s")
+            if bs_arr is not None and len(bs_arr):
+                res["bdry_s"] = dk[np.clip(bs_arr, 0, len(dk) - 1)]
+        return res
+
     def predict(
         self,
         source: Any,
@@ -954,11 +999,13 @@ class OpenStroke:
         on_stage=None,
         mode: str | None = None,
         canonicalize: bool = True,
+        prop_thr: float | None = None,
     ):
         """Run raw inference on one or more vector page payloads -> ``list[Results]`` (or generator if ``stream=True``).
 
         No ``mode`` is required: ``mode`` is only accepted for backward compatibility with legacy ``mode_input=True``
         checkpoints. Post-processing is intentionally NOT performed here.
+        ``prop_thr``: closed-polygon models only, the stroke probability that lets a stroke draw objects (None: the model's own).
         """
         if compile is not None:
             new_c = compile_mode(compile)
@@ -998,6 +1045,7 @@ class OpenStroke:
                     canonicalize=canonicalize,
                     on_stage=on_stage,
                     save_dir=save_dir,
+                    prop_thr=prop_thr,
                 )
                 t_sum += [r.speed["preprocess"], r.speed["inference"], r.speed["postprocess"]]
                 n_done += 1
@@ -1061,10 +1109,13 @@ class Predictor(OpenStroke):
         include_groups: bool = True,
         include_edges: bool = True,
         canonicalize: bool = True,
+        prop_thr: float | None = None,
+        keep_state: bool = False,
     ) -> dict[str, Any]:
         """Legacy dict output: ``{"prob", "valid", "oprob", "edges", "group_objects", "info", "kept", "seconds"}``.
 
-        ``mode`` is optional and ignored by all modern ``no_layers`` / ``mode_input=False`` checkpoints.
+        ``mode`` is optional and ignored by all modern ``no_layers`` / ``mode_input=False`` checkpoints. ``keep_state`` adds
+        ``"poly_state"`` for ``build_objects`` (closed-polygon models; it holds the page's features in memory).
         """
         r = self._predict_one(
             validate_payload(payload),
@@ -1077,5 +1128,7 @@ class Predictor(OpenStroke):
             group_strokes=group_strokes,
             canonicalize=canonicalize,
             on_stage=on_stage,
+            prop_thr=prop_thr,
+            keep_state=keep_state,
         )
         return r.to_legacy_dict()

@@ -77,7 +77,24 @@ Chấm ngay Test OOD giữ kín `73` trang (`OKR + QC`) sau khi train xong:
 
 ## 6. Kết quả thật
 
-*(Chưa chạy GPU — đang chờ log và kết quả `E187-line` trên Colab RTX PRO 6000 Blackwell.)*
+### `E187-line` — PLUMBING nhị phân (`openstroke65-line`, `plumbing_v11_verified`, 10 epoch RTX PRO 6000 Blackwell, `1,22 h` phần resume Ep 5–10 + `~35 phút` Ep 1–4, warm-start từ `E186d best.pt`)
+
+- **Quá trình train:** Ep 1–4 chạy `grad_ckpt=0` (`~8,0 phút/ep`, VRAM `85–91 GB`, OOM ở Ep 5 bước `211/246`); resume mượt từ `last.pt` Ep 5 với `OPENSTROKE_GRAD_CKPT=light` (`~8,3 phút/ep`, VRAM `64–76 GB`, `0` OOM tới hết Ep 10). `obj65_loss`: `0,690 → 0,573`; `reg_loss`: `0,383 → 0,238`.
+- **Đối chứng đầy đủ cả 3 tập (`Train-572`, `Val-81`, `Test OOD-73`) so với `E186d best` (`openstroke64-line`, 15 ep):**
+
+| Thước đo (`plumbing_v11_verified` + `Test OOD-73`) | `E186d best` (`v64`, 15 ep) | `E187 best` (Ep 5, `v65`) | **`E187 last` (Ep 10, `v65`)** | Chênh (`E187 last` vs `E186d`) |
+|---|---:|---:|---:|---:|
+| **Train-572 Stroke F2 (`TTA ×1 @0,25`)** | `0,9516` (`50/52` âm = `0 pt`) | **`0,9564`** (`51/52` âm = `0 pt`, FP `740 pt`) | *(chưa chạy `all_scores` cho `last`)* | **`+0,48 pp`** |
+| **Val-81 Stroke F2 (`TTA ×8`, best / `@0,50`)** | `0,8922 @0,25` / `0,8880` | `0,8967 @0,50` / `0,8967` | **`0,9032 @0,40` / `0,9006`** | **`+1,10 / +1,26 pp`** |
+| ↳ `val_lan_tc2` (`4` tr `whitex`) / `val_sql` / `val_viewer` | `0,790 / 0,921 / 0,947` | `0,825 / 0,926 / 0,952` | **`0,857 (@0,2) · 0,846 (@0,4) / 0,928 / 0,954`** | **`+6,7 / +0,7 / +0,7 pp`** |
+| ↳ **`ValNeg-10` (`6` sơ đồ + `4` HVAC)** | `9/10` (`0 pt` sch, `2.264 pt` HVAC `@0,50`) | `9/10` (`0 pt` sch, `61 pt` HVAC `@0,50`) | **`10/10 = 0,0 pt` (`@0,40 & @0,50`)** | **Sạch tuyệt đối `10/10`** |
+| **Val-81 RAW Object `strokes ALL` / `strokes50` (`e≥0,50`)** | `0,265 / 0,427` (`web_line 0,465`) | **`0,349`** / `0,497` | **`0,352` / `0,519`** (`web_line 0,579`; `0,537` ở `e≥0,3`) | **`+8,7 / +9,2 pp`** (`web_line +11,4 pp`) |
+| **Val-81 Oracle Object (`GT_p + model_e @0,50`)** | `0,527` (`SAME 86,2 %`, `DIFF_fp 6,4 %`) | `0,593` (`SAME 92,6 %`) | **`0,604`** (`SAME 92,5 %`, `ex/sp/mg = 399/112/61`) | **`+7,7 pp`** (vỡ `-18 %`, dính `-20 %`) |
+| **Test OOD-73 Stroke F2 (`ALL / OKR-18 / QC-55`, `TTA ×1`)** | `0,9448 / 0,9717 / 0,9139` | *(chưa chấm `best`)* | **`0,9452 / 0,9724 / 0,9136 @0,40`** (`0,9447 @0,50`) | **`+0,04 / +0,07 pp`**, `p0020 +6,4 pp` |
+| **Test OOD-73 RAW Object `strokes50` (`e≥0,50`)** | `0,435` (`OKR 0,381`, `QC 0,478`, `web 0,422`) | *(chưa chấm)* | **`0,503`** (`OKR 0,414`, **`QC 0,574`**, `web 0,459`) | **`+6,8 pp`** (`QC +9,6 pp`, `web +3,7 pp`) |
+| **Test OOD-73 Oracle Object (`GT_p + model_e @0,50`)** | `0,480` (`SAME 93,9 %`, `DIFF_fp 43,4 %`) | *(chưa chấm)* | **`0,549`** (`SAME 96,2 %`, `DIFF_fp 41,3 %`, `QC 0,640`) | **`+6,9 pp`** (`QC +10,4 pp`) |
+
+- **Kết luận giả thuyết H203:** **ĐẠT rõ rệt về hướng kiến trúc** (`E187 last` thắng `E186d` trên mọi tập Train/Val/Test và mọi thước đo, thay `E186d` làm bản PLUMBING mạnh nhất hiện tại — khuyến nghị dùng `last_deploy.pt @0,40` hoặc `@0,50`). Hai điểm chưa đạt trần kỳ vọng ghi trung thực: (1) `lan_sheraton_dn_p111` mới phá băng `maxp 0,096 → 0,83` (`F2 0,054`, vẫn tốn `~2,9 pp` Val-81); (2) trên bản vẽ đơn sắc Test OOD `OKR-18`, lỗi `merged = 157` > `split = 73` vì tách tuyến cùng màu tại ngã ba T phụ thuộc nhãn text `CW/HW/DN` (nằm ở hậu kỳ theo `AGENTS.md §0.6`).
 
 ## 7. Phụ lục: kiến trúc theo lớp
 

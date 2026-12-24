@@ -3127,3 +3127,21 @@ Tăng cường cắt / gộp nét (E139 / H158) đưa vào thẻ OpenStroke39 §
     Val 13 trang 0,05 / 0,10 / 0,15 / 0,20 / 0,25 / 0,35 / 0,50 = 0,9754 / 0,9733 / 0,9724 / 0,9710 / 0,9702 / 0,9682 / 0,9660; 7 trang Train cao nhất ở 0,20 (0,9791). Trước review các mức ngang nhau (0,950–0,953).
     So với 0,35 + ngưỡng object 0,45: 0,9670 → 0,9710, object sót 130 → 116, số phải xem 31 → 36 mỗi trang. Không xuống dưới 0,20 vì US P13 có tường thành object không bị cảnh báo.
     Ở 0,20 tỉ lệ cảnh báo US P06 / P13 / P14 là 50 / 58 / 54 %, 0875 8 %; 201 trang trung vị 9 % (đo ở 0,35): báo cả trang khi ≥ 25 %. Chưa đổi mặc định trong code.
+
+- **F383 — Object vẽ đè lên nhau bị mất; thêm lượt nhìn lại cho khối bị che (2026-12-24, 0 GPU, E193, CPU TTA ×1; user báo khi xem bản tổng nhiều layer):**
+  - Trang có nhãn (20): object nằm ≥ 82 % trong object khác chỉ tìm được 54 % (13/24), chồng 50–82 % 98 %, không chồng 97 %.
+  - Khâu dựng khối làm đúng (khối kín của từng tuyến đều có). Mất ở hai chỗ: (1) `nest_guard` luôn bỏ một trong hai khi lồng ≥ 82 %, kể cả khi đầu chồng lấn chọn giữ cả hai (0,87–0,92);
+    (2) mạng chấm khối bị che thành `other` (đoạn ống giữa hai cút: score 0,11, `iou` 0,05). Nguyên nhân: nhãn 201 trang chỉ có 97 / 86.472 object lồng ≥ 82 %.
+  - Sửa trong model, không train lại: khối bị loại mà nằm ≥ 50 % trong object đã giữ, ≥ 50 % viền là nét chưa object nào dùng, ≥ 90 % viền có nét ống → chấm lại bằng chính hai pha của mạng trên đồ thị
+    đã gỡ object che nó (`covered_faces`, `subset_poly_graph`, `second_look`). Khối giữa hai cút lên 0,78–0,89, `p_cls` 0,87–0,98. Luật lồng giữ nguyên: hai khối nó bỏ nhầm cũng được lấy lại ở đây.
+  - Đo trên 26 trang (13 Val, 5 Train, 6 bản vẽ user vừa mở, VME p3, 9062): thêm 35 object trên 9 trang, không object cũ nào mất hay đổi số, thêm khoảng 0,1 s mỗi trang. Tắt lượt này thì trùng tuyệt đối bản cũ.
+    24 object thêm có `p_cls` ≥ 0,80: soi ảnh đều là object thật (chân rẽ, cút, ống, côn). 11 object còn lại lẫn hộp / miệng gió với côn thật, đều nằm trong mức cảnh báo.
+  - Val POLY50 0,9509 → 0,9503 (thêm 16, khớp nhãn 1): nhãn cũng bỏ sót object bị che, ví dụ `vw_2f3d` +8 thật đều bị tính sai. Không dùng số này để đánh giá lượt nhìn lại.
+  - Việc sau: bổ sung nhãn cho object bị che (dùng chính các khối này làm đề xuất), train lại để mạng tự nhận từ lượt đầu.
+
+- **F384 — Tách infer thành hai nửa; web test có nút "Dựng lại object"; `prop_thr` mặc định 0,20 (2026-12-24, 0 GPU):**
+  - `poly_page_inputs` (không phụ thuộc ngưỡng) → `run_poly_inputs` (dựng + chấm khối). Infer đầy đủ và `build_objects(state, T)` đi cùng một đường. So từng giá trị với infer đầy đủ ở 0,10 / 0,20 / 0,35 / 0,50:
+    trùng tuyệt đối trên 8 bản vẽ (tới 969 object) và 13 trang Val; POLY50 Val 0,9505 ở 0,20, 0,9511 ở 0,35, hai đường như nhau. Code mới ở 0,35 trùng code cũ trên 8 bản vẽ (đo trước khi thêm F383).
+  - CPU 8 luồng, cũ và mới chạy xen kẽ (giây): infer cũ @0,35 5,05 / 8,92 / 26,9 / 122,3; mới @0,35 5,13 / 8,90 / 27,6 / 125,2; mới @0,20 5,28 / 9,79 / 30,7 / 127,3; nửa đầu + nửa sau @0,20
+    4,17+1,16 / 5,17+4,62 / 26,4+2,1 / 113,5+11,5, tổng lệch +2,1 / +1,7 / −7,3 / −1,8 % so với infer đầy đủ. Giữ thêm 130–200 MB cho trang đang mở; hệ thống thật không giữ.
+  - `strokes` của object tính theo ngưỡng dựng khối (trước đây cắt ở 0,25, sẽ thiếu nét khi dựng ở 0,20).

@@ -1276,3 +1276,104 @@ def test_poly_pool_same_objects_as_one_page_at_a_time(tmp_path):
         np.testing.assert_array_equal(r["fg_probs"], one["fg_probs"])
     pairs, z = np.array([[0, 1], [1, 2], [2, 3]]), np.array([1.0, 2.0, 3.0])
     assert keep_links(np.array([0.5, 0.0, 0.0, 0.0]), pairs, z)[1].tolist() == [1.0]
+
+
+def _same_objects(a: dict, b: dict) -> None:
+    assert a["objects"] == b["objects"] and [p.wkb for p in a["polys"]] == [p.wkb for p in b["polys"]]
+    for k in ("cls_probs", "fg_probs", "iou_pred", "ov_ij", "ov_probs", "bdry_p", "bdry_s", "bdry_w", "pre_kept_idx"):
+        np.testing.assert_array_equal(a[k], b[k], err_msg=k)
+
+
+def test_objects_rebuilt_at_another_threshold_equal_a_full_prediction(tmp_path, monkeypatch):
+    """One stroke pass + ``build_objects`` at T = ``predict_payload(prop_thr=T)``, value for value; the kept state never changes, and
+    the web test's button gives the same whether the page is still in memory or has to run in full."""
+    import copy
+    import json
+
+    from app import hvac_app
+    from openstroke.infer import Predictor
+    from openstroke.poly_brep_v69 import POLY69_PROP_THR
+
+    torch.manual_seed(0)
+    m = _tiny_v69_model(obj_classes=8, obj_class_names=_OBJ8_NAMES, image_branch=True)
+    m.config["dedup_coincident"] = True
+    ck = tmp_path / "tiny.pt"
+    torch.save({"config": m.config, "model": m.state_dict(), "threshold": 0.45, "feature_names": FEATURE_NAMES}, ck)
+    pr = Predictor(ck, device="cpu", workers=0)
+    lines = _synthetic_shared_flange_scene()[0]
+    shapes = [{"items": [["l", [x0, y0], [x1, y1]]], "type": "s", "color": [0.0, 0.3, 0.8], "width": 0.5, "layer": "0", "seqno": i,
+               "rect": [min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1)]} for i, (x0, y0, x1, y1) in enumerate(lines)]
+    shapes += [dict(copy.deepcopy(shapes[0]), seqno=len(shapes))]   # drawn twice: the page is scored without the copy
+    payload = {"shapes": shapes, "document_metadata": {"page_width": 1000.0, "page_height": 1000.0}}
+
+    out = pr.predict_payload(payload, prop_thr=0.0, keep_state=True)
+    assert "poly_state" not in pr.predict_payload(payload)
+    assert pr.predict_payload(payload)["poly_v68_raw"]["prop_thr"] == POLY69_PROP_THR
+    state = out["poly_state"]
+    assert state.nbytes > 0
+    before = {k: v.copy() for k, v in state.inputs.items() if isinstance(v, np.ndarray)}
+    h0 = state.inputs["h_stroke"].clone()
+    cuts = [0.0, float(np.quantile(out["prob"], 0.5)), 0.99, 0.0]
+    n = []
+    for t in cuts:
+        raw = pr.build_objects(state, t)
+        _same_objects(raw, pr.predict_payload(payload, prop_thr=t)["poly_v68_raw"])
+        n.append(len(raw["polys"]))
+    assert n[0] >= 2 and n[2] == 0 and n[3] == n[0]
+    assert all(np.array_equal(state.inputs[k], v) for k, v in before.items()) and torch.equal(state.inputs["h_stroke"], h0)
+
+    f = tmp_path / "page.json"
+    f.write_text(json.dumps(payload), encoding="utf-8")
+    info = out["info"]
+    raw0 = pr.build_objects(state, 0.0)
+    job = {"id": "a", "data": {"payload": str(f), "segs": info["segments"], "attrs": info["attrs"], "prob": out["prob"], "poly_v68_raw": raw0},
+           "result": hvac_app._pack_v68_objects(raw0, info["segments"], info["attrs"], prob=out["prob"], fg_thr=0.05), "raw_bytes": b"{}"}
+    monkeypatch.setattr(hvac_app, "APP", {"pred": pr, "poly_state": ("a", state)})
+    kept = hvac_app.rebuild_v68_objects(job, cuts[1], 0.05, False)
+    assert kept["rebuild"]["full"] is False and kept["v68_prop_thr"] == round(cuts[1], 2) and job["raw_bytes"] is None
+    assert job["result"]["v68_objs"] == kept["v68_objs"]
+    monkeypatch.setitem(hvac_app.APP, "poly_state", ("another page", state))
+    again = hvac_app.rebuild_v68_objects(job, cuts[1], 0.05, False)
+    assert again["rebuild"]["full"] is True and again["rebuild"]["added"] == again["rebuild"]["removed"] == 0
+    assert again["v68_objs"] == kept["v68_objs"] and hvac_app.APP["poly_state"][0] == "a"
+
+
+def test_object_drawn_over_another_gets_a_second_look():
+    """F383: a refused duct lying over a kept one is offered again when its outline is its own; halves and copies of the kept duct are not,
+    and an accepted one is not removed by the overlap rules."""
+    from openstroke.poly_brep_v69 import build_poly_brep_graph_v69, covered_faces, decode_v69_objects, subset_poly_graph
+
+    from shapely.geometry import box
+
+    def _outline(p):
+        c = [tuple(map(float, q)) for q in p.exterior.coords]
+        return [(*a, *b) for a, b in zip(c[:-1], c[1:])]
+
+    big, small, half, away = box(0, 0, 200, 40), box(80, 10, 110, 22), box(0, 0, 100, 40), box(300, 0, 340, 20)
+    lines = [ln for b in (big, small, away) for ln in _outline(b)] + [(100.0, 0.0, 100.0, 40.0)]
+    segs = _segs_from_lines(lines)
+    picked = np.ones(len(lines), dtype=bool)
+    polys = [big, small, half, away]
+    faces, covers = covered_faces(polys, np.array([0, 3]), segs, picked)
+    assert faces.tolist() == [1] and covers.tolist() == [0]
+    assert covered_faces(polys, np.array([3]), segs, picked)[0].tolist() == []   # nothing kept over it
+    hidden = picked.copy()
+    hidden[4:6] = False                                                          # two of its sides are not pipe strokes
+    assert covered_faces(polys, np.array([0, 3]), segs, hidden)[0].tolist() == []
+
+    curved = np.zeros(len(lines), dtype=bool)
+    g = build_poly_brep_graph_v69(polys, np.zeros(4, dtype=bool), segs, picked, curved, center_xy=(170.0, 20.0), n_shapes=len(lines))
+    s = subset_poly_graph(g, np.array([3, 1]))
+    np.testing.assert_array_equal(s["poly_geo"], g["poly_geo"][[3, 1]])
+    assert sorted(s["bdry_s"][s["bdry_p"] == 1].tolist()) == sorted(g["bdry_s"][g["bdry_p"] == 1].tolist())
+    assert s["ov_ij"].shape == (0, 2) and s["ov_feat"].shape == (0, g["ov_feat"].shape[1])
+
+    cls = np.full((4, 3), 0.02, np.float32)
+    cls[:, 1] = 0.96
+    pairs, feat = g["ov_ij"], g["ov_feat"]
+    first_wins = np.tile(np.array([0.1, 0.8, 0.1], np.float32), (len(pairs), 1))
+    kw = dict(ov_feat=feat, pre_kept_idx=np.array([0, 1, 3]))
+    names = ["other", "Duct", "Elbow"]
+    without = decode_v69_objects(polys, cls, np.ones(4), np.ones(4), pairs, first_wins, names, **kw)
+    with_it = decode_v69_objects(polys, cls, np.ones(4), np.ones(4), pairs, first_wins, names, over_idx=np.array([1]), **kw)
+    assert len(without) == 2 and len(with_it) == 3

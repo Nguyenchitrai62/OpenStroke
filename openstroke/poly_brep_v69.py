@@ -4,8 +4,7 @@ Pure geometry (NumPy / SciPy / Shapely, torch-free, 0 HGB classifiers, 0 hardcod
 
   1. ``propose_closed_polygons_v69`` upgrades ``v68``'s proposer on 3 causally proven bottlenecks:
        - Optional ``promote_dash_chains`` (Stage-1 same-object edges) + ``F261`` dangling-degree-1 bridge
-         at calibrated ``prop_thr = 0.35`` (rescues micro-dashed duct walls on ``MB_TH4`` / ``vw_f4af``
-         while halving noisy ``[0.25, 0.35)`` background proposals such as ``0875`` EAG boxes).
+         at ``POLY69_PROP_THR`` (rescues micro-dashed duct walls on ``MB_TH4`` / ``vw_f4af``).
        - Branch B (un-flanged open-end & facing-link corridors for US Revit drawings) runs STRICTLY on
          **uncovered** foreground strokes via a single vectorized STRtree mask — 50x faster on dense sheets
          and eliminates duplicate open faces on top of already-closed ducts.
@@ -72,6 +71,10 @@ from .poly_brep import (
     map_gt_poly_name,
     match_proposals_to_gt,
 )
+
+#: strokes with this pipe probability or more draw the candidate faces. 0.20 (F382): an extra face is shown to the reviewer
+#: with a low class score, a face that was never built is lost without a trace; below 0.20 walls start to pass as sure.
+POLY69_PROP_THR = 0.20
 
 # File tag of the page cache; a new tag makes a run rebuild it in parallel instead of reading an older layout
 POLY69_CACHE_TAG = "poly69u"
@@ -241,7 +244,7 @@ def propose_closed_polygons_v69(
     prob: np.ndarray,
     curved: np.ndarray | None = None,
     *,
-    thr: float = 0.35,
+    thr: float = POLY69_PROP_THR,
     edges: tuple[np.ndarray, np.ndarray] | None = None,
     edges_are_probs: bool = False,
     length: np.ndarray | None = None,
@@ -563,7 +566,7 @@ def propose_with_candidate_edges_v69(
     prob: np.ndarray,
     curved: np.ndarray | None = None,
     *,
-    thr: float = 0.35,
+    thr: float = POLY69_PROP_THR,
     attrs: dict | None = None,
     style: np.ndarray | None = None,
     max_polys: int = 2500,
@@ -1512,6 +1515,78 @@ def decode_v69_stage2a_keep(
     return np.flatnonzero(alive).astype(np.int64)
 
 
+def _outline_near(polys: np.ndarray, lines: shapely.STRtree, tol: float) -> np.ndarray:
+    """Share of each outline (sampled about every point) within ``tol`` of the geometries in ``lines``."""
+    rings = shapely.get_exterior_ring(polys)
+    length = shapely.length(rings)
+    n = np.maximum(8, np.ceil(length)).astype(np.int64)
+    who = np.repeat(np.arange(len(rings)), n)
+    at = (np.arange(len(who)) - np.repeat(np.cumsum(n) - n, n) + 0.5) / n[who]
+    near = np.zeros(len(who))
+    near[lines.query(shapely.line_interpolate_point(rings[who], at * length[who]), predicate="dwithin", distance=tol)[0]] = 1.0
+    return np.bincount(who, near, minlength=len(rings)) / n
+
+
+def covered_faces(
+    polys: list[Polygon],
+    kept: np.ndarray,
+    segs: PageSegments,
+    picked: np.ndarray,
+    *,
+    min_cover: float = 0.50,
+    min_own: float = 0.50,
+    min_drawn: float = 0.90,
+) -> tuple[np.ndarray, np.ndarray]:
+    """``(faces, covers)``: refused faces that lie over a kept object yet are drawn by strokes no kept object uses, and the objects
+    they lie over.
+
+    Two ducts of different levels are drawn on top of each other. The labels hold almost no object inside another one (97 of
+    86,472), so the network calls the smaller one background as soon as the other is there (F383).
+    """
+    none = np.zeros(0, dtype=np.int64)
+    kept = np.asarray(kept, dtype=np.int64)
+    if not len(kept):
+        return none, none
+    arr = np.asarray(polys, dtype=object)
+    area = shapely.area(arr)
+    refused = np.ones(len(arr), dtype=bool)
+    refused[kept] = False
+    cand = np.flatnonzero(refused & (area >= 8.0))
+    if not len(cand):
+        return none, none
+    i, j = shapely.STRtree(arr[kept]).query(arr[cand], predicate="intersects")
+    share = shapely.area(shapely.intersection(arr[cand[i]], arr[kept[j]])) / area[cand[i]]
+    top = np.zeros(len(cand))
+    np.maximum.at(top, i, share)
+    ok = top >= float(min_cover)
+    if ok.any():
+        w = np.flatnonzero(ok)
+        ok[w] = _outline_near(arr[cand[w]], shapely.STRtree(shapely.boundary(arr[kept])), 1.2) <= 1.0 - float(min_own)
+    if ok.any():
+        w = np.flatnonzero(ok)
+        drawn = shapely.linestrings(segs.seg[np.asarray(picked, dtype=bool)[segs.owner]].reshape(-1, 2, 2))
+        ok[w] = _outline_near(arr[cand[w]], shapely.STRtree(drawn), 0.6) >= float(min_drawn)
+    if not ok.any():
+        return none, none
+    return cand[ok], np.unique(kept[j[ok[i] & (share >= 0.30)]])
+
+
+def subset_poly_graph(graph: dict[str, np.ndarray], nodes: np.ndarray) -> dict[str, np.ndarray]:
+    """The graph of ``build_poly_brep_graph_v69`` with only these faces, in this order."""
+    at = np.full(len(graph["poly_geo"]), -1, dtype=np.int64)
+    at[nodes] = np.arange(len(nodes))
+    out = {k: graph[k][nodes] for k in ("poly_geo", "poly_roi_xy", "poly_center")}
+    for key, others in (("bdry_p", ("bdry_s", "bdry_w", "bdry_m", "bdry_b")), ("int_p", ("int_s", "int_w"))):
+        m = at[graph[key]] >= 0
+        out[key] = at[graph[key][m]]
+        out.update({k: graph[k][m] for k in others})
+    for key, feat in (("adj_ij", "adj_feat"), ("ov_ij", "ov_feat")):
+        m = (at[graph[key]] >= 0).all(axis=1)
+        out[key] = at[graph[key][m]].reshape(-1, 2)
+        out[feat] = graph[feat][m]
+    return out
+
+
 def decode_v69_objects(
     polys: list[Polygon],
     cls_probs: np.ndarray,
@@ -1535,6 +1610,7 @@ def decode_v69_objects(
     bdry_m: np.ndarray | None = None,
     bdry_b: np.ndarray | None = None,
     nest_guard: bool = True,
+    over_idx: np.ndarray | None = None,
 ) -> list[dict[str, Any]]:
     """Decode ``PolyBRepHeadV69`` two-phase neural outputs directly into closed, overlap-resolved CAD objects.
 
@@ -1542,7 +1618,8 @@ def decode_v69_objects(
     available), applies overlap NMS (or respects ``pre_kept_idx`` from Phase 2A when already NMS-resolved),
     and attaches clean multi-membership foreground boundary strokes & shared-flange strokes. Each object also names
     how its sides are drawn: ``shared_strokes`` (used by several objects), ``borrowed_strokes`` (a short stretch of a
-    much longer stroke) and ``rescued_strokes`` (strokes Stage 1 missed that closed the outline).
+    much longer stroke) and ``rescued_strokes`` (strokes Stage 1 missed that closed the outline). ``over_idx``: faces already
+    judged without the objects they lie over (``covered_faces``); an overlap with them removes nothing.
     """
     M = len(polys)
     if M == 0 or cls_probs is None or len(cls_probs) == 0:
@@ -1581,9 +1658,12 @@ def decode_v69_objects(
         ov_f = np.asarray(ov_feat, dtype=np.float64) if (ov_feat is not None and len(ov_feat) == len(ov_ij)) else None
         is_op = np.asarray(is_open, dtype=bool) if (is_open is not None and len(is_open) == M) else None
         pair_rank = np.maximum(rank[ov_ij[:, 0]], rank[ov_ij[:, 1]])
+        over = np.zeros(M, dtype=bool)
+        if over_idx is not None:
+            over[np.asarray(over_idx, dtype=np.int64)] = True
         for e in np.argsort(-pair_rank).tolist():
             a, b = int(ov_ij[e, 0]), int(ov_ij[e, 1])
-            if not (alive[a] and alive[b]):
+            if not (alive[a] and alive[b]) or over[a] or over[b]:
                 continue
             p_kb, p_a, p_b = float(ov_p[e, 0]), float(ov_p[e, 1]), float(ov_p[e, 2])
             if ov_f is not None and ov_f.shape[1] > 2:
@@ -1657,6 +1737,7 @@ def decode_v69_objects(
 
 
 __all__ = [
+    "POLY69_PROP_THR",
     "POLY69_CACHE_TAG",
     "POLY69_CAD63_DIM",
     "POLY69_EXTRA_DIM",
@@ -1678,6 +1759,8 @@ __all__ = [
     "build_page_poly69_cache",
     "load_or_build_poly69_cache",
     "decode_v69_stage2a_keep",
+    "covered_faces",
+    "subset_poly_graph",
     "decode_v69_objects",
     "apply_hvac_suffixes_v68",
     "eval_poly_v68_counts",

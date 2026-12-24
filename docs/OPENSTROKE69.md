@@ -206,6 +206,12 @@ Chênh Val13 với os62: −0,007, khoảng tin cậy 95 % theo trang [−0,020;
   đếm. Hộp nhiễu tổng hợp (`neg_boxes`) chỉ dạy phần chọn nét, không có khối tương ứng trong cache nên đầu đa giác chưa từng thấy.
 - **Bước sau:** dạy đầu đa giác loại ký hiệu ghi chú; giữ Duct đã dựng được khối nhưng bị loại; sau đó mới cải thiện phần chọn nét cho `vw_f4af`.
 
+### Object vẽ đè lên nhau (F383, 2026-12-24, sửa ở suy luận, không train lại)
+
+Ống ở hai cao độ vẽ chồng lên nhau: khâu dựng khối có đủ khối kín của cả hai, nhưng mạng chấm khối nằm trong object khác thành `other`, vì nhãn chỉ có 97 / 86.472 object lồng như vậy.
+Sau pha 2B, khối bị loại mà viền là nét chưa object nào dùng được chấm lại bằng chính hai pha đó, trên đồ thị đã gỡ object che nó (`covered_faces`, `subset_poly_graph`; tắt bằng `second_look=False`).
+Trên 26 trang thêm 35 object, 24 object có `p_cls` ≥ 0,80 đều là thật khi soi ảnh; object cũ không đổi; khoảng 0,1 s mỗi trang. Cách bền hơn là bổ sung nhãn cho object bị che rồi train lại.
+
 ### Lượt sửa `v0.69.5` và E192 (H209, ghi trước khi train)
 
 **Bằng chứng (F370, điểm thô từng khối của E191 trên 7 trang Val và 5 trang Train).**

@@ -219,6 +219,11 @@ def load_model(path: str, threads: int) -> None:
         if stroke_classes >= 3 and float(info.get("threshold") or 0.0) < 0.50:
             info["ckpt_threshold"] = round(float(info.get("threshold") or 0.0), 2)
             info["threshold"] = 0.50
+        if is_v68_poly:   # the slider is the stroke probability the objects are built from, not the checkpoint's stroke-F2 point
+            from openstroke.poly_brep_v69 import POLY69_PROP_THR
+
+            info["ckpt_threshold"] = round(float(info.get("threshold") or 0.0), 2)
+            info["threshold"] = POLY69_PROP_THR if is_v69_poly else 0.25
         APP.setdefault("post_system", "none")
         APP.setdefault("other_thr", 0.75)
         APP.setdefault("v68_fg_thr", 0.45)
@@ -437,6 +442,8 @@ def _pack_v68_objects(
             bdry_m=v68_raw.get("bdry_m"),
             bdry_b=v68_raw.get("bdry_b"),
             nest_guard=bool(v68_raw.get("nest_guard", True)),
+            over_idx=v68_raw.get("over_idx"),
+            bdry_prob_thr=min(0.25, float(v68_raw.get("prop_thr", 0.25))),
         )
     else:
         objs = decode_v68_objects(
@@ -493,12 +500,57 @@ def _pack_v68_objects(
         "v68_shared_n": len(all_seams),
         "v68_shared_segs": all_seams,
         "v68_fg_thr": round(float(fg_thr), 2),
+        "v68_prop_thr": round(float(v68_raw["prop_thr"]), 2) if v68_raw.get("prop_thr") is not None else None,
         "v68_suffix": bool(with_suffix),
         "v68_ms": dt_ms,
         "v68_counts": counts,
         "v68_names": names,
         "v68_objs": packed_objs,
     }
+
+
+def _object_changes(old: list[dict], new: list[dict]) -> tuple[int, int]:
+    """(objects of ``new`` that ``old`` does not have, objects of ``old`` gone from ``new``): same outline = IoU >= 0.5."""
+    import shapely
+
+    a, b = ([shapely.make_valid(shapely.Polygon(o["v"])) for o in xs if len(o.get("v") or []) >= 3] for xs in (old, new))
+    if not a or not b:
+        return len(b), len(a)
+    a, b = np.asarray(a, dtype=object), np.asarray(b, dtype=object)
+    bi, ai = shapely.STRtree(a).query(b, predicate="intersects")
+    inter = shapely.area(shapely.intersection(b[bi], a[ai]))
+    same = inter >= 0.5 * (shapely.area(b)[bi] + shapely.area(a)[ai] - inter)
+    return len(b) - len(np.unique(bi[same])), len(a) - len(np.unique(ai[same]))
+
+
+def rebuild_v68_objects(job: dict, thr: float, fg_thr: float, with_suffix: bool) -> dict:
+    """The objects of a finished page at another stroke threshold: only the object half of the model runs again.
+
+    The features of the stroke pass are kept for one page, the last one that ran. Another page runs in full and is kept instead.
+    """
+    from openstroke.sources import load_source
+
+    d, pred = job["data"], APP["pred"]
+    t0 = time.perf_counter()
+    with MODEL_LOCK:
+        t1 = time.perf_counter()
+        kept_id, state = APP.get("poly_state") or (None, None)
+        full = kept_id != job["id"]
+        if full:
+            APP["poly_state"] = state = None   # free the other page first
+            out = pred.predict_payload(load_source(Path(d["payload"])), mode=pred.default_mode, tta=1, prop_thr=thr, keep_state=True)
+            raw = out["poly_v68_raw"]
+            APP["poly_state"] = (job["id"], out["poly_state"])
+        else:
+            raw = pred.build_objects(state, thr)
+        t2 = time.perf_counter()
+    packed = _pack_v68_objects(raw, d["segs"], d.get("attrs"), prob=d.get("prob"), fg_thr=fg_thr, with_suffix=with_suffix)
+    added, gone = _object_changes((job["result"] or {}).get("v68_objs") or [], packed["v68_objs"])
+    d["poly_v68_raw"] = raw
+    job["result"].update(packed)
+    job["raw_bytes"] = None   # the page as first computed: the browser gets ``result`` from now on
+    return {**packed, "rebuild": {"added": added, "removed": gone, "full": full, "model_s": round(t2 - t1, 2),
+                                  "wait_s": round(t1 - t0, 2), "seconds": round(time.perf_counter() - t0, 2)}}
 
 
 # faces: closed regions of the strokes p >= 0.3 named by a classifier (openstroke.hvac_faces, F151)
@@ -784,7 +836,13 @@ def run_page(job: dict, doc: dict) -> None:
         with MODEL_LOCK:
             def on_stage(name, done, total):
                 step(job, name, f"{done} / {total} cửa sổ" if total else "")
-            out = pred.predict_payload(payload, mode=pred.default_mode, tta=1, on_stage=on_stage)
+            poly_kw = {}
+            if app_info.get("is_v68_poly"):
+                APP["poly_state"] = None   # one page's features at a time
+                poly_kw = {"prop_thr": post_defaults()["thr"], "keep_state": True}
+            out = pred.predict_payload(payload, mode=pred.default_mode, tta=1, on_stage=on_stage, **poly_kw)
+            if out.get("poly_state") is not None:
+                APP["poly_state"] = (job["id"], out["poly_state"])
         info = out["info"]
         seg = info["segments"]
         xy = seg.seg.reshape(-1, 2)
@@ -1442,6 +1500,16 @@ class Handler(BaseHTTPRequestHandler):
                 if job.get("result") is not None:
                     job["result"].update(packed)
                 self.send_json(packed)
+            elif u.path == "/api/v68_rebuild":
+                a = json.loads(self.body() or b"{}")
+                job = JOBS[a["job"]]
+                if not job.get("done") or job["data"].get("poly_v68_raw") is None:
+                    raise RuntimeError("Trang chưa chạy xong hoặc model không trả object khép kín.")
+                thr_val = round(max(0.01, min(0.99, float(a["thr"]))), 2)
+                fg_val = round(max(0.05, min(0.95, float(a.get("fg_thr", APP.get("v68_fg_thr") or 0.45)))), 2)
+                suf_val = bool(a.get("with_suffix", APP.get("v68_suffix", False)))
+                APP.update(post_thr=thr_val, v68_fg_thr=fg_val, v68_suffix=suf_val)
+                self.send_json(rebuild_v68_objects(job, thr_val, fg_val, suf_val))
             elif u.path == "/api/raw_objects":
                 a = json.loads(self.body() or b"{}")
                 job = JOBS[a["job"]]

@@ -1439,23 +1439,36 @@ class OpenStroke69Poly(OpenStroke66Poly):
         edges_are_probs: bool = True,
         length: np.ndarray | None = None,
         attrs: dict | None = None,
-        prop_thr: float = 0.35,
+        prop_thr: float | None = None,
         pre_fg_thr: float = 0.28,
         fg_thr: float = 0.45,
         keep_both_thr: float = 0.45,
         iou_min: float = 0.30,
         max_polys: int = 2500,
         proposals: tuple | None = None,
+        second_look: bool = True,
     ) -> dict[str, Any]:
         """Run full Two-Phase ``OpenStroke69-Poly`` closed-polygon extraction + Phase 2A + Phase 2B on one page.
 
         Returns both final closed ``objects`` AND raw candidate predictions (with Phase-2B refined scores
         merged onto the surviving clean nodes) so the Web Viewer can slide ``fg_thr`` interactively in < 2 ms!
         """
+        from ..poly_brep_v69 import (
+            POLY69_PROP_THR,
+            build_poly_brep_graph_v69,
+            covered_faces,
+            decode_v69_objects,
+            decode_v69_stage2a_keep,
+            propose_with_candidate_edges_v69,
+            subset_poly_graph,
+        )
+
+        prop_thr = POLY69_PROP_THR if prop_thr is None else float(prop_thr)
         names = list(self.obj_class_names) if self.obj_class_names else (
             ["other"] + [f"obj_{k}" for k in range(1, max(int(self.obj_classes), 2))]
         )
         empty = {
+            "prop_thr": prop_thr,
             "objects": [],
             "polys": [],
             "is_open": np.zeros(0, dtype=bool),
@@ -1471,17 +1484,11 @@ class OpenStroke69Poly(OpenStroke66Poly):
             "bdry_m": np.zeros(0, dtype=np.uint8),
             "bdry_b": np.zeros(0, dtype=np.uint8),
             "pre_kept_idx": np.zeros(0, dtype=np.int64),
+            "over_idx": np.zeros(0, dtype=np.int64),
             "obj_class_names": names,
         }
         if self.poly_head_v69 is None or len(prob) == 0:
             return empty
-
-        from ..poly_brep_v69 import (
-            build_poly_brep_graph_v69,
-            decode_v69_objects,
-            decode_v69_stage2a_keep,
-            propose_with_candidate_edges_v69,
-        )
 
         nest_guard = not bool(self.config.get("nested_objects", False))
         if proposals is not None:   # built in a worker process (engine.poly_pool)
@@ -1515,29 +1522,27 @@ class OpenStroke69Poly(OpenStroke66Poly):
         if not polys:
             return empty
         dev = next(self.poly_head_v69.parameters()).device
-        M = len(polys)
-        poly_t = {
-            "p68_geo": torch.from_numpy(graph["poly_geo"]),
-            "p68_roi": torch.from_numpy(graph["poly_roi_xy"]),
-            "p68_bidx": torch.zeros(M, dtype=torch.long),
-            "p68_bdry_p": torch.from_numpy(graph["bdry_p"]),
-            "p68_bdry_s": torch.from_numpy(graph["bdry_s"]),
-            "p68_bdry_w": torch.from_numpy(graph["bdry_w"]),
-            "p68_bdry_m": torch.from_numpy(graph["bdry_m"]),
-            "p68_int_p": torch.from_numpy(graph["int_p"]),
-            "p68_int_s": torch.from_numpy(graph["int_s"]),
-            "p68_int_w": torch.from_numpy(graph["int_w"]),
-            "p68_adj_ij": torch.from_numpy(graph["adj_ij"]),
-            "p68_adj_f": torch.from_numpy(graph["adj_feat"]),
-            "p68_ov_ij": torch.from_numpy(graph["ov_ij"]),
-            "p68_ov_f": torch.from_numpy(graph["ov_feat"]),
-        }
         hs_t = h_stroke.to(dev, non_blocking=True)
         pr_t = torch.from_numpy(np.asarray(prob, dtype=np.float32)).to(dev, non_blocking=True)
 
-        was_train = self.poly_head_v69.training
-        self.poly_head_v69.eval()
-        try:
+        def score(graph: dict[str, np.ndarray], is_open: np.ndarray):
+            """Both phases on one face graph -> ``(cls_probs, fg_probs, iou_pred, ov_probs, survivors)``."""
+            poly_t = {
+                "p68_geo": torch.from_numpy(graph["poly_geo"]),
+                "p68_roi": torch.from_numpy(graph["poly_roi_xy"]),
+                "p68_bidx": torch.zeros(len(graph["poly_geo"]), dtype=torch.long),
+                "p68_bdry_p": torch.from_numpy(graph["bdry_p"]),
+                "p68_bdry_s": torch.from_numpy(graph["bdry_s"]),
+                "p68_bdry_w": torch.from_numpy(graph["bdry_w"]),
+                "p68_bdry_m": torch.from_numpy(graph["bdry_m"]),
+                "p68_int_p": torch.from_numpy(graph["int_p"]),
+                "p68_int_s": torch.from_numpy(graph["int_s"]),
+                "p68_int_w": torch.from_numpy(graph["int_w"]),
+                "p68_adj_ij": torch.from_numpy(graph["adj_ij"]),
+                "p68_adj_f": torch.from_numpy(graph["adj_feat"]),
+                "p68_ov_ij": torch.from_numpy(graph["ov_ij"]),
+                "p68_ov_f": torch.from_numpy(graph["ov_feat"]),
+            }
             # Phase 2A: full candidate graph filtering + antisymmetric overlap NMS
             p2a = self.poly_head_v69.forward_phase2a(hs_t, pr_t, hi_info, fpn_info, poly_t, n_batch=1)
             cls_probs = torch.softmax(p2a["cls_logits_1"].float(), dim=-1).cpu().numpy().astype(np.float32)
@@ -1549,9 +1554,8 @@ class OpenStroke69Poly(OpenStroke66Poly):
                 else np.zeros((0, 3), dtype=np.float32)
             )
             # Blend Phase-2A binary fg & non-other for clean Phase-2A survival mask
-            fg_blend_1 = 0.60 * fg_probs + 0.40 * (1.0 - cls_probs[:, 0])
             keep_2a = decode_v69_stage2a_keep(
-                fg_blend_1,
+                0.60 * fg_probs + 0.40 * (1.0 - cls_probs[:, 0]),
                 iou_pred,
                 graph["ov_ij"],
                 ov_probs,
@@ -1562,16 +1566,30 @@ class OpenStroke69Poly(OpenStroke66Poly):
                 keep_both_thr=keep_both_thr,
                 nest_guard=nest_guard,
             )
-
             # Phase 2B: Clean-Graph Neural Refinement strictly on surviving post-NMS objects!
             if len(keep_2a) > 0:
-                p2b = self.poly_head_v69.forward_phase2b(
-                    p2a,
-                    torch.from_numpy(keep_2a).to(dev),
-                    n_batch=1,
-                )
+                p2b = self.poly_head_v69.forward_phase2b(p2a, torch.from_numpy(keep_2a).to(dev), n_batch=1)
                 cls_probs[keep_2a] = torch.softmax(p2b["cls_logits_2"].float(), dim=-1).cpu().numpy().astype(np.float32)
                 fg_probs[keep_2a] = torch.sigmoid(p2b["fg_logit_2"].float()).cpu().numpy().astype(np.float32)
+            return cls_probs, fg_probs, iou_pred, ov_probs, keep_2a
+
+        was_train = self.poly_head_v69.training
+        self.poly_head_v69.eval()
+        over_idx = np.zeros(0, dtype=np.int64)
+        try:
+            cls_probs, fg_probs, iou_pred, ov_probs, keep_2a = score(graph, is_open)
+            if second_look and len(keep_2a):
+                # Ducts drawn over each other: a refused face with an outline of its own is judged again without the objects over it
+                fg_k = 0.60 * fg_probs[keep_2a] + 0.40 * (1.0 - cls_probs[keep_2a, 0])
+                kept = keep_2a[(fg_k >= fg_thr) & (iou_pred[keep_2a] >= iou_min)]
+                again, covers = covered_faces(polys, kept, segs, np.asarray(prob) >= prop_thr)
+                if len(again):
+                    nodes = np.concatenate([np.setdiff1d(kept, covers), again])
+                    c2, f2, i2, _, k2 = score(subset_poly_graph(graph, nodes), np.asarray(is_open)[nodes])
+                    k2 = k2[k2 >= len(nodes) - len(again)]
+                    over_idx = nodes[k2]
+                    cls_probs[over_idx], fg_probs[over_idx], iou_pred[over_idx] = c2[k2], f2[k2], i2[k2]
+                    keep_2a = np.union1d(keep_2a, over_idx)
         finally:
             if was_train:
                 self.poly_head_v69.train()
@@ -1589,6 +1607,7 @@ class OpenStroke69Poly(OpenStroke66Poly):
             bdry_s=graph["bdry_s"],
             bdry_w=graph["bdry_w"],
             prob=prob,
+            bdry_prob_thr=min(0.25, prop_thr),   # a stroke that drew the face belongs to it
             fg_thr=fg_thr,
             keep_both_thr=keep_both_thr,
             iou_min=iou_min,
@@ -1597,8 +1616,10 @@ class OpenStroke69Poly(OpenStroke66Poly):
             bdry_m=graph["bdry_m"],
             bdry_b=graph["bdry_b"],
             nest_guard=nest_guard,
+            over_idx=over_idx,
         )
         return {
+            "prop_thr": prop_thr,
             "nest_guard": nest_guard,
             "objects": objs,
             "polys": polys,
@@ -1615,6 +1636,7 @@ class OpenStroke69Poly(OpenStroke66Poly):
             "bdry_m": graph["bdry_m"],
             "bdry_b": graph["bdry_b"],
             "pre_kept_idx": keep_2a,
+            "over_idx": over_idx,
             "obj_class_names": names,
         }
 
