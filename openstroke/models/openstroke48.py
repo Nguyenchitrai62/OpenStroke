@@ -1112,14 +1112,21 @@ class EdgeGatedDiffusion(nn.Module):
         u = self.u_proj(hn)
         v = self.v_proj(hn)
         ef = e_state.to(hn.dtype) if e_state is not None else geo6.to(hn.dtype)
-        sym_e = torch.cat([u[i0] + u[j0], (v[i0] - v[j0]).abs(), ef], dim=-1)
-        if geo_dir is not None:
+
+        def gates(u, v, ef):
+            sym_e = torch.cat([
+                u.index_select(0, i0) + u.index_select(0, j0),
+                (v.index_select(0, i0) - v.index_select(0, j0)).abs(),
+                ef,
+            ], dim=-1)
+            if geo_dir is None:
+                return torch.sigmoid(self.gate_mlp(sym_e).float())
             gd = geo_dir.to(hn.dtype)
             e_both = torch.cat([torch.cat([sym_e, gd], dim=-1), torch.cat([sym_e, -gd], dim=-1)], dim=0)
-            g_ij, g_ji = torch.sigmoid(self.gate_mlp(e_both).float()).chunk(2, dim=0)
-        else:
-            g_ij = torch.sigmoid(self.gate_mlp(sym_e).float())
-            g_ji = g_ij
+            return torch.sigmoid(self.gate_mlp(e_both).float())
+
+        g = light_recompute(self, gates, u, v, ef)
+        g_ij, g_ji = g.chunk(2, dim=0) if geo_dir is not None else (g, g)
 
         # Soft-isolation anchor (+0.10): preserves ~95% propagation on open pipe chains while blocking closed gates (~0)
         den = torch.full((BN, self.heads), 0.10, device=h.device, dtype=torch.float32)

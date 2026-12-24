@@ -769,8 +769,16 @@ class GraphAttentionV51(GraphAttentionV48):
                     e_next[s0:s1] = e_state[s0:s1] + self.e_upd(ein).to(e_state.dtype)
                 e_state = e_next
             else:
-                ein = torch.cat([e_state, u_n[i0] + u_n[j0], (v_n[i0] - v_n[j0]).abs(), att2], dim=-1)
-                e_state = e_state + self.e_upd(ein).to(e_state.dtype)
+                def update(e_state, u_n, v_n, att2):
+                    ein = torch.cat([
+                        e_state,
+                        u_n.index_select(0, i0) + u_n.index_select(0, j0),
+                        (v_n.index_select(0, i0) - v_n.index_select(0, j0)).abs(),
+                        att2,
+                    ], dim=-1)
+                    return e_state + self.e_upd(ein).to(e_state.dtype)
+
+                e_state = light_recompute(self, update, e_state, u_n, v_n, att2)
 
         return h, e_state
 
@@ -882,8 +890,12 @@ class Layer1EndpointBlock(nn.Module):
             ks = self.k_same(hn).float()
             kg = self.k_geo(gl_s).float()
 
-            s_ij = (qs[is_e] * (ks[js_e] + kg)).sum(-1) * inv_sq
-            s_ji = (qs[js_e] * (ks[is_e] + kg)).sum(-1) * inv_sq
+            def link_scores(qs, ks, kg):
+                s_ij = (qs.index_select(0, is_e) * (ks.index_select(0, js_e) + kg)).sum(-1) * inv_sq
+                s_ji = (qs.index_select(0, js_e) * (ks.index_select(0, is_e) + kg)).sum(-1) * inv_sq
+                return s_ij, s_ji
+
+            s_ij, s_ji = light_recompute(self, link_scores, qs, ks, kg)
             ie0, ie1, je0, je1 = (
                 torch.nonzero(m[same_ep_idx], as_tuple=False).flatten() for m in (i_end0, i_end1, j_end0, j_end1)
             )
