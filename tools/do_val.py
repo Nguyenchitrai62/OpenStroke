@@ -28,8 +28,18 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ckpt"), ap.add_argument("--data"), ap.add_argument("--out"), ap.add_argument("--cache")
     ap.add_argument("--amp", default="bf16,fp16,fp32"), ap.add_argument("--device", default="cuda:0"), ap.add_argument("--max-pages", type=int, default=99)
-    ap.add_argument("--compare", nargs=2)
+    ap.add_argument("--compare", nargs=2), ap.add_argument("--against", nargs="+")
     a = ap.parse_args()
+    if a.against:                                             # every run against one reference (fp32): is a difference more than rounding?
+        r = np.load(a.against[0])
+        lab, ln = r["label"].astype(bool), r["length"]
+        ref = next(r[k] for k in r.files if k.startswith("p_"))
+        for f in a.against:
+            z = np.load(f)
+            p = next(z[k] for k in z.files if k.startswith("p_"))
+            print(f"{Path(f).stem:>14}: lech TB {np.abs(p - ref).mean():.2e} | " + " | ".join(
+                f"@{t:.2f} F2 {f2(p, lab, ln, t):.5f} doi {int(((p >= t) != (ref >= t)).sum())}" for t in (0.05, 0.15, 0.3, 0.5)))
+        return
     if a.compare:
         x, y = (np.load(f) for f in a.compare)
         lab, ln = x["label"].astype(bool), x["length"]
