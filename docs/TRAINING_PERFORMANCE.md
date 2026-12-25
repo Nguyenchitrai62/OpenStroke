@@ -123,6 +123,10 @@ Nhiều khả năng do T4 tính từng cửa sổ rồi cộng dồn (1×4): cá
 
 Chạy ở bản này, rồi chép `tools/do_*` sang bản cũ và chạy lại để so. So trong cùng một phiên: hai máy T4 của Kaggle có thể lệch nhau gấp rưỡi.
 
+**Lặp lại bằng gói 0.69.10 cài từ GitHub** (cùng công thức, cùng seed, T4, 4,40 giờ, không lần nào hết VRAM): điểm tổng hợp 0,9497 (epoch 9), F2 0,951, POLY50 0,950, POLY75 0,945.
+Thấp hơn lượt trên 0,003. Hai lượt chỉ khác phần xử lý hết VRAM và cách đọc RAM trống, lượt này không chạm tới phần hết VRAM, nên đây là dao động giữa hai lần train (phép tính GPU không tất định).
+Chênh lệch cỡ 0,003 giữa hai lần train đơn lẻ vì vậy chưa nói lên điều gì.
+
 ---
 
 # Tắt `cudnn.benchmark` khi train: bớt 30 % thời gian mỗi bước trên T4 — F386 (2026-12-26, `openstroke69-poly`)
