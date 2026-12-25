@@ -1212,8 +1212,8 @@ def test_grad_ckpt_max_same_loss_and_gradients_with_fewer_saved_tensors(monkeypa
     from openstroke.models.openstroke51 import resolve_grad_ckpt, set_auto_grad_ckpt
 
     monkeypatch.delenv("OPENSTROKE_GRAD_CKPT", raising=False)
-    assert resolve_grad_ckpt(14.6, 1, window=65536, env_val="")[0] == "max"      # Tesla T4
-    assert resolve_grad_ckpt(22.5, 1, window=65536, env_val="")[0] == "1"        # 24 GB
+    assert resolve_grad_ckpt(14.6, 1, window=65536, env_val="")[0] == "light"    # Tesla T4
+    assert resolve_grad_ckpt(8.0, 1, window=65536, env_val="")[0] == "max"       # 8 GB laptop
 
     page, *_ = _synthetic_page_v69()
     torch.manual_seed(0)

@@ -141,6 +141,10 @@ def effective_grad_ckpt() -> str:
     return "1"
 
 
+#: peak GiB per dense window of each recompute level, fastest first
+GRAD_CKPT_WINDOW_GB = {"0": 10.9, "light": 9.5, "1": 8.5, "max": 4.7}
+
+
 def resolve_grad_ckpt(
     gpu_mem_gb: float | None,
     micro_batch: int,
@@ -148,12 +152,12 @@ def resolve_grad_ckpt(
     window: int = 65536,
     env_val: str | None = None,
 ) -> tuple[str, str | None]:
-    """Select the fastest OOM-safe gradient-checkpointing mode (bit-exact same math & gradients, zero accuracy change).
+    """Select the fastest OOM-safe gradient-checkpointing mode (same math and gradients; an OOM in training still steps down).
 
-    Measured peak VRAM on 65,536-shape windows (F284 / E182):
-      - ``"1"`` (full recompute): ~40-42 GiB at batch=4 (recomputes 4x GAT + topo_diff + l1_ep + l1_aff + belief_refiner)
-      - ``"light"`` (keep 4x GAT activations): +~4.1 GiB / window (~56-59 GiB at batch=4 -> safe on 80 GiB A100/H100)
-      - ``"0"`` (no recompute): +~8.2 GiB / window (~72-75 GiB at batch=4 -> safe on 95+ GiB Blackwell/H200)
+    Peak VRAM of one dense window (65,536 shapes, 850k links; half precision, Tesla T4, F385) in ``GRAD_CKPT_WINDOW_GB``. Since the
+    link blocks keep node tables only, recomputing the GAT blocks costs almost nothing: on the T4 ``0`` / ``light`` / ``1`` / ``max``
+    take 2.67 / 2.68 / 2.75 / 3.15 s per window. One fifth is kept free for denser windows and the polygon head, more
+    before choosing ``0``, which gains next to nothing over ``light``.
     """
     raw = (os.environ.get(GRAD_CKPT_ENV, "") if env_val is None else str(env_val)).strip().lower()
     if raw in ("0", "off", "false", "none"):
@@ -166,16 +170,9 @@ def resolve_grad_ckpt(
         return "max", None
     if gpu_mem_gb is None or int(window) < 32768:
         return "1", None
-    mem = float(gpu_mem_gb)
-    mb = max(1, int(micro_batch))
-    base_gb = 8.5 + 8.6 * mb
-    if base_gb + 8.2 * mb + 14.0 <= mem:
-        return "0", f"auto grad_ckpt=0 ({mem:.1f} GiB VRAM, micro_batch={mb}): skipping graph recompute (~35-45% faster, exact math)"
-    if base_gb + 4.1 * mb + 14.0 <= mem:
-        return "light", f"auto grad_ckpt=light ({mem:.1f} GiB VRAM, micro_batch={mb}): keeping 4x GAT in VRAM (~25-30% faster, exact math)"
-    if base_gb > mem:   # one dense window does not fit with "1" (Tesla T4, 14.6 GiB: out of memory at step 5)
-        return "max", f"auto grad_ckpt=max ({mem:.1f} GiB VRAM, micro_batch={mb}): recomputing image, trunk and object blocks (exact math)"
-    return "1", None
+    mem, mb = float(gpu_mem_gb), max(1, int(micro_batch))
+    mode = next((m for m, gb in GRAD_CKPT_WINDOW_GB.items() if 0.8 + (1.5 if m == "0" else 1.2) * gb * mb <= mem), "max")
+    return mode, f"auto grad_ckpt={mode} ({mem:.1f} GiB VRAM, micro_batch={mb}, about {0.5 + GRAD_CKPT_WINDOW_GB[mode] * mb:.0f} GiB for dense windows)"
 
 
 def grad_ckpt_on(module: nn.Module) -> bool:

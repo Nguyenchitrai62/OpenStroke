@@ -470,11 +470,11 @@ def test_auto_grad_ckpt_vram_policy_and_exact_gradient_parity():
 
     # 1. VRAM-aware auto selection policy across real Colab / server GPUs
     assert resolve_grad_ckpt(95.0, 4, window=65536, env_val="")[0] == "0"       # RTX PRO 6000 96GB @ batch=4
-    assert resolve_grad_ckpt(79.2, 4, window=65536, env_val="")[0] == "light"   # A100/H100 80GB @ batch=4
+    assert resolve_grad_ckpt(79.2, 4, window=65536, env_val="")[0] == "0"       # A100/H100 80GB @ batch=4
     assert resolve_grad_ckpt(79.2, 2, window=65536, env_val="")[0] == "0"       # A100/H100 80GB @ batch=2
-    assert resolve_grad_ckpt(48.0, 2, window=65536, env_val="")[0] == "light"   # L40S/A6000 48GB @ batch=2
-    assert resolve_grad_ckpt(39.5, 2, window=65536, env_val="")[0] == "1"       # A100 40GB @ batch=2
-    assert resolve_grad_ckpt(22.5, 1, window=65536, env_val="")[0] == "1"       # L4 24GB @ batch=1
+    assert resolve_grad_ckpt(48.0, 2, window=65536, env_val="")[0] == "0"       # L40S/A6000 48GB @ batch=2
+    assert resolve_grad_ckpt(39.5, 2, window=65536, env_val="")[0] == "0"       # A100 40GB @ batch=2
+    assert resolve_grad_ckpt(22.5, 1, window=65536, env_val="")[0] == "0"       # L4 24GB @ batch=1
     # Explicit env override ALWAYS takes precedence
     assert resolve_grad_ckpt(95.0, 4, window=65536, env_val="1")[0] == "1"
     assert resolve_grad_ckpt(22.5, 1, window=65536, env_val="0")[0] == "0"
