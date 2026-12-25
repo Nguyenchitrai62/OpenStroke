@@ -42,6 +42,7 @@ def main():
         return
     import torch
 
+    from openstroke import gpu
     from openstroke import models as M
     from openstroke.data import load_page
     from openstroke.engine.trainer import predict_page
@@ -59,6 +60,7 @@ def main():
     out = {"label": np.concatenate([p.label for p in pages]), "length": np.concatenate([p.length for p in pages])}
     for name in a.amp.split(","):
         dt = {"bf16": torch.bfloat16, "fp16": torch.float16, "fp32": None}[name]
+        model._openstroke_plan = gpu.Plan(dt, False, "env")      # exactly this precision: a T4 would quietly take fp16 for bf16
         predict_page(model, pages[0], 65536, dev, batch=1, tta=1, amp_dtype=dt)
         ps, ts = [], []
         for p in pages:
