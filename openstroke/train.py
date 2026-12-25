@@ -499,7 +499,8 @@ def add_args(ap) -> None:
     a("--amp", default="true")
     a("--compile", default="off",
       help="optional torch.compile for CNN/embed frontend on CUDA sm_70+: 'off' (default: instant start for 15-20ep fine-tunes), 'auto' (benchmark vs eager with auto-fallback), or 'default'")
-    a("--workers", type=int, default=8)
+    a("--workers", type=lambda v: v if str(v).lower() == "auto" else int(v), default="auto",
+      help="data processes; auto = by the CPU cores of this machine")
     a("--gpu-batch", default="false",
       help="build batches on the GPU (true / false / auto). Off by default: on G4 it was slower (LEDGER F28)")
     a("--feature-drop", default="", help="hide input features: comma list of groups (layer_stats, style_stats, colour) "
@@ -1016,7 +1017,9 @@ def _run_parallel(args, run, out_root, say) -> None:
     import csv
 
     n = max(1, min(args.parallel, len(run)))
-    workers = max(2, min(args.workers, (os.cpu_count() or 8) // n - 1))
+    from .engine.trainer import resolve_workers
+
+    workers = max(2, min(resolve_workers(args.workers), (os.cpu_count() or 8) // n - 1))
     say(f"parallel {n} fold processes on one device, {workers} data workers each "
         f"(per fold: {out_root}/fold<k>/train.log, console.log)")
     queue, live, seen, failed = list(run), {}, {}, []

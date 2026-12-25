@@ -240,3 +240,37 @@ def test_train_cli_scores_true_writes_the_same_file_as_openstroke_scores(tmp_pat
             assert np.array_equal(a[k], b[k]), k
         ma, mb = read_meta(a), read_meta(b)
         assert ma["tta"] == mb["tta"] == 1 and ma["pages"] == mb["pages"]
+
+
+# ---------------------------------------------------------------- settings that follow the machine
+def test_workers_auto_follows_the_machine_and_explicit_values_are_kept():
+    from openstroke.engine.trainer import resolve_workers
+
+    assert [resolve_workers("auto", cpus=c, fork=True) for c in (2, 4, 12, 48)] == [2, 4, 10, 16]
+    assert resolve_workers("auto", cpus=48, fork=False) == 8 and resolve_workers("auto", 2, cpus=4, fork=True) == 2
+    assert resolve_workers(4, cpus=48) == 4 and resolve_workers(0, cpus=48) == 0 and resolve_workers(8, 2, cpus=4) == 2
+
+
+def test_timed_loader_gives_every_batch_and_measures_the_wait():
+    import time
+
+    from openstroke.engine.trainer import TimedLoader
+
+    def slow():
+        for i in range(3):
+            time.sleep(0.02)
+            yield i
+
+    class DL(list):
+        def __iter__(self):
+            return slow()
+
+    t = TimedLoader(DL([0, 1, 2]))
+    assert len(t) == 3 and list(t) == [0, 1, 2] and t.wait >= 0.05
+
+
+def test_grad_ckpt_auto_leaves_more_room_in_fp32():
+    from openstroke.models.openstroke51 import resolve_grad_ckpt
+
+    assert resolve_grad_ckpt(16.0, 1, env_val="")[0] == "light"
+    assert resolve_grad_ckpt(16.0, 1, env_val="", half=False)[0] == "max"

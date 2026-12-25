@@ -89,17 +89,22 @@ def windows(a) -> list[dict]:
     if a.data:
         data, recs = Path(a.data), json.loads((Path(a.data) / "manifest.json").read_text(encoding="utf-8"))["records"]
         stems = sorted(r["stem"] for r in recs if r.get("status", "ok") == "ok")
-        stems = stems[:: max(1, len(stems) // a.windows)][: a.windows]
+        n = a.windows * a.batch
+        stems = stems[:: max(1, len(stems) // n)][:n]
     else:
-        data, stems = tmp, [f"gia_lap_{i}" for i in range(a.windows)]
+        data, stems = tmp, [f"gia_lap_{i}" for i in range(a.windows * a.batch)]
         for i, s in enumerate(stems):
             np.savez(tmp / f"{s}.npz", **drawing(a.shapes, seed=i))
     out = []
+    ws = []
     for s in stems:
         page = load_page(data, s, "hvac", tmp / "cache", graph="contact", no_layers=True, pieces=False)
         start = max(0, (len(page) - a.shapes) // 2)
-        out.append(collate([window(page, start, a.shapes)], topo_mode="uni"))
-        print(f"cua so {s}: {int(out[-1]['mask0'].sum()):,} net, {int(out[-1]['emask'].sum()):,} lien ket", flush=True)
+        ws.append(window(page, start, a.shapes))
+        if len(ws) == a.batch:
+            out.append(collate(ws, topo_mode="uni"))
+            print(f"{s}: {a.batch} cua so, {int(out[-1]['mask0'].sum()):,} net, {int(out[-1]['emask'].sum()):,} lien ket", flush=True)
+            ws = []
     return out
 
 
@@ -185,6 +190,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ckpt"), ap.add_argument("--data"), ap.add_argument("--device", default="cuda:0")
     ap.add_argument("--shapes", type=int, default=65536), ap.add_argument("--windows", type=int, default=2)
+    ap.add_argument("--batch", type=int, default=1, help="so cua so trong mot luot (micro_batch): A100 80 GB va G4 dung 4")
     ap.add_argument("--modes", default="0,light,1,max"), ap.add_argument("--amp", default="auto,fp32")
     ap.add_argument("--runs", type=int, default=5), ap.add_argument("--out", default="do_toc_do.json"), ap.add_argument("--name")
     ap.add_argument("--profile", action="store_true", help="GPU time by block and by operation, first mode and precision only")
@@ -223,7 +229,7 @@ def main():
                 t = time.perf_counter()
                 val = fn(bs[i % len(bs)])
                 sync()
-                ts.append(time.perf_counter() - t)
+                ts.append((time.perf_counter() - t) / a.batch)
             row.update(giay=round(float(np.median(ts)), 4), vram_gb=round(torch.cuda.max_memory_allocated(dev) / 2**30, 2) if cuda else None,
                        giu_cho_gb=round(torch.cuda.max_memory_reserved(dev) / 2**30, 2) if cuda else None, ket_qua=val)
         except torch.OutOfMemoryError:

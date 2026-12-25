@@ -172,6 +172,37 @@ def _worker_init_fn(_worker_id: int) -> None:
     torch.set_num_threads(1)
 
 
+def resolve_workers(workers, world: int = 1, cpus: int | None = None, fork: bool | None = None) -> int:
+    """DataLoader processes of one GPU. ``auto``: one per CPU core that is left, 16 at most (every window is seeded by its index, so the
+    number changes the speed only). Without fork (Windows) every process holds its own copy of the pages: 8 at most."""
+    cpus = (os.cpu_count() or 2) if cpus is None else cpus
+    fork = (os.name == "posix") if fork is None else fork
+    if str(workers).strip().lower() == "auto":
+        return max(1, min(16 if fork else 8, cpus if cpus <= 4 else cpus - 2) // world)
+    n = int(workers)
+    return n if world == 1 or not n else max(1, min(n, cpus // world))
+
+
+class TimedLoader:
+    """Iterates a DataLoader and adds up the time training waited for the next batch."""
+
+    def __init__(self, dl):
+        self.dl, self.wait = dl, 0.0
+
+    def __len__(self):
+        return len(self.dl)
+
+    def __iter__(self):
+        it = iter(self.dl)
+        while True:
+            t = time.perf_counter()
+            b = next(it, None)
+            self.wait += time.perf_counter() - t
+            if b is None:
+                return
+            yield b
+
+
 def to_device(b, device):
     return {k: v.to(device, non_blocking=True) for k, v in b.items()}
 
@@ -1935,7 +1966,7 @@ class Trainer:
             self.say(f"grad_accum={accum}: micro_batch={micro_batch} x {accum} (effective batch={eff_batch})")
         from ..models.openstroke51 import effective_grad_ckpt, resolve_grad_ckpt, set_auto_grad_ckpt
 
-        auto_gc, gc_note = resolve_grad_ckpt(gpu_mem_gb, micro_batch, window=c.window)
+        auto_gc, gc_note = resolve_grad_ckpt(gpu_mem_gb, micro_batch, window=c.window, half=bool(amp and amp_dtype is not None))
         set_auto_grad_ckpt(auto_gc)
         if gc_note:
             self.say(gc_note)
@@ -1976,7 +2007,7 @@ class Trainer:
 
         t_mode = topo_mode_of(model)
         col_fn = raw_items if gpu_batch else (partial(collate, topo_mode=t_mode) if t_mode else collate)
-        n_workers = c.workers if world == 1 or not c.workers else max(1, min(c.workers, (os.cpu_count() or 2) // world))
+        n_workers = resolve_workers(c.workers, world)
         dl = torch.utils.data.DataLoader(ds, batch_size=micro_batch, shuffle=False, num_workers=n_workers,
                                          sampler=multi_gpu.rank_indices(len(ds), micro_batch, ranks.rank, world) if ranks else None,
                                          collate_fn=col_fn,
@@ -1986,7 +2017,7 @@ class Trainer:
                                          prefetch_factor=4 if n_workers else None)
         if fold == 0 or start_epoch == 0:
             t_note = f" + topo({t_mode}) in workers" if (t_mode and not gpu_batch) else ""
-            self.say(f"batches built on {'the GPU (gpu_batch)' if gpu_batch else 'CPU workers' + t_note}")
+            self.say(f"batches built on {'the GPU (gpu_batch)' if gpu_batch else 'CPU workers' + t_note}" + ("" if gpu_batch else f" ({n_workers})"))
         total_iters = (50 if fixed_schedule else c.epochs) * c.steps
         warmup = int(c.warmup_epochs * c.steps)
         mae_ratio = float(getattr(c, "pretrain", 0) or 0)  # E19: masked-shape pretraining instead of the label loss
@@ -2253,7 +2284,8 @@ class Trainer:
             n_dl = len(dl)
             prof_steps = int(os.environ.get(PROFILE_ENV, "0") or 0)   # F341: opt-in GPU op profile of epoch 1
             prof = None
-            for bi, b in enumerate(dl):
+            timed = TimedLoader(dl)
+            for bi, b in enumerate(timed):
                 step_pairs = 0
                 recovered, regions = 0, 0
                 if cycle_count == 0:
@@ -2614,7 +2646,10 @@ class Trainer:
             rec = {"epoch": epoch + 1, "lr": opt.param_groups[0]["lr"], "epoch_s": round(dt, 1),
                    "shapes_s": round(shapes / max(dt, 1e-9)),
                    "max_mem_gb": round(mem_gb, 1) if device.type == "cuda" else ""}
+            rec["wait_s"] = round(timed.wait, 1)
             rec.update({f"{k}_loss": round(v / max(n, 1), 5) for k, v in sums.items()})
+            if timed.wait > 0.1 * dt and device.type == "cuda":
+                self.say(f"data    the GPU waited {timed.wait:.0f} of {dt:.0f} s for windows ({n_workers} workers, {os.cpu_count()} CPU cores)")
             if bad:
                 self.say(f"WARNING: {bad} non-finite steps skipped in epoch {epoch + 1}")
                 if amp and amp_dtype == torch.float16 and bad >= max(5, 0.25 * (n + bad)):

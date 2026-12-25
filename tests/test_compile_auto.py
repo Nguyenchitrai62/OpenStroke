@@ -168,7 +168,7 @@ def test_cli_defaults_compile_auto_and_workers_8():
     add_args(ap)
     ns = ap.parse_args([])
     assert ns.compile == "off"
-    assert ns.workers == 8
+    assert ns.workers == "auto"
 
     ns2 = ap.parse_args(["--compile", "auto", "--workers", "4"])
     assert ns2.compile == "auto"
