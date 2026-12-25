@@ -64,9 +64,11 @@ def free_ram_gb() -> float | None:
             return st.b / 2**30                                  # ullAvailPhys
         free = next(int(ln.split()[1]) for ln in open("/proc/meminfo", encoding="ascii") if ln.startswith("MemAvailable")) / 2**20
         try:
-            top, now = (open(f"/sys/fs/cgroup/memory.{k}", encoding="ascii").read().strip() for k in ("max", "current"))
+            top, now, stat = (open(f"/sys/fs/cgroup/memory.{k}", encoding="ascii").read().strip() for k in ("max", "current", "stat"))
             if top != "max":
-                free = min(free, (int(top) - int(now)) / 2**30)
+                files = dict(ln.split() for ln in stat.splitlines())      # files read before count as used, but the system gives them back
+                cached = int(files.get("inactive_file", 0)) + int(files.get("active_file", 0))
+                free = min(free, (int(top) - int(now) + cached) / 2**30)
         except (OSError, ValueError):
             pass
         return free

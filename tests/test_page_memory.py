@@ -35,3 +35,22 @@ def test_pages_without_links():
     assert window_edges(pack_edges(p), 0, 10)["edges"].dtype == np.int64
     p.edges = p.ekind = None
     assert window_edges(pack_edges(p), 0, 10) == {}
+
+
+def test_free_ram_of_a_container_does_not_count_cached_files(monkeypatch):
+    import builtins
+    import io
+    from types import SimpleNamespace
+
+    from openstroke.engine import side_worker as sw
+
+    g = 2**30
+    files = {"/proc/meminfo": "MemTotal: 99 kB\nMemAvailable: 104857600 kB\n",       # the host: 100 GB
+             "/sys/fs/cgroup/memory.max": str(31 * g), "/sys/fs/cgroup/memory.current": str(28 * g),
+             "/sys/fs/cgroup/memory.stat": f"anon {17 * g}\ninactive_file {9 * g}\nactive_file {g}\n"}
+    real = builtins.open
+    monkeypatch.setattr(builtins, "open", lambda f, *a, **k: io.StringIO(files[f]) if f in files else real(f, *a, **k))
+    monkeypatch.setattr(sw, "os", SimpleNamespace(name="posix"))
+    assert sw.free_ram_gb() == 13.0
+    files["/sys/fs/cgroup/memory.max"] = "max"
+    assert sw.free_ram_gb() == 100.0

@@ -3152,5 +3152,6 @@ Tăng cường cắt / gộp nét (E139 / H158) đưa vào thẻ OpenStroke39 §
   - Infer một cửa sổ dày 1,02 → 0,89 s, 2,91 → 1,60 GB. Train nhanh nhất ở fp16 2,52 → 2,10 s, 12,6 → 9,3 GB.
   - Val 13 trang: fp32 không nét nào đổi; fp16 5 nét; bf16 lệch so với fp32 không hơn bản cũ (46 so với 128 nét ở ngưỡng 0,05).
   - Tiết kiệm VRAM có giá: tính lại MLP nhỏ chậm 6–8 %, nên chỉ bật khi thiếu VRAM.
+  - Hết RAM ở epoch 1 trên máy 31 GB (lỗi có từ bản cũ): worker giữ bản sao riêng của bảng liên kết. Đã sửa bằng `pack_edges`.
   - Bác bỏ: dựng lại khối cục bộ (95–100 % vẫn phải tính lại); `torch.compile` cho khối đồ thị (3 %, không bù được khởi động).
   - Còn lại: train trọn 12 epoch để so với E193; đo trên G4 và A100. Chi tiết: `docs/TRAINING_PERFORMANCE.md`.

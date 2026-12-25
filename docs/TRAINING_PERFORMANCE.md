@@ -87,6 +87,9 @@ Loss 16 bước đầu của trainer trùng bản cũ tới 3 chữ số. Các s
    Worker dữ liệu theo số luồng CPU và giới hạn của container; batch infer theo VRAM; log báo khi GPU chờ dữ liệu quá 10 %.
 4. **Hai lượt dựng khối đa giác chạy cùng lúc** ở tiến trình phụ (`engine/side_worker.py`), từ 400 nét được chọn và 3 luồng CPU trở lên. Lỗi thì làm tại chỗ.
 5. **Dựng cache**: trang nặng trước, số tiến trình theo CPU và RAM trống.
+6. **RAM không phình theo epoch** (`data.pack_edges`): trước đây mỗi worker tự giữ một bản nén bảng liên kết của mọi trang nó đã gặp, tới khoảng 11 GB với 201 trang, 4 worker.
+   Máy 31 GB bị hệ điều hành ngắt (mã -9) ngay sau epoch 1. Giờ nén một lần trước khi mở worker: trang chiếm 11,8 GB thay vì khoảng 16 GB, trống 13,3 GB suốt epoch 1.
+7. **Log mọi lựa chọn tự động và mọi lần phải hạ xuống**, kèm lý do chậm (`openstroke/log.py`; train ghi vào log của lượt chạy).
 
 ## Đã thử, không dùng
 
