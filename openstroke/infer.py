@@ -19,13 +19,13 @@ import os
 import sys
 import tempfile
 import time
-import warnings
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 
+from . import log
 from .results import Results, Strokes
 from .sources import load_payload, load_source  # noqa: F401  (re-exported for callers)
 
@@ -288,13 +288,13 @@ def _compile_submodules(model, device, mode: str | None) -> bool:
     if mode is None or not hasattr(torch, "compile"):
         return False
     if torch.device(device).type == "cpu":
-        warnings.warn("compile: CPU inductor compilation is skipped; running eager", stacklevel=3)
+        log.warn("compile: CPU inductor compilation is skipped; running eager")
         return False
     from .gpu import gpu_info
 
     info = gpu_info(device)
     if info is not None and not info.compile_ok:
-        warnings.warn(f"compile: Triton needs sm_70+, {info.name} is {info.sm}; running eager", stacklevel=3)
+        log.warn(f"compile: Triton needs sm_70+, {info.name} is {info.sm}; running eager")
         return False
     img = getattr(model, "img", None)
     if img is None:
@@ -310,7 +310,7 @@ def _compile_submodules(model, device, mode: str | None) -> bool:
             img.cad_stem = torch.compile(img.cad_stem, mode=mode, dynamic=True)
         return True
     except Exception as exc:
-        warnings.warn(f"compile={mode!r} failed ({type(exc).__name__}: {exc}); running eager", stacklevel=3)
+        log.warn(f"compile={mode!r} failed ({type(exc).__name__}: {exc}); running eager")
         return False
 
 
@@ -457,6 +457,7 @@ class OpenStroke:
         self.pool_error = None
         self.amp_dtype = None     # autocast dtype on CUDA (None = fp32), chosen per GPU by openstroke.gpu
         self.runtime = ""         # one line: device, precision, backend flags
+        self.fallbacks: list[str] = []   # what the predictor had to give up on this machine since loading (also logged)
 
         if self.ckpt_path.lower().endswith(".pt") or self.path.is_file():
             if not self.path.exists():
@@ -516,6 +517,31 @@ class OpenStroke:
 
         mode = compile_mode(compile)
         self.compile = mode if _compile_submodules(self.model, dev, mode) else None
+        self.fallbacks = []
+        self._log_setup(device)
+
+    def _log_setup(self, asked=None) -> None:
+        """One line per load: what runs where, and which of it was chosen automatically. A warning when no GPU is used unasked."""
+        import torch
+
+        how = "set by the caller" if self._batch_arg is not None else "auto"
+        line = (f"loaded {self.path.name} ({self.arch}) | {self.runtime} | batch {self.batch} ({how}) | window {self.window} | "
+                f"compile {self.compile or 'off'}")
+        if self.device.type == "cuda":
+            try:
+                free, total = torch.cuda.mem_get_info(self.device)
+                line += f" | {free / 2**30:.1f} of {total / 2**30:.1f} GB VRAM free"
+            except Exception:       # a figure for the log only
+                pass
+            log.info(line)
+        elif str(asked).strip().lower().startswith("cpu"):
+            log.info(line)
+        else:
+            log.warn(f"{line} | NO USABLE GPU, running on the CPU (pass device='cpu' if this is intended)")
+
+    def _fell_back(self, msg: str) -> None:
+        self.__dict__.setdefault("fallbacks", []).append(msg)
+        log.warn(msg)
 
     def _resolve_mode(self, mode: str | None = None) -> str:
         if not self.mode_input:
@@ -567,6 +593,8 @@ class OpenStroke:
             "compiled": bool(self.compile),
             "precision": "fp32" if self.amp_dtype is None else str(self.amp_dtype).replace("torch.", ""),
             "runtime": self.runtime,
+            "batch": self.batch,
+            "fallbacks": list(self.fallbacks),
             "ribbon_canon": bool(getattr(self, "ribbon_canon", True)),
         }
 
@@ -620,33 +648,47 @@ class OpenStroke:
         _configure_cpu_runtime()
 
     def _run_guarded(self, fn, batch: int):
-        """``fn(batch)`` with automatic fallbacks: out of memory -> batch 1; a dtype / kernel the GPU does not support
+        """``fn(batch)`` with automatic fallbacks, each one logged: out of memory -> batch 1, then the CPU; a dtype / kernel the GPU does not support
         (bf16 on Turing, a missing SDPA / cuBLAS kernel) -> fp32; no kernel of this build runs on the GPU -> CPU."""
         import torch
 
         from . import gpu
 
+        def vram() -> str:
+            try:
+                free, total = torch.cuda.mem_get_info(self.device)
+                return f"{free / 2**30:.1f} of {total / 2**30:.1f} GB free"
+            except Exception:       # a figure for the log only
+                return "free memory unknown"
+
         for _ in range(4):
             try:
-                return fn(batch)
+                out = fn(batch)
+                if self.amp_dtype == torch.float16 and getattr(self.model, "_fp16_unsafe", False):     # logged by predict_page
+                    self.amp_dtype = None
+                    self.runtime = gpu.describe(self.device, None)
+                    self.fallbacks.append("fp16 overflowed: fp32 from now on, slower")
+                return out
             except torch.cuda.OutOfMemoryError:
                 torch.cuda.empty_cache()
                 if batch == 1:
-                    warnings.warn("the GPU has too little free memory for this page; running on the CPU", stacklevel=3)
+                    self._fell_back(f"GPU out of memory even at batch 1 ({vram()}): this model now runs on the CPU, MUCH SLOWER, "
+                                    f"until it is loaded again")
                     self._to_cpu()
                     self.runtime = gpu.describe(self.device, self.amp_dtype)
                     continue
+                self._fell_back(f"GPU out of memory at batch {batch} ({vram()}): batch 1 from now on, slower, until the model is loaded again")
                 self.batch = batch = 1
             except RuntimeError as exc:
                 if self.device is None or self.device.type != "cuda":
                     raise
                 if self.amp_dtype is not None and gpu.is_precision_error(exc):
-                    warnings.warn(f"{gpu.dtype_name(self.amp_dtype)} failed on this GPU ({type(exc).__name__}: "
-                                  f"{str(exc)[:200]}); running in fp32", stacklevel=3)
+                    self._fell_back(f"{gpu.dtype_name(self.amp_dtype)} failed on this GPU ({type(exc).__name__}: "
+                                    f"{str(exc)[:200]}): fp32 from now on, slower")
                     self.amp_dtype = None
                 elif gpu.is_kernel_error(exc):
-                    warnings.warn(f"this PyTorch build cannot run on the GPU ({str(exc)[:200]}); running on the CPU",
-                                  stacklevel=3)
+                    self._fell_back(f"this PyTorch build cannot run on the GPU ({str(exc)[:200]}): this model now runs on the CPU, "
+                                    f"MUCH SLOWER")
                     self._to_cpu()
                     batch = self.batch
                 else:
@@ -695,6 +737,8 @@ class OpenStroke:
 
         eff_mode = self._resolve_mode(mode)
         eff_batch = max(int(batch), 1) if batch is not None else self.batch
+        if self.fallbacks and self.device.type == "cpu":
+            log.warn(f"still on the CPU after a fallback: {self.fallbacks[-1]}")
         eff_tta = max(int(tta), 1)
 
         t0 = time.perf_counter()
@@ -762,6 +806,7 @@ class OpenStroke:
                     p = self.pool.predict(page, npz, eff_mode, graph, self.window, eff_tta, on_batch)
                 if p is None and self.pool:
                     self.pool_error = self.pool.error
+                    self._fell_back(f"the CPU worker pool failed ({self.pool_error}): one process from now on, slower")
                     self.pool.close()
                     self.pool = None
             if p is None:

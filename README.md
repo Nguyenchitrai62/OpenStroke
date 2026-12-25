@@ -213,6 +213,8 @@ for r in model.predict(payload, prop_thr=0.20):   # dict, bytes, file .json / .j
     r.to_dict(compact=True)                # dict gọn để trả qua HTTP; Results.from_dict(...) để đọc lại
 ```
 
+**Tự chọn theo máy, luôn ghi log.** Lúc nạp có một dòng cho biết GPU, kiểu số, số cửa sổ mỗi lượt và VRAM trống. Mỗi lần phải hạ xuống (hết VRAM, kiểu số lỗi, không dùng được GPU) có một dòng `WARNING`; nếu đã rơi về CPU thì trang nào cũng nhắc lại. Service đọc `model.describe()["fallbacks"]` (rỗng = chạy đủ tốc độ) để đưa vào health check. Logger tên `openstroke`; app không cấu hình logging thì in ra stderr.
+
 Tham số hay dùng của `predict`:
 
 | Tham số | Mặc định | Ý nghĩa |

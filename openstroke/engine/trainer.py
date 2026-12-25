@@ -375,9 +375,9 @@ def predict_page(model, page: Page, window_size: int, device, batch: int = 4, tt
         if amp_dtype != torch.float16:
             raise
         model._fp16_unsafe = True
-        import warnings
+        from .. import log
 
-        warnings.warn("fp16 inference overflowed (inf / NaN): this model now runs in fp32 on this GPU", stacklevel=2)
+        log.warn("fp16 inference overflowed (inf / NaN): this model runs in fp32 on this GPU from now on, slower")
         return _predict_page(*args, None, **outs)
 
 
@@ -1816,6 +1816,8 @@ class Trainer:
             if channels_last_ok(device, amp_dtype if amp else None):   # NHWC pays with half precision on tensor cores only
                 enable_image_channels_last(model)
             self.say("device  " + gpu_describe(device, amp_dtype if amp else None))
+        else:
+            self.say(f"WARNING: no GPU in use, training on the CPU ({torch.get_num_threads()} threads): MUCH SLOWER")
         if hard_pairs:
             from ..hard_pairs import LOSS_WEIGHT, MARGIN, MAX_RECALL_DROP, MIN_F2_GAIN, THRESHOLD, rank_loss
 
@@ -1977,6 +1979,10 @@ class Trainer:
         if gc_note and lean != "1" and not os.environ.get(LEAN_ENV):
             gc_note = f"VRAM    {gpu_mem_gb:.0f} GiB: fastest settings, nothing is recomputed ({lean})"
         if gc_note:
+            if auto_gc != "0":
+                gc_note += "; activations are computed twice to fit, slower than with more VRAM"
+            elif lean == "1" and gpu_mem_gb is not None:
+                gc_note += "; small link blocks are computed twice to fit, 6-8 % slower than with more VRAM"
             self.say(gc_note)
 
         oom_tries = range(5)   # one per step down of the recompute level, plus the final attempt
@@ -1990,7 +1996,7 @@ class Trainer:
                 opt.zero_grad(set_to_none=True)
                 model.zero_grad(set_to_none=True)
                 torch.cuda.empty_cache()
-                self.say(f"WARNING: CUDA OOM during {where} -> saving memory in the link blocks")
+                self.say(f"WARNING: CUDA OOM during {where} -> saving memory in the link blocks, 6-8 % slower from now on")
                 return True
             nxt = {"0": "light", "light": "1", "1": "max"}.get(cur)
             if nxt is None:
@@ -2000,7 +2006,7 @@ class Trainer:
             model.zero_grad(set_to_none=True)
             if device.type == "cuda":
                 torch.cuda.empty_cache()
-            self.say(f"WARNING: CUDA OOM during {where} at grad_ckpt={cur} -> stepping down to grad_ckpt={nxt}")
+            self.say(f"WARNING: CUDA OOM during {where} at grad_ckpt={cur} -> stepping down to grad_ckpt={nxt}, slower from now on")
             return True
         ds = WindowDataset(train_pages, c.steps * eff_batch, c.window, aug, seed=c.seed + 1000 * fold,
                            plumbing_share=getattr(c, "plumbing_share", None), raw=gpu_batch,
@@ -2024,6 +2030,8 @@ class Trainer:
 
         t_mode = topo_mode_of(model)
         col_fn = raw_items if gpu_batch else (partial(collate, topo_mode=t_mode) if t_mode else collate)
+        from .side_worker import cpus as usable_cpus
+
         n_workers = resolve_workers(c.workers, world)
         dl = torch.utils.data.DataLoader(ds, batch_size=micro_batch, shuffle=False, num_workers=n_workers,
                                          sampler=multi_gpu.rank_indices(len(ds), micro_batch, ranks.rank, world) if ranks else None,
@@ -2035,6 +2043,9 @@ class Trainer:
         if fold == 0 or start_epoch == 0:
             t_note = f" + topo({t_mode}) in workers" if (t_mode and not gpu_batch) else ""
             self.say(f"batches built on {'the GPU (gpu_batch)' if gpu_batch else 'CPU workers' + t_note}" + ("" if gpu_batch else f" ({n_workers})"))
+            if not gpu_batch:
+                self.say(f"workers {n_workers} ({'auto' if str(c.workers).strip().lower() == 'auto' else 'workers=' + str(c.workers)}, "
+                         f"{usable_cpus()} usable CPU cores)")
         total_iters = (50 if fixed_schedule else c.epochs) * c.steps
         warmup = int(c.warmup_epochs * c.steps)
         mae_ratio = float(getattr(c, "pretrain", 0) or 0)  # E19: masked-shape pretraining instead of the label loss
@@ -2322,7 +2333,7 @@ class Trainer:
                     and getattr(model, "_openstroke_plan", None) is None
                     and not getattr(model, "_openstroke_compiled", False)
                 ):
-                    from ..gpu import COMPILE_ENV, Plan, benchmark_compile_os48_49, plan_for
+                    from ..gpu import COMPILE_ENV, Plan, amp_dtype as rule_dtype, benchmark_compile_os48_49, plan_for
                     from ..models.image_branch import set_image_channels_last
 
                     cpu_rng = torch.random.get_rng_state()
@@ -2355,6 +2366,8 @@ class Trainer:
                         torch.cuda.set_rng_state(gpu_rng, device)
                     amp_dtype = tr_plan.dtype
                     amp = bool(amp_dtype is not None)
+                    if not amp and rule_dtype(device, train=True) is not None:
+                        self.say("WARNING: half precision does not work or does not pay here: training in fp32, slower and with more VRAM")
                     set_image_channels_last(ema.module, tr_plan.channels_last)
                     scaler = torch.amp.GradScaler("cuda", enabled=amp and amp_dtype == torch.float16)
                     explicit_args = getattr(c, "_explicit", None) or ()
@@ -2666,7 +2679,8 @@ class Trainer:
             rec["wait_s"] = round(timed.wait, 1)
             rec.update({f"{k}_loss": round(v / max(n, 1), 5) for k, v in sums.items()})
             if timed.wait > 0.1 * dt and device.type == "cuda":
-                self.say(f"data    the GPU waited {timed.wait:.0f} of {dt:.0f} s for windows ({n_workers} workers, {os.cpu_count()} CPU cores)")
+                self.say(f"WARNING: the GPU waited {timed.wait:.0f} of {dt:.0f} s for data: the CPU or the disk slows this epoch down, not the GPU "
+                         f"({n_workers} workers, {usable_cpus()} usable CPU cores)")
             if bad:
                 self.say(f"WARNING: {bad} non-finite steps skipped in epoch {epoch + 1}")
                 if amp and amp_dtype == torch.float16 and bad >= max(5, 0.25 * (n + bad)):

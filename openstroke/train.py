@@ -953,6 +953,8 @@ def build_cache(data: Path, entries, cache: Path, graph: bool, no_layers: bool, 
             if need > 0.85 * free:
                 break
             fit += 1
+        if fit < n:
+            say(f"WARNING: {free:.0f} GB of free RAM: {max(1, fit)} processes for the cache instead of {n}, slower")
         n = max(1, fit)
     tag = f"features+poly{pv}" if poly68_classes else "features"
     say(f"{tag} {len(todo)} pages to compute ({len(entries) - len(todo)} cached), {n} processes -> {cache}")

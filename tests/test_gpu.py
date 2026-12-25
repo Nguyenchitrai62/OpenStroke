@@ -1,7 +1,6 @@
 """openstroke.gpu: device / precision / backend choice per GPU architecture, and the runtime fallbacks (CPU-only checks)."""
 from __future__ import annotations
 
-import warnings
 
 import pytest
 
@@ -103,7 +102,7 @@ def test_error_classification():
     assert not gpu.is_precision_error(RuntimeError("shape mismatch: [3, 4] vs [4, 5]"))
 
 
-def test_predict_page_redoes_fp16_overflow_in_fp32(monkeypatch):
+def test_predict_page_redoes_fp16_overflow_in_fp32(monkeypatch, caplog):
     calls = []
 
     def fake(model, page, window_size, device, batch, tta, amp_dtype, **outs):
@@ -114,9 +113,8 @@ def test_predict_page_redoes_fp16_overflow_in_fp32(monkeypatch):
 
     monkeypatch.setattr(trainer, "_predict_page", fake)
     model = torch.nn.Linear(1, 1)
-    with warnings.catch_warnings(record=True):
-        warnings.simplefilter("always")
-        assert trainer.predict_page(model, None, 1, torch.device("cpu"), amp_dtype=torch.float16) == "fp32-result"
+    assert trainer.predict_page(model, None, 1, torch.device("cpu"), amp_dtype=torch.float16) == "fp32-result"
+    assert "runs in fp32" in caplog.text
     assert calls == [torch.float16, None] and model._fp16_unsafe
     assert trainer.predict_page(model, None, 1, torch.device("cpu"), amp_dtype=torch.float16) == "fp32-result"
     assert calls[-1] is None                                         # the model stays in fp32 afterwards
@@ -138,7 +136,7 @@ def _guarded_predictor(monkeypatch, amp):
     return p
 
 
-def test_run_guarded_unsupported_bf16_retries_in_fp32(monkeypatch):
+def test_run_guarded_unsupported_bf16_retries_in_fp32(monkeypatch, caplog):
     p = _guarded_predictor(monkeypatch, torch.bfloat16)
     seen = []
 
@@ -148,12 +146,11 @@ def test_run_guarded_unsupported_bf16_retries_in_fp32(monkeypatch):
             raise RuntimeError("FlashAttention only supports Ampere GPUs or newer (bf16 on sm_75)")
         return "ok"
 
-    with pytest.warns(UserWarning, match="fp32"):
-        assert p._run_guarded(fn, 4) == "ok"
+    assert p._run_guarded(fn, 4) == "ok" and "fp32 from now on" in caplog.text
     assert seen == [torch.bfloat16, None] and p.amp_dtype is None
 
 
-def test_run_guarded_missing_kernels_moves_to_cpu(monkeypatch):
+def test_run_guarded_missing_kernels_moves_to_cpu(monkeypatch, caplog):
     p = _guarded_predictor(monkeypatch, None)
 
     def fn(batch):
@@ -161,8 +158,7 @@ def test_run_guarded_missing_kernels_moves_to_cpu(monkeypatch):
             raise RuntimeError("CUDA error: no kernel image is available for execution on the device")
         return batch
 
-    with pytest.warns(UserWarning, match="CPU"):
-        assert p._run_guarded(fn, 4) == 1
+    assert p._run_guarded(fn, 4) == 1 and "runs on the CPU" in caplog.text
     assert p.device.type == "cpu"
 
 
@@ -216,7 +212,7 @@ def test_inference_batch_follows_the_vram(monkeypatch):
     assert got == [1, 2, 3, 4, 4] and gpu_batch_size(torch.device("cpu")) == 1
 
 
-def test_out_of_memory_ends_on_the_cpu():
+def test_out_of_memory_ends_on_the_cpu_and_says_so(caplog):
     import torch
 
     from openstroke.infer import OpenStroke
@@ -231,6 +227,72 @@ def test_out_of_memory_ends_on_the_cpu():
             raise torch.cuda.OutOfMemoryError("full")
         return batch
 
-    with pytest.warns(UserWarning, match="too little free memory"):
-        assert p._run_guarded(fn, 4) == 1
+    assert p._run_guarded(fn, 4) == 1
+    said = [r.getMessage() for r in caplog.records if r.levelname == "WARNING"]
+    assert len(said) == 2 and "batch 1 from now on" in said[0] and "runs on the CPU" in said[1] and p.fallbacks == said
     assert calls == [(4, "cuda"), (1, "cuda"), (1, "cpu")]
+
+
+def test_fp16_overflow_shows_in_the_predictor(monkeypatch):
+    p = _guarded_predictor(monkeypatch, torch.float16)
+    p.fallbacks = []
+    p.model._fp16_unsafe = True
+    assert p._run_guarded(lambda batch: "ok", 4) == "ok"
+    assert p.amp_dtype is None and len(p.fallbacks) == 1 and p._run_guarded(lambda batch: "ok", 4) == "ok" and len(p.fallbacks) == 1
+
+
+def test_log_is_seen_without_and_with_a_logging_setup(monkeypatch, capsys, caplog):
+    from openstroke import log
+
+    monkeypatch.setattr(log.LOG, "hasHandlers", lambda: False)
+    log.info("one"), log.warn("two"), log.warn("two")
+    err = capsys.readouterr().err
+    assert "INFO openstroke: one" in err and err.count("WARNING openstroke: two") == 2      # repeated, unlike warnings.warn
+    monkeypatch.undo()
+    log.info("three")
+    assert "three" in caplog.text and not capsys.readouterr().err
+
+
+@pytest.mark.parametrize("asked, level", [("cpu", "INFO"), (None, "WARNING"), ("cuda:0", "WARNING")])
+def test_load_line_warns_when_no_gpu_is_used(caplog, asked, level):
+    from pathlib import Path
+
+    from openstroke.infer import OpenStroke
+
+    p = OpenStroke.__new__(OpenStroke)
+    p.path, p.arch, p.runtime, p.batch, p._batch_arg, p.window, p.compile = Path("a/best.pt"), "m", "cpu | fp32", 1, None, 65536, None
+    p.device = torch.device("cpu")
+    p._log_setup(asked)
+    assert [r.levelname for r in caplog.records] == [level]
+    assert "best.pt" in caplog.text and "batch 1 (auto)" in caplog.text and ("NO USABLE GPU" in caplog.text) == (level == "WARNING")
+
+
+def test_plan_says_why_a_precision_was_dropped(monkeypatch, caplog, capsys, tmp_path):
+    monkeypatch.setenv(gpu.CACHE_ENV, str(tmp_path)), monkeypatch.delenv(gpu.AUTOTUNE_ENV, raising=False)
+    fp16, fp32 = gpu.Plan(torch.float16, False, "rule"), gpu.Plan(None, False, "rule")
+    monkeypatch.setattr(gpu, "rule_plan", lambda *a, **k: fp16), monkeypatch.setattr(gpu, "candidates", lambda *a, **k: [fp16, fp32])
+    monkeypatch.setattr(gpu, "_plan_key", lambda *a: "k"), monkeypatch.setattr(torch.cuda, "empty_cache", lambda: None)
+    monkeypatch.setattr(gpu, "gpu_info", lambda d: gpu.GpuInfo(0, "T4", (7, 5), 14.6, True, ()))
+    monkeypatch.setattr("openstroke.models.image_branch.set_image_channels_last", lambda *a: None)
+
+    def timed(model, plan, *a, **k):
+        if plan.dtype is not None:
+            raise gpu.NonFiniteOutput("inf in the logits")
+        return 5.0
+
+    monkeypatch.setattr(gpu, "_time_plan", timed)
+    for said in ("autotune", "as measured on this GPU before"):         # measured, then remembered
+        assert gpu.plan_for(torch.nn.Linear(1, 1), CUDA0, fn=lambda: None, train=True).dtype is None
+        assert said in capsys.readouterr().out
+    assert "cannot be used for training" in caplog.text and "inf in the logits" in caplog.text
+
+
+def test_lost_helper_process_is_logged_once(caplog):
+    from openstroke.engine.side_worker import SideWorker
+
+    w = SideWorker()
+    w._lost("stopped"), w._lost("stopped")
+    assert caplog.text.count("helper process") == 1
+    w = SideWorker()
+    w.close(), w._lost("stopped")                                       # a normal end says nothing
+    assert caplog.text.count("helper process") == 1

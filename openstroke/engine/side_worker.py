@@ -90,7 +90,7 @@ class SideWorker:
             try:
                 self.ready = _read(self.proc.stdout) == "ready"
             except Exception:  # noqa: BLE001
-                self.dead = True
+                self._lost("did not start")
 
         threading.Thread(target=wait, daemon=True).start()
 
@@ -108,7 +108,7 @@ class SideWorker:
                 return None
             _write(self.proc.stdin, (func, args, kw))
         except Exception:  # noqa: BLE001
-            self.close()
+            self._lost("stopped")
             self.lock.release()
             return None
 
@@ -116,7 +116,7 @@ class SideWorker:
             try:
                 ok, value = _read(self.proc.stdout)
             except Exception as exc:  # noqa: BLE001
-                self.close()
+                self._lost("stopped")
                 raise RuntimeError("the helper process stopped") from exc
             finally:
                 self.lock.release()
@@ -125,6 +125,13 @@ class SideWorker:
             return value
 
         return get
+
+    def _lost(self, how: str) -> None:
+        if not self.dead:            # not after close()
+            from .. import log
+
+            log.warn(f"the helper process for closed polygons {how}: one CPU core from now on, slower on dense pages")
+        self.close()
 
     def close(self) -> None:
         self.dead, self.ready = True, False

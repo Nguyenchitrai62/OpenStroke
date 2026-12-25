@@ -453,6 +453,8 @@ def plan_for(model, device, fn=None, *, amp: bool = True, train: bool = False, v
             for c in cands
         ):
             plan = Plan(_dtype_from_name(hit["dtype"]), bool(hit["channels_last"]), "cache")
+            if verbose:
+                print(f"gpu: {'train' if train else 'infer'} {plan.label}, as measured on this GPU before ({_cache_path()})", flush=True)
         else:
             times: dict[Plan, float] = {}
             first = (rule.dtype, rule.channels_last)
@@ -462,6 +464,10 @@ def plan_for(model, device, fn=None, *, amp: bool = True, train: bool = False, v
                 except Exception as exc:  # noqa: BLE001
                     if not (isinstance(exc, NonFiniteOutput) or is_precision_error(exc)):
                         raise
+                    from . import log
+
+                    log.warn(f"{c.label} cannot be used for {'training' if train else 'inference'} on this GPU: "
+                             f"{type(exc).__name__} {str(exc)[:160]}")
             if dev.type == "cuda":
                 torch.cuda.empty_cache()
             if times:
