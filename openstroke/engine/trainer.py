@@ -1985,7 +1985,7 @@ class Trainer:
 
         from . import oom
 
-        oom_tries = range(6)   # the same level again with the memory freed, one per step down of the recompute level, the final attempt
+        oom_tries = range(5)   # one per step down of the recompute level, plus the final attempt
         levels = oom.MemoryLevels(self.say, lean, auto_gc)
 
         def _step_down_grad_ckpt(where: str) -> bool:      # for the rest of the run; the gradients of the step are lost
@@ -2402,11 +2402,9 @@ class Trainer:
                             logits = model(b)
                         break
                     except torch.cuda.OutOfMemoryError:
-                        # the first retry keeps the level: what the failed forward left behind is freed below. The gradients of the
-                        # windows before this one stay valid, so the step is not lost
-                        if _oom_try == 0:
-                            self.say("CUDA OOM during forward: memory freed, the same window again")
-                        elif not levels.step_down("forward", for_good=False):
+                        # what the failed forward left behind is freed below; the gradients of the windows before this one stay
+                        # valid, so the step is not lost
+                        if not levels.step_down("forward", for_good=False):
                             raise
                     except Exception as exc:  # noqa: BLE001
                         from ..gpu import _is_compile_error, uncompile_os48_49

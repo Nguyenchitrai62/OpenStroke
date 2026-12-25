@@ -91,7 +91,10 @@ Loss 16 bước đầu của trainer trùng bản cũ tới 3 chữ số. Các s
 5. **Dựng cache**: trang nặng trước, số tiến trình theo CPU và RAM trống.
 6. **RAM không phình theo epoch** (`data.pack_edges`): trước đây mỗi worker tự giữ một bản nén bảng liên kết của mọi trang nó đã gặp, tới khoảng 11 GB với 201 trang, 4 worker.
    Máy 31 GB bị hệ điều hành ngắt (mã -9) ngay sau epoch 1. Giờ nén một lần trước khi mở worker: trang chiếm 11,8 GB thay vì khoảng 16 GB, trống 13,3 GB suốt epoch 1.
-7. **Log mọi lựa chọn tự động và mọi lần phải hạ xuống**, kèm lý do chậm (`openstroke/log.py`; train ghi vào log của lượt chạy).
+7. **Hết VRAM** (`engine/oom.py`): trước đây lượt tính hỏng còn bị các biến `last_*` của model giữ lại, nên ba lần lùi liền nhau vẫn thiếu chỗ. Giới hạn T4 ở 10,7 GB:
+   bản trước dừng hẳn; bản này hạ một mức cho đúng bước đó, hai lần trong 36 bước, vẫn 11,34 s mỗi bước (không hết VRAM: 11,28). Tới bước thứ ba mới giữ mức thấp.
+   Trong lượt train 12 epoch, bản trước giữ mức thấp nhất từ epoch 9: 10,4 lên 12,9 s mỗi bước.
+8. **Log mọi lựa chọn tự động và mọi lần phải hạ xuống**, kèm lý do chậm (`openstroke/log.py`; train ghi vào log của lượt chạy).
 
 ## Đã thử, không dùng
 
