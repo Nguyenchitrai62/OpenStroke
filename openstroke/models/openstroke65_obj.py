@@ -52,6 +52,7 @@ import torch.nn.functional as F
 
 from ..data import FILL, HAS_FILL, HAS_STROKE, LOG_WIDTH, STROKE
 from ..features import FEATURE_NAMES
+from .lean import norm_first
 from .openstroke2 import flat_links
 from .openstroke48 import _GlobalBlock, _init_weights, _zero_linear, live_visual_style_ids
 from .openstroke49 import StyleGlobalV49
@@ -663,7 +664,7 @@ class UnifiedObjectRefinerV65(UnifiedObjectRefinerV64):
                 [0.5 * (ui + uj), (ui - uj).abs(), cos_ij, flags5, geo10, gap_f, r_ext_e, r_gl1_e, deg2, aff1_e, es_f],
                 dim=-1,
             )
-            e_hid = self.edge_enc(e_in.to(w_dt)).float()
+            e_hid = norm_first(self.edge_enc, e_in.to(w_dt)).float()
 
             node_sum = torch.zeros((BN, self.edge_ctx_dim), device=dev, dtype=torch.float32)
             node_sum.index_add_(0, gi, e_hid)
@@ -671,7 +672,7 @@ class UnifiedObjectRefinerV65(UnifiedObjectRefinerV64):
             nbr_i = ((node_sum[gi] - e_hid) / (di - 1.0).clamp(min=1.0)[:, None]) * (di > 1.5).float()[:, None]
             nbr_j = ((node_sum[gj] - e_hid) / (dj - 1.0).clamp(min=1.0)[:, None]) * (dj > 1.5).float()[:, None]
             ctx_in = torch.cat([e_hid, 0.5 * (nbr_i + nbr_j), (nbr_i - nbr_j).abs()], dim=-1)
-            same_obj_v63 = self.edge_mlp(ctx_in.to(w_dt)).float().squeeze(-1)
+            same_obj_v63 = norm_first(self.edge_mlp, ctx_in.to(w_dt)).float().squeeze(-1)
 
             ep_topo6, pen_dash10 = _endpoint_and_pen_dash_v64(
                 b, ep0, ep1, poly, sa, sb, seg_valid, is_closed,

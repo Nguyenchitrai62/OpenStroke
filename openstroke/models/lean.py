@@ -262,7 +262,9 @@ def norm_linear(norm: torch.nn.LayerNorm, x: torch.Tensor, weight: torch.Tensor,
 
 
 def norm_first(seq: torch.nn.Sequential, x: torch.Tensor) -> torch.Tensor:
-    """``seq(x)`` for a Sequential that starts with LayerNorm, Linear."""
+    """``seq(x)``, with a leading LayerNorm + Linear done as one product."""
+    if len(seq) < 2 or not (isinstance(seq[0], torch.nn.LayerNorm) and isinstance(seq[1], torch.nn.Linear)):
+        return seq(x)
     y = norm_linear(seq[0], x, seq[1].weight, seq[1].bias)
     for m in seq[2:]:
         y = m(y)

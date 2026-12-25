@@ -48,6 +48,7 @@ import torch.nn.functional as F
 
 from ..data import FILL, HAS_FILL, HAS_STROKE, LOG_WIDTH, STROKE
 from ..features import FEATURE_NAMES
+from .lean import norm_first
 from .openstroke2 import flat_links
 from .openstroke48 import _init_weights, _zero_linear
 from .openstroke51 import (
@@ -578,7 +579,7 @@ class UnifiedObjectRefinerV61(nn.Module):
                 dim=-1,
             )
             e_in = torch.cat([0.5 * (ui + uj), (ui - uj).abs(), cos_ij, flags5, geo10, gap_f], dim=-1)
-            same_obj_logit = self.edge_mlp(e_in.to(w_dt)).float().squeeze(-1)
+            same_obj_logit = norm_first(self.edge_mlp, e_in.to(w_dt)).float().squeeze(-1)
             same_p = torch.sigmoid(same_obj_logit.detach())
         else:
             same_l1 = torch.zeros(0, device=dev, dtype=torch.bool)

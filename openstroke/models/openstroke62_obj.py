@@ -43,6 +43,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
+from .lean import norm_first
 from .openstroke2 import flat_links
 from .openstroke48 import _init_weights, _zero_linear
 from .openstroke51 import shiloach_vishkin_cc
@@ -280,7 +281,7 @@ class UnifiedObjectRefinerV62(UnifiedObjectRefinerV61):
                 [0.5 * (ui + uj), (ui - uj).abs(), cos_ij, flags5, geo10, gap_f, r_ext_e, r_gl1_e, deg2, aff1_e, es_f],
                 dim=-1,
             )
-            e_hid = self.edge_enc(e_in.to(w_dt)).float()  # (E, 32)
+            e_hid = norm_first(self.edge_enc, e_in.to(w_dt)).float()  # (E, 32)
 
             # 1-step strictly symmetric leave-edge-out incident-edge context at endpoints i and j
             node_sum = torch.zeros((BN, self.edge_ctx_dim), device=dev, dtype=torch.float32)
@@ -290,7 +291,7 @@ class UnifiedObjectRefinerV62(UnifiedObjectRefinerV61):
             nbr_j = ((node_sum[gj] - e_hid) / (dj - 1.0).clamp(min=1.0)[:, None]) * (dj > 1.5).float()[:, None]
             ctx_in = torch.cat([e_hid, 0.5 * (nbr_i + nbr_j), (nbr_i - nbr_j).abs()], dim=-1)
 
-            same_obj_logit = self.edge_mlp(ctx_in.to(w_dt)).float().squeeze(-1)
+            same_obj_logit = norm_first(self.edge_mlp, ctx_in.to(w_dt)).float().squeeze(-1)
             same_p = torch.sigmoid(same_obj_logit.detach())
         else:
             same_l1 = torch.zeros(0, device=dev, dtype=torch.bool)

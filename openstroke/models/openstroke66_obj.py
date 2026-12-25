@@ -46,7 +46,7 @@ import torch.nn.functional as F
 from ..data import FILL, HAS_FILL, HAS_STROKE, LOG_WIDTH, STROKE
 from ..features import FEATURE_NAMES
 from .image_branch import FPN_DIM, _proj_map, _sample_ep, _sample_mean, render, render_multi
-from .lean import light_recompute
+from .lean import light_recompute, norm_first
 from .openstroke2 import compute_graph_topo, flat_links, topo_mode_of
 from .openstroke48 import StyleAndGlobalVirtualContext, _init_weights, _zero_linear
 from .openstroke51 import _FRAC_C_I, exact_endpoints_from_pts, shiloach_vishkin_cc
@@ -721,7 +721,7 @@ class UnifiedObjectRefinerV66(UnifiedObjectRefinerV63):
                 [0.5 * (ui + uj), (ui - uj).abs(), cos_ij, flags5, geo10, gap_f, r_ext_e, r_gl1_e, deg2, aff1_e, es_f],
                 dim=-1,
             )
-            e_hid = self.edge_enc(e_in.to(w_dt)).float()
+            e_hid = norm_first(self.edge_enc, e_in.to(w_dt)).float()
 
             # OpenStroke66: exact 12D symmetric junction/crossing/tangent/pair residual (zero-init!)
             with torch.no_grad():
@@ -733,7 +733,7 @@ class UnifiedObjectRefinerV66(UnifiedObjectRefinerV63):
                 junc_pair12, _ = _junction_and_pair_v65(
                     b, ep0, ep1, poly, qa, qb, gap, w_i0, w_i1, w_j0, w_j1, gi, gj
                 )
-            e_hid = e_hid + self.junc_enc(junc_pair12.to(w_dt)).float()
+            e_hid = e_hid + norm_first(self.junc_enc, junc_pair12.to(w_dt)).float()
 
             node_sum = torch.zeros((BN, self.edge_ctx_dim), device=dev, dtype=torch.float32)
             node_sum.index_add_(0, gi, e_hid)
@@ -742,7 +742,7 @@ class UnifiedObjectRefinerV66(UnifiedObjectRefinerV63):
             nbr_j = ((node_sum[gj] - e_hid) / (dj - 1.0).clamp(min=1.0)[:, None]) * (dj > 1.5).float()[:, None]
             ctx_in = torch.cat([e_hid, 0.5 * (nbr_i + nbr_j), (nbr_i - nbr_j).abs()], dim=-1)
 
-            same_obj_logit = self.edge_mlp(ctx_in.to(w_dt)).float().squeeze(-1)
+            same_obj_logit = norm_first(self.edge_mlp, ctx_in.to(w_dt)).float().squeeze(-1)
             same_p = torch.sigmoid(same_obj_logit.detach())
         else:
             same_l1 = torch.zeros(0, device=dev, dtype=torch.bool)
