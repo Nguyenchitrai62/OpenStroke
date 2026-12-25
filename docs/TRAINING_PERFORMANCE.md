@@ -71,11 +71,11 @@ Các dòng 2, 3, 4 ghép từ nhiều lượt trên những máy T4 khác nhau, 
 | Kiểu số | F2 0.69.9 | F2 bản này | Nét đổi quyết định |
 |---|---|---|---|
 | fp32 | 0,95620 | 0,95620 | 0 |
-| fp16 | hỏng, phải chạy lại fp32 | 0,95621 | 7 so với fp32 |
-| bf16 | 0,95617 | 0,95598 / 0,95605 (hai lượt) | so với fp32: cũ 128, mới 88 |
+| fp16 | hỏng, phải chạy lại fp32 | 0,95621 | 5 so với fp32 |
+| bf16 | 0,95617 | 0,95598 | so với fp32: cũ 128, mới 46 |
 
-bf16: lệch xác suất trung bình so với fp32 là 6,6e-5 (cũ) và 6,2e-5 (mới): chênh lệch F2 là nhiễu làm tròn. Khối đa giác và file cache trùng từng byte.
-Loss 16 bước đầu của trainer trùng bản cũ tới 3 chữ số. Các số Val đo trước khi thêm phần chạy theo khúc (`by_links`). **Chưa train trọn vẹn rồi chấm lại.**
+bf16: lệch xác suất trung bình so với fp32 là 6,6e-5 (cũ) và 6,0e-5 (mới): chênh lệch F2 là nhiễu làm tròn. Ở ngưỡng 0,15 / 0,30 / 0,50 F2 của bf16 mới là 0,95413 / 0,95151 / 0,94608, cũ 0,95412 / 0,95133 / 0,94624. Khối đa giác và file cache trùng từng byte.
+Loss 16 bước đầu của trainer trùng bản cũ tới 3 chữ số. Các số Val đo trên code cuối cùng. **Chưa train trọn vẹn rồi chấm lại.**
 
 ## Đã sửa gì
 
