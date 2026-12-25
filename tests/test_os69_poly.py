@@ -1377,3 +1377,40 @@ def test_object_drawn_over_another_gets_a_second_look():
     without = decode_v69_objects(polys, cls, np.ones(4), np.ones(4), pairs, first_wins, names, **kw)
     with_it = decode_v69_objects(polys, cls, np.ones(4), np.ones(4), pairs, first_wins, names, over_idx=np.array([1]), **kw)
     assert len(without) == 2 and len(with_it) == 3
+
+
+def test_two_passes_side_by_side_give_the_same_faces(monkeypatch):
+    """Large pages: the second pass of the face builder runs in a helper process; a missing or broken helper changes nothing."""
+    import time
+
+    import openstroke.poly_brep_v69 as B
+    from openstroke.engine import side_worker as W
+
+    page, segs, *_ = _synthetic_page_v69()
+    p = np.where(page.label > 0, 0.9, 0.001).astype(np.float32)
+    p[np.flatnonzero(page.label > 0)[:2]] = 0.05                 # missed walls: the second pass has something to add
+    attrs = {"width": np.ones(len(page), np.float32), "stroke_rgb": np.zeros((len(page), 3), np.float32), "type_code": np.zeros(len(page), np.int8)}
+    run = lambda: B.propose_with_candidate_edges_v69(segs, p, None, attrs=attrs)  # noqa: E731
+    side = W.SideWorker()
+    monkeypatch.setattr(B, "SIDE", side)
+    monkeypatch.setattr(W, "cpus", lambda: 4)
+    monkeypatch.setenv(W.ENV, "0")
+    ref = run()
+    monkeypatch.setenv(W.ENV, "1")
+    monkeypatch.setattr(B, "SIDE_MIN_STROKES", 1)
+    try:
+        for state in ("starting", "ready", "killed"):
+            if state == "ready":
+                for _ in range(200):
+                    if side.ready or side.dead:
+                        break
+                    time.sleep(0.1)
+                assert side.ready
+            if state == "killed":
+                side.proc.kill()
+            got = run()
+            assert [f.wkb for f in got[0]] == [f.wkb for f in ref[0]], state
+            for a, b in zip(got[1:], ref[1:]):
+                np.testing.assert_array_equal(a, b)
+    finally:
+        side.close()
