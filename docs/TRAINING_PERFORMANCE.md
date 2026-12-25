@@ -77,7 +77,17 @@ Các dòng 2, 3, 4 ghép từ nhiều lượt trên những máy T4 khác nhau, 
 | bf16 | 0,95617 | 0,95598 | so với fp32: cũ 128, mới 46 |
 
 bf16: lệch xác suất trung bình so với fp32 là 6,6e-5 (cũ) và 6,0e-5 (mới): chênh lệch F2 là nhiễu làm tròn. Ở ngưỡng 0,15 / 0,30 / 0,50 F2 của bf16 mới là 0,95413 / 0,95151 / 0,94608, cũ 0,95412 / 0,95133 / 0,94624. Khối đa giác và file cache trùng từng byte.
-Loss 16 bước đầu của trainer trùng bản cũ tới 3 chữ số. Các số Val đo trên code cuối cùng. **Chưa train trọn vẹn rồi chấm lại.**
+Loss 16 bước đầu của trainer trùng bản cũ tới 3 chữ số. Các số Val đo trên code cuối cùng.
+
+**Train trọn 12 epoch bằng công thức E193** (T4, fp16, 4,89 giờ kể cả chấm cuối; E193 chạy G4, bf16):
+
+| | E193 | Code mới |
+|---|---|---|
+| Điểm tổng hợp tốt nhất (chấm mỗi epoch, không TTA) | 0,9510 (epoch 8) | 0,9527 (epoch 7) |
+| F2 nét, chấm cuối | 0,954 (TTA ×8) | 0,954 (không TTA) |
+| POLY50 / POLY75, chấm cuối | 0,951 / 0,946 | 0,953 / 0,948 |
+
+Mỗi bên một lần train nên chênh lệch này chỉ cho thấy code mới không kém hơn.
 
 ## Đã sửa gì
 
