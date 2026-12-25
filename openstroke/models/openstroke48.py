@@ -43,7 +43,7 @@ import torch.nn.functional as F
 from ..data import FILL, HAS_FILL, HAS_STROKE, LEVEL_CELLS, LOG_WIDTH, STROKE, TYPE_COLS
 from ..features import FEATURE_NAMES
 from .image_branch import FPN_DIM, ImageBranch, _proj_map, _sample_ep, _sample_mean, render, render_multi
-from .lean import exchange, light_recompute
+from .lean import exchange, light_recompute, norm_first
 from .openstroke2 import (
     DIR_COS_I,
     DIR_SIN_I,
@@ -1120,10 +1120,10 @@ class EdgeGatedDiffusion(nn.Module):
                 ef,
             ], dim=-1)
             if geo_dir is None:
-                return torch.sigmoid(self.gate_mlp(sym_e).float())
+                return torch.sigmoid(norm_first(self.gate_mlp, sym_e).float())
             gd = geo_dir.to(hn.dtype)
             e_both = torch.cat([torch.cat([sym_e, gd], dim=-1), torch.cat([sym_e, -gd], dim=-1)], dim=0)
-            return torch.sigmoid(self.gate_mlp(e_both).float())
+            return torch.sigmoid(norm_first(self.gate_mlp, e_both).float())
 
         g = light_recompute(self, gates, u, v, ef)
         g_ij, g_ji = g.chunk(2, dim=0) if geo_dir is not None else (g, g)

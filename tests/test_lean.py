@@ -90,3 +90,22 @@ def test_region_sums_do_not_overflow_fp16():
         torch.testing.assert_close(_sum_cells(w, x), torch.full((1, 2, 3), 120000.0))
     with torch.autocast("cpu", dtype=torch.bfloat16):                  # unchanged where the weights were trained
         torch.testing.assert_close(_sum_cells(w, x), torch.einsum("bnk,bnc->bkc", w, x))
+
+
+def test_norm_linear_is_layer_norm_then_linear(monkeypatch):
+    x, w, b, W, c = _inputs((40, 9), (9,), (9,), (5, 9), (5,))
+    assert torch.autograd.gradcheck(lambda *a: lean._NormLinear.apply(*a, 1e-5), (x, w, b, W, c))
+    monkeypatch.setattr(lean, "NORM_LINEAR_MIN_ROWS", 1)
+    seq = torch.nn.Sequential(torch.nn.LayerNorm(9), torch.nn.Linear(9, 5), torch.nn.GELU(), torch.nn.Linear(5, 1))
+    with torch.no_grad():
+        for p in seq.parameters():
+            p.add_(0.3 * torch.randn_like(p))
+    x = (100 * torch.randn(64, 9)).requires_grad_()            # raw link features are not normalised
+    res = []
+    for fn in (seq, lambda t: lean.norm_first(seq, t)):
+        seq.zero_grad(), setattr(x, "grad", None)
+        y = fn(x)
+        y.square().sum().backward()
+        res.append([y.detach(), x.grad, *(p.grad.clone() for p in seq.parameters())])
+    for p, q in zip(*res):
+        torch.testing.assert_close(p, q, rtol=2e-4, atol=2e-5)

@@ -52,7 +52,7 @@ from torch.utils.checkpoint import checkpoint as _checkpoint
 from ..data import FILL, HAS_FILL, HAS_STROKE, LEVEL_CELLS, LOG_WIDTH, STROKE, TYPE_COLS
 from ..features import FEATURE_NAMES
 from .image_branch import FPN_DIM, _proj_map, _sample_ep, _sample_mean, render, render_multi
-from .lean import attn_values, edge_dot, light_recompute, node_edge_dot, pool_node_edge, scatter_sum
+from .lean import attn_values, edge_dot, light_recompute, node_edge_dot, norm_first, norm_linear, pool_node_edge, scatter_sum
 from .openstroke2 import (
     _init_weights,
     compute_graph_topo,
@@ -683,10 +683,11 @@ class GraphAttentionV51(GraphAttentionV48):
 
         qe_n = ke_e = None
         if self.edge_evol and e_state is not None:
-            en = self.e_norm(e_state.to(self.eb_evol.weight.dtype))
-            eb_e, ev_e, ke_t = F.linear(
-                en,
+            eb_e, ev_e, ke_t = norm_linear(
+                self.e_norm,
+                e_state.to(self.eb_evol.weight.dtype),
                 torch.cat([self.eb_evol.weight, self.ev_evol.weight, self.k_edge.weight], dim=0),
+                None,
             ).split([self.h, C, self.h * self.d_qe], dim=-1)
             eb0 = eb0 + eb_e.float()
             ev0 = ev0 + ev_e.to(v.dtype)
@@ -776,7 +777,7 @@ class GraphAttentionV51(GraphAttentionV48):
                         (v_n.index_select(0, i0) - v_n.index_select(0, j0)).abs(),
                         att2,
                     ], dim=-1)
-                    return e_state + self.e_upd(ein).to(e_state.dtype)
+                    return e_state + norm_first(self.e_upd, ein).to(e_state.dtype)
 
                 e_state = light_recompute(self, update, e_state, u_n, v_n, att2)
 
@@ -1105,7 +1106,7 @@ class Layer1AffinityNet(nn.Module):
             def score(morph, ke):
                 mi, mj = morph.index_select(0, i0), morph.index_select(0, j0)
                 ein = torch.cat([mi + mj, (mi - mj).abs(), mi * mj, g6, ge, gl, ke], dim=-1)
-                return self.aff_mlp(ein).squeeze(-1).float()
+                return norm_first(self.aff_mlp, ein).squeeze(-1).float()
 
             aff_logit = light_recompute(self, score, morph, ke)
 

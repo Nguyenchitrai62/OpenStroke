@@ -211,3 +211,59 @@ def pool_node_edge(node, edge, alpha, src, eid, dst, n: int) -> torch.Tensor:
     if lean_on():
         return _PoolNodeEdge.apply(node, edge, alpha, src, eid, dst, n)
     return _sum_at(n, dst, (node[src] + edge[eid]).float() * alpha[:, None])
+
+
+class _NormLinear(Function):
+    """``linear(layer_norm(x))`` as one matrix product: r * (x @ (W * w)^T - mean * sum(W * w)) + W @ b + c, with r = 1 / std.
+
+    The E x D normalised table is never written, forward or backward. Computed in float32 (the inputs of ``layer_norm`` under autocast)."""
+
+    @staticmethod
+    def forward(ctx, x, w, b, W, c, eps):
+        v, m = torch.var_mean(x, dim=-1, correction=0, keepdim=True)
+        r = torch.rsqrt(v + eps)
+        Ww = W * w
+        s = Ww.sum(1)
+        h = torch.addcmul(x @ Ww.t(), m, s, value=-1).mul_(r)     # linear part of the normalised input, before the biases
+        ctx.save_for_backward(x, m, r, w, b, W, h)
+        return h + (W @ b + c)
+
+    @staticmethod
+    @once_differentiable
+    def backward(ctx, g):
+        x, m, r, w, b, W, h = ctx.saved_tensors
+        need, D = ctx.needs_input_grad, x.shape[1]
+        gs, gr = g.sum(0), g * r
+        gx = None
+        if need[0]:
+            Ww = W * w
+            k = (g * h).sum(1, keepdim=True).mul_(r * r / D)
+            shift = m * k - (gr @ Ww.sum(1)).unsqueeze(1) / D
+            gx = (gr @ Ww).addcmul_(x, k, value=-1).add_(shift)
+        H = gr.t() @ x - gr.t() @ m if (need[1] or need[3]) else None      # g^T @ normalised x
+        return (gx, (W * H).sum(0) if need[1] else None, gs @ W if need[2] else None,
+                H * w + gs[:, None] * b if need[3] else None, gs if need[4] else None, None)
+
+
+#: rows from which the CUDA layer_norm kernel falls behind (T4: 37 ms for 814k x 126, against 3 ms to read the table)
+NORM_LINEAR_MIN_ROWS = 16384
+
+
+def norm_linear(norm: torch.nn.LayerNorm, x: torch.Tensor, weight: torch.Tensor, bias: torch.Tensor | None) -> torch.Tensor:
+    """``F.linear(norm(x), weight, bias)`` for a long (E, D) table; same function, several times faster on a GPU."""
+    if x.ndim != 2 or x.shape[0] < NORM_LINEAR_MIN_ROWS or os.environ.get(LEAN_ENV, "1").strip().lower() in ("0", "off", "false", "no"):
+        return torch.nn.functional.linear(norm(x), weight, bias)
+    dev = x.device.type
+    out = torch.get_autocast_dtype(dev) if torch.is_autocast_enabled(dev) else weight.dtype
+    with torch.autocast(dev, enabled=False):
+        c = weight.new_zeros(weight.shape[0]) if bias is None else bias
+        y = _NormLinear.apply(x.float(), norm.weight.float(), norm.bias.float(), weight.float(), c.float(), norm.eps)
+    return y.to(out)
+
+
+def norm_first(seq: torch.nn.Sequential, x: torch.Tensor) -> torch.Tensor:
+    """``seq(x)`` for a Sequential that starts with LayerNorm, Linear."""
+    y = norm_linear(seq[0], x, seq[1].weight, seq[1].bias)
+    for m in seq[2:]:
+        y = m(y)
+    return y

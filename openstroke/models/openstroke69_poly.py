@@ -42,7 +42,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 from .image_branch import FPN_DIM
-from .lean import light_recompute
+from .lean import light_recompute, norm_first
 from .openstroke2 import flat_links
 from .openstroke48 import _init_weights, _zero_linear
 from .openstroke51 import exact_endpoints_from_pts, grad_ckpt_max_on, maybe_checkpoint, shiloach_vishkin_cc
@@ -308,7 +308,7 @@ class UnifiedObjectRefinerV69(UnifiedObjectRefinerV66):
                     [0.5 * (ui + uj), (ui - uj).abs(), cos_ij, flags5, geo10, gap_f, r_ext_e, r_gl1_e, deg2, aff1_e, es_f],
                     dim=-1,
                 )
-                e_hid = self.edge_enc(e_in.to(w_dt)).float()
+                e_hid = norm_first(self.edge_enc, e_in.to(w_dt)).float()
                 e_hid = e_hid + self.junc_enc(junc_pair12.to(w_dt)).float()
                 e_hid = e_hid + self.facing_enc(face_feat6.to(w_dt)).float() * is_facing.float()[:, None]
 

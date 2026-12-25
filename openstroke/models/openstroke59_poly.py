@@ -534,7 +534,7 @@ class Layer1BeliefRefinerV59Poly(Layer1BeliefRefinerV58):
             b_cl = b_t.clamp(-8.0, 8.0) * 0.25
 
             if se_dst is not None and se_dst.numel() > 0:
-                wp = se_wt * p_t[se_src]
+                wp = se_wt * p_t.index_select(0, se_src)
                 num_2e = torch.zeros(2 * BN, device=dev, dtype=torch.float32).index_add_(0, se_dst, wp)
                 p_2e = torch.where(den_2e > 1e-6, num_2e / den_2e.clamp(min=1e-6), torch.zeros_like(num_2e))
                 mx_2e = torch.zeros(2 * BN, device=dev, dtype=torch.float32).scatter_reduce(
@@ -551,16 +551,16 @@ class Layer1BeliefRefinerV59Poly(Layer1BeliefRefinerV58):
 
             if ce_i is not None:
                 num_ce = torch.zeros(BN, device=dev, dtype=torch.float32)
-                num_ce.index_add_(0, ce_i, ce_w * p_t[ce_j])
-                num_ce.index_add_(0, ce_j, ce_w * p_t[ce_i])
+                num_ce.index_add_(0, ce_i, ce_w * p_t.index_select(0, ce_j))
+                num_ce.index_add_(0, ce_j, ce_w * p_t.index_select(0, ce_i))
                 p_cross = torch.where(den_ce > 1e-6, num_ce / den_ce.clamp(min=1e-6), zeros_bn)
             else:
                 p_cross = zeros_bn
 
             if te_i is not None:
                 num_te = torch.zeros(BN, device=dev, dtype=torch.float32)
-                num_te.index_add_(0, te_i, te_w * p_t[te_j])
-                num_te.index_add_(0, te_j, te_w * p_t[te_i])
+                num_te.index_add_(0, te_i, te_w * p_t.index_select(0, te_j))
+                num_te.index_add_(0, te_j, te_w * p_t.index_select(0, te_i))
                 p_tee = torch.where(den_te > 1e-6, num_te / den_te.clamp(min=1e-6), zeros_bn)
             else:
                 p_tee = zeros_bn
@@ -571,12 +571,12 @@ class Layer1BeliefRefinerV59Poly(Layer1BeliefRefinerV58):
             cc_hi = torch.zeros(BN, device=dev, dtype=torch.float32).index_add_(0, cc_root, lh_u)
             cc_loo_p = torch.where(
                 cc_other_len > 1e-3,
-                (cc_pos[cc_root] - lp_u).clamp(min=0.0) / cc_other_len.clamp(min=1e-3),
+                (cc_pos.index_select(0, cc_root) - lp_u).clamp(min=0.0) / cc_other_len.clamp(min=1e-3),
                 zeros_bn,
             )
             cc_loo_hi = torch.where(
                 cc_other_len > 1e-3,
-                (cc_hi[cc_root] - lh_u).clamp(min=0.0) / cc_other_len.clamp(min=1e-3),
+                (cc_hi.index_select(0, cc_root) - lh_u).clamp(min=0.0) / cc_other_len.clamp(min=1e-3),
                 zeros_bn,
             )
 
@@ -584,12 +584,12 @@ class Layer1BeliefRefinerV59Poly(Layer1BeliefRefinerV58):
             l1_hi = torch.zeros(B * S_eff, device=dev, dtype=torch.float32).index_add_(0, l1_key, lh_u)
             l1_loo_p = torch.where(
                 l1_other_len > 1e-3,
-                (l1_pos[l1_key] - lp_u).clamp(min=0.0) / l1_other_len.clamp(min=1e-3),
+                (l1_pos.index_select(0, l1_key) - lp_u).clamp(min=0.0) / l1_other_len.clamp(min=1e-3),
                 zeros_bn,
             )
             l1_loo_hi = torch.where(
                 l1_other_len > 1e-3,
-                (l1_hi[l1_key] - lh_u).clamp(min=0.0) / l1_other_len.clamp(min=1e-3),
+                (l1_hi.index_select(0, l1_key) - lh_u).clamp(min=0.0) / l1_other_len.clamp(min=1e-3),
                 zeros_bn,
             )
 
@@ -597,25 +597,25 @@ class Layer1BeliefRefinerV59Poly(Layer1BeliefRefinerV58):
             tpl_hi = torch.zeros(BN, device=dev, dtype=torch.float32).index_add_(0, t_key, lh_u)
             tpl_loo_p = torch.where(
                 t_other_len > 1e-3,
-                (tpl_pos[t_key] - lp_u).clamp(min=0.0) / t_other_len.clamp(min=1e-3),
+                (tpl_pos.index_select(0, t_key) - lp_u).clamp(min=0.0) / t_other_len.clamp(min=1e-3),
                 zeros_bn,
             ) * t_keep
             tpl_loo_hi = torch.where(
                 t_other_len > 1e-3,
-                (tpl_hi[t_key] - lh_u).clamp(min=0.0) / t_other_len.clamp(min=1e-3),
+                (tpl_hi.index_select(0, t_key) - lh_u).clamp(min=0.0) / t_other_len.clamp(min=1e-3),
                 zeros_bn,
             ) * t_keep
             tpl_3d = torch.stack([tpl_loo_p, tpl_loo_hi, t_log_cnt], dim=-1)
 
             # (7) Instant Dash-CC External Seed (5D, zero-init residual adapter -> exact Step-0 parity!)
             if dc_ext_dst is not None and dc_ext_dst.numel() > 0:
-                sw = dc_ext_w * p_t[dc_ext_src]
+                sw = dc_ext_w * p_t.index_select(0, dc_ext_src)
                 dc_mx = torch.zeros(BN, device=dev, dtype=torch.float32).scatter_reduce(
                     0, dc_ext_dst, sw, reduce="amax", include_self=True
                 )
                 dc_sm = torch.zeros(BN, device=dev, dtype=torch.float32).index_add_(0, dc_ext_dst, sw)
-                dc_seed_max = dc_mx[dash_cc_root] * in_dc_f
-                dc_seed_sum = (torch.log1p(dc_sm[dash_cc_root]) / 3.0) * in_dc_f
+                dc_seed_max = dc_mx.index_select(0, dash_cc_root) * in_dc_f
+                dc_seed_sum = (torch.log1p(dc_sm.index_select(0, dash_cc_root)) / 3.0) * in_dc_f
             else:
                 dc_seed_max = zeros_bn
                 dc_seed_sum = zeros_bn
