@@ -87,7 +87,9 @@ Loss 16 bước đầu của trainer trùng bản cũ tới 3 chữ số. Các s
 | F2 nét, chấm cuối | 0,954 (TTA ×8) | 0,954 (không TTA) |
 | POLY50 / POLY75, chấm cuối | 0,951 / 0,946 | 0,953 / 0,948 |
 
-Mỗi bên một lần train nên chênh lệch này chỉ cho thấy code mới không kém hơn.
+Mỗi bên một lần train nên chênh lệch này chỉ cho thấy code mới không kém hơn ở các điểm chính. Điểm ghép nét thành object thấp hơn ở cả 12 epoch
+(trung bình epoch 7–12: strokes 0,859 so với 0,875, mx 0,903 so với 0,907). Không phải do code: cùng 4 cửa sổ tính cùng lúc như G4, gradient cũ và mới lệch 1,3e-6 (CPU, fp32, cửa sổ 4.096 nét).
+Nhiều khả năng do T4 tính từng cửa sổ rồi cộng dồn (1×4): các loss cân bằng trong từng lượt tính, nên gradient khác hẳn (cos 0,55 ở phép thử đó). Có từ bản cũ, chưa sửa.
 
 ## Đã sửa gì
 

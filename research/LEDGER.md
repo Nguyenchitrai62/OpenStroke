@@ -3155,4 +3155,5 @@ Tăng cường cắt / gộp nét (E139 / H158) đưa vào thẻ OpenStroke39 §
   - Hết RAM ở epoch 1 trên máy 31 GB (lỗi có từ bản cũ): worker giữ bản sao riêng của bảng liên kết. Đã sửa bằng `pack_edges`.
   - Bác bỏ: dựng lại khối cục bộ (95–100 % vẫn phải tính lại); `torch.compile` cho khối đồ thị (3 %, không bù được khởi động).
   - Train lại E193 trọn 12 epoch trên T4 bằng code mới: điểm tổng hợp 0,9527 so với 0,9510, F2 0,954 so với 0,954, POLY50 0,953 so với 0,951.
+  - **Cộng dồn 1×4 không tương đương batch 4**: loss cân bằng trong từng lượt tính. Lượt T4 có điểm ghép nét thấp hơn E193 (strokes 0,859 so với 0,875). So hai lần train thì phải cùng `micro_batch`.
   - Còn lại: đo trên G4 và A100. Chi tiết: `docs/TRAINING_PERFORMANCE.md`.
