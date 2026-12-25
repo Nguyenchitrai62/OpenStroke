@@ -3148,7 +3148,7 @@ Tăng cường cắt / gộp nét (E139 / H158) đưa vào thẻ OpenStroke39 §
 
 - **F385 — Train trên T4 nhanh gấp 2,6, infer bớt 45 % VRAM, độ chính xác giữ nguyên (2026-12-25, Kaggle T4, E191, user giao tối ưu toàn diện):**
   - T4 và RTX 20xx phải chạy fp32 vì đúng một phép cộng vượt tầm fp16. Sửa xong trainer thật từ 30,64 còn 11,46 s mỗi bước (gồm các tối ưu khác).
-    GPU có bf16 (G4, L40S, A100) không được phần này; chưa đo trên các máy đó.
+    GPU có bf16 (G4, L40S, A100) không được phần này; chưa đo trên các máy đó. Cùng thiết lập với G4 (không tính lại gì) nhưng đo trên T4: bớt 13 % thời gian mỗi bước.
   - Infer một cửa sổ dày 1,02 → 0,89 s, 2,91 → 1,60 GB. Train nhanh nhất ở fp16 2,52 → 2,10 s, 12,6 → 9,3 GB.
   - Val 13 trang: fp32 không nét nào đổi; fp16 5 nét; bf16 lệch so với fp32 không hơn bản cũ (46 so với 128 nét ở ngưỡng 0,05).
   - Tiết kiệm VRAM có giá: tính lại MLP nhỏ chậm 6–8 %, nên chỉ bật khi thiếu VRAM.

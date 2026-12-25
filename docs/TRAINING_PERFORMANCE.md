@@ -61,6 +61,8 @@ Main đồng thời có OpenStroke13/E93 (11aef87). Đã giữ nguyên graph_dec
 | Cùng fp16, chế độ nhanh nhất vừa 14,6 GB, một cửa sổ dày | 2,52 s, 12,6 GB | 2,10 s, 9,3 GB |
 | Chế độ ít VRAM nhất (`max`) | 2,97 s, 5,45 GB | 2,85 s, 3,9 GB |
 | Infer, một cửa sổ dày | 1,02 s, 2,91 GB | 0,89 s, 1,60 GB |
+| Chế độ GPU nhiều VRAM dùng (`grad_ckpt=0`, `OPENSTROKE_LEAN=norm`), cửa sổ 40.000 nét, xen kẽ hai vòng | 1,38 / 1,46 s, 12,2 GB | 1,22 / 1,25 s, 12,1 GB |
+| Infer cùng cửa sổ đó | 0,55 / 0,58 s, 1,82 GB | 0,51 / 0,52 s, 1,23 GB |
 | Dựng khối đa giác, trang 843 object (CPU) | 3,66 s | 2,41 s |
 | Dựng cache 15 trang (PC 16 luồng, 32 GB) | 72,5 s | 55,8 s |
 
