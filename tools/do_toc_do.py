@@ -195,6 +195,38 @@ def profile(model, b, dtype, mode, dev):
         step()
         torch.cuda.synchronize(dev)
     print(pr.key_averages().table(sort_by="self_cuda_time_total", row_limit=28, max_name_column_width=48))
+def memory(model, b, dtype, dev):
+    """VRAM an inference pass adds on top of the weights, by block (peak while the block runs)."""
+    model.eval()
+    base, peak, rows = torch.cuda.memory_allocated(dev), [0], []
+
+    def pre(n):
+        def f(*_):
+            peak[0] = max(peak[0], torch.cuda.max_memory_allocated(dev))
+            torch.cuda.reset_peak_memory_stats(dev)
+        return f
+
+    def post(n):
+        def f(*_):
+            p = torch.cuda.max_memory_allocated(dev)
+            rows.append((p - base, torch.cuda.memory_allocated(dev) - base, n))
+            peak[0] = max(peak[0], p)
+        return f
+
+    for n, m in model.named_modules():
+        if n and (n.count(".") == 0 or n.startswith(("img.", "gat.")) and n.count(".") == 1):
+            m.register_forward_pre_hook(pre(n)), m.register_forward_hook(post(n))
+    for _ in range(2):
+        rows.clear()
+        peak[0] = 0
+        with torch.inference_mode(), torch.autocast(dev.type, dtype=dtype or torch.float32, enabled=dtype is not None):
+            model(b)
+        peak[0] = max(peak[0], torch.cuda.max_memory_allocated(dev))
+    print(f"trong so + du lieu {base / 2**20:.0f} MiB, dinh them {(peak[0] - base) / 2**20:.0f} MiB")
+    for p, left, n in sorted(rows, reverse=True)[:22]:
+        print(f"{p / 2**20:7.0f} MiB dinh  {left / 2**20:6.0f} MiB con lai  {n}")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ckpt"), ap.add_argument("--config", default=str(CONFIG), help="kien truc khi khong co --ckpt"), ap.add_argument("--data"), ap.add_argument("--device", default="cuda:0")
@@ -202,6 +234,7 @@ def main():
     ap.add_argument("--batch", type=int, default=1, help="so cua so trong mot luot (micro_batch): A100 80 GB va G4 dung 4")
     ap.add_argument("--modes", default="0,light,1,max"), ap.add_argument("--amp", default="auto,fp32")
     ap.add_argument("--runs", type=int, default=5), ap.add_argument("--out", default="do_toc_do.json"), ap.add_argument("--name")
+    ap.add_argument("--memory", action="store_true", help="VRAM cua mot luot infer theo khoi")
     ap.add_argument("--profile", action="store_true", help="GPU time by block and by operation, first mode and precision only")
     a = ap.parse_args()
     dev = torch.device(a.device)
@@ -253,6 +286,8 @@ def main():
         rows.append(row)
         print("  ".join(f"{k}={v}" for k, v in row.items() if k not in ("ban", "gpu")), flush=True)
 
+    if a.memory:
+        return memory(model, bs[-1], kinds[0], dev)
     if a.profile:
         return profile(model, bs[-1], kinds[0], a.modes.split(",")[0], dev)
     for dtype in kinds:
