@@ -44,6 +44,7 @@ import shapely
 from shapely.geometry import MultiLineString, Polygon
 
 from . import hvac_faces as hf
+from .engine.side_worker import SIDE
 from .hvac_faces import pair_measure
 from .geometry import PageSegments
 from .hvac_e2e_poly import _verts2, build_object_polygon
@@ -239,39 +240,19 @@ def _faces_lost(before: list[Polygon], after: list[Polygon], iou: float = 0.90) 
     return [f for f, s in zip(src, same.tolist()) if not s]
 
 
-def propose_closed_polygons_v69(
+def picked_strokes_v69(
     segs: PageSegments,
-    prob: np.ndarray,
-    curved: np.ndarray | None = None,
+    p_arr: np.ndarray,
+    L: np.ndarray,
     *,
-    thr: float = POLY69_PROP_THR,
+    thr: float,
     edges: tuple[np.ndarray, np.ndarray] | None = None,
     edges_are_probs: bool = False,
-    length: np.ndarray | None = None,
     attrs: dict | None = None,
-    allow_open_corridors: bool = True,
     use_promote_dash: bool = True,
     use_f261: bool = True,
-    max_polys: int = 2500,
-    timing_out: list[dict[str, Any]] | None = None,
-    keep_drawn_faces: bool = True,
-) -> tuple[list[Polygon], np.ndarray, np.ndarray]:
-    """Propose closed 2D CAD polygons for ``OpenStroke69-Poly``.
-
-    ``keep_drawn_faces``: a clean-up step (seam split, miter merge, thin-flange bridge) may add its version of an outline but
-    never remove the one drawn on the page; which of the two is the object is the model's choice, not a size threshold's.
-
-    Returns ``(polys, is_open_bool, picked_bool)`` so ``build_poly_brep_graph_v69`` receives the EXACT
-    ``picked`` mask (including promoted dashes & F261 bridges) used to construct the faces!
-    """
-    t0 = time.perf_counter()
-    p_arr = np.asarray(prob, dtype=np.float64)
-    n = len(p_arr)
-    if n == 0 or not (p_arr >= float(thr)).any():
-        return [], np.zeros(0, dtype=bool), np.zeros(n, dtype=bool)
-    cur = np.asarray(curved, dtype=bool) if curved is not None else np.zeros(n, dtype=bool)
-    L = np.asarray(length, dtype=np.float64) if length is not None else segs.shape_length().astype(np.float64)
-
+) -> tuple[np.ndarray, np.ndarray]:
+    """``(probabilities after the dash promotion, picked mask)`` the faces of ``propose_closed_polygons_v69`` are built from."""
     # 1. Optional Stage-1 micro-dash chain promotion (F324: rescues low-prob dashed walls via same_obj links)
     p_eff = p_arr
     if use_promote_dash and edges is not None and len(edges[0]) and attrs is not None:
@@ -297,6 +278,45 @@ def propose_closed_polygons_v69(
         picked = _apply_f261_bridges(segs, p_eff, L, float(thr))
     else:
         picked = p_eff >= float(thr)
+    return p_eff, picked
+
+
+def propose_closed_polygons_v69(
+    segs: PageSegments,
+    prob: np.ndarray,
+    curved: np.ndarray | None = None,
+    *,
+    thr: float = POLY69_PROP_THR,
+    edges: tuple[np.ndarray, np.ndarray] | None = None,
+    edges_are_probs: bool = False,
+    length: np.ndarray | None = None,
+    attrs: dict | None = None,
+    allow_open_corridors: bool = True,
+    use_promote_dash: bool = True,
+    use_f261: bool = True,
+    max_polys: int = 2500,
+    timing_out: list[dict[str, Any]] | None = None,
+    keep_drawn_faces: bool = True,
+    _picked: tuple[np.ndarray, np.ndarray] | None = None,
+) -> tuple[list[Polygon], np.ndarray, np.ndarray]:
+    """Propose closed 2D CAD polygons for ``OpenStroke69-Poly``.
+
+    ``keep_drawn_faces``: a clean-up step (seam split, miter merge, thin-flange bridge) may add its version of an outline but
+    never remove the one drawn on the page; which of the two is the object is the model's choice, not a size threshold's.
+
+    Returns ``(polys, is_open_bool, picked_bool)`` so ``build_poly_brep_graph_v69`` receives the EXACT
+    ``picked`` mask (including promoted dashes & F261 bridges) used to construct the faces!
+    """
+    t0 = time.perf_counter()
+    p_arr = np.asarray(prob, dtype=np.float64)
+    n = len(p_arr)
+    if n == 0 or not (p_arr >= float(thr)).any():
+        return [], np.zeros(0, dtype=bool), np.zeros(n, dtype=bool)
+    cur = np.asarray(curved, dtype=bool) if curved is not None else np.zeros(n, dtype=bool)
+    L = np.asarray(length, dtype=np.float64) if length is not None else segs.shape_length().astype(np.float64)
+
+    p_eff, picked = picked_strokes_v69(segs, p_arr, L, thr=thr, edges=edges, edges_are_probs=edges_are_probs, attrs=attrs,
+                                       use_promote_dash=use_promote_dash, use_f261=use_f261) if _picked is None else _picked
 
     pk_idx = np.flatnonzero(picked)
     if len(pk_idx) == 0:
@@ -561,6 +581,16 @@ def _outline_coverage(polys: list[Polygon], segs: PageSegments, mask: np.ndarray
     return cov / np.maximum(shapely.length(rings), 1e-6)
 
 
+#: picked strokes from which the two passes of a page run side by side
+SIDE_MIN_STROKES = 400
+
+
+def _second_pass_prob(prob: np.ndarray, picked: np.ndarray, cand: np.ndarray, thr: float) -> np.ndarray:
+    p2 = np.where(cand, np.maximum(prob, float(thr) + 1e-3), prob)
+    p2[picked] = np.maximum(p2[picked], float(thr) + 1e-3)
+    return p2
+
+
 def propose_with_candidate_edges_v69(
     segs: PageSegments,
     prob: np.ndarray,
@@ -579,9 +609,32 @@ def propose_with_candidate_edges_v69(
     dropped for a rescued one; ``picked`` stays the Stage-1 mask, so a rescued face shows a partly unpicked outline.
     ``rescued`` marks the candidate strokes and ``is_rescue`` the faces that exist only because of them.
     """
-    polys, is_open, picked = propose_closed_polygons_v69(
-        segs, prob, curved, thr=thr, attrs=attrs, max_polys=max_polys, timing_out=timing_out, **kw
-    )
+    p0 = np.asarray(prob, dtype=np.float64)
+    ahead = side = None
+    if len(p0) and int((p0 >= float(thr)).sum()) >= SIDE_MIN_STROKES:
+        # the second pass needs only the picked strokes: on a large page a helper process runs it while this one does the first
+        L0 = np.asarray(kw["length"], dtype=np.float64) if kw.get("length") is not None else segs.shape_length().astype(np.float64)
+        ahead = picked_strokes_v69(segs, p0, L0, thr=thr, edges=kw.get("edges"), edges_are_probs=kw.get("edges_are_probs", False), attrs=attrs,
+                                   use_promote_dash=kw.get("use_promote_dash", True), use_f261=kw.get("use_f261", True))
+        if ahead[1].any():
+            cand0 = rescue_candidate_strokes(segs, ahead[1], style if style is not None else stroke_style_ids(attrs, len(p0)), prob=prob)
+            if cand0.any():
+                side = SIDE.submit("openstroke.poly_brep_v69:propose_closed_polygons_v69", segs, _second_pass_prob(p0, ahead[1], cand0, thr), curved,
+                                   thr=thr, attrs=attrs, max_polys=0, **{**kw, "use_promote_dash": False})
+    try:
+        polys, is_open, picked = propose_closed_polygons_v69(
+            segs, prob, curved, thr=thr, attrs=attrs, max_polys=max_polys, timing_out=timing_out, _picked=ahead, **kw
+        )
+    except BaseException:
+        if side is not None:
+            side()
+        raise
+    second = None
+    if side is not None:
+        try:
+            second = side()
+        except RuntimeError:
+            second = None                      # done here instead
     n = len(picked)
     none = np.zeros(n, dtype=bool)
     is_resc = np.zeros(len(polys), dtype=bool)
@@ -593,10 +646,10 @@ def propose_with_candidate_edges_v69(
     if not cand.any():
         return polys, is_open, picked, none, is_resc
 
-    p2 = np.where(cand, np.maximum(np.asarray(prob, dtype=np.float64), float(thr) + 1e-3), np.asarray(prob, dtype=np.float64))
-    p2[picked] = np.maximum(p2[picked], float(thr) + 1e-3)
-    kw2 = {**kw, "use_promote_dash": False}   # dash chains and bridges of the first pass are already in ``picked``
-    ex, ex_open, _ = propose_closed_polygons_v69(segs, p2, curved, thr=thr, attrs=attrs, max_polys=0, **kw2)
+    if second is None:
+        kw2 = {**kw, "use_promote_dash": False}   # dash chains and bridges of the first pass are already in ``picked``
+        second = propose_closed_polygons_v69(segs, _second_pass_prob(p0, picked, cand, thr), curved, thr=thr, attrs=attrs, max_polys=0, **kw2)
+    ex, ex_open, _ = second
     # Keep only new faces: not a copy of a base face, touching a candidate edge, and mostly anchored on picked strokes
     if ex and polys:
         arr, base = np.asarray(ex, dtype=object), np.asarray(polys, dtype=object)

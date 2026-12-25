@@ -65,6 +65,7 @@ def _job(path: str, index, prob, pairs, link_p, center_xy, prop_thr: float, max_
 
 
 def _start_worker() -> None:
+    os.environ["OPENSTROKE_SIDE_WORKER"] = "0"   # every core already has a page
     os.environ["CUDA_VISIBLE_DEVICES"] = ""   # geometry only
     os.environ["OPENSTROKE_GEOM_THREADS"] = "1"   # one core per page
 
