@@ -309,7 +309,7 @@ class UnifiedObjectRefinerV69(UnifiedObjectRefinerV66):
                     dim=-1,
                 )
                 e_hid = norm_first(self.edge_enc, e_in.to(w_dt)).float()
-                e_hid = e_hid + self.junc_enc(junc_pair12.to(w_dt)).float()
+                e_hid = e_hid + norm_first(self.junc_enc, junc_pair12.to(w_dt)).float()
                 e_hid = e_hid + self.facing_enc(face_feat6.to(w_dt)).float() * is_facing.float()[:, None]
 
                 node_sum = torch.zeros((BN, self.edge_ctx_dim), device=dev, dtype=torch.float32)

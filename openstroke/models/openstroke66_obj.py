@@ -373,8 +373,19 @@ class ImageBranchV66(ImageBranchV57):
             p = p + self.cad_stem(cad_in, p.shape[-2:])
         if getattr(self, "keep_fpn_map", False):
             self.last_fpn_info = (p.detach().float().clamp(-6.0e4, 6.0e4).to(torch.float16), scale, S)   # no fp16 overflow
+        # every reader of the /4 map takes its own 1x1 projection: one NHWC copy and one matrix product for all of them
+        want = {}
         if proj_first and self.proj_fpn.out_features < p.shape[1]:
-            pp = _proj_map(p, self.proj_fpn.weight)
+            want["fpn"] = self.proj_fpn.weight
+        if self.ep_img and grid.shape[2] >= 2 and grid.shape[1] > 0:
+            want["ep"] = self.proj_ep_map.weight
+        if grid.shape[2] >= 2 and grid.shape[1] > 0 and self.exact_ep_v51 and self.proj_true_ep_map is not None:
+            want["true_ep"] = self.proj_true_ep_map.weight
+        maps_p = {}
+        if want:
+            maps_p = dict(zip(want, _proj_map(p, torch.cat(list(want.values()))).split([len(w) for w in want.values()], dim=1)))
+        if "fpn" in maps_p:
+            pp = maps_p["fpn"]
             out = out + _sample_mean(pp.float(), grid) + self.proj_fpn.bias.float()
         else:
             gp = _sample_mean(p.float(), grid)
@@ -382,7 +393,7 @@ class ImageBranchV66(ImageBranchV57):
 
         n_tok = grid.shape[1]
         if self.ep_img and grid.shape[2] >= 2 and n_tok > 0:
-            ep_map = _proj_map(p, self.proj_ep_map.weight).float()
+            ep_map = maps_p["ep"].float()
             g_ep = torch.stack([grid[:, :, 0, :], grid[:, :, -1, :]], dim=2)
             f0, f1_ep = _sample_ep(ep_map, g_ep)
             ep_feat = torch.cat([0.5 * (f0 + f1_ep), (f0 - f1_ep).abs()], dim=-1)
@@ -394,7 +405,7 @@ class ImageBranchV66(ImageBranchV57):
             abs_ep = torch.stack([ep0_t, ep1_t], dim=2)
             g_tep = (abs_ep * (scale / (S / 2))[:, None, None, None]).clamp(-1, 1)
             if self.exact_ep_v51 and self.proj_true_ep_map is not None:
-                tep_map = _proj_map(p, self.proj_true_ep_map.weight).float()
+                tep_map = maps_p["true_ep"].float()
                 tf0, tf1 = _sample_ep(tep_map, g_tep)
                 tep_feat = torch.cat([0.5 * (tf0 + tf1), (tf0 - tf1).abs()], dim=-1)
                 out = out + self.proj_true_ep_out(tep_feat.to(self.proj_true_ep_out.weight.dtype)).to(out.dtype)

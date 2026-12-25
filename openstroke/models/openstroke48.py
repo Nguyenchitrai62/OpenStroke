@@ -1025,9 +1025,9 @@ class ComponentVirtualBridge(nn.Module):
         amax = torch.full((BN,), -1e4, device=dev, dtype=torch.float32).scatter_reduce(
             0, root, imp, reduce="amax", include_self=True
         )
-        w = torch.exp((imp - amax[root]).clamp(-20.0, 0.0)) * mask_f.float()
+        w = torch.exp((imp - amax.index_select(0, root)).clamp(-20.0, 0.0)) * mask_f.float()
         den = torch.zeros(BN, device=dev, dtype=torch.float32).index_add_(0, root, w).clamp(min=1e-9)
-        alpha = w / den[root]
+        alpha = w / den.index_select(0, root)
 
         c_attn = torch.zeros((BN, C), device=dev, dtype=torch.float32).index_add_(0, root, hf * alpha[:, None])
         c_max = torch.full((BN, C), -1e4, device=dev, dtype=torch.float32).scatter_reduce(
@@ -1038,8 +1038,8 @@ class ComponentVirtualBridge(nn.Module):
         c_max = torch.where(cnt[:, None] > 0, c_max, torch.zeros_like(c_max))
 
         # Gather per-stroke CC summary + role-conditioned gate (prevents mixing main vs branch on equal-width trees!)
-        ca_s = c_attn[root]
-        cm_s = c_max[root]
+        ca_s = c_attn.index_select(0, root)
+        cm_s = c_max.index_select(0, root)
         c_sz = (torch.log1p(cnt[root]) / 5.0)[:, None]
         cc_val = self.cc_in(torch.cat([ca_s, cm_s, c_sz], dim=-1).to(hn.dtype))
         r_gate = torch.sigmoid(self.role_gate(torch.cat([hn, ca_s.to(hn.dtype)], dim=-1)))

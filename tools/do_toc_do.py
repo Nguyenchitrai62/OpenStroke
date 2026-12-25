@@ -156,12 +156,17 @@ def profile(model, b, dtype, mode, dev):
     for n, v in sorted(t.items(), key=lambda q: -q[1])[:32]:
         print(f"{v:8.1f} ms  {n}")
     A = torch.profiler.ProfilerActivity
-    with torch.profiler.profile(activities=[A.CPU, A.CUDA], record_shapes=True) as pr:
+    with torch.profiler.profile(activities=[A.CPU, A.CUDA], record_shapes=True, with_stack=True) as pr:
         step()
         torch.cuda.synchronize(dev)
     print(pr.key_averages().table(sort_by="self_cuda_time_total", row_limit=28, max_name_column_width=48))
-    print(pr.key_averages(group_by_input_shape=True).table(sort_by="self_cuda_time_total", row_limit=28, max_name_column_width=40,
-                                                            max_shapes_column_width=90))
+    by = defaultdict(float)                             # forward time by line of this package
+    for e in pr.events():
+        line = next((s for s in (e.stack or ()) if "openstroke" in s and "checkpoint" not in s), None)
+        if line and e.self_device_time_total:
+            by[line.split("openstroke/")[-1][:110]] += e.self_device_time_total / 1e3
+    for line, v in sorted(by.items(), key=lambda q: -q[1])[:45]:
+        print(f"{v:8.1f} ms  {line}")
 
 
 def main():

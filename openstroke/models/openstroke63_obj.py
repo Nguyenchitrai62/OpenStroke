@@ -855,8 +855,8 @@ class UnifiedObjectRefinerV63(UnifiedObjectRefinerV62):
         xf = b["x"].reshape(BN, -1).float()
         mx = torch.zeros(BN, device=dev, dtype=torch.float32).index_add_(0, obj_root, xy[:, 0] * w) / w_safe
         my = torch.zeros(BN, device=dev, dtype=torch.float32).index_add_(0, obj_root, xy[:, 1] * w) / w_safe
-        dx = xy[:, 0] - mx[obj_root]
-        dy = xy[:, 1] - my[obj_root]
+        dx = xy[:, 0] - mx.index_select(0, obj_root)
+        dy = xy[:, 1] - my.index_select(0, obj_root)
         cxx = torch.zeros(BN, device=dev, dtype=torch.float32).index_add_(0, obj_root, dx * dx * w) / w_safe
         cyy = torch.zeros(BN, device=dev, dtype=torch.float32).index_add_(0, obj_root, dy * dy * w) / w_safe
         cxy = torch.zeros(BN, device=dev, dtype=torch.float32).index_add_(0, obj_root, dx * dy * w) / w_safe
@@ -956,11 +956,11 @@ class UnifiedObjectRefinerV63(UnifiedObjectRefinerV62):
     ) -> torch.Tensor:
         """Broadcast `(z_obj, obj_ctx)` + Stage-1 anchor `b_s1` back into `delta_obj ∈ [-6, +6]` (zero-init)."""
         in_cand_f = in_cand.float()
-        z_obj_n = z_obj_slot[obj_root] * in_cand_f
-        obj_ctx_n = obj_ctx_slot[obj_root] * in_cand_f[:, None]
-        cnt_n = cnt_slot[obj_root] * in_cand_f
-        int_s_n = int_same_slot[obj_root] * in_cand_f
-        ext_f_n = ext_fg_slot[obj_root] * in_cand_f
+        z_obj_n = z_obj_slot.index_select(0, obj_root) * in_cand_f
+        obj_ctx_n = obj_ctx_slot.index_select(0, obj_root) * in_cand_f[:, None]
+        cnt_n = cnt_slot.index_select(0, obj_root) * in_cand_f
+        int_s_n = int_same_slot.index_select(0, obj_root) * in_cand_f
+        ext_f_n = ext_fg_slot.index_select(0, obj_root) * in_cand_f
         bc_in = torch.cat(
             [
                 b_in.clamp(-8.0, 8.0)[:, None] * 0.25,
@@ -997,13 +997,13 @@ class UnifiedObjectRefinerV63(UnifiedObjectRefinerV62):
         """Per-class shared zero-mean object-level class consensus broadcast `delta_cls` (zero-init, orthogonal to `p_fg`)."""
         BN, K_fg = u_in.shape
         in_cand_f = in_cand.float()
-        u_obj = F.log_softmax(z_cls_slot[obj_root], dim=-1) * in_cand_f[:, None]
+        u_obj = F.log_softmax(z_cls_slot.index_select(0, obj_root), dim=-1) * in_cand_f[:, None]
         q_in = torch.softmax(u_in, dim=-1) * in_cand_f[:, None]
-        q_obj = torch.softmax(z_cls_slot[obj_root], dim=-1) * in_cand_f[:, None]
-        z_obj_sig = (torch.sigmoid(z_obj_slot[obj_root]) * in_cand_f)[:, None].expand(BN, K_fg)
-        cnt_n = (torch.log1p(cnt_slot[obj_root] * in_cand_f) / 3.0)[:, None].expand(BN, K_fg)
-        int_s_n = (int_same_slot[obj_root] * in_cand_f)[:, None].expand(BN, K_fg)
-        obj_ctx_n = (obj_ctx_slot[obj_root] * in_cand_f[:, None])[:, None, :].expand(BN, K_fg, self.obj_ctx_dim)
+        q_obj = torch.softmax(z_cls_slot.index_select(0, obj_root), dim=-1) * in_cand_f[:, None]
+        z_obj_sig = (torch.sigmoid(z_obj_slot.index_select(0, obj_root)) * in_cand_f)[:, None].expand(BN, K_fg)
+        cnt_n = (torch.log1p(cnt_slot.index_select(0, obj_root) * in_cand_f) / 3.0)[:, None].expand(BN, K_fg)
+        int_s_n = (int_same_slot.index_select(0, obj_root) * in_cand_f)[:, None].expand(BN, K_fg)
+        obj_ctx_n = (obj_ctx_slot.index_select(0, obj_root) * in_cand_f[:, None])[:, None, :].expand(BN, K_fg, self.obj_ctx_dim)
 
         cls_bc_in = torch.cat(
             [

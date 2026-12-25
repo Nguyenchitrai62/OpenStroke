@@ -405,14 +405,14 @@ class CongruentTemplateContext(nn.Module):
         sum_v = torch.zeros((BN, C), device=dev, dtype=torch.float32).index_add_(0, key, v)
         h_loo = torch.where(
             c_oth[:, None] > 0.5,
-            (sum_v[key] - v) / c_oth.clamp(min=1.0)[:, None],
+            (sum_v.index_select(0, key) - v) / c_oth.clamp(min=1.0)[:, None],
             torch.zeros_like(v),
         )
         v_for_mx = torch.where(m[:, None], v, v.new_full((), -1e4))
         mx_t = torch.full((BN, C), -1e4, device=dev, dtype=torch.float32).scatter_reduce(
             0, key[:, None].expand(-1, C), v_for_mx, reduce="amax", include_self=True,
         )
-        h_mx = torch.where(multi[:, None], mx_t[key], torch.zeros_like(v))
+        h_mx = torch.where(multi[:, None], mx_t.index_select(0, key), torch.zeros_like(v))
 
         tgeo_d = tgeo6.to(w_dtype)
         ctx = self.tpl_in(torch.cat([h_loo.to(w_dtype), h_mx.to(w_dtype), tgeo_d], dim=-1))
