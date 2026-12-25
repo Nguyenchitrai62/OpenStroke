@@ -15,6 +15,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import types
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -132,6 +133,26 @@ def profile(model, b, dtype, mode, dev):
             m.register_forward_pre_hook(lambda *_, n=n: open_.__setitem__(n, ev()))
             m.register_forward_hook(lambda *_, n=n: events.append((n, open_[n], ev())) and None)
 
+    def timed_fn(n, f):                                 # helper functions of the model files, nested calls included
+        def g(*x, **k):
+            e = ev()
+            r = f(*x, **k)
+            events.append((n + "()", e, ev()))
+            return r
+        return g
+
+    mods = [m for k, m in sys.modules.items() if k.startswith("openstroke.models.")]
+    fns = {f: timed_fn(f.__name__, f) for m in mods for f in vars(m).values() if isinstance(f, types.FunctionType) and f.__module__.startswith("openstroke.models.")
+           and f.__name__ not in ("light_recompute", "maybe_checkpoint", "lean_on", "effective_grad_ckpt", "grad_ckpt_on", "grad_ckpt_max_on", "grad_ckpt_gat_on")}
+    for m in mods:
+        for k, f in list(vars(m).items()):
+            if isinstance(f, types.FunctionType) and f in fns:
+                setattr(m, k, fns[f])
+    for c in {k for m in model.modules() for k in type(m).__mro__ if k.__module__.startswith("openstroke.models.")}:
+        for k, f in list(vars(c).items()):
+            if isinstance(f, types.FunctionType) and k.startswith("_") and not k.startswith("__") or k == "score_clusters_v63":
+                setattr(c, k, timed_fn(f"{c.__name__}.{k}", f))
+
     def step():
         torch.manual_seed(1)
         model.zero_grad(set_to_none=True)
@@ -153,22 +174,13 @@ def profile(model, b, dtype, mode, dev):
     print("xuoi / loss / nguoc (ms):", [round(x.elapsed_time(y)) for x, y in zip(marks, marks[1:])])
     for n, x, y in events:
         t[n] += x.elapsed_time(y)
-    for n, v in sorted(t.items(), key=lambda q: -q[1])[:32]:
+    for n, v in sorted(t.items(), key=lambda q: -q[1])[:64]:
         print(f"{v:8.1f} ms  {n}")
     A = torch.profiler.ProfilerActivity
-    with torch.profiler.profile(activities=[A.CPU, A.CUDA], record_shapes=True, with_stack=True) as pr:
+    with torch.profiler.profile(activities=[A.CPU, A.CUDA], record_shapes=False) as pr:
         step()
         torch.cuda.synchronize(dev)
     print(pr.key_averages().table(sort_by="self_cuda_time_total", row_limit=28, max_name_column_width=48))
-    by = defaultdict(float)                             # forward time by line of this package
-    for e in pr.events():
-        line = next((s for s in (e.stack or ()) if "openstroke" in s and "checkpoint" not in s), None)
-        if line and e.self_device_time_total:
-            by[line.split("openstroke/")[-1][:110]] += e.self_device_time_total / 1e3
-    for line, v in sorted(by.items(), key=lambda q: -q[1])[:45]:
-        print(f"{v:8.1f} ms  {line}")
-
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ckpt"), ap.add_argument("--data"), ap.add_argument("--device", default="cuda:0")
