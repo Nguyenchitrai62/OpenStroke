@@ -918,9 +918,12 @@ def build_cache(data: Path, entries, cache: Path, graph: bool, no_layers: bool, 
                 *, pieces: bool = True, poly68_classes: list[str] | tuple[str, ...] | None = None, poly_ver: int = 68) -> None:
     """Features of the pages missing from the cache, computed in parallel processes, with progress (speed, user 2026-11-16: the first
     run on a fresh cache took 4 min one page at a time, silently). Same files as load_page writes; pages already cached are skipped."""
-    from concurrent.futures import ProcessPoolExecutor
+    from concurrent.futures import ProcessPoolExecutor, as_completed
 
     from .data import page_cache_name
+    from .engine.poly_pool import _start_worker
+    from .engine.side_worker import cpus as usable_cpus
+    from .engine.side_worker import free_ram_gb
 
     pv = 69 if int(poly_ver) == 69 else 68
     if pv == 69:
@@ -938,7 +941,19 @@ def build_cache(data: Path, entries, cache: Path, graph: bool, no_layers: bool, 
     todo = [(data, s, m, cache, graph, no_layers, pieces, poly68_classes, pv) for s, _, m in entries if _missing(s)]
     if not todo:
         return
-    n = workers or max(1, min(8, (os.cpu_count() or 2) - 1, len(todo)))
+    # heaviest pages first: with the pages in name order the run ended waiting for a few large ones
+    size = lambda j: os.path.getsize(p) if (p := Path(data) / f"{j[1]}.npz").exists() else 0  # noqa: E731
+    todo.sort(key=size, reverse=True)
+    n = workers or max(1, min(16, usable_cpus() - 1, len(todo)))
+    free = free_ram_gb()
+    if free and not workers:   # the heaviest pages run together: a page file of 1 MB takes about 0.15 GB on top of 1.2 GB per process
+        need, fit = 0.0, 0
+        for j in todo[:n]:
+            need += 1.2 + 0.15 * size(j) / 1e6
+            if need > 0.85 * free:
+                break
+            fit += 1
+        n = max(1, fit)
     tag = f"features+poly{pv}" if poly68_classes else "features"
     say(f"{tag} {len(todo)} pages to compute ({len(entries) - len(todo)} cached), {n} processes -> {cache}")
     t0 = time.time()
@@ -948,8 +963,9 @@ def build_cache(data: Path, entries, cache: Path, graph: bool, no_layers: bool, 
             if i % 20 == 0 or i == len(todo):
                 say(f"         {i}/{len(todo)} pages ({time.time() - t0:.0f}s)")
         return
-    with ProcessPoolExecutor(n) as ex:
-        for i, _ in enumerate(ex.map(_cache_one, todo), 1):
+    with ProcessPoolExecutor(n, initializer=_start_worker) as ex:   # one core per page, no helpers inside
+        for i, _ in enumerate(as_completed([ex.submit(_cache_one, j) for j in todo]), 1):
+            _.result()
             if i % 20 == 0 or i == len(todo):
                 say(f"         {i}/{len(todo)} pages ({time.time() - t0:.0f}s)")
 

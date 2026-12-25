@@ -50,6 +50,30 @@ def cpus(root: str = "/sys/fs/cgroup") -> int:
     return n
 
 
+def free_ram_gb() -> float | None:
+    """Memory this process and its children may still take (None when unknown); the limit of a container counts."""
+    try:
+        if os.name == "nt":
+            import ctypes
+
+            class Status(ctypes.Structure):
+                _fields_ = [("size", ctypes.c_ulong), ("load", ctypes.c_ulong)] + [(k, ctypes.c_ulonglong) for k in "abcdefg"]
+
+            st = Status(size=ctypes.sizeof(Status))
+            ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(st))
+            return st.b / 2**30                                  # ullAvailPhys
+        free = next(int(ln.split()[1]) for ln in open("/proc/meminfo", encoding="ascii") if ln.startswith("MemAvailable")) / 2**20
+        try:
+            top, now = (open(f"/sys/fs/cgroup/memory.{k}", encoding="ascii").read().strip() for k in ("max", "current"))
+            if top != "max":
+                free = min(free, (int(top) - int(now)) / 2**30)
+        except (OSError, ValueError):
+            pass
+        return free
+    except Exception:  # noqa: BLE001
+        return None
+
+
 class SideWorker:
     def __init__(self):
         self.lock, self.proc, self.ready, self.dead = threading.Lock(), None, False, False
