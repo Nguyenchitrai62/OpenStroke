@@ -2030,9 +2030,17 @@ class Trainer:
 
         t_mode = topo_mode_of(model)
         col_fn = raw_items if gpu_batch else (partial(collate, topo_mode=t_mode) if t_mode else collate)
-        from .side_worker import cpus as usable_cpus
+        from .side_worker import cpus as usable_cpus, free_ram_gb
 
         n_workers = resolve_workers(c.workers, world)
+        if os.name != "posix" and str(c.workers).strip().lower() == "auto" and (free := free_ram_gb()) is not None:
+            from ..data import page_bytes
+
+            each = 0.6 + sum(page_bytes(p) for p in train_pages) / 2**30      # without fork every worker holds the pages again
+            fit = max(1, int(0.8 * free / each / world))
+            if fit < n_workers:
+                self.say(f"WARNING: {free:.0f} GB of free RAM, {each:.1f} GB a worker: {fit} data workers instead of {n_workers}, slower")
+                n_workers = fit
         dl = torch.utils.data.DataLoader(ds, batch_size=micro_batch, shuffle=False, num_workers=n_workers,
                                          sampler=multi_gpu.rank_indices(len(ds), micro_batch, ranks.rank, world) if ranks else None,
                                          collate_fn=col_fn,
@@ -2704,6 +2712,8 @@ class Trainer:
                             out / "best.pt")
             elif val_pages and ((epoch + 1) % c.val_every == 0 or epoch + 1 == c.epochs):
                 tv = time.time()
+                if (free := free_ram_gb()) is not None and free < 3.0:
+                    self.say(f"WARNING: {free:.1f} GB of free RAM before validation: the system may kill this run (use a smaller workers=)")
                 ema.repair(model, self.log)
                 oval = [] if getattr(ema.module, "obj_mlp", None) is not None and all(q.ocls is not None for q in val_pages) else None
                 oval_v67 = [] if (getattr(ema.module, "obj_refiner_v67", None) is not None and int(getattr(ema.module, "obj_classes", 0)) >= 2) else None

@@ -1154,6 +1154,41 @@ def window(page: Page, start: int, n: int) -> dict:
             **window_poly68(page, sl.start, sl.stop)}
 
 
+def _sort_edges(page: Page) -> None:
+    """Lazily sort & pack compact (int32, uint8) edges once per page so every window slice is O(log E + K) instead of O(E)."""
+    e = page.edges
+    if getattr(page, "_edge_src", None) is e and getattr(page, "_ek_src", None) is page.ekind:
+        return
+    e32 = np.ascontiguousarray(e, dtype=np.int32)
+    ek = page.ekind
+    ek_c = np.ascontiguousarray(ek, dtype=np.uint8) if (len(ek) and int(ek.max()) <= 255 and int(ek.min()) >= 0) else np.ascontiguousarray(ek, dtype=np.int32)
+    e0 = e32[:, 0]
+    if len(e0) > 1 and not bool((e0[:-1] <= e0[1:]).all()):
+        ord_e = np.argsort(e0, kind="quicksort")
+        e32 = np.ascontiguousarray(e32[ord_e])
+        ek_c = np.ascontiguousarray(ek_c[ord_e])
+    page._edge_src = e
+    page._ek_src = ek
+    page._e_sorted = e32
+    page._ek_sorted = ek_c
+    page._e0_sorted = e32[:, 0]
+
+
+def pack_edges(page: Page) -> Page:
+    """Keep only the compact links (9 bytes a link instead of 24). Training calls it before the data workers start: done in a worker, every
+    worker kept its own copy of the links of every page it had seen, up to 11 GB more for 201 pages and 4 workers in the first epoch (F385)."""
+    if page.edges is not None and len(page.edges):
+        _sort_edges(page)
+        page.edges, page.ekind = page._edge_src, page._ek_src = page._e_sorted, page._ek_sorted
+    return page
+
+
+def page_bytes(page: Page) -> int:
+    """RAM of the page's arrays."""
+    size = lambda v: v.nbytes if isinstance(v, np.ndarray) else sum(map(size, v.values())) if isinstance(v, dict) else 0  # noqa: E731
+    return sum(size(v) for k, v in vars(page).items() if not k.startswith("_"))
+
+
 def window_edges(page: Page, start: int, stop: int) -> dict:
     """Links with both ends in [start, stop), as page positions (survive token drop / reorder; collate maps them)."""
 
@@ -1162,21 +1197,7 @@ def window_edges(page: Page, start: int, stop: int) -> dict:
     e = page.edges
     if not len(e):
         return {"edges": e, "ekind": page.ekind}
-    # Lazily sort & pack compact (int32, uint8) edges once per page so every window slice is O(log E + K) instead of O(E)
-    if getattr(page, "_edge_src", None) is not e or getattr(page, "_ek_src", None) is not page.ekind:
-        e32 = np.ascontiguousarray(e, dtype=np.int32)
-        ek = page.ekind
-        ek_c = np.ascontiguousarray(ek, dtype=np.uint8) if (len(ek) and int(ek.max()) <= 255 and int(ek.min()) >= 0) else np.ascontiguousarray(ek, dtype=np.int32)
-        e0 = e32[:, 0]
-        if len(e0) > 1 and not bool((e0[:-1] <= e0[1:]).all()):
-            ord_e = np.argsort(e0, kind="quicksort")
-            e32 = np.ascontiguousarray(e32[ord_e])
-            ek_c = np.ascontiguousarray(ek_c[ord_e])
-        page._edge_src = e
-        page._ek_src = ek
-        page._e_sorted = e32
-        page._ek_sorted = ek_c
-        page._e0_sorted = e32[:, 0]
+    _sort_edges(page)
     e_s = page._e_sorted
     ek_s = page._ek_sorted
     e0_s = page._e0_sorted

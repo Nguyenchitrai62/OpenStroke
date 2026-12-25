@@ -1387,7 +1387,7 @@ def main_train(args) -> int:
         args = _child_args(args)
     if not hasattr(args, "arch"):
         args = finalize(args)
-    from .data import load_page
+    from .data import load_page, pack_edges, page_bytes
     from .engine.trainer import Trainer, summarize
 
     data = Path(args.data)
@@ -1583,10 +1583,10 @@ def main_train(args) -> int:
     )
     need_mseg = float(getattr(args, "explode_aug", 0.0) or 0.0) > 0.0
     for s, _, mode in entries:
-        pages[s] = load_page(
+        pages[s] = pack_edges(load_page(
             data, s, mode, cache, graph=graph, no_layers=no_layers, pieces=pieces,
             attach_mseg=need_mseg, poly68_classes=p68_classes, poly_ver=poly_ver,
-        )
+        ))
     adapt_dataset_heads(args, manifest, pages, say)
     if use_poly and getattr(args, "obj_class_names", None):
         if not p68_classes:
@@ -1603,6 +1603,11 @@ def main_train(args) -> int:
         (out_root / "args.json").write_text(json.dumps(vars(args), indent=1, default=str), encoding="utf-8")
     say(f"data    {len(pages)} pages, {sum(len(p) for p in pages.values()) / 1e6:.2f}M shapes "
         f"(features {time.time() - t0:.0f}s, cache {cache})")
+    from .engine.side_worker import free_ram_gb
+
+    free, held = free_ram_gb(), sum(page_bytes(p) for p in pages.values()) / 2**30
+    if free is not None:
+        say(f"RAM     the pages hold {held:.1f} GB, {free:.1f} GB still free")
     say(f"save    {out_root}/fold<k>/ (best.pt, last.pt, results.csv/png, result.json), summary.json")
     fold_ids = sorted({f for _, f, _ in entries if f >= 0})  # fold -1 = train only (pseudo-labelled pages, E24)
     run = fold_ids if str(args.fold) == "all" else [int(f) for f in str(args.fold).split(",")]
