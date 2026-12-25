@@ -142,7 +142,7 @@ def effective_grad_ckpt() -> str:
 
 
 #: peak GiB per dense window of each recompute level, fastest first
-GRAD_CKPT_WINDOW_GB = {"0": 10.9, "light": 9.5, "1": 8.5, "max": 4.7}
+GRAD_CKPT_WINDOW_GB = {"0": 9.5, "light": 8.5, "1": 7.5, "max": 4.0}
 
 
 def resolve_grad_ckpt(
@@ -157,7 +157,7 @@ def resolve_grad_ckpt(
 
     Peak VRAM of one dense window (65,536 shapes, 850k links; bf16 and fp16 alike, F385) in ``GRAD_CKPT_WINDOW_GB``: it depends on the
     window, not on the GPU. Since the link blocks keep node tables only, recomputing the GAT blocks costs almost nothing: on the T4 ``0`` / ``light`` / ``1`` / ``max``
-    take 2.33 / 2.51 / 2.63 / 2.90 s per window. One fifth is kept free for denser windows and the polygon head;
+    take 2.10 / 2.5 / 2.6 / 2.85 s per window. One fifth is kept free for denser windows and the polygon head;
     ``trainer`` steps down when that was not enough.
     """
     raw = (os.environ.get(GRAD_CKPT_ENV, "") if env_val is None else str(env_val)).strip().lower()

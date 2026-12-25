@@ -33,13 +33,14 @@ _CPU_RUNTIME_CONFIGURED = False
 
 
 def gpu_batch_size(dev) -> int:
-    """Windows of one inference pass: 1 on the CPU and on 4 GB cards, up to ``GPU_BATCH`` where they fit (about 3 GB each)."""
+    """Windows of one inference pass: 1 on the CPU, up to ``GPU_BATCH`` where they fit (1.3 to 1.6 GB each; two at once take 12 % less time
+    per window than one, F385)."""
     if dev.type == "cpu":
         return 1
     from . import gpu
 
     info = gpu.gpu_info(dev)
-    return GPU_BATCH if info is None or not info.memory_gb else max(1, min(GPU_BATCH, int((info.memory_gb - 1.0) / 3.0)))
+    return GPU_BATCH if info is None or not info.memory_gb else max(1, min(GPU_BATCH, int((info.memory_gb - 1.0) / 1.5)))
 
 
 def _configure_cpu_runtime() -> None:

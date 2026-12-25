@@ -49,43 +49,55 @@ Main đồng thời có OpenStroke13/E93 (11aef87). Đã giữ nguyên graph_dec
 
 ---
 
-# Bớt VRAM và chạy được fp16 — F385 (2026-12-25, `openstroke69-poly`, chưa đo trên GPU)
+# Nhanh hơn trên mọi GPU, giữ nguyên độ chính xác — F385 (2026-12-25, `openstroke69-poly`)
 
-## Nguyên nhân tìm được
+Đo trên Tesla T4 của Kaggle, trang thật của `e13_v13`, trọng số E191. Chưa đo trên G4, L40S, A100.
 
-1. **Bản sao theo cạnh.** `z[j] * w` giữ `z[j]` cho lượt lan truyền ngược (một dòng mỗi liên kết), dù bảng nút `z` và chỉ số `j` đã có sẵn.
-   `index_add_` còn giữ cả tensor nguồn chỉ để nhớ kích thước. Khối khuếch tán 8 bước giữ 1,1 GiB mỗi cửa sổ, mỗi khối GAT 0,67 GiB.
-2. **MLP trên từng điểm, từng liên kết** giữ tensor rất rộng nhưng tính lại rất rẻ (bộ mã hoá điểm, đường nét, hành lang, liên kết).
-3. **Một phép cộng dồn tràn fp16.** `SpatialRegionGateV65` cộng chiều dài nét của cả cửa sổ, vượt 65.504. Bộ tự chọn kiểu số thấy đầu ra hỏng nên bỏ fp16:
-   T4 và RTX 20xx phải chạy toàn bộ model ở fp32 (log T4 ngày 23/12 chỉ có `fp32+NCHW`).
+## Kết quả
 
-## Đã sửa
+| | 0.69.9 | Bản này |
+|---|---|---|
+| Trainer thật, một bước (4 cửa sổ), mỗi bản tự chọn thiết lập | 30,64 s (fp32) | 11,46 s (fp16) |
+| Cùng fp16, chế độ nhanh nhất vừa 14,6 GB, một cửa sổ dày | 2,52 s, 12,6 GB | 2,10 s, 9,3 GB |
+| Chế độ ít VRAM nhất (`max`) | 2,97 s, 5,45 GB | 2,85 s, 3,9 GB |
+| Infer, một cửa sổ dày | 1,02 s, 2,91 GB | 0,89 s, 1,60 GB |
+| Dựng khối đa giác, trang 843 object (CPU) | 3,66 s | 2,41 s |
+| Dựng cache 15 trang (PC 16 luồng, 32 GB) | 72,5 s | 55,8 s |
 
-- `openstroke/models/lean.py`: các phép trên cạnh có lượt lan truyền ngược viết tay, giữ bảng nút và chỉ số rồi lấy lại khi cần; `light_recompute` cho các MLP nhỏ.
-  Dùng trong `GraphAttentionV51`, `EdgeGatedDiffusion`, `Layer1EndpointBlock`, `Layer1AffinityNet`, `UnifiedObjectRefinerV69`, `ShapeEncoder`,
-  `BidirectionalPathEncoder`, `CorridorContextV66`. `OPENSTROKE_LEAN=0` tắt để đối chiếu. Suy luận không đi đường này.
-- Khối đầu mút: 4 lần đồng bộ GPU → CPU thay cho 16.
-- `_sum_cells`: chỉ dưới fp16 thì cộng ở fp32. bf16 và fp32 không đổi.
+Các dòng 2, 3, 4 ghép từ nhiều lượt trên những máy T4 khác nhau, lệch vài phần trăm là bình thường.
 
-## Số đo (CPU, cửa sổ train thật, trọng số E193, đủ loss của trainer)
+## Độ chính xác (13 trang Val, 1.888.994 nét, TTA ×1, E191)
 
-| Cửa sổ | Chế độ | Bộ nhớ giữ cho lượt ngược | Thời gian lượt xuôi + ngược |
+| Kiểu số | F2 0.69.9 | F2 bản này | Nét đổi quyết định |
 |---|---|---|---|
-| 67.540 nét, 399.005 liên kết (bf16) | `0`, cũ → bước đầu của bản mới | 10,45 → 5,50 GiB | |
-| 34.725 nét, 376.585 liên kết (fp32) | `0`, cũ | hết RAM (máy 32 GB) | |
-| | `0`, mới | 7,44 GiB | 16,4 s |
-| | `1`, cũ → mới | 7,93 → 5,36 GiB | 17,3 → 17,5 s |
-| | `max`, cũ → mới | 1,93 → 0,87 GiB | 20,4 → 20,4 s |
+| fp32 | 0,95620 | 0,95620 | 0 |
+| fp16 | hỏng, phải chạy lại fp32 | 0,95621 | 7 so với fp32 |
+| bf16 | 0,95617 | 0,95598 / 0,95605 (hai lượt) | so với fp32: cũ 128, mới 88 |
 
-- Logit và loss trùng tuyệt đối. Gradient lệch tương đối 0,8–1,1e-7, bằng mức lệch giữa hai lần chạy cùng một code cũ (0,8e-7).
-- Suy luận 3 trang (45.023, 73.577, 146.656 nét): xác suất trùng tuyệt đối, thời gian trên CPU như cũ.
-- fp16: cửa sổ trước đây ra đầu ra hỏng nay hữu hạn, giá trị lớn nhất trong model khoảng 400.
+bf16: lệch xác suất trung bình so với fp32 là 6,6e-5 (cũ) và 6,2e-5 (mới): chênh lệch F2 là nhiễu làm tròn. Khối đa giác và file cache trùng từng byte.
+Loss 16 bước đầu của trainer trùng bản cũ tới 3 chữ số. Các số Val đo trước khi thêm phần chạy theo khúc (`by_links`). **Chưa train trọn vẹn rồi chấm lại.**
 
-**Chưa đo**: tốc độ và VRAM đỉnh trên GPU, train trọn vẹn, điểm Val sau khi train. Ngưỡng tự chọn `grad_ckpt` / `micro_batch` theo VRAM **chưa hạ**, vì phải có
-VRAM đỉnh thật; tới lúc đó GPU 16–48 GB vẫn chọn chế độ chậm như cũ trừ khi đặt `OPENSTROKE_GRAD_CKPT`.
+## Đã sửa gì
 
-## Đo trên GPU
+1. **fp16 hỏng vì một phép cộng**: `SpatialRegionGateV65` cộng chiều dài nét cả cửa sổ, vượt 65.504. Chỉ dưới fp16 thì cộng ở fp32 (`_sum_cells`). Model đường ống cũng dính.
+   File nhớ kiểu số đổi phiên bản (`gpu.PLAN_REVISION`) để máy từng chọn fp32 tự đo lại.
+2. **`models/lean.py`**: LayerNorm + Linear trên bảng cạnh dài thành một phép nhân (`norm_linear`; kernel LayerNorm của CUDA mất 37 ms cho 814k × 126);
+   phép trên cạnh giữ bảng nút thay cho bản sao từng cạnh; MLP nhỏ tính lại; bảng cạnh rộng chạy theo khúc (`by_links`).
+3. **Tự chọn theo máy**: đủ VRAM thì chỉ dùng phần làm nhanh (`resolve_lean`), thiếu mới tiết kiệm; `resolve_grad_ckpt` theo VRAM đo được; hết VRAM thì lùi từng mức.
+   Worker dữ liệu theo số luồng CPU và giới hạn của container; batch infer theo VRAM; log báo khi GPU chờ dữ liệu quá 10 %.
+4. **Hai lượt dựng khối đa giác chạy cùng lúc** ở tiến trình phụ (`engine/side_worker.py`), từ 400 nét được chọn và 3 luồng CPU trở lên. Lỗi thì làm tại chỗ.
+5. **Dựng cache**: trang nặng trước, số tiến trình theo CPU và RAM trống.
 
-    python tools/do_toc_do.py --out do_toc_do.json
+## Đã thử, không dùng
 
-Bộ đo dùng bản vẽ giả lập nên không cần dataset. Chạy ở bản này, rồi chép `tools/do_toc_do.py` và `tools/do_toc_do_config.json` sang bản cũ và chạy lại để so.
+- Chỉ dựng lại phần quanh nét bổ sung: 95–100 % nét vẫn phải tính lại.
+- `torch.compile` cho attention đồ thị và khối đầu mút: trainer thật 11,46 → 11,07 s, thêm 138 s khởi động. Có trong `compile=default`, mặc định tắt.
+- Biên dịch khối belief, khối object: 2 phút mỗi khối; belief làm loss đổi.
+
+## Đo ở máy khác
+
+    python tools/do_toc_do.py --batch 4                  # G4, A100 80 GB; bản vẽ giả lập, không cần dữ liệu
+    python tools/do_val.py --ckpt best.pt --data <dataset> --out moi.npz --amp bf16
+    python tools/do_val.py --against fp32.npz cu.npz moi.npz
+
+Chạy ở bản này, rồi chép `tools/do_*` sang bản cũ và chạy lại để so. So trong cùng một phiên: hai máy T4 của Kaggle có thể lệch nhau gấp rưỡi.

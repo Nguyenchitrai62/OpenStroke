@@ -199,3 +199,38 @@ def test_compile_supported_covers_every_later_version():
         assert compile_supported(arch), arch
     for arch in ("openstroke47", "openstroke50-poly", "openstroke57-line", "openstroke28", ""):
         assert not compile_supported(arch), arch
+
+
+def test_inference_batch_follows_the_vram(monkeypatch):
+    from types import SimpleNamespace
+
+    import torch
+
+    from openstroke import gpu
+    from openstroke.infer import gpu_batch_size
+
+    got = []
+    for gb in (2.0, 4.0, 6.0, 8.0, 48.0):
+        monkeypatch.setattr(gpu, "gpu_info", lambda d, gb=gb: SimpleNamespace(memory_gb=gb))
+        got.append(gpu_batch_size(torch.device("cuda")))
+    assert got == [1, 2, 3, 4, 4] and gpu_batch_size(torch.device("cpu")) == 1
+
+
+def test_out_of_memory_ends_on_the_cpu():
+    import torch
+
+    from openstroke.infer import OpenStroke
+
+    p = OpenStroke.__new__(OpenStroke)
+    p.model, p.device, p.amp_dtype, p._batch_arg, p.batch = torch.nn.Linear(1, 1), torch.device("cuda"), None, None, 4
+    calls = []
+
+    def fn(batch):
+        calls.append((batch, p.device.type))
+        if p.device.type == "cuda":
+            raise torch.cuda.OutOfMemoryError("full")
+        return batch
+
+    with pytest.warns(UserWarning, match="too little free memory"):
+        assert p._run_guarded(fn, 4) == 1
+    assert calls == [(4, "cuda"), (1, "cuda"), (1, "cpu")]

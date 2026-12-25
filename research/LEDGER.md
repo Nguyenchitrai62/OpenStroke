@@ -3146,10 +3146,11 @@ Tăng cường cắt / gộp nét (E139 / H158) đưa vào thẻ OpenStroke39 §
     4,17+1,16 / 5,17+4,62 / 26,4+2,1 / 113,5+11,5, tổng lệch +2,1 / +1,7 / −7,3 / −1,8 % so với infer đầy đủ. Giữ thêm 130–200 MB cho trang đang mở; hệ thống thật không giữ.
   - `strokes` của object tính theo ngưỡng dựng khối (trước đây cắt ở 0,25, sẽ thiếu nét khi dựng ở 0,20).
 
-- **F385 — Bớt khoảng một nửa bộ nhớ train mà giá trị không đổi; fp16 hỏng vì đúng một phép cộng (2026-12-25, 0 GPU, E193, user giao tối ưu toàn diện):**
-  - Autograd giữ bản sao bảng nút theo từng liên kết, và `index_add_` giữ cả tensor nguồn. Viết lượt ngược bằng tay (`models/lean.py`), tính lại các MLP nhỏ:
-    cửa sổ 67.540 nét, 399.005 liên kết từ 10,45 xuống 5,50 GiB (bf16, `grad_ckpt=0`). Logit, loss trùng tuyệt đối, gradient lệch bằng nhiễu của hai lần chạy code cũ.
-  - T4 và RTX 20xx chạy fp32 vì `SpatialRegionGateV65` cộng chiều dài cả cửa sổ vượt 65.504. Cộng riêng phép đó ở fp32 dưới fp16; bf16 không đổi.
-  - Khâu dựng cửa sổ trên CPU không phải nút thắt ở T4: trung bình 0,6 s một cửa sổ, GPU bận 93–100 % (log ngày 23/12).
-  - Chưa đo trên GPU. Việc sau: chạy `tools/do_toc_do.py` trên laptop và Kaggle, rồi hạ ngưỡng VRAM của `resolve_grad_ckpt` / `resolve_micro_batch` theo số thật.
-    Chi tiết: `docs/TRAINING_PERFORMANCE.md`.
+- **F385 — Train trên T4 nhanh gấp 2,6, infer bớt 45 % VRAM, độ chính xác giữ nguyên (2026-12-25, Kaggle T4, E191, user giao tối ưu toàn diện):**
+  - T4 và RTX 20xx phải chạy fp32 vì đúng một phép cộng vượt tầm fp16. Sửa xong trainer thật từ 30,64 còn 11,46 s mỗi bước (gồm các tối ưu khác).
+    GPU có bf16 (G4, L40S, A100) không được phần này; chưa đo trên các máy đó.
+  - Infer một cửa sổ dày 1,02 → 0,89 s, 2,91 → 1,60 GB. Train nhanh nhất ở fp16 2,52 → 2,10 s, 12,6 → 9,3 GB.
+  - Val 13 trang: fp32 không nét nào đổi; fp16 7 nét; bf16 lệch so với fp32 không hơn bản cũ (88 so với 128 nét ở ngưỡng 0,05).
+  - Tiết kiệm VRAM có giá: tính lại MLP nhỏ chậm 6–8 %, nên chỉ bật khi thiếu VRAM.
+  - Bác bỏ: dựng lại khối cục bộ (95–100 % vẫn phải tính lại); `torch.compile` cho khối đồ thị (3 %, không bù được khởi động).
+  - Còn lại: train trọn 12 epoch để so với E193; đo trên G4 và A100. Chi tiết: `docs/TRAINING_PERFORMANCE.md`.
