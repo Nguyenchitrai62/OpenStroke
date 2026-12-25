@@ -52,7 +52,7 @@ from torch.utils.checkpoint import checkpoint as _checkpoint
 from ..data import FILL, HAS_FILL, HAS_STROKE, LEVEL_CELLS, LOG_WIDTH, STROKE, TYPE_COLS
 from ..features import FEATURE_NAMES
 from .image_branch import FPN_DIM, _proj_map, _sample_ep, _sample_mean, render, render_multi
-from .lean import attn_values, edge_dot, light_recompute, node_edge_dot, norm_first, norm_linear, pool_node_edge, scatter_sum
+from .lean import attn_values, by_links, edge_dot, light_recompute, node_edge_dot, norm_first, norm_linear, pool_node_edge, scatter_sum
 from .openstroke2 import (
     _init_weights,
     compute_graph_topo,
@@ -1101,12 +1101,12 @@ class Layer1AffinityNet(nn.Module):
                 ein = torch.cat([mi + mj, (mi - mj).abs(), mi * mj, g6[s0:s1], ge[s0:s1], gl[s0:s1], ke[s0:s1]], dim=-1)
                 aff_logit[s0:s1] = self.aff_mlp(ein).squeeze(-1).float()
         else:
-            def score(morph, ke):
-                mi, mj = morph.index_select(0, i0), morph.index_select(0, j0)
-                ein = torch.cat([mi + mj, (mi - mj).abs(), mi * mj, g6, ge, gl, ke], dim=-1)
+            def score(s, morph, ke):
+                mi, mj = morph.index_select(0, i0[s]), morph.index_select(0, j0[s])
+                ein = torch.cat([mi + mj, (mi - mj).abs(), mi * mj, g6[s], ge[s], gl[s], ke[s]], dim=-1)
                 return norm_first(self.aff_mlp, ein).squeeze(-1).float()
 
-            aff_logit = light_recompute(self, score, morph, ke)
+            aff_logit = by_links(self, score, E, morph, ke)
 
         a_ij = torch.sigmoid(aff_logit)
         return morph, aff_logit, a_ij

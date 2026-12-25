@@ -69,6 +69,19 @@ def _sum_at(n: int, idx: torch.Tensor, src: torch.Tensor) -> torch.Tensor:
     return src.new_zeros((n, *src.shape[1:])).index_add_(0, idx, src)
 
 
+#: rows of a link table handled at once where memory counts (a 65k window has up to 900k links)
+LINK_CHUNK = 196608
+
+
+def by_links(module: torch.nn.Module, fn, n: int, *args):
+    """``fn(slice, *args)`` over ``n`` links -> one row (or value) per link. In inference, and in training when small MLPs are recomputed,
+    slice after slice: the wide input table never exists as a whole. ``fn`` must treat every link on its own."""
+    grad = module.training and torch.is_grad_enabled()
+    if torch.compiler.is_compiling() or n <= LINK_CHUNK or (torch.is_grad_enabled() and not (grad and _part("recompute"))):
+        return light_recompute(module, fn, slice(0, n), *args)
+    return torch.cat([light_recompute(module, fn, slice(s, min(s + LINK_CHUNK, n)), *args) for s in range(0, n, LINK_CHUNK)])
+
+
 class _ScatterSum(Function):
     @staticmethod
     def forward(ctx, src, dst, n):

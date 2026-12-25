@@ -42,7 +42,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 from .image_branch import FPN_DIM
-from .lean import light_recompute, norm_first
+from .lean import by_links, norm_first, scatter_sum
 from .openstroke2 import flat_links
 from .openstroke48 import _init_weights, _zero_linear
 from .openstroke51 import exact_endpoints_from_pts, grad_ckpt_max_on, maybe_checkpoint, shiloach_vishkin_cc
@@ -301,26 +301,32 @@ class UnifiedObjectRefinerV69(UnifiedObjectRefinerV66):
                 dim=-1,
             )
 
-            def link_logits(h_e, emb, gap_f, es_f):   # the widest tensors of this block: one row per link
-                ui, uj = h_e[gi].float(), h_e[gj].float()
-                cos_ij = (emb[gi] * emb[gj]).sum(dim=-1, keepdim=True)
+            facing_f = is_facing.float()[:, None]
+
+            def hidden(s, h_e, emb, gap_f, es_f):   # the widest table of this block: 131 columns per link
+                i, j = gi[s], gj[s]
+                ui, uj = h_e.index_select(0, i).float(), h_e.index_select(0, j).float()
+                cos_ij = (emb.index_select(0, i) * emb.index_select(0, j)).sum(dim=-1, keepdim=True)
                 e_in = torch.cat(
-                    [0.5 * (ui + uj), (ui - uj).abs(), cos_ij, flags5, geo10, gap_f, r_ext_e, r_gl1_e, deg2, aff1_e, es_f],
+                    [0.5 * (ui + uj), (ui - uj).abs(), cos_ij, flags5[s], geo10[s], gap_f[s], r_ext_e[s], r_gl1_e[s], deg2[s], aff1_e[s],
+                     es_f[s]],
                     dim=-1,
                 )
                 e_hid = norm_first(self.edge_enc, e_in.to(w_dt)).float()
-                e_hid = e_hid + norm_first(self.junc_enc, junc_pair12.to(w_dt)).float()
-                e_hid = e_hid + self.facing_enc(face_feat6.to(w_dt)).float() * is_facing.float()[:, None]
+                e_hid = e_hid + norm_first(self.junc_enc, junc_pair12[s].to(w_dt)).float()
+                return e_hid + self.facing_enc(face_feat6[s].to(w_dt)).float() * facing_f[s]
 
-                node_sum = torch.zeros((BN, self.edge_ctx_dim), device=dev, dtype=torch.float32)
-                node_sum.index_add_(0, gi, e_hid)
-                node_sum.index_add_(0, gj, e_hid)
-                nbr_i = ((node_sum[gi] - e_hid) / (di - 1.0).clamp(min=1.0)[:, None]) * (di > 1.5).float()[:, None]
-                nbr_j = ((node_sum[gj] - e_hid) / (dj - 1.0).clamp(min=1.0)[:, None]) * (dj > 1.5).float()[:, None]
-                ctx_in = torch.cat([e_hid, 0.5 * (nbr_i + nbr_j), (nbr_i - nbr_j).abs()], dim=-1)
-                return self.edge_mlp(ctx_in.to(w_dt)).float().squeeze(-1)
+            e_hid = by_links(self, hidden, len(gi), h_e, emb, gap_f, es_f)
+            node_sum = scatter_sum(e_hid, gi, BN) + scatter_sum(e_hid, gj, BN)
 
-            same_obj_logit = light_recompute(self, link_logits, h_e, emb, gap_f, es_f)
+            def logits(s, e_hid, node_sum):         # leave-one-link-out mean of the neighbours at both ends
+                e, a, c = e_hid[s], di[s], dj[s]
+                nbr_i = ((node_sum.index_select(0, gi[s]) - e) / (a - 1.0).clamp(min=1.0)[:, None]) * (a > 1.5).float()[:, None]
+                nbr_j = ((node_sum.index_select(0, gj[s]) - e) / (c - 1.0).clamp(min=1.0)[:, None]) * (c > 1.5).float()[:, None]
+                ctx_in = torch.cat([e, 0.5 * (nbr_i + nbr_j), (nbr_i - nbr_j).abs()], dim=-1)
+                return norm_first(self.edge_mlp, ctx_in.to(w_dt)).float().squeeze(-1)
+
+            same_obj_logit = by_links(self, logits, len(gi), e_hid, node_sum)
             same_p = torch.sigmoid(same_obj_logit.detach())
         else:
             same_l1 = torch.zeros(0, device=dev, dtype=torch.bool)

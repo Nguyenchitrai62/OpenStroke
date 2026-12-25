@@ -122,3 +122,29 @@ def test_memory_is_saved_only_where_it_is_short(monkeypatch):
         assert lean.lean_on() and not lean._part("norm")
     finally:
         lean.set_auto_lean(None)
+
+
+def test_links_slice_by_slice_same_values_and_gradients(monkeypatch):
+    m = torch.nn.Linear(6, 1).double()
+    x = torch.randn(100, 6, dtype=torch.float64)
+    seen = []
+
+    def fn(s, t):
+        seen.append(s)
+        return m(t[s]).tanh().squeeze(-1)
+
+    res = {}
+    for parts, chunk in (("1", 30), ("norm", 30), ("1", 1000)):
+        monkeypatch.setenv(lean.LEAN_ENV, parts), monkeypatch.setattr(lean, "LINK_CHUNK", chunk)
+        m.zero_grad(), seen.clear()
+        y = lean.by_links(m.train(), fn, 100, x)
+        y.square().sum().backward()
+        res[parts, chunk] = (y.detach(), m.weight.grad.clone(), len(seen))
+    (y0, g0, n0), (y1, g1, n1), (y2, g2, n2) = res.values()
+    assert (n0, n1, n2) == (8, 1, 2)                 # 4 slices, each once more in backward; whole table where speed counts; whole, recomputed
+    for y, g in ((y0, g0), (y2, g2)):
+        torch.testing.assert_close(y, y1), torch.testing.assert_close(g, g1)
+    seen.clear(), monkeypatch.setattr(lean, "LINK_CHUNK", 30)
+    with torch.no_grad():
+        torch.testing.assert_close(lean.by_links(m.eval(), fn, 100, x), y1)
+    assert len(seen) == 4
