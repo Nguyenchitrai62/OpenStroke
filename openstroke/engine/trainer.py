@@ -1968,14 +1968,12 @@ class Trainer:
             self.say(vram_note)
         elif accum > 1:
             self.say(f"grad_accum={accum}: micro_batch={micro_batch} x {accum} (effective batch={eff_batch})")
-        from ..models.openstroke51 import effective_grad_ckpt, resolve_grad_ckpt, set_auto_grad_ckpt
+        from ..models.openstroke51 import resolve_grad_ckpt, set_auto_grad_ckpt
 
         auto_gc, gc_note = resolve_grad_ckpt(gpu_mem_gb, micro_batch, window=c.window, half=bool(amp and amp_dtype is not None))
-        from ..models.lean import LEAN_ENV, resolve_lean, set_auto_lean
+        from ..models.lean import LEAN_ENV, resolve_lean
 
         lean = resolve_lean(gpu_mem_gb, micro_batch, half=bool(amp and amp_dtype is not None)) if auto_gc == "0" else "1"
-        set_auto_lean(lean)
-        set_auto_grad_ckpt(auto_gc)
         if gc_note and lean != "1" and not os.environ.get(LEAN_ENV):
             gc_note = f"VRAM    {gpu_mem_gb:.0f} GiB: fastest settings, nothing is recomputed ({lean})"
         if gc_note:
@@ -1985,28 +1983,16 @@ class Trainer:
                 gc_note += "; small link blocks are computed twice to fit, 6-8 % slower than with more VRAM"
             self.say(gc_note)
 
-        oom_tries = range(5)   # one per step down of the recompute level, plus the final attempt
+        from . import oom
 
-        def _step_down_grad_ckpt(where: str) -> bool:
-            nonlocal lean
-            cur = effective_grad_ckpt()
-            if lean != "1" and not os.environ.get(LEAN_ENV):     # first give up the settings that trade memory for speed
-                lean = "1"
-                set_auto_lean(lean)
-                opt.zero_grad(set_to_none=True)
-                model.zero_grad(set_to_none=True)
-                torch.cuda.empty_cache()
-                self.say(f"WARNING: CUDA OOM during {where} -> saving memory in the link blocks, 6-8 % slower from now on")
-                return True
-            nxt = {"0": "light", "light": "1", "1": "max"}.get(cur)
-            if nxt is None:
+        oom_tries = range(6)   # the same level again with the memory freed, one per step down of the recompute level, the final attempt
+        levels = oom.MemoryLevels(self.say, lean, auto_gc)
+
+        def _step_down_grad_ckpt(where: str) -> bool:      # for the rest of the run; the gradients of the step are lost
+            if not levels.step_down(where):
                 return False
-            set_auto_grad_ckpt(nxt)
             opt.zero_grad(set_to_none=True)
             model.zero_grad(set_to_none=True)
-            if device.type == "cuda":
-                torch.cuda.empty_cache()
-            self.say(f"WARNING: CUDA OOM during {where} at grad_ckpt={cur} -> stepping down to grad_ckpt={nxt}, slower from now on")
             return True
         ds = WindowDataset(train_pages, c.steps * eff_batch, c.window, aug, seed=c.seed + 1000 * fold,
                            plumbing_share=getattr(c, "plumbing_share", None), raw=gpu_batch,
@@ -2410,18 +2396,18 @@ class Trainer:
                     if ranks and main:
                         ranks.broadcast(bool(getattr(model, "_openstroke_compiled", False)))
                     opt.zero_grad(set_to_none=True)
-                oom_skipped = False
                 for _oom_try in oom_tries:
                     try:
                         with torch.autocast(device_type=device.type, dtype=amp_dtype, enabled=amp):
                             logits = model(b)
                         break
                     except torch.cuda.OutOfMemoryError:
-                        if not _step_down_grad_ckpt("forward"):
+                        # the first retry keeps the level: what the failed forward left behind is freed below. The gradients of the
+                        # windows before this one stay valid, so the step is not lost
+                        if _oom_try == 0:
+                            self.say("CUDA OOM during forward: memory freed, the same window again")
+                        elif not levels.step_down("forward", for_good=False):
                             raise
-                        if cycle_count > 0:
-                            oom_skipped = True
-                            break
                     except Exception as exc:  # noqa: BLE001
                         from ..gpu import _is_compile_error, uncompile_os48_49
 
@@ -2433,23 +2419,7 @@ class Trainer:
                             break
                         else:
                             raise
-                if oom_skipped:
-                    cycle_finite_t = torch.zeros((), device=device, dtype=torch.bool)
-                    if is_step := ((bi + 1) % accum == 0) or (bi + 1 == n_dl):
-                        if ranks:   # the other GPUs are waiting for this step
-                            ranks.average_grads(model.parameters(), cycle_finite_t)
-                        bad += 1
-                        opt.zero_grad(set_to_none=True)
-                        it += 1
-                        step_idx += 1
-                        cycle_finite_t = torch.ones((), device=device, dtype=torch.bool)
-                        cycle_count = 0
-                        cycle_parts = {}
-                        cycle_shapes_t = torch.zeros((), device=device, dtype=torch.int64)
-                        cycle_pairs = 0
-                        cycle_recovered = 0
-                        cycle_regions = 0
-                    continue
+                    oom.free(model)      # out of memory only: every other way ends the loop
                 if mae_ratio > 0:
                     err = ((logits.float() - model.target_features(b)) ** 2).mean(-1)
                     total = err[b["mae"]].mean()
@@ -2605,6 +2575,7 @@ class Trainer:
                     if not _step_down_grad_ckpt("backward"):
                         raise
                     cycle_finite_t = torch.zeros((), device=device, dtype=torch.bool)
+                    oom.drop_kept_outputs(model)
                 except Exception as exc:  # noqa: BLE001
                     from ..gpu import _is_compile_error, uncompile_os48_49
 
@@ -2624,6 +2595,7 @@ class Trainer:
                 cycle_regions += regions
                 if not is_step:
                     continue
+                levels.step_done()
                 scaler.unscale_(opt)   # before averaging: each GPU keeps its own fp16 loss scale
                 if ranks:
                     cycle_finite_t = ranks.average_grads(model.parameters(), cycle_finite_t)
