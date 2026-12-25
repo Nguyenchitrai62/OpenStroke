@@ -282,5 +282,5 @@ def test_timed_loader_gives_every_batch_and_measures_the_wait():
 def test_grad_ckpt_auto_leaves_more_room_in_fp32():
     from openstroke.models.openstroke51 import resolve_grad_ckpt
 
-    assert resolve_grad_ckpt(16.0, 1, env_val="")[0] == "light"
+    assert resolve_grad_ckpt(16.0, 1, env_val="")[0] == "0"
     assert resolve_grad_ckpt(16.0, 1, env_val="", half=False)[0] == "max"

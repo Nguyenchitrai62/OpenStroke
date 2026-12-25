@@ -109,3 +109,16 @@ def test_norm_linear_is_layer_norm_then_linear(monkeypatch):
         res.append([y.detach(), x.grad, *(p.grad.clone() for p in seq.parameters())])
     for p, q in zip(*res):
         torch.testing.assert_close(p, q, rtol=2e-4, atol=2e-5)
+
+
+def test_memory_is_saved_only_where_it_is_short(monkeypatch):
+    monkeypatch.delenv(lean.LEAN_ENV, raising=False)
+    assert [lean.resolve_lean(gb, mb) for gb, mb in ((95.0, 4), (79.2, 4), (44.7, 2), (22.5, 1), (14.6, 1), (None, 1))] == [
+        "norm", "ops,norm", "norm", "norm", "1", "1"]
+    try:
+        lean.set_auto_lean("norm")
+        assert lean._part("norm") and not lean.lean_on()
+        monkeypatch.setenv(lean.LEAN_ENV, "ops")              # the environment wins
+        assert lean.lean_on() and not lean._part("norm")
+    finally:
+        lean.set_auto_lean(None)

@@ -548,8 +548,9 @@ def _is_compile_error(exc: BaseException) -> bool:
     return any(tok in msg for tok in ("torch._dynamo", "torch._inductor", "triton", "backendcompilerfailed", "inductorerror"))
 
 
-def _iter_compile_targets(model):
-    """Yield clean CNN/path-conv frontend submodules of OpenStroke48+ for ``torch.compile``.
+def _iter_compile_targets(model, train: bool = True):
+    """Yield clean CNN/path-conv frontend submodules of OpenStroke48+ for ``torch.compile``, and in training the graph attention and
+    endpoint blocks: fused, a T4 step takes 10 % less for about a minute of compilation (F385).
 
     Excludes ``enc``/``dec`` (16 separate blocks that already invoke FlashAttention-2 CUDA kernels and otherwise
     add 5-7 min of Inductor startup compile time on 15-epoch fine-tunes).
@@ -563,6 +564,13 @@ def _iter_compile_targets(model):
     embed = getattr(model, "embed", None)
     if embed is not None:
         yield model, "embed", embed
+    if train:
+        gat = getattr(model, "gat", None)
+        if gat is not None:
+            yield from ((gat, i, m) for i, m in enumerate(gat))
+        ep = getattr(model, "l1_ep_blk", None)
+        if ep is not None:
+            yield model, "l1_ep_blk", ep
 
 
 def uncompile_os48_49(model) -> bool:
@@ -646,7 +654,7 @@ def compile_os48_49(model, device, mode: str | bool | None = None, *, train: boo
                 dynamo.config.cache_size_limit = max(int(dynamo.config.cache_size_limit), 32)
         except Exception:  # noqa: BLE001
             pass
-        for _parent, _key, sub in _iter_compile_targets(model):
+        for _parent, _key, sub in _iter_compile_targets(model, train):
             if getattr(sub, "_openstroke_orig_forward", None) is None and not hasattr(sub, "_orig_mod"):
                 orig_fwd = sub.forward
                 sub.forward = torch.compile(orig_fwd, mode=mode_s, dynamic=True)

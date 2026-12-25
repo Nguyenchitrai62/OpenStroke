@@ -23,10 +23,35 @@ from torch.utils.checkpoint import checkpoint
 LEAN_ENV = "OPENSTROKE_LEAN"
 
 
+_AUTO: str | None = None
+
+
+def set_auto_lean(parts: str | None) -> None:
+    """What the trainer chose for this GPU; ``OPENSTROKE_LEAN`` in the environment wins."""
+    global _AUTO
+    _AUTO = parts
+
+
 def _part(name: str) -> bool:
-    """``OPENSTROKE_LEAN``: ``1`` (default) everything, ``0`` nothing, or a comma list of ``ops``, ``recompute``, ``norm``."""
-    v = os.environ.get(LEAN_ENV, "1").strip().lower()
+    """``OPENSTROKE_LEAN``: ``1`` everything, ``0`` nothing, or a comma list of ``norm`` (faster), ``ops`` (a quarter less memory of the
+    link blocks, 2 % slower), ``recompute`` (less again, 6 % slower). Unset: the trainer's choice, else everything.
+    ``torch.compile`` gets the plain operations: it fuses and recomputes by itself."""
+    if torch.compiler.is_compiling():
+        return False
+    v = (os.environ.get(LEAN_ENV) or _AUTO or "1").strip().lower()
     return v not in ("0", "off", "false", "no") and (v in ("", "1", "on", "true", "yes") or name in v.split(","))
+
+
+#: (parts, peak GiB per dense window without recompute blocks, share of it kept free), fastest first (F385, Tesla T4: 1285 / 1318 / 1390 ms)
+LEVELS = (("norm", 15.4, 1.35), ("ops,norm", 14.1, 1.3))
+
+
+def resolve_lean(gpu_mem_gb: float | None, micro_batch: int, half: bool = True) -> str:
+    """Parts for this much VRAM: memory is only saved where it is short, since saving it costs time."""
+    if gpu_mem_gb is None:
+        return "1"
+    mb = max(1, int(micro_batch)) * (1.0 if half else 1.6)
+    return next((parts for parts, gb, room in LEVELS if 0.8 + room * gb * mb <= float(gpu_mem_gb)), "1")
 
 
 def lean_on() -> bool:

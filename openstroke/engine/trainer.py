@@ -1969,14 +1969,29 @@ class Trainer:
         from ..models.openstroke51 import effective_grad_ckpt, resolve_grad_ckpt, set_auto_grad_ckpt
 
         auto_gc, gc_note = resolve_grad_ckpt(gpu_mem_gb, micro_batch, window=c.window, half=bool(amp and amp_dtype is not None))
+        from ..models.lean import LEAN_ENV, resolve_lean, set_auto_lean
+
+        lean = resolve_lean(gpu_mem_gb, micro_batch, half=bool(amp and amp_dtype is not None)) if auto_gc == "0" else "1"
+        set_auto_lean(lean)
         set_auto_grad_ckpt(auto_gc)
+        if gc_note and lean != "1" and not os.environ.get(LEAN_ENV):
+            gc_note = f"VRAM    {gpu_mem_gb:.0f} GiB: fastest settings, nothing is recomputed ({lean})"
         if gc_note:
             self.say(gc_note)
 
-        oom_tries = range(4)   # one per step down of the recompute level, plus the final attempt
+        oom_tries = range(5)   # one per step down of the recompute level, plus the final attempt
 
         def _step_down_grad_ckpt(where: str) -> bool:
+            nonlocal lean
             cur = effective_grad_ckpt()
+            if lean != "1" and not os.environ.get(LEAN_ENV):     # first give up the settings that trade memory for speed
+                lean = "1"
+                set_auto_lean(lean)
+                opt.zero_grad(set_to_none=True)
+                model.zero_grad(set_to_none=True)
+                torch.cuda.empty_cache()
+                self.say(f"WARNING: CUDA OOM during {where} -> saving memory in the link blocks")
+                return True
             nxt = {"0": "light", "light": "1", "1": "max"}.get(cur)
             if nxt is None:
                 return False
