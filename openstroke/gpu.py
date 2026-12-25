@@ -328,6 +328,10 @@ def _cache_path() -> Path:
     return (Path(root) if root else Path.home() / ".cache" / "openstroke") / "gpu_plans.json"
 
 
+#: raise when a change of the code can change which plan wins: plans measured before are then measured again (2: fp16 no longer overflows)
+PLAN_REVISION = 2
+
+
 def _plan_key(model, device, train: bool) -> str:
     import torch
 
@@ -336,7 +340,7 @@ def _plan_key(model, device, train: bool) -> str:
     arch = str(cfg.get("arch") or type(model).__name__)
     n = sum(p.numel() for p in model.parameters())
     cudnn = torch.backends.cudnn.version() if torch.backends.cudnn.is_available() else 0
-    return f"{info.name}|{info.sm}|torch {torch.__version__}|cudnn {cudnn}|{arch}|{n}|{'train_fb' if train else 'infer'}"
+    return f"{info.name}|{info.sm}|torch {torch.__version__}|cudnn {cudnn}|{arch}|{n}|{'train_fb' if train else 'infer'}|r{PLAN_REVISION}"
 
 
 def _load_plan_cache() -> dict:

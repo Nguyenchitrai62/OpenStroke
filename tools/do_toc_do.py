@@ -112,8 +112,17 @@ def total_loss(model, z, b):
     from openstroke.models.openstroke60_poly import l1_affinity_loss_v60_poly
     from openstroke.models.openstroke66_obj import object_centric_loss_v63
 
-    t = M.loss("openstroke69-poly", z, b, 2.9, 0.5, 1.0)[0]
-    t = t + 0.35 * M.loss("openstroke69-poly", model.last_stage1_logit, b, 2.9, 0.5, 1.0)[0]
+    arch = model.config.get("arch") or "openstroke69-poly"
+    if int(getattr(model, "stroke_classes", 1)) > 1:           # several stroke classes (FIRE): any loss with the same graph will do
+        t = z.float().square().mean() + 0.35 * model.last_stage1_logit.float().square().mean()
+    else:
+        t = M.loss(arch, z, b, 2.9, 0.5, 1.0)[0] + 0.35 * M.loss(arch, model.last_stage1_logit, b, 2.9, 0.5, 1.0)[0]
+    for v in ("61", "62", "63", "64", "65", "67"):              # the link scores of the other object refiners
+        s = getattr(model, f"last_obj_v{v}", None)
+        if s and s.get("edge_logit") is not None and len(s["edge_logit"]):
+            t = t + 0.1 * s["edge_logit"].float().square().mean()
+    if int(getattr(model, "stroke_classes", 1)) > 1:
+        return t
     t = t + 0.2 * l1_affinity_loss_v60_poly(model.last_l1_affinity, b, z0=model.last_stage1_logit)
     if "oinst" in b and getattr(model, "last_obj_v66", None):
         t = t + object_centric_loss_v63(model.obj_refiner_v66, model.last_obj_v66, b)
@@ -188,7 +197,7 @@ def profile(model, b, dtype, mode, dev):
     print(pr.key_averages().table(sort_by="self_cuda_time_total", row_limit=28, max_name_column_width=48))
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--ckpt"), ap.add_argument("--data"), ap.add_argument("--device", default="cuda:0")
+    ap.add_argument("--ckpt"), ap.add_argument("--config", default=str(CONFIG), help="kien truc khi khong co --ckpt"), ap.add_argument("--data"), ap.add_argument("--device", default="cuda:0")
     ap.add_argument("--shapes", type=int, default=65536), ap.add_argument("--windows", type=int, default=2)
     ap.add_argument("--batch", type=int, default=1, help="so cua so trong mot luot (micro_batch): A100 80 GB va G4 dung 4")
     ap.add_argument("--modes", default="0,light,1,max"), ap.add_argument("--amp", default="auto,fp32")
@@ -207,7 +216,7 @@ def main():
 
     ck = torch.load(a.ckpt, map_location="cpu", weights_only=False) if a.ckpt else None
     torch.manual_seed(0)
-    model = M.from_config(ck["config"] if ck else json.loads(CONFIG.read_text(encoding="utf-8")))
+    model = M.from_config(ck["config"] if ck else json.loads(Path(a.config).read_text(encoding="utf-8")))
     if ck:
         model.load_state_dict(ck["model"])
     model.to(dev)
