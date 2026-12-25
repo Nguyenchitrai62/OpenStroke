@@ -251,6 +251,16 @@ def test_workers_auto_follows_the_machine_and_explicit_values_are_kept():
     assert resolve_workers(4, cpus=48) == 4 and resolve_workers(0, cpus=48) == 0 and resolve_workers(8, 2, cpus=4) == 2
 
 
+def test_cpu_limit_of_a_container(tmp_path):
+    from openstroke.engine.side_worker import cpus
+
+    free = cpus(str(tmp_path))
+    (tmp_path / "cpu.max").write_text("200000 100000\n")
+    assert cpus(str(tmp_path)) == min(free, 2)
+    (tmp_path / "cpu.max").write_text("max 100000\n")
+    assert cpus(str(tmp_path)) == free
+
+
 def test_timed_loader_gives_every_batch_and_measures_the_wait():
     import time
 

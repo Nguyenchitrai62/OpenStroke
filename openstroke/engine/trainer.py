@@ -175,7 +175,9 @@ def _worker_init_fn(_worker_id: int) -> None:
 def resolve_workers(workers, world: int = 1, cpus: int | None = None, fork: bool | None = None) -> int:
     """DataLoader processes of one GPU. ``auto``: one per CPU core that is left, 16 at most (every window is seeded by its index, so the
     number changes the speed only). Without fork (Windows) every process holds its own copy of the pages: 8 at most."""
-    cpus = (os.cpu_count() or 2) if cpus is None else cpus
+    from .side_worker import cpus as usable_cpus
+
+    cpus = usable_cpus() if cpus is None else cpus
     fork = (os.name == "posix") if fork is None else fork
     if str(workers).strip().lower() == "auto":
         return max(1, min(16 if fork else 8, cpus if cpus <= 4 else cpus - 2) // world)

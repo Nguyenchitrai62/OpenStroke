@@ -195,6 +195,66 @@ def profile(model, b, dtype, mode, dev):
         step()
         torch.cuda.synchronize(dev)
     print(pr.key_averages().table(sort_by="self_cuda_time_total", row_limit=28, max_name_column_width=48))
+def compile_trial(model, bs, dtype, dev, names):
+    """torch.compile (dynamic shapes) of the graph blocks, one after the other: ms per training step and compile seconds."""
+    model.train()
+    os.environ["OPENSTROKE_GRAD_CKPT"] = "0"
+
+    def step(b):
+        torch.manual_seed(1)
+        model.zero_grad(set_to_none=True)
+        with torch.autocast(dev.type, dtype=dtype or torch.float32, enabled=dtype is not None):
+            loss = total_loss(model, model(b), b)
+        loss.backward()
+        return loss.detach()
+
+    def bench(n=2):
+        for b in bs:
+            step(b)
+        torch.cuda.synchronize(dev)
+        torch.cuda.reset_peak_memory_stats(dev)
+        t = time.perf_counter()
+        for _ in range(n):
+            ls = [step(b) for b in bs]
+        torch.cuda.synchronize(dev)
+        return (time.perf_counter() - t) / n / len(bs) * 1e3, torch.cuda.max_memory_allocated(dev) / 2**30, [round(float(x), 5) for x in ls]
+
+    print("chua compile: %.0f ms, %.2f GB, loss %s" % bench(), flush=True)
+    os.environ["OPENSTROKE_LEAN"] = "0"
+    try:
+        print("tat lean: %.0f ms, %.2f GB, loss %s" % bench(), flush=True)
+    except torch.OutOfMemoryError:
+        print("tat lean: het VRAM", flush=True)
+        clean(model)
+    mods = dict(model.named_modules())
+    for name in names:
+        group = [m for n, m in mods.items() if n == name or (name == "gat" and n.startswith("gat.") and n.count(".") == 1)]
+        old = [m.forward for m in group]
+        try:
+            for m in group:
+                m.forward = torch.compile(m.forward, dynamic=True)
+            t = time.perf_counter()
+            for b in bs:
+                step(b)
+            torch.cuda.synchronize(dev)
+            first = time.perf_counter() - t
+            print(f"+ {name}: lan dau {first:.0f} s, sau do %.0f ms, %.2f GB, loss %s" % bench(), flush=True)
+        except Exception as exc:  # noqa: BLE001
+            print(f"+ {name}: LOI {type(exc).__name__}: {str(exc)[:300]}", flush=True)
+            for m, f in zip(group, old):
+                m.forward = f
+            clean(model)
+
+
+def clean(model):
+    model.zero_grad(set_to_none=True)
+    for m in model.modules():
+        for k in [k for k in vars(m) if k.startswith(("last_", "_last_", "_v62_ctx"))]:
+            setattr(m, k, None)
+    gc.collect()
+    torch.cuda.empty_cache()
+
+
 def memory(model, b, dtype, dev):
     """VRAM an inference pass adds on top of the weights, by block (peak while the block runs)."""
     model.eval()
@@ -234,6 +294,7 @@ def main():
     ap.add_argument("--batch", type=int, default=1, help="so cua so trong mot luot (micro_batch): A100 80 GB va G4 dung 4")
     ap.add_argument("--modes", default="0,light,1,max"), ap.add_argument("--amp", default="auto,fp32")
     ap.add_argument("--runs", type=int, default=5), ap.add_argument("--out", default="do_toc_do.json"), ap.add_argument("--name")
+    ap.add_argument("--compile-blocks", help="thu torch.compile tung khoi: gat,topo_diff,l1_aff,...")
     ap.add_argument("--memory", action="store_true", help="VRAM cua mot luot infer theo khoi")
     ap.add_argument("--profile", action="store_true", help="GPU time by block and by operation, first mode and precision only")
     a = ap.parse_args()
@@ -286,6 +347,8 @@ def main():
         rows.append(row)
         print("  ".join(f"{k}={v}" for k, v in row.items() if k not in ("ban", "gpu")), flush=True)
 
+    if a.compile_blocks:
+        return compile_trial(model, bs, kinds[0], dev, a.compile_blocks.split(","))
     if a.memory:
         return memory(model, bs[-1], kinds[0], dev)
     if a.profile:

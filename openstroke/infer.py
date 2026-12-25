@@ -32,6 +32,16 @@ from .sources import load_payload, load_source  # noqa: F401  (re-exported for c
 _CPU_RUNTIME_CONFIGURED = False
 
 
+def gpu_batch_size(dev) -> int:
+    """Windows of one inference pass: 1 on the CPU and on 4 GB cards, up to ``GPU_BATCH`` where they fit (about 3 GB each)."""
+    if dev.type == "cpu":
+        return 1
+    from . import gpu
+
+    info = gpu.gpu_info(dev)
+    return GPU_BATCH if info is None or not info.memory_gb else max(1, min(GPU_BATCH, int((info.memory_gb - 1.0) / 3.0)))
+
+
 def _configure_cpu_runtime() -> None:
     """Eliminate Windows 11 EcoQoS E-core throttling & OpenMP spin-wait stalls on CPU (exact parity, 3.8x-5.5x on multi-window)."""
     global _CPU_RUNTIME_CONFIGURED
@@ -476,7 +486,7 @@ class OpenStroke:
 
         #: F279: read pages exactly as this checkpoint was trained (ribbon canonicalizer on / off); may be overridden by hand
         self.ribbon_canon: bool = _ribbon_resolve(self.config)
-        self.batch = int(self._batch_arg) if self._batch_arg is not None else (1 if dev.type == "cpu" else GPU_BATCH)
+        self.batch = int(self._batch_arg) if self._batch_arg is not None else gpu_batch_size(dev)
         from . import gpu
 
         self.amp_dtype = gpu.amp_dtype(dev)
@@ -619,9 +629,12 @@ class OpenStroke:
             try:
                 return fn(batch)
             except torch.cuda.OutOfMemoryError:
-                if batch == 1:
-                    raise
                 torch.cuda.empty_cache()
+                if batch == 1:
+                    warnings.warn("the GPU has too little free memory for this page; running on the CPU", stacklevel=3)
+                    self._to_cpu()
+                    self.runtime = gpu.describe(self.device, self.amp_dtype)
+                    continue
                 self.batch = batch = 1
             except RuntimeError as exc:
                 if self.device is None or self.device.type != "cuda":

@@ -33,11 +33,21 @@ def _read(f):
     return pickle.loads(f.read(struct.unpack("<Q", head)[0]))
 
 
-def cpus() -> int:
+def cpus(root: str = "/sys/fs/cgroup") -> int:
+    """CPU threads this process may use: the machine's, its affinity mask, and the CPU limit of its container (``docker run --cpus``)."""
     try:
-        return len(os.sched_getaffinity(0))
+        n = len(os.sched_getaffinity(0))
     except AttributeError:
-        return os.cpu_count() or 1
+        n = os.cpu_count() or 1
+    for files in (("cpu.max",), ("cpu/cpu.cfs_quota_us", "cpu/cpu.cfs_period_us")):      # cgroup v2, v1
+        try:
+            quota, period = " ".join(open(os.path.join(root, f), encoding="ascii").read() for f in files).split()[:2]
+            if quota != "max" and int(quota) > 0:
+                n = min(n, max(1, round(int(quota) / int(period))))
+            break
+        except (OSError, ValueError):
+            continue
+    return n
 
 
 class SideWorker:
