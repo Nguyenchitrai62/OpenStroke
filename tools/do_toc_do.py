@@ -8,6 +8,7 @@ Moi dong: che do tinh lai (grad_ckpt), kieu so, giay moi cua so, VRAM dinh, loss
 """
 
 import argparse
+import gc
 import json
 import os
 import subprocess
@@ -113,12 +114,63 @@ def total_loss(model, z, b):
     return t
 
 
+def profile(model, b, dtype, mode, dev):
+    """GPU time of one training step: forward by top-level block, then every operation of the whole step."""
+    from collections import defaultdict
+
+    os.environ["OPENSTROKE_GRAD_CKPT"] = mode
+    model.train()
+    t, open_, events = defaultdict(float), {}, []
+
+    def ev():
+        e = torch.cuda.Event(enable_timing=True)
+        e.record()
+        return e
+
+    for n, m in model.named_modules():
+        if n and (n.count(".") == 0 or n.startswith(("img.", "gat.", "enc.", "obj_refiner_v66.")) and n.count(".") == 1):
+            m.register_forward_pre_hook(lambda *_, n=n: open_.__setitem__(n, ev()))
+            m.register_forward_hook(lambda *_, n=n: events.append((n, open_[n], ev())) and None)
+
+    def step():
+        torch.manual_seed(1)
+        model.zero_grad(set_to_none=True)
+        marks = [ev()]
+        with torch.autocast(dev.type, dtype=dtype or torch.float32, enabled=dtype is not None):
+            z = model(b)
+            marks.append(ev())
+            loss = total_loss(model, z, b)
+        marks.append(ev())
+        loss.backward()
+        marks.append(ev())
+        return marks
+
+    for _ in range(3):
+        step()
+    events.clear()
+    marks = step()
+    torch.cuda.synchronize(dev)
+    print("xuoi / loss / nguoc (ms):", [round(x.elapsed_time(y)) for x, y in zip(marks, marks[1:])])
+    for n, x, y in events:
+        t[n] += x.elapsed_time(y)
+    for n, v in sorted(t.items(), key=lambda q: -q[1])[:32]:
+        print(f"{v:8.1f} ms  {n}")
+    A = torch.profiler.ProfilerActivity
+    with torch.profiler.profile(activities=[A.CPU, A.CUDA], record_shapes=True) as pr:
+        step()
+        torch.cuda.synchronize(dev)
+    print(pr.key_averages().table(sort_by="self_cuda_time_total", row_limit=28, max_name_column_width=48))
+    print(pr.key_averages(group_by_input_shape=True).table(sort_by="self_cuda_time_total", row_limit=28, max_name_column_width=40,
+                                                            max_shapes_column_width=90))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ckpt"), ap.add_argument("--data"), ap.add_argument("--device", default="cuda:0")
     ap.add_argument("--shapes", type=int, default=65536), ap.add_argument("--windows", type=int, default=2)
     ap.add_argument("--modes", default="0,light,1,max"), ap.add_argument("--amp", default="auto,fp32")
     ap.add_argument("--runs", type=int, default=5), ap.add_argument("--out", default="do_toc_do.json"), ap.add_argument("--name")
+    ap.add_argument("--profile", action="store_true", help="GPU time by block and by operation, first mode and precision only")
     a = ap.parse_args()
     dev = torch.device(a.device)
     cuda = dev.type == "cuda"
@@ -160,11 +212,17 @@ def main():
         except torch.OutOfMemoryError:
             row.update(giay=None, vram_gb="het VRAM")
         model.zero_grad(set_to_none=True)
+        for m in model.modules():                       # a step that ran out of memory leaves its graph in these
+            for k in [k for k in vars(m) if k.startswith(("last_", "_last_", "_v62_ctx"))]:
+                setattr(m, k, None)
+        gc.collect()
         if cuda:
             torch.cuda.empty_cache()
         rows.append(row)
         print("  ".join(f"{k}={v}" for k, v in row.items() if k not in ("ban", "gpu")), flush=True)
 
+    if a.profile:
+        return profile(model, bs[-1], kinds[0], a.modes.split(",")[0], dev)
     for dtype in kinds:
         ctx = lambda dtype=dtype: torch.autocast(dev.type, dtype=dtype or torch.float32, enabled=dtype is not None)  # noqa: E731
         for mode in a.modes.split(","):
