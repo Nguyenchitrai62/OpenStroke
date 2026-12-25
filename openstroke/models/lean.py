@@ -23,13 +23,19 @@ from torch.utils.checkpoint import checkpoint
 LEAN_ENV = "OPENSTROKE_LEAN"
 
 
+def _part(name: str) -> bool:
+    """``OPENSTROKE_LEAN``: ``1`` (default) everything, ``0`` nothing, or a comma list of ``ops``, ``recompute``, ``norm``."""
+    v = os.environ.get(LEAN_ENV, "1").strip().lower()
+    return v not in ("0", "off", "false", "no") and (v in ("", "1", "on", "true", "yes") or name in v.split(","))
+
+
 def lean_on() -> bool:
-    return torch.is_grad_enabled() and os.environ.get(LEAN_ENV, "1").strip().lower() not in ("0", "off", "false", "no")
+    return torch.is_grad_enabled() and _part("ops")
 
 
 def light_recompute(module: torch.nn.Module, fn, *args):
     """``fn(*args)``; in training its inner activations are computed again in backward (``fn`` must draw no random numbers)."""
-    if module.training and lean_on():
+    if module.training and torch.is_grad_enabled() and _part("recompute"):
         return checkpoint(fn, *args, use_reentrant=False, preserve_rng_state=False)
     return fn(*args)
 
@@ -251,7 +257,7 @@ NORM_LINEAR_MIN_ROWS = 16384
 
 def norm_linear(norm: torch.nn.LayerNorm, x: torch.Tensor, weight: torch.Tensor, bias: torch.Tensor | None) -> torch.Tensor:
     """``F.linear(norm(x), weight, bias)`` for a long (E, D) table; same function, several times faster on a GPU."""
-    if x.ndim != 2 or x.shape[0] < NORM_LINEAR_MIN_ROWS or os.environ.get(LEAN_ENV, "1").strip().lower() in ("0", "off", "false", "no"):
+    if x.ndim != 2 or x.shape[0] < NORM_LINEAR_MIN_ROWS or not _part("norm"):
         return torch.nn.functional.linear(norm(x), weight, bias)
     dev = x.device.type
     out = torch.get_autocast_dtype(dev) if torch.is_autocast_enabled(dev) else weight.dtype

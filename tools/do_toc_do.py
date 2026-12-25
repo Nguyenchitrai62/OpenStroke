@@ -219,6 +219,16 @@ def compile_trial(model, bs, dtype, dev, names):
         torch.cuda.synchronize(dev)
         return (time.perf_counter() - t) / n / len(bs) * 1e3, torch.cuda.max_memory_allocated(dev) / 2**30, [round(float(x), 5) for x in ls]
 
+    if names == ["lean"]:                                # which part of models/lean.py costs or saves time
+        for _ in range(2):
+            for v in ("1", "0", "norm", "ops", "ops,norm", "recompute,norm"):
+                os.environ["OPENSTROKE_LEAN"] = v
+                try:
+                    print(f"LEAN={v}: %.0f ms, %.2f GB, loss %s" % bench(3), flush=True)
+                except torch.OutOfMemoryError:
+                    print(f"LEAN={v}: het VRAM", flush=True)
+                    clean(model)
+        return
     print("chua compile: %.0f ms, %.2f GB, loss %s" % bench(), flush=True)
     os.environ["OPENSTROKE_LEAN"] = "0"
     try:
