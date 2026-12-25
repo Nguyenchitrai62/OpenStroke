@@ -3157,3 +3157,7 @@ Tăng cường cắt / gộp nét (E139 / H158) đưa vào thẻ OpenStroke39 §
   - Train lại E193 trọn 12 epoch trên T4 bằng code mới: điểm tổng hợp 0,9527 so với 0,9510, F2 0,954 so với 0,954, POLY50 0,953 so với 0,951.
   - **Cộng dồn 1×4 không tương đương batch 4**: loss cân bằng trong từng lượt tính. Lượt T4 có điểm ghép nét thấp hơn E193 (strokes 0,859 so với 0,875). So hai lần train thì phải cùng `micro_batch`.
   - Còn lại: đo trên G4 và A100. Chi tiết: `docs/TRAINING_PERFORMANCE.md`.
+
+- **F386 — `cudnn.benchmark` làm chậm mọi bước train, đã tắt (2026-12-26, Kaggle T4, trainer thật):** 9,76 → 6,88 s mỗi bước lúc ổn định (bớt 30 %), loss trùng.
+  - Conv1d theo số nét gặp kích thước mới ở gần như mọi cửa sổ nên PyTorch dò lại mãi. Không chỉ tốn ở epoch đầu: lượt 12 epoch vẫn 9,7–10,1 s mỗi bước.
+  - Bác bỏ: CPU dựng dữ liệu là chỗ nghẽn (0,65 s mỗi cửa sổ). Chưa đo G4. Chi tiết: `docs/TRAINING_PERFORMANCE.md`.

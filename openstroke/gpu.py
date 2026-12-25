@@ -13,8 +13,8 @@ Rules (each GPU picks its own path, nothing to configure):
 - precision ``auto``: native bf16 (sm_80+: Ampere, Ada, Hopper, Blackwell) -> bf16; tensor-core fp16 (sm_70 / sm_75:
   Volta, Turing incl. T4 / RTX 20xx) -> fp16 (inference checks every output for inf / NaN and redoes the page in fp32,
   training falls back to fp32 when fp16 keeps overflowing); older -> fp32. ``OPENSTROKE_AMP=bf16|fp16|fp32`` forces one;
-- backend flags: TF32 only where it exists (sm_80+); ``cudnn.benchmark`` on for training (shapes repeat across
-  epochs), off for inference unless ``OPENSTROKE_CUDNN_BENCHMARK=1``;
+- backend flags: TF32 only where it exists (sm_80+); ``cudnn.benchmark`` off unless ``OPENSTROKE_CUDNN_BENCHMARK=1``:
+  training meets new conv shapes all the time, and tuning them cost 30 % of every step on a T4, not only of the first epoch (F386);
 - channels_last only where it pays: CPU (oneDNN) and half precision on tensor cores (sm_70+), not fp32 on the GPU;
 - torch.compile only on sm_70+ (Triton's minimum).
 """
@@ -237,7 +237,7 @@ def amp_dtype(device, *, train: bool = False, override: str | None = None):
 
 
 def configure(device, *, train: bool) -> None:
-    """CUDA backend flags for the device: TF32 where it exists, PyTorch matmul precision, cuDNN autotuning for training."""
+    """CUDA backend flags for the device: TF32 where it exists, PyTorch matmul precision, no cuDNN autotuning. ``train`` is kept for the callers: both cases use the same flags."""
     import torch
 
     info = gpu_info(device)
@@ -251,7 +251,7 @@ def configure(device, *, train: bool) -> None:
         except Exception:  # noqa: BLE001
             pass
     env = os.environ.get(BENCHMARK_ENV)
-    torch.backends.cudnn.benchmark = (env.strip().lower() not in _OFF) if env is not None else bool(train)
+    torch.backends.cudnn.benchmark = env is not None and env.strip().lower() not in _OFF
 
 
 def channels_last_ok(device, dtype) -> bool:
@@ -329,7 +329,7 @@ def _cache_path() -> Path:
 
 
 #: raise when a change of the code can change which plan wins: plans measured before are then measured again (2: fp16 no longer overflows)
-PLAN_REVISION = 2
+PLAN_REVISION = 3
 
 
 def _plan_key(model, device, train: bool) -> str:

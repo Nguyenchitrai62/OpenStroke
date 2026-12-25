@@ -101,8 +101,9 @@ Nhiều khả năng do T4 tính từng cửa sổ rồi cộng dồn (1×4): cá
    Worker dữ liệu theo số luồng CPU và giới hạn của container; batch infer theo VRAM; log báo khi GPU chờ dữ liệu quá 10 %.
 4. **Hai lượt dựng khối đa giác chạy cùng lúc** ở tiến trình phụ (`engine/side_worker.py`), từ 400 nét được chọn và 3 luồng CPU trở lên. Lỗi thì làm tại chỗ.
 5. **Dựng cache**: trang nặng trước, số tiến trình theo CPU và RAM trống.
-6. **RAM không phình theo epoch** (`data.pack_edges`): trước đây mỗi worker tự giữ một bản nén bảng liên kết của mọi trang nó đã gặp, tới khoảng 11 GB với 201 trang, 4 worker.
+6. **Worker không giữ bản sao riêng của bảng liên kết** (`data.pack_edges`): trước đây mỗi worker tự giữ một bản nén bảng liên kết của mọi trang nó đã gặp, tới khoảng 11 GB với 201 trang, 4 worker.
    Máy 31 GB bị hệ điều hành ngắt (mã -9) ngay sau epoch 1. Giờ nén một lần trước khi mở worker: trang chiếm 11,8 GB thay vì khoảng 16 GB, trống 13,3 GB suốt epoch 1.
+   RAM trống vẫn giảm dần tới khoảng epoch 6 rồi đứng ở khoảng 8 GB (hai lượt 12 epoch, máy 31 GB).
 7. **Hết VRAM** (`engine/oom.py`): trước đây lượt tính hỏng còn bị các biến `last_*` của model giữ lại, nên ba lần lùi liền nhau vẫn thiếu chỗ. Giới hạn T4 ở 10,7 GB:
    bản trước dừng hẳn; bản này hạ một mức cho đúng bước đó, hai lần trong 36 bước, vẫn 11,34 s mỗi bước (không hết VRAM: 11,28). Tới bước thứ ba mới giữ mức thấp.
    Trong lượt train 12 epoch, bản trước giữ mức thấp nhất từ epoch 9: 10,4 lên 12,9 s mỗi bước.
@@ -121,3 +122,23 @@ Nhiều khả năng do T4 tính từng cửa sổ rồi cộng dồn (1×4): cá
     python tools/do_val.py --against fp32.npz cu.npz moi.npz
 
 Chạy ở bản này, rồi chép `tools/do_*` sang bản cũ và chạy lại để so. So trong cùng một phiên: hai máy T4 của Kaggle có thể lệch nhau gấp rưỡi.
+
+---
+
+# Tắt `cudnn.benchmark` khi train: bớt 30 % thời gian mỗi bước trên T4 — F386 (2026-12-26, `openstroke69-poly`)
+
+Trainer thật, 119 bước mỗi bên, chạy lần lượt trên cùng một máy Kaggle T4, bản 0.69.10, công thức E193:
+
+| Giây mỗi bước (4 cửa sổ) | Bật (mặc định cũ) | Tắt |
+|---|---|---|
+| Bước 1–118 | 10,31 | 6,91 |
+| Bước 90–118 | 9,76 | 6,88 |
+
+- Lượt train 12 epoch với benchmark bật vẫn 9,7–10,1 s mỗi bước ở epoch 10: chi phí dò không hết sau epoch đầu.
+- Nguyên nhân: PyTorch dò thuật toán cho từng kích thước đầu vào mới. Conv1d của `path_enc` và của các tầng token có kích thước theo số nét, nên gần như mỗi cửa sổ là một kích thước mới.
+- Không đổi phép tính, chỉ đổi thuật toán tích chập: loss ở bước 14 trùng nhau tới 3 chữ số. Cửa sổ lặp lại (đã dò xong) cũng không nhanh hơn khi bật: 2,21 / 2,32 s so với 2,08 / 2,14 s.
+- Chưa đo trên G4, L40S, A100. Bật lại để so: `OPENSTROKE_CUDNN_BENCHMARK=1`.
+
+**Còn lại sau khi tắt** (có bật công cụ đo): GPU ngồi không 2,7 trên 8,6 s mỗi bước vì khoảng 117.000 phép nhỏ, rải khắp model. Một lượt train với cửa sổ 1.000 nét, GPU gần như
+không phải tính, mất 0,42 s (lô 1) và 0,65 s (lô 4) trên Xeon 2,0 GHz: đó là mức trên của phần do CPU. G4 mất khoảng 1,5 s mỗi bước.
+Dữ liệu không phải chỗ nghẽn: 0,65 s CPU mỗi cửa sổ, 8 tiến trình cần khoảng 40 s cho một epoch.

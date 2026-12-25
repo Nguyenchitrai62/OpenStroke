@@ -68,15 +68,15 @@ def test_env_override(fake_gpu, monkeypatch):
         gpu.amp_dtype(CUDA0)
 
 
-def test_configure_benchmark_only_for_training(fake_gpu, monkeypatch):
+def test_configure_benchmark_only_on_request(fake_gpu, monkeypatch):
     fake_gpu((7, 5))
-    gpu.configure(CUDA0, train=False)
-    assert torch.backends.cudnn.benchmark is False                   # inference: no autotuning per image size
+    for train in (False, True):                                      # new conv shapes in every window: tuning them never pays (F386)
+        torch.backends.cudnn.benchmark = True
+        gpu.configure(CUDA0, train=train)
+        assert torch.backends.cudnn.benchmark is False
     assert torch.backends.cuda.matmul.allow_tf32 is False            # Turing has no TF32
-    gpu.configure(CUDA0, train=True)
-    assert torch.backends.cudnn.benchmark is True
     monkeypatch.setenv(gpu.BENCHMARK_ENV, "1")
-    gpu.configure(CUDA0, train=False)
+    gpu.configure(CUDA0, train=True)
     assert torch.backends.cudnn.benchmark is True
     torch.backends.cudnn.benchmark = False
 
