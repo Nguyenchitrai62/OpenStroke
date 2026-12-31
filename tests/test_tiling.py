@@ -9,6 +9,7 @@ from openstroke.tiling import (
     measure_scale_trigger,
     merge_tiled_objects,
     plan_tiles,
+    probe_scale_trigger,
     scale_tile_arrays,
 )
 
@@ -64,7 +65,7 @@ def test_trigger_fires_on_1_to_1000_sheet() -> None:
     should_run, med_w, scale = measure_scale_trigger(objs, n_shapes=220_000, n_proposals=4000)
     assert should_run
     assert med_w == pytest.approx(1.9, abs=0.05)
-    assert 4.0 <= scale <= 5.0
+    assert 2.5 <= scale <= 3.3
 
 
 def test_trigger_respects_min_objects() -> None:
@@ -129,3 +130,61 @@ def test_auto_scale_env_toggle(monkeypatch: pytest.MonkeyPatch) -> None:
     assert auto_scale_enabled(True)
     monkeypatch.setenv("OPENSTROKE_AUTO_SCALE", "1")
     assert auto_scale_enabled()
+
+
+def _closed_box_arrays(boxes: list[tuple[float, float, float, float]]) -> dict[str, np.ndarray]:
+    """Build E0 arrays where every (x0, y0, x1, y1) box is 4 distinct stroke segments (closed face)."""
+    segs = []
+    offs = [0]
+    lens = []
+    for x0, y0, x1, y1 in boxes:
+        for sx0, sy0, sx1, sy1 in (
+            (x0, y0, x1, y0),
+            (x1, y0, x1, y1),
+            (x1, y1, x0, y1),
+            (x0, y1, x0, y0),
+        ):
+            segs.append([sx0, sy0, sx1, sy1])
+            offs.append(offs[-1] + 1)
+            lens.append(float(np.hypot(sx1 - sx0, sy1 - sy0)))
+    n = len(lens)
+    return {
+        "segments": np.asarray(segs, dtype=np.float32),
+        "shape_offsets": np.asarray(offs, dtype=np.int64),
+        "length": np.asarray(lens, dtype=np.float32),
+        "width": np.full(n, 0.5, dtype=np.float32),
+        "stroke_rgb": np.zeros((n, 3), dtype=np.float32),
+        "op_counts": np.zeros((n, 4), dtype=np.int32),
+    }
+
+
+def test_probe_ignores_thin_insulation_slivers_on_normal_sheet() -> None:
+    # 12 normal ducts (12 x 40 pt) accompanied by 48 thin flange/insulation slivers (0.8 x 12 pt)
+    # Raw median width would be 0.8 pt, but area-weighted median width is 12 pt -> must NOT trigger.
+    boxes = []
+    for i in range(12):
+        x0 = 100.0 + (i % 4) * 55.0
+        y0 = 100.0 + (i // 4) * 45.0
+        boxes.append((x0, y0, x0 + 40.0, y0 + 12.0))
+        for k in range(4):
+            boxes.append((x0 + k * 2.0, y0 + 14.0, x0 + k * 2.0 + 0.8, y0 + 26.0))
+    arrays = _closed_box_arrays(boxes)
+    prob = np.full(len(arrays["length"]), 0.9, dtype=np.float32)
+    should_run, aw_med, scale, _ = probe_scale_trigger(arrays, prob)
+    assert not should_run
+    assert aw_med == pytest.approx(12.0, abs=0.5)
+    assert scale == 1.0
+
+
+def test_probe_triggers_on_1_to_1000_small_scale_ducts() -> None:
+    # 30 tiny 1:1000 ducts (2.1 x 18.0 pt) separated cleanly inside one 360x360 patch -> aw_med=2.1 < 2.5 -> must trigger.
+    boxes = [
+        (200.0 + (i % 6) * 40.0, 200.0 + (i // 6) * 30.0, 200.0 + (i % 6) * 40.0 + 18.0, 200.0 + (i // 6) * 30.0 + 2.1)
+        for i in range(30)
+    ]
+    arrays = _closed_box_arrays(boxes)
+    prob = np.full(len(arrays["length"]), 0.9, dtype=np.float32)
+    should_run, aw_med, scale, _ = probe_scale_trigger(arrays, prob)
+    assert should_run
+    assert aw_med == pytest.approx(2.1, abs=0.25)
+    assert 2.5 <= scale <= 3.3

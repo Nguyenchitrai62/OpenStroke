@@ -1,7 +1,8 @@
 """Auto-scale tiled inference for ultra-dense / small-scale CAD sheets (e.g. 1:500–1:1000).
 
 Normal CAD drawings (1:50–1:250) have median duct widths around 5–15 pt and run
-unchanged through the standard single-pass pipeline with zero overhead.
+unchanged through the standard single-pass pipeline with negligible overhead
+(< 0.2 s fast probe on one dense sample patch).
 
 Extreme overview sheets (e.g. a 24-zone basement key plan crammed onto one A0
 sheet at ~1:1000) have ducts only 0.9–2.5 pt wide. At that scale:
@@ -11,12 +12,13 @@ sheet at ~1:1000) have ducts only 0.9–2.5 pt wide. At that scale:
   3. Dense multi-zone pages exceed a single 65,536-token window and thousands
      of candidate faces.
 
-When Pass 1 detects an ultra-small-scale sheet (median object short side below
-threshold), this module scales coordinates into the model's trained ~1:150
-operating range, splits the active drawing region into overlapping tiles that
-each fit inside one window and full CNN resolution, runs the exact same model
-on each tile, maps predictions back to original page coordinates and canonical
-stroke indices, and deduplicates overlap seams cleanly.
+Right after Pass-1 stroke probabilities arrive (and BEFORE running the heavy
+full-page polygon B-Rep head), ``probe_scale_trigger`` inspects a single dense
+foreground sample patch (~0.15 s). If the page is ultra-small-scale, full-page
+polygon building is skipped completely and replaced by auto-scaled overlapping
+tiles sized to fit inside one token window and full CNN resolution, mapped back
+to original page coordinates and canonical stroke indices, and deduplicated
+cleanly across tile seams.
 """
 from __future__ import annotations
 
@@ -28,24 +30,35 @@ import numpy as np
 import shapely
 from shapely.geometry import Polygon
 
+from . import hvac_faces as hf
 from . import log
 from .geometry import slice_e0_arrays
 
 AUTO_SCALE_ENV = "OPENSTROKE_AUTO_SCALE"
 
-#: Target median duct width (pt) after scaling (sweet spot of 1:100–1:200 training sheets).
-TARGET_DUCT_W = 8.5
+#: Target median duct width (pt) after scaling: 3x gives ~96% of 5x recall while
+#: keeping tile count low (4–5 tiles instead of 10) and staying well under HTTP proxy timeouts.
+TARGET_DUCT_W = 7.0
+TARGET_PROBE_AW_MED = 11.0
 MIN_SCALE = 2.5
-MAX_SCALE = 5.0
+MAX_SCALE = 3.3
 
-#: Trigger thresholds on Pass-1 predicted objects.
+#: Trigger thresholds on final predicted objects (measure_scale_trigger).
 SMALL_SCALE_MED_W = 2.5          # always trigger below 2.5 pt (~1:600+)
 DENSE_SMALL_SCALE_MED_W = 3.5    # trigger below 3.5 pt when sheet also has dense HVAC candidates
 DENSE_MIN_PROPOSALS = 1500
 MIN_TRIGGER_OBJECTS = 15
+MIN_PROBE_FG_STROKES = 60
+
+#: Fast sample-patch probe parameters (pre-BRep, area-weighted to ignore thin flange/insulation slivers).
+PROBE_PROB_THR = 0.45
+PROBE_PATCH_PT = 360.0
+PROBE_MAX_STROKES = 350
+PROBE_SMALL_AW_MED = 2.5         # always trigger below 2.5 pt (min across 201 normal sheets is 2.88 pt)
+PROBE_DENSE_AW_MED = 4.3         # trigger below 4.3 pt when est_faces >= DENSE_MIN_PROPOSALS (0/201 false triggers; max est_f < 800 on normal sheets)
 
 #: Tile geometry & deduplication defaults.
-MAX_TILE_SHAPES = 55_000
+MAX_TILE_SHAPES = 64_000
 SEAM_MARGIN_PT = 3.0
 DEDUP_IOU_THR = 0.45
 DEDUP_IOMIN_THR = 0.72
@@ -59,17 +72,13 @@ def auto_scale_enabled(flag: bool | None = None) -> bool:
     return raw not in ("0", "false", "no", "off")
 
 
-def _mrr_short_sides(objects: list[dict[str, Any]]) -> np.ndarray:
-    """Minor-axis width (pt) of each object's minimum rotated rectangle."""
+def _mrr_widths_and_areas(polys: list[Polygon]) -> tuple[np.ndarray, np.ndarray]:
+    """Minor-axis width (pt) and area (pt²) of each Shapely polygon's minimum rotated rectangle."""
     widths: list[float] = []
-    for o in objects:
-        v = o.get("vertices")
-        if not v or len(v) < 3:
+    areas: list[float] = []
+    for pg in polys:
+        if pg is None or pg.is_empty:
             continue
-        arr = np.asarray(v, dtype=np.float64)
-        if arr.ndim != 2 or len(arr) < 3:
-            continue
-        pg = Polygon(arr)
         if not pg.is_valid:
             pg = pg.buffer(0)
         if pg.geom_type == "MultiPolygon":
@@ -87,7 +96,39 @@ def _mrr_short_sides(objects: list[dict[str, Any]]) -> np.ndarray:
         w = min(e0, e1)
         if w > 0:
             widths.append(w)
-    return np.asarray(widths, dtype=np.float64)
+            areas.append(float(pg.area))
+    return np.asarray(widths, dtype=np.float64), np.asarray(areas, dtype=np.float64)
+
+
+def _mrr_short_sides_polys(polys: list[Polygon]) -> np.ndarray:
+    """Minor-axis width (pt) of each Shapely polygon's minimum rotated rectangle."""
+    return _mrr_widths_and_areas(polys)[0]
+
+
+def _area_weighted_median(values: np.ndarray, weights: np.ndarray) -> float:
+    """Area-weighted median so thin flange/insulation slivers cannot distort real duct width."""
+    if len(values) == 0:
+        return 0.0
+    total = float(weights.sum())
+    if total <= 1e-12:
+        return float(np.median(values))
+    order = np.argsort(values)
+    cdf = np.cumsum(weights[order]) / total
+    return float(values[order[min(int(np.searchsorted(cdf, 0.5)), len(values) - 1)]])
+
+
+def _mrr_short_sides(objects: list[dict[str, Any]]) -> np.ndarray:
+    """Minor-axis width (pt) of each object dict's minimum rotated rectangle."""
+    polys: list[Polygon] = []
+    for o in objects:
+        v = o.get("vertices")
+        if not v or len(v) < 3:
+            continue
+        arr = np.asarray(v, dtype=np.float64)
+        if arr.ndim != 2 or len(arr) < 3:
+            continue
+        polys.append(Polygon(arr))
+    return _mrr_short_sides_polys(polys)
 
 
 def measure_scale_trigger(
@@ -136,6 +177,93 @@ def _shape_bboxes(arrays: dict[str, np.ndarray]) -> tuple[np.ndarray, np.ndarray
     x1[valid_ids] = np.maximum.reduceat(sx1, starts)
     y1[valid_ids] = np.maximum.reduceat(sy1, starts)
     return x0, y0, x1, y1, has
+
+
+def probe_scale_trigger(
+    arrays: dict[str, np.ndarray],
+    prob: np.ndarray,
+    prop_thr: float = 0.20,
+) -> tuple[bool, float, float, int]:
+    """Fast (~0.2–0.5 s) pre-BRep scale check on ONE dense foreground sample patch.
+
+    Runs right after Pass-1 stroke probabilities so ultra-small-scale mega-sheets
+    skip the expensive full-page polygon B-Rep pass completely and go straight to
+    auto-scaled tiled inference. Uses area-weighted median width (``aw_med``) over
+    confident foreground strokes (``p >= max(prop_thr, 0.45)``) so thin insulation
+    or flange slivers on normal 1:100 sheets never cause false triggers.
+    Returns ``(should_run, aw_med, scale, est_faces)``.
+    """
+    from .relabel import page_segments_of
+
+    p_arr = np.asarray(prob, dtype=np.float64)
+    eff_thr = max(float(prop_thr), PROBE_PROB_THR)
+    fg_idx = np.flatnonzero(p_arr >= eff_thr)
+    if len(fg_idx) < MIN_PROBE_FG_STROKES:
+        return False, 0.0, 1.0, 0
+
+    sx0, sy0, sx1, sy1, has = _shape_bboxes(arrays)
+    fg_idx = fg_idx[has[fg_idx]]
+    if len(fg_idx) < MIN_PROBE_FG_STROKES:
+        return False, 0.0, 1.0, 0
+
+    cx = 0.5 * (sx0[fg_idx] + sx1[fg_idx])
+    cy = 0.5 * (sy0[fg_idx] + sy1[fg_idx])
+
+    # Find the densest 180 pt grid cell of foreground strokes and probe a 360x360 pt patch around it
+    cell = 0.5 * PROBE_PATCH_PT
+    gx = np.floor((cx - float(cx.min())) / cell).astype(np.int64)
+    gy = np.floor((cy - float(cy.min())) / cell).astype(np.int64)
+    keys = gx * (int(gy.max()) + 2) + gy
+    uniq, counts = np.unique(keys, return_counts=True)
+    best_key = int(uniq[int(np.argmax(counts))])
+    in_peak = keys == best_key
+    px = float(np.median(cx[in_peak]))
+    py = float(np.median(cy[in_peak]))
+    half = 0.5 * PROBE_PATCH_PT
+    in_patch = (
+        (sx1[fg_idx] >= px - half)
+        & (sx0[fg_idx] <= px + half)
+        & (sy1[fg_idx] >= py - half)
+        & (sy0[fg_idx] <= py + half)
+    )
+    patch_fg = fg_idx[in_patch]
+    if len(patch_fg) < MIN_PROBE_FG_STROKES:
+        return False, 0.0, 1.0, 0
+    if len(patch_fg) > PROBE_MAX_STROKES:
+        # Keep the spatially closest foreground strokes around the peak center so faces stay closed
+        pcx = 0.5 * (sx0[patch_fg] + sx1[patch_fg])
+        pcy = 0.5 * (sy0[patch_fg] + sy1[patch_fg])
+        dist2 = (pcx - px) ** 2 + (pcy - py) ** 2
+        patch_fg = np.sort(patch_fg[np.argsort(dist2)[:PROBE_MAX_STROKES]])
+
+    sub_arrays = slice_e0_arrays(arrays, patch_fg)
+    sub_segs = page_segments_of(sub_arrays)
+    sub_cur = (
+        (sub_arrays["op_counts"][:, 1] > 0)
+        if "op_counts" in sub_arrays
+        else np.zeros(len(patch_fg), dtype=bool)
+    )
+    faces, _, _, _ = hf.priority_candidates(
+        sub_segs,
+        np.ones(len(patch_fg), dtype=bool),
+        curved=sub_cur,
+        return_t1_parents=True,
+    )
+    valid_faces = [f for f in faces if f is not None and f.is_valid and f.area >= 1.0]
+    ws, areas = _mrr_widths_and_areas(valid_faces)
+    if len(ws) < MIN_TRIGGER_OBJECTS:
+        return False, 0.0, 1.0, len(ws)
+
+    aw_med = _area_weighted_median(ws, areas)
+    est_faces = int(round(len(ws) * (len(fg_idx) / max(len(patch_fg), 1))))
+    should_run = (
+        aw_med < PROBE_SMALL_AW_MED
+        or (aw_med < PROBE_DENSE_AW_MED and est_faces >= DENSE_MIN_PROPOSALS)
+    )
+    if not should_run:
+        return False, aw_med, 1.0, est_faces
+    scale = float(np.clip(TARGET_PROBE_AW_MED / max(aw_med, 0.5), MIN_SCALE, MAX_SCALE))
+    return True, aw_med, scale, est_faces
 
 
 def _active_bbox(
@@ -210,9 +338,9 @@ def plan_tiles(
     ax0, ay0, ax1, ay1 = _active_bbox(sx0, sy0, sx1, sy1, has, prob, objects, med_w)
     aw, ah = max(ax1 - ax0, 1.0), max(ay1 - ay0, 1.0)
 
-    overlap = float(np.clip(max(90.0, 45.0 * med_w), 70.0, 150.0))
+    overlap = float(np.clip(max(85.0, 28.0 * med_w), 85.0, 125.0))
     soft_span = (max_tile_px * 1.12) / scale
-    target_span = (max_tile_px * 0.95) / scale
+    target_span = (max_tile_px * 0.96) / scale
 
     def _n_tiles(span: float) -> int:
         if span <= soft_span:
@@ -243,11 +371,16 @@ def plan_tiles(
         return tiles
 
     tiles = _build(nx, ny)
-    # Subdivide further if any tile exceeds the single-window token budget
+    # Subdivide only when a tile exceeds one token window; prefer incrementing the already-split
+    # longer axis so a horizontal strip stays 1 row (avoids doubling 5 tiles -> 10 tiles!).
     for _ in range(4):
         if not tiles or max(len(t["shape_idx"]) for t in tiles) <= max_tile_shapes:
             break
-        if aw / nx >= ah / ny:
+        if ny == 1 and ah <= soft_span:
+            nx += 1
+        elif nx == 1 and aw <= soft_span:
+            ny += 1
+        elif aw / nx >= ah / ny:
             nx += 1
         else:
             ny += 1
@@ -355,7 +488,6 @@ def merge_tiled_objects(
     if not records:
         return []
 
-    # Non-seam objects first; then higher confidence; then larger area (complete duct beats partial cut).
     order = sorted(
         range(len(records)),
         key=lambda k: (not records[k][1], records[k][2], records[k][3]),
@@ -376,7 +508,6 @@ def merge_tiled_objects(
                 tree = shapely.STRtree(kept_polys)
             for ki in tree.query(pg, predicate="intersects"):
                 j = int(ki)
-                # Never suppress objects that coexisted inside the same tile (preserves intentional crossing/nested ducts).
                 if kept_tiles[j] == tid:
                     continue
                 inter = float(pg.intersection(kept_polys[j]).area)
@@ -393,7 +524,6 @@ def merge_tiled_objects(
             kept_tiles.append(tid)
             kept_areas.append(area)
             kept_objs.append(obj)
-            # Rebuild STRtree periodically to keep lookups O(log N)
             if len(kept_polys) <= 64 or len(kept_polys) % 64 == 0:
                 tree = None
 
@@ -404,19 +534,18 @@ def run_tiled_poly_v69(
     predictor: Any,
     arrays_in: dict[str, np.ndarray],
     pass1_prob: np.ndarray,
-    pass1_v68_res: dict[str, Any],
     *,
+    med_w: float,
+    scale: float,
     eff_mode: str,
     graph: bool | str,
     eff_batch: int,
     eff_tta: int,
     prop_thr: float | None,
     dedup_keep: np.ndarray | None,
+    pass1_objects: list[dict[str, Any]] | None = None,
 ) -> tuple[np.ndarray, list[dict[str, Any]], dict[str, Any]] | None:
-    """Run auto-scale tiled inference for an ultra-small-scale page.
-
-    Returns ``(merged_prob, merged_objects, meta)`` or ``None`` if the page does not trigger.
-    """
+    """Run auto-scale tiled inference for an ultra-small-scale page -> ``(merged_prob, merged_objects, meta)``."""
     import torch
 
     from .data import page_from_arrays
@@ -424,18 +553,12 @@ def run_tiled_poly_v69(
     from .relabel import page_segments_of
     from .ribbon import enabled as _ribbon_enabled
 
-    pass1_objs = pass1_v68_res.get("objects") or []
-    n_props = len(pass1_v68_res.get("polys") or [])
     n_eff = len(pass1_prob)
-    should_run, med_w, scale = measure_scale_trigger(pass1_objs, n_eff, n_props)
-    if not should_run:
-        return None
-
     img_max_px = float(predictor.config.get("img_max_px") or 2048)
     tiles = plan_tiles(
         arrays_in,
         pass1_prob,
-        pass1_objs,
+        pass1_objects or [],
         scale,
         med_w,
         max_tile_px=img_max_px,
@@ -445,7 +568,7 @@ def run_tiled_poly_v69(
 
     log.info(
         f"auto-scale tiled inference: med_duct_w={med_w:.2f}pt -> scale={scale:.2f}x, "
-        f"{len(tiles)} tile(s) (pass1={len(pass1_objs)} objects)"
+        f"{len(tiles)} tile(s) (max {max(len(t['shape_idx']) for t in tiles)} shapes/tile)"
     )
 
     sx0, sy0, sx1, sy1, _ = _shape_bboxes(arrays_in)
@@ -545,7 +668,6 @@ def run_tiled_poly_v69(
         t_res = run_poly_inputs(predictor.model, t_inputs, prop_thr=prop_thr)
         tile_outputs.append((t_res.get("objects") or [], tile, scale))
 
-        # Assign stroke probability from the tile whose interior core owns the shape
         in_core = (
             (scx[shape_idx] >= cx0)
             & (scx[shape_idx] <= cx1)
@@ -562,7 +684,6 @@ def run_tiled_poly_v69(
 
     merged_objs = merge_tiled_objects(tile_outputs)
 
-    # Map deduplicated stroke indices back to full canonical indices (matching build_objects)
     if dedup_keep is not None:
         dk = dedup_keep
         for o in merged_objs:
@@ -574,7 +695,6 @@ def run_tiled_poly_v69(
         "med_duct_w": round(med_w, 3),
         "scale": round(scale, 3),
         "tiles": len(tiles),
-        "pass1_objects": len(pass1_objs),
         "tiled_objects": len(merged_objs),
     }
     return merged_prob, merged_objs, meta

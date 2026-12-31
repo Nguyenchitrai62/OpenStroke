@@ -940,49 +940,61 @@ class OpenStroke:
             from .engine.trainer import poly_page_inputs
             from .relabel import page_segments_of
 
-            segs_eff = page_segments_of(arrays_in)
-            cur_eff = (arrays_in["op_counts"][:, 1] > 0) if "op_counts" in arrays_in else np.zeros(n_eff, dtype=bool)
-            inputs = poly_page_inputs(
-                self.model,
-                page,
-                prob[page.index],
-                pc_out[0] if pc_out else None,
-                h_out[0] if h_out else None,
-                e_out[0] if e_out else None,
-                self.device,
-                segs=segs_eff,
-                curved=cur_eff,
-                n_shapes=n_eff,
-                attrs=arrays_in,
-            )
-            state = PolyState(inputs, dedup_keep)
-            v68_res = self.build_objects(state, prop_thr)
-            extra["objects_v68"] = v68_res["objects"]
-            extra["poly_v68_raw"] = v68_res
             tiled = None
             if getattr(self.model, "poly_head_v69", None) is not None:
-                from .tiling import auto_scale_enabled, run_tiled_poly_v69
+                from .tiling import auto_scale_enabled, probe_scale_trigger, run_tiled_poly_v69
 
                 if auto_scale_enabled(auto_scale):
-                    tiled = run_tiled_poly_v69(
-                        self,
-                        arrays_in,
-                        prob,
-                        v68_res,
-                        eff_mode=eff_mode,
-                        graph=graph,
-                        eff_batch=eff_batch,
-                        eff_tta=eff_tta,
-                        prop_thr=prop_thr,
-                        dedup_keep=dedup_keep,
-                    )
-                    if tiled is not None:
-                        prob, tiled_objs, tiled_meta = tiled
-                        extra["objects_v68"] = tiled_objs
-                        extra["poly_v68_raw"] = {**v68_res, "objects": tiled_objs, "tiled_scale": tiled_meta}
-                        extra["tiled_scale"] = tiled_meta
-            if keep_state and tiled is None:
-                extra["poly_state"] = state
+                    probe_thr = float(prop_thr) if prop_thr is not None else 0.20
+                    should_tile, med_w, scale, _ = probe_scale_trigger(arrays_in, prob, prop_thr=probe_thr)
+                    if should_tile:
+                        tiled = run_tiled_poly_v69(
+                            self,
+                            arrays_in,
+                            prob,
+                            med_w=med_w,
+                            scale=scale,
+                            eff_mode=eff_mode,
+                            graph=graph,
+                            eff_batch=eff_batch,
+                            eff_tta=eff_tta,
+                            prop_thr=prop_thr,
+                            dedup_keep=dedup_keep,
+                        )
+
+            if tiled is not None:
+                prob, tiled_objs, tiled_meta = tiled
+                names = list(getattr(self.model, "obj_class_names", None) or [])
+                extra["objects_v68"] = tiled_objs
+                extra["poly_v68_raw"] = {
+                    "prop_thr": float(prop_thr) if prop_thr is not None else 0.20,
+                    "objects": tiled_objs,
+                    "obj_class_names": names,
+                    "tiled_scale": tiled_meta,
+                }
+                extra["tiled_scale"] = tiled_meta
+            else:
+                segs_eff = page_segments_of(arrays_in)
+                cur_eff = (arrays_in["op_counts"][:, 1] > 0) if "op_counts" in arrays_in else np.zeros(n_eff, dtype=bool)
+                inputs = poly_page_inputs(
+                    self.model,
+                    page,
+                    prob[page.index],
+                    pc_out[0] if pc_out else None,
+                    h_out[0] if h_out else None,
+                    e_out[0] if e_out else None,
+                    self.device,
+                    segs=segs_eff,
+                    curved=cur_eff,
+                    n_shapes=n_eff,
+                    attrs=arrays_in,
+                )
+                state = PolyState(inputs, dedup_keep)
+                v68_res = self.build_objects(state, prop_thr)
+                extra["objects_v68"] = v68_res["objects"]
+                extra["poly_v68_raw"] = v68_res
+                if keep_state:
+                    extra["poly_state"] = state
 
         # OpenStroke66-Poly (F361): scatter deduplicated compact predictions losslessly back to full len(canon_shapes)
         if dedup_keep is not None and dedup_map is not None:
