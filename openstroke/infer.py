@@ -722,6 +722,7 @@ class OpenStroke:
         save_dir: Path | None = None,
         prop_thr: float | None = None,
         keep_state: bool = False,
+        auto_scale: bool | None = None,
     ) -> Results:
         import torch
 
@@ -958,7 +959,29 @@ class OpenStroke:
             v68_res = self.build_objects(state, prop_thr)
             extra["objects_v68"] = v68_res["objects"]
             extra["poly_v68_raw"] = v68_res
-            if keep_state:
+            tiled = None
+            if getattr(self.model, "poly_head_v69", None) is not None:
+                from .tiling import auto_scale_enabled, run_tiled_poly_v69
+
+                if auto_scale_enabled(auto_scale):
+                    tiled = run_tiled_poly_v69(
+                        self,
+                        arrays_in,
+                        prob,
+                        v68_res,
+                        eff_mode=eff_mode,
+                        graph=graph,
+                        eff_batch=eff_batch,
+                        eff_tta=eff_tta,
+                        prop_thr=prop_thr,
+                        dedup_keep=dedup_keep,
+                    )
+                    if tiled is not None:
+                        prob, tiled_objs, tiled_meta = tiled
+                        extra["objects_v68"] = tiled_objs
+                        extra["poly_v68_raw"] = {**v68_res, "objects": tiled_objs, "tiled_scale": tiled_meta}
+                        extra["tiled_scale"] = tiled_meta
+            if keep_state and tiled is None:
                 extra["poly_state"] = state
 
         # OpenStroke66-Poly (F361): scatter deduplicated compact predictions losslessly back to full len(canon_shapes)
@@ -1059,6 +1082,7 @@ class OpenStroke:
         mode: str | None = None,
         canonicalize: bool = True,
         prop_thr: float | None = None,
+        auto_scale: bool | None = None,
     ):
         """Run raw inference on one or more vector page payloads -> ``list[Results]`` (or generator if ``stream=True``).
 
@@ -1105,6 +1129,7 @@ class OpenStroke:
                     on_stage=on_stage,
                     save_dir=save_dir,
                     prop_thr=prop_thr,
+                    auto_scale=auto_scale,
                 )
                 t_sum += [r.speed["preprocess"], r.speed["inference"], r.speed["postprocess"]]
                 n_done += 1
@@ -1170,6 +1195,7 @@ class Predictor(OpenStroke):
         canonicalize: bool = True,
         prop_thr: float | None = None,
         keep_state: bool = False,
+        auto_scale: bool | None = None,
     ) -> dict[str, Any]:
         """Legacy dict output: ``{"prob", "valid", "oprob", "edges", "group_objects", "info", "kept", "seconds"}``.
 
@@ -1189,5 +1215,6 @@ class Predictor(OpenStroke):
             on_stage=on_stage,
             prop_thr=prop_thr,
             keep_state=keep_state,
+            auto_scale=auto_scale,
         )
         return r.to_legacy_dict()

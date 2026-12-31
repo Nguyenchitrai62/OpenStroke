@@ -294,7 +294,7 @@ def propose_closed_polygons_v69(
     allow_open_corridors: bool = True,
     use_promote_dash: bool = True,
     use_f261: bool = True,
-    max_polys: int = 2500,
+    max_polys: int = 12000,
     timing_out: list[dict[str, Any]] | None = None,
     keep_drawn_faces: bool = True,
     _picked: tuple[np.ndarray, np.ndarray] | None = None,
@@ -599,7 +599,7 @@ def propose_with_candidate_edges_v69(
     thr: float = POLY69_PROP_THR,
     attrs: dict | None = None,
     style: np.ndarray | None = None,
-    max_polys: int = 2500,
+    max_polys: int = 12000,
     timing_out: list[dict[str, Any]] | None = None,
     **kw: Any,
 ) -> tuple[list[Polygon], np.ndarray, np.ndarray, np.ndarray, np.ndarray]:

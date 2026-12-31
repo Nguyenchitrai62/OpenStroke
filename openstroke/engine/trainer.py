@@ -909,7 +909,7 @@ def run_poly_inputs(
             center_xy=x["center_xy"], edges=x["edges"], edges_are_probs=True, length=x["length"], attrs=x["attrs"],
             prop_thr=prop_thr,
             fg_thr=fg_thr, keep_both_thr=keep_both_thr, iou_min=iou_min,
-            max_polys=int(max_polys) if max_polys is not None else 2500, proposals=proposals,
+            max_polys=int(max_polys) if max_polys is not None else 12000, proposals=proposals,
         )
     return model.predict_poly_v68(
         x["h_stroke"], x["prob"], x["oprob"], x["hi_info"], x["fpn_info"], x["segs"], x["curved"],

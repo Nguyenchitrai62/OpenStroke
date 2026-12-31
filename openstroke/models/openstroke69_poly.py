@@ -1451,7 +1451,7 @@ class OpenStroke69Poly(OpenStroke66Poly):
         fg_thr: float = 0.45,
         keep_both_thr: float = 0.45,
         iou_min: float = 0.30,
-        max_polys: int = 2500,
+        max_polys: int = 12000,
         proposals: tuple | None = None,
         second_look: bool = True,
     ) -> dict[str, Any]:
