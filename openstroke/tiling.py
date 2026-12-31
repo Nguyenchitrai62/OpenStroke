@@ -530,6 +530,60 @@ def merge_tiled_objects(
     return kept_objs
 
 
+def _prep_tile_worker(
+    sub_arrays: dict[str, np.ndarray],
+    eff_mode: str,
+    graph: bool | str,
+    no_layers: bool,
+    ribbon_canon: bool,
+) -> Any:
+    """Pure-CPU tile feature + graph builder executed inside ``TILE_POOL`` subprocesses."""
+    from .data import page_from_arrays
+    from .ribbon import enabled as _ribbon_enabled
+
+    with _ribbon_enabled(bool(ribbon_canon)):
+        return page_from_arrays(
+            sub_arrays,
+            "tile",
+            mode=eff_mode,
+            graph=graph,
+            no_layers=bool(no_layers),
+        )
+
+
+def _propose_tile_worker(
+    sub_arrays: dict[str, np.ndarray],
+    prob: np.ndarray,
+    edges: tuple[np.ndarray, np.ndarray] | None,
+    center_xy: np.ndarray,
+    prop_thr: float,
+    max_polys: int,
+) -> tuple[list[Polygon], np.ndarray, dict[str, np.ndarray] | None]:
+    """Pure-CPU Shapely B-Rep + 76D graph builder executed inside ``TILE_POOL`` subprocesses."""
+    from .engine.poly_pool import propose_page_v69
+    from .relabel import page_segments_of
+
+    segs = page_segments_of(sub_arrays)
+    n_sub = len(prob)
+    curved = (
+        (sub_arrays["op_counts"][:, 1] > 0)
+        if "op_counts" in sub_arrays
+        else np.zeros(n_sub, dtype=bool)
+    )
+    length = segs.shape_length().astype(np.float64)
+    return propose_page_v69(
+        segs,
+        prob,
+        curved,
+        edges,
+        length,
+        sub_arrays,
+        center_xy,
+        float(prop_thr),
+        int(max_polys),
+    )
+
+
 def run_tiled_poly_v69(
     predictor: Any,
     arrays_in: dict[str, np.ndarray],
@@ -545,13 +599,18 @@ def run_tiled_poly_v69(
     dedup_keep: np.ndarray | None,
     pass1_objects: list[dict[str, Any]] | None = None,
 ) -> tuple[np.ndarray, list[dict[str, Any]], dict[str, Any]] | None:
-    """Run auto-scale tiled inference for an ultra-small-scale page -> ``(merged_prob, merged_objects, meta)``."""
+    """Run auto-scale tiled inference for an ultra-small-scale page -> ``(merged_prob, merged_objects, meta)``.
+
+    Pure-CPU tile feature/graph prep and Shapely B-Rep proposal/graph construction run across
+    ``TILE_POOL`` torch-free subprocesses (true multi-core, no Python GIL, no CUDA fork),
+    overlapped with GPU/NN forward passes in the main process.
+    """
     import torch
 
-    from .data import page_from_arrays
+    from .engine.side_worker import TILE_POOL
     from .engine.trainer import poly_page_inputs, predict_page, run_poly_inputs
+    from .poly_brep_v69 import POLY69_PROP_THR
     from .relabel import page_segments_of
-    from .ribbon import enabled as _ribbon_enabled
 
     n_eff = len(pass1_prob)
     img_max_px = float(predictor.config.get("img_max_px") or 2048)
@@ -566,9 +625,11 @@ def run_tiled_poly_v69(
     if not tiles:
         return None
 
+    n_pool = min(len(tiles), TILE_POOL.target_workers())
     log.info(
         f"auto-scale tiled inference: med_duct_w={med_w:.2f}pt -> scale={scale:.2f}x, "
-        f"{len(tiles)} tile(s) (max {max(len(t['shape_idx']) for t in tiles)} shapes/tile)"
+        f"{len(tiles)} tile(s) (max {max(len(t['shape_idx']) for t in tiles)} shapes/tile, "
+        f"cpu_workers={n_pool})"
     )
 
     sx0, sy0, sx1, sy1, _ = _shape_bboxes(arrays_in)
@@ -577,7 +638,6 @@ def run_tiled_poly_v69(
 
     merged_prob = np.asarray(pass1_prob, dtype=np.float32).copy()
     core_prob = np.full(n_eff, -1.0, dtype=np.float32)
-    tile_outputs: list[tuple[list[dict[str, Any]], dict[str, Any], float]] = []
 
     has_cls = (
         getattr(predictor.model, "obj_mlp", None) is not None
@@ -600,23 +660,32 @@ def run_tiled_poly_v69(
         )
     )
 
-    for tile in tiles:
-        shape_idx = tile["shape_idx"]
-        tx0, ty0, _, _ = tile["box"]
-        cx0, cy0, cx1, cy1 = tile["core"]
-        sub_arrays = scale_tile_arrays(arrays_in, shape_idx, (tx0, ty0), scale)
-        n_sub = len(shape_idx)
+    no_layers = bool(predictor.config.get("no_layers"))
+    ribbon_canon = bool(getattr(predictor, "ribbon_canon", True))
+    eff_prop_thr = POLY69_PROP_THR if prop_thr is None else float(prop_thr)
 
-        with _ribbon_enabled(bool(getattr(predictor, "ribbon_canon", True))):
-            sub_page = page_from_arrays(
-                sub_arrays,
-                "tile",
-                mode=eff_mode,
-                graph=graph,
-                no_layers=bool(predictor.config.get("no_layers")),
-            )
+    # Phase 1: scale all tiles and build tile features/graphs in parallel across torch-free workers
+    sub_arrays_list = [
+        scale_tile_arrays(arrays_in, tile["shape_idx"], (tile["box"][0], tile["box"][1]), scale)
+        for tile in tiles
+    ]
+    sub_pages = TILE_POOL.map_jobs(
+        f"{__name__}:_prep_tile_worker",
+        [((sub_arr, eff_mode, graph, no_layers, ribbon_canon), {}) for sub_arr in sub_arrays_list],
+        fallback=_prep_tile_worker,
+    )
+
+    # Phase 2: run NN per tile on main process. On CUDA, immediately overlap pure-CPU B-Rep in TILE_POOL
+    # while the GPU moves to the next tile; on CPU-only machines, defer B-Rep until after the NN loop
+    # so PyTorch CPU threads and worker processes never contend for the same cores.
+    overlap_brep = predictor.device.type == "cuda"
+    pending: list[tuple[dict[str, Any], dict[str, Any], Any, tuple[Any, ...]]] = []
+    for tile, sub_arrays, sub_page in zip(tiles, sub_arrays_list, sub_pages):
         if not len(sub_page):
             continue
+        shape_idx = tile["shape_idx"]
+        cx0, cy0, cx1, cy1 = tile["core"]
+        n_sub = len(shape_idx)
 
         outs: dict[str, Any] = {}
 
@@ -646,6 +715,17 @@ def run_tiled_poly_v69(
         p_sub = np.zeros(n_sub, dtype=np.float32)
         p_sub[sub_page.index] = p_tile_valid
 
+        in_core = (
+            (scx[shape_idx] >= cx0)
+            & (scx[shape_idx] <= cx1)
+            & (scy[shape_idx] >= cy0)
+            & (scy[shape_idx] <= cy1)
+        )
+        if in_core.any():
+            core_ids = shape_idx[in_core]
+            core_prob[core_ids] = np.maximum(core_prob[core_ids], p_sub[in_core])
+        merged_prob[shape_idx] = np.maximum(merged_prob[shape_idx], p_sub)
+
         segs_sub = page_segments_of(sub_arrays)
         cur_sub = (
             (sub_arrays["op_counts"][:, 1] > 0)
@@ -665,19 +745,46 @@ def run_tiled_poly_v69(
             n_shapes=n_sub,
             attrs=sub_arrays,
         )
-        t_res = run_poly_inputs(predictor.model, t_inputs, prop_thr=prop_thr)
-        tile_outputs.append((t_res.get("objects") or [], tile, scale))
-
-        in_core = (
-            (scx[shape_idx] >= cx0)
-            & (scx[shape_idx] <= cx1)
-            & (scy[shape_idx] >= cy0)
-            & (scy[shape_idx] <= cy1)
+        brep_args = (
+            sub_arrays,
+            t_inputs["prob"],
+            t_inputs["edges"],
+            t_inputs["center_xy"],
+            eff_prop_thr,
+            12000,
         )
-        if in_core.any():
-            core_ids = shape_idx[in_core]
-            core_prob[core_ids] = np.maximum(core_prob[core_ids], p_sub[in_core])
-        merged_prob[shape_idx] = np.maximum(merged_prob[shape_idx], p_sub)
+        fut = (
+            TILE_POOL.submit(
+                f"{__name__}:_propose_tile_worker",
+                *brep_args,
+                fallback=_propose_tile_worker,
+                n_workers=len(tiles),
+            )
+            if overlap_brep
+            else None
+        )
+        pending.append((tile, t_inputs, fut, brep_args))
+
+    # Phase 3: collect B-Rep proposals in order and run lightweight GNN Phase 2A/2B + decode
+    if not overlap_brep and pending:
+        deferred = TILE_POOL.map_jobs(
+            f"{__name__}:_propose_tile_worker",
+            [(brep_args, {}) for _, _, _, brep_args in pending],
+            fallback=_propose_tile_worker,
+        )
+    else:
+        deferred = None
+
+    tile_outputs: list[tuple[list[dict[str, Any]], dict[str, Any], float]] = []
+    for idx_t, (tile, t_inputs, fut, _) in enumerate(pending):
+        proposals = fut.result() if fut is not None else deferred[idx_t]
+        t_res = run_poly_inputs(
+            predictor.model,
+            t_inputs,
+            prop_thr=prop_thr,
+            proposals=proposals,
+        )
+        tile_outputs.append((t_res.get("objects") or [], tile, scale))
 
     has_core = core_prob >= 0.0
     merged_prob[has_core] = core_prob[has_core]
@@ -696,5 +803,6 @@ def run_tiled_poly_v69(
         "scale": round(scale, 3),
         "tiles": len(tiles),
         "tiled_objects": len(merged_objs),
+        "cpu_workers": n_pool,
     }
     return merged_prob, merged_objs, meta

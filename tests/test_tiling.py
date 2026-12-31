@@ -188,3 +188,15 @@ def test_probe_triggers_on_1_to_1000_small_scale_ducts() -> None:
     assert should_run
     assert aw_med == pytest.approx(2.1, abs=0.25)
     assert 2.5 <= scale <= 3.3
+
+
+def test_side_worker_pool_runs_parallel_and_preserves_order() -> None:
+    from openstroke.engine.side_worker import SideWorkerPool
+
+    pool = SideWorkerPool(max_workers=2)
+    try:
+        items = [(([i, i + 1],), {}) for i in range(4)]
+        out = pool.map_jobs("builtins:sum", items, fallback=sum)
+        assert out == [1, 3, 5, 7]
+    finally:
+        pool.close()
